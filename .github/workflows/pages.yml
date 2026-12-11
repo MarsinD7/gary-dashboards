@@ -25,6 +25,8 @@ jobs:
           if [ ! -d site ]; then
             tar -xzf dashboards-site.tar.gz
           fi
+          mkdir -p site/business-english
+          cp business-english/index.html site/business-english/index.html
           test -f site/index.html
           test -f site/markets/treasury-yields.json
           node scripts/refresh-treasury.mjs

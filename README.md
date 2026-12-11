@@ -7,3 +7,5 @@
 个人勾选、评分、训练记录和备份保留在浏览器或 Notion。请勿提交自己的 JSON 备份。宇宙书房、剧集、Steam 及尖塔可从旧看板导出，再在新版同类看板导入。训练看板仅迁移当周匹配的勾选。
 
 美债数据在工作日定时从美国财政部或 FRED 刷新。遇到数据源错误时，保留可核验的备份及观测日。
+
+[商务英语看板｜MD&A 与继承之战](https://marsind7.github.io/gary-dashboards/business-english/)
