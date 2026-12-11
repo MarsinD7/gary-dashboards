@@ -33,6 +33,30 @@ jobs:
           test -f site/index.html
           test -f site/markets/treasury-yields.json
           node scripts/refresh-treasury.mjs
+      - name: Add noindex to published HTML
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          tag = b'<meta name="robots" content="noindex">'
+          pages = sorted(path for path in Path("site").rglob("*")
+                         if path.is_file() and path.suffix.lower() in {".html", ".htm"})
+          if not pages:
+              raise SystemExit("No HTML pages found in the Pages artifact")
+
+          for page in pages:
+              html = page.read_bytes()
+              head = re.search(rb"<head\b[^>]*>", html, re.IGNORECASE)
+              # Metadata after <html> enters the implicit head when <head> is omitted.
+              opening = head or re.search(rb"<html\b[^>]*>", html, re.IGNORECASE)
+              if not opening:
+                  raise SystemExit(f"No HTML document opening tag in {page}")
+              start = opening.end()
+              if not html[start:].lstrip().startswith(tag):
+                  page.write_bytes(html[:start] + b"\n" + tag + b"\n" + html[start:])
+              print(f"noindex: {page}")
+          PY
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
