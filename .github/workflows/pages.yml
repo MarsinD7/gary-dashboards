@@ -28,7 +28,8 @@ jobs:
           mkdir -p site/business-english
           cp business-english/index.html site/business-english/index.html
           mkdir -p site/python-handbook
-          cp python-handbook/index.html site/python-handbook/index.html
+          cp python-handbook/index.html python-handbook/offline-training.zip site/python-handbook/
+          unzip -p site/python-handbook/offline-training.zip offline-training.html > site/python-handbook/offline-training.html
           test -f site/index.html
           test -f site/markets/treasury-yields.json
           node scripts/refresh-treasury.mjs
