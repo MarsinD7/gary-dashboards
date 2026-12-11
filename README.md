@@ -9,3 +9,6 @@
 美债数据在工作日定时从美国财政部或 FRED 刷新。遇到数据源错误时，保留可核验的备份及观测日。
 
 [商务英语看板｜MD&A 与继承之战](https://marsind7.github.io/gary-dashboards/business-english/)
+
+
+[财务 Reporting Python 代码手册](https://marsind7.github.io/gary-dashboards/python-handbook/)
