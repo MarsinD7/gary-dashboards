@@ -11,4 +11,6 @@
 [商务英语看板｜MD&A 与继承之战](https://marsind7.github.io/gary-dashboards/business-english/)
 
 
-[财务 Reporting Python 代码手册](https://marsind7.github.io/gary-dashboards/python-handbook/)
+[财务 Reporting Python 代码手册](https://marsind7.github.io/gary-dashboards/python-handbook/) · [离线训练版](https://marsind7.github.io/gary-dashboards/python-handbook/offline-training.html) · [下载离线 ZIP](https://marsind7.github.io/gary-dashboards/python-handbook/offline-training.zip)
+
+离线训练版包含 17 个章节、200 道题和 600 个训练步骤。邮箱、业务对象和财务输入均为模拟数据。
