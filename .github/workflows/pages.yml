@@ -27,6 +27,8 @@ jobs:
           fi
           mkdir -p site/business-english
           cp business-english/index.html site/business-english/index.html
+          mkdir -p site/python-handbook
+          cp python-handbook/index.html site/python-handbook/index.html
           test -f site/index.html
           test -f site/markets/treasury-yields.json
           node scripts/refresh-treasury.mjs

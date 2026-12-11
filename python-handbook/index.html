@@ -1,0 +1,2578 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="面向财务 Reporting 的 Python 中文代码手册：pandas、NumPy、Excel、数据库、可视化、PDF、数据质量与自动化，附代码解释和静态效果演示。">
+<title>财务 Reporting Python 代码手册</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2317324d'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='monospace' font-size='28' fill='%23f5faf8'%3EPy%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --ink-950:oklch(0.22 0.035 235);--ink-800:oklch(0.32 0.035 235);--ink-650:oklch(0.43 0.025 235);--ink-500:oklch(0.53 0.02 235);
+  --paper:oklch(0.985 0.006 180);--surface:oklch(1 0 0);--wash:oklch(0.955 0.012 180);--line:oklch(0.89 0.012 180);
+  --teal-700:oklch(0.48 0.085 180);--teal-600:oklch(0.56 0.095 180);--teal-100:oklch(0.93 0.035 180);
+  --red-700:oklch(0.49 0.16 25);--red-100:oklch(0.94 0.035 25);--amber-800:oklch(0.46 0.09 75);--amber-100:oklch(0.95 0.045 85);
+  --code:oklch(0.24 0.035 235);--code-text:oklch(0.91 0.018 180);--focus:oklch(0.62 0.14 185);
+  --text:var(--ink-950);--muted:var(--ink-650);--accent:var(--teal-700);--border:var(--line);
+  --radius:12px;--sidebar:272px;--shadow:0 12px 32px oklch(0.22 0.035 235 / .09);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{min-height:100dvh;font:16px/1.7 "Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif;color:var(--text);background:var(--paper);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+button,input,select{font:inherit}button,a,summary,select{touch-action:manipulation}button{cursor:pointer}a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}::selection{background:var(--teal-100);color:var(--ink-950)}
+svg{display:block;max-width:100%}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.skip-link{position:fixed;left:16px;top:8px;z-index:60;padding:10px 16px;background:var(--surface);border:1px solid var(--accent);border-radius:8px;transform:translateY(-160%)}
+.skip-link:focus{transform:translateY(0)}
+.topbar{position:sticky;top:0;z-index:30;background:oklch(0.985 0.006 180 / .94);border-bottom:1px solid var(--line);backdrop-filter:blur(12px)}
+.topbar-inner{max-width:1500px;margin:auto;min-height:64px;padding:8px 28px;display:flex;align-items:center;gap:16px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--ink-950);font-weight:750;white-space:nowrap}.brand:hover{text-decoration:none}
+.brand-mark{width:30px;height:30px;display:grid;place-items:center;background:var(--ink-950);color:var(--paper);border-radius:7px;font-family:Consolas,monospace;font-size:14px}
+.topbar-actions{margin-left:auto;display:flex;align-items:center;gap:8px}
+.btn{min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:9px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink-800);font-weight:650;font-size:14px;transition:background .18s ease-out,border-color .18s ease-out,transform .18s ease-out}
+.btn:hover{background:var(--wash);border-color:var(--ink-500);text-decoration:none}.btn:active{transform:translateY(1px)}
+.btn-primary{background:var(--ink-950);color:var(--paper);border-color:var(--ink-950)}.btn-primary:hover{background:var(--ink-800)}
+.icon{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.menu-toggle{display:none}.layout{max-width:1500px;margin:0 auto;display:grid;grid-template-columns:var(--sidebar) minmax(0,1fr);gap:44px;padding:0 28px}
+.sidebar{position:sticky;top:64px;height:calc(100dvh - 64px);padding:28px 0 40px;overflow:auto;scrollbar-width:thin}
+.sidebar-label{display:block;margin:0 0 10px;color:var(--ink-500);font-size:12px;font-weight:750;letter-spacing:.12em}
+.search-wrap{position:relative;margin-bottom:12px}.search-wrap .icon{position:absolute;left:12px;top:14px;color:var(--ink-500)}
+.search{width:100%;min-height:46px;padding:10px 38px 10px 40px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text)}
+.search::placeholder{color:var(--ink-500)}.search-clear{position:absolute;right:4px;top:3px;width:40px;height:40px;border:0;background:transparent;color:var(--ink-650);font-size:22px;display:none}.search-clear.visible{display:block}
+.select{width:100%;min-height:44px;margin-bottom:20px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text)}
+.nav-list{list-style:none;display:grid;gap:3px}.nav-link{display:flex;align-items:center;gap:9px;min-height:40px;padding:7px 10px;border-radius:7px;color:var(--ink-650);font-size:14px}.nav-link:hover{background:var(--wash);color:var(--ink-950);text-decoration:none}.nav-link.active{background:var(--teal-100);color:var(--teal-700);font-weight:700}.nav-count{margin-left:auto;font-size:12px;font-variant-numeric:tabular-nums}.nav-link[hidden]{display:none}
+.sidebar-foot{margin-top:24px;padding-top:18px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.main{min-width:0;padding-bottom:80px}.hero{position:relative;margin:32px 0 28px;padding:46px 48px;background:var(--ink-950);color:var(--paper);border-radius:16px;overflow:hidden}
+.hero:after{content:"";position:absolute;width:280px;height:280px;right:-96px;top:-120px;border:44px solid oklch(0.78 0.09 180 / .13);border-radius:50%;pointer-events:none}
+.hero-kicker{display:flex;align-items:center;gap:10px;margin-bottom:20px;color:oklch(0.86 0.035 180);font-size:13px;font-weight:700;letter-spacing:.08em}.hero-kicker:before{content:"";width:28px;height:1px;background:currentColor}
+h1,h2,h3{line-height:1.28;text-wrap:balance}h1,h2{font-family:"Noto Serif CJK SC","Source Han Serif SC","Songti SC",SimSun,serif}
+h1{position:relative;z-index:1;max-width:760px;font-size:clamp(32px,4.2vw,54px);font-weight:750;letter-spacing:-.025em}.hero-sub{position:relative;z-index:1;max-width:740px;margin-top:20px;color:oklch(0.88 0.018 180);font-size:17px;line-height:1.75}
+.hero-stats{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:28px;margin-top:32px;padding-top:24px;border-top:1px solid oklch(0.85 0.02 180 / .22)}.stat{min-width:108px}.stat strong{display:block;font-family:Georgia,serif;font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}.stat span{font-size:13px;color:oklch(0.82 0.02 180)}
+.notice{display:grid;grid-template-columns:auto 1fr;gap:12px;margin:0 0 32px;padding:18px 20px;border:1px solid oklch(0.83 0.06 85);border-radius:10px;background:var(--amber-100);color:var(--amber-800)}.notice .icon{margin-top:4px}.notice strong{color:var(--ink-950)}
+.quick-guide{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:42px}.guide-item{padding:18px 0;border-top:2px solid var(--ink-950)}.guide-item strong{display:block;margin-bottom:5px;font-size:15px}.guide-item span{display:block;color:var(--muted);font-size:13px;line-height:1.6}
+.results-bar{display:flex;align-items:center;gap:12px;margin:0 0 12px;color:var(--muted);font-size:14px}.results-bar strong{color:var(--text)}.results-bar .btn{margin-left:auto;min-height:38px;padding:5px 10px}
+.library-section{padding:34px 0 12px;border-top:1px solid var(--line)}.section-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:start;margin-bottom:12px}.section-title{display:flex;align-items:baseline;gap:12px}.section-index{color:var(--teal-700);font-family:Georgia,serif;font-size:16px}.section-head h2{font-size:clamp(25px,3vw,34px);letter-spacing:-.015em}.section-desc{max-width:75ch;margin:10px 0 0;color:var(--muted)}
+.install{grid-row:span 2;display:flex;align-items:center;gap:8px;max-width:310px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}.install code{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:12px/1.5 Consolas,"SFMono-Regular",monospace;color:var(--ink-650)}.copy-install{flex:none;width:34px;height:34px;display:grid;place-items:center;border:0;border-radius:6px;background:var(--wash);color:var(--ink-650)}.copy-install:hover{background:var(--teal-100);color:var(--teal-700)}
+.topic{padding:26px 0 30px;border-top:1px dashed var(--line)}.topic:first-of-type{margin-top:16px}.topic-head{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin-bottom:10px}.topic h3{font-size:20px;letter-spacing:-.01em}.badges{display:inline-flex;flex-wrap:wrap;gap:6px}.badge{display:inline-flex;align-items:center;min-height:24px;padding:2px 8px;border-radius:999px;background:var(--wash);color:var(--ink-650);font-size:12px;font-weight:650}.badge.level-核心{background:var(--teal-100);color:var(--teal-700)}.badge.level-进阶{background:var(--amber-100);color:var(--amber-800)}.badge.level-可选{background:var(--red-100);color:var(--red-700)}
+.scenario{max-width:75ch;color:var(--ink-650);font-size:15px}.explain{margin:12px 0 16px;padding-left:20px;max-width:75ch;color:var(--ink-800);font-size:15px}.explain li+li{margin-top:4px}
+.code-block{margin:14px 0;border:1px solid var(--code);border-radius:10px;background:var(--code);overflow:hidden}.code-summary{min-height:46px;display:flex;align-items:center;gap:10px;padding:10px 14px;color:var(--code-text);cursor:pointer;list-style:none;font-size:14px;font-weight:650}.code-summary::-webkit-details-marker{display:none}.code-summary:before{content:"";width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .18s ease-out}.code-block[open] .code-summary:before{transform:rotate(45deg)}.code-summary:hover{background:oklch(0.3 0.035 235)}.copy-code{margin-left:auto;min-height:32px;padding:4px 10px;border:1px solid oklch(0.55 0.025 235);border-radius:6px;background:transparent;color:var(--code-text);font-size:12px}.copy-code:hover{background:oklch(0.36 0.035 235)}
+.code-scroll{max-height:560px;overflow:auto;border-top:1px solid oklch(0.4 0.025 235);scrollbar-width:thin}.code-scroll pre{min-width:max-content;padding:18px 20px 22px;color:var(--code-text);font:13.5px/1.65 Consolas,"SFMono-Regular","Cascadia Code",monospace;tab-size:4}.code-scroll code{font:inherit}
+.demo{margin-top:14px;border:1px solid var(--line);border-radius:10px;background:var(--surface);overflow:hidden}.demo-head{display:flex;align-items:center;gap:8px;padding:9px 14px;border-bottom:1px solid var(--line);background:var(--wash);color:var(--ink-650);font-size:12px;font-weight:750;letter-spacing:.05em}.demo-head:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--teal-600)}.demo-body{padding:16px;overflow:hidden}.output-pre{max-width:100%;overflow:auto;white-space:pre-wrap;word-break:break-word;color:var(--ink-800);font:13px/1.65 Consolas,"SFMono-Regular",monospace}.table-scroll{max-width:100%;overflow:auto}.demo table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}.demo th,.demo td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.demo th:first-child,.demo td:first-child{text-align:left}.demo th{background:var(--wash);color:var(--ink-650);font-weight:700}.demo tr:last-child td{border-bottom:0}.num-pos{color:var(--teal-700)}.num-neg{color:var(--red-700)}
+.note{display:flex;gap:8px;margin-top:12px;color:var(--muted);font-size:13px}.note:before{content:"注意";flex:none;color:var(--amber-800);font-weight:750}.note.security:before{content:"安全";color:var(--red-700)}
+.chart-wrap{width:100%;overflow:auto}.chart{width:100%;min-width:300px;height:auto}.chart text{font-family:"Microsoft YaHei",sans-serif;fill:var(--ink-650);font-size:11px}.chart .grid{stroke:var(--line);stroke-width:1}.chart .axis{stroke:var(--ink-500);stroke-width:1}.legend{display:flex;flex-wrap:wrap;gap:16px;margin:0 0 8px 34px;font-size:12px;color:var(--muted)}.legend span{display:flex;align-items:center;gap:6px}.legend i{width:16px;height:3px;border-radius:2px}
+.heatmap{display:grid;grid-template-columns:80px repeat(4,minmax(52px,1fr));gap:4px;min-width:330px;font-size:12px;text-align:center}.heatmap span{padding:9px 4px}.heatmap .head{font-weight:700;color:var(--ink-650)}.heatmap .cell{border-radius:4px;color:var(--ink-950)}
+.empty{display:none;margin:40px 0;padding:40px 20px;text-align:center;border:1px dashed var(--ink-500);border-radius:12px}.empty.visible{display:block}.empty h2{font-size:24px;margin-bottom:8px}.empty p{color:var(--muted);margin-bottom:18px}
+.footer{margin-top:36px;padding:28px 0;border-top:1px solid var(--line);color:var(--muted);font-size:13px}.footer strong{color:var(--text)}.back-top{position:fixed;right:24px;bottom:24px;z-index:20;width:46px;height:46px;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;background:var(--surface);color:var(--ink-800);box-shadow:var(--shadow);opacity:0;pointer-events:none;transform:translateY(8px);transition:opacity .18s ease-out,transform .18s ease-out}.back-top.visible{opacity:1;pointer-events:auto;transform:translateY(0)}
+.toast{position:fixed;left:50%;bottom:28px;z-index:70;max-width:calc(100% - 32px);padding:11px 18px;border-radius:8px;background:var(--ink-950);color:var(--paper);box-shadow:var(--shadow);font-size:14px;opacity:0;pointer-events:none;transform:translate(-50%,10px);transition:opacity .18s ease-out,transform .18s ease-out}.toast.show{opacity:1;transform:translate(-50%,0)}
+.backdrop{display:none}.btn:disabled{opacity:.48;cursor:not-allowed}.btn:disabled:active{transform:none}
+.directory{display:grid;gap:24px;margin:0 0 38px}.directory-block{padding-top:18px;border-top:1px solid var(--line)}.directory-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:14px}.directory-head h2{font-size:22px}.directory-head span{color:var(--muted);font-size:13px}.library-index{display:flex;flex-wrap:wrap;gap:8px}.library-chip{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink-800);font-size:13px}.library-chip:hover{border-color:var(--accent);background:var(--wash);text-decoration:none}.library-chip strong{color:var(--teal-700);font-variant-numeric:tabular-nums}.scenario-index{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.scenario-card{min-height:108px;padding:13px;text-align:left;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink-800);transition:transform .18s ease-out,border-color .18s ease-out,background .18s ease-out}.scenario-card:hover{transform:translateY(-2px);border-color:var(--accent)}.scenario-card.active{background:var(--teal-100);border-color:var(--teal-700)}.scenario-card strong{display:block;margin-bottom:4px;font-size:14px;line-height:1.45}.scenario-card small{display:block;color:var(--muted);font-size:12px;line-height:1.5}.scenario-card .count{display:block;margin-top:8px;color:var(--teal-700);font-size:12px;font-weight:750}.bookmark-panel{margin:0 0 22px;padding:14px;border:1px solid var(--line);border-radius:9px;background:var(--surface)}.continue-button{width:100%}.bookmark-panel p{margin-top:10px;color:var(--ink-800);font-size:13px;line-height:1.55;overflow-wrap:anywhere}.bookmark-panel small{display:block;margin-top:7px;color:var(--muted);font-size:12px;line-height:1.55}.bookmark-toggle{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;margin-left:auto;padding:7px 10px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink-650);font-size:12px;font-weight:650;white-space:nowrap}.bookmark-toggle:hover{border-color:var(--amber-800);color:var(--amber-800)}.bookmark-toggle.active{background:var(--amber-100);border-color:var(--amber-800);color:var(--amber-800)}.bookmark-toggle.active .icon{fill:currentColor}.bookmark-target{background:var(--amber-100);box-shadow:0 0 0 12px var(--amber-100)}
+@media(max-width:1180px){.layout{gap:28px;grid-template-columns:240px minmax(0,1fr)}.hero{padding:38px}.quick-guide{grid-template-columns:repeat(2,minmax(0,1fr))}.install{max-width:250px}.scenario-index{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:960px){.layout{display:block;padding:0 22px}.sidebar{position:fixed;left:0;top:0;z-index:50;width:min(320px,88vw);height:100dvh;padding:24px 20px 40px;background:var(--paper);box-shadow:var(--shadow);transform:translateX(-105%);transition:transform .22s ease-out}.sidebar.open{transform:translateX(0)}.backdrop{display:block;position:fixed;inset:0;z-index:40;background:oklch(0.22 0.035 235 / .45);opacity:0;pointer-events:none;transition:opacity .2s ease-out}.backdrop.visible{opacity:1;pointer-events:auto}.menu-toggle{display:inline-flex}.topbar-inner{padding:8px 20px}.hero{margin-top:24px}.section-head{grid-template-columns:1fr}.install{grid-row:auto;max-width:100%;width:100%}.install code{white-space:normal;word-break:break-all}.section-index{display:none}}
+@media(max-width:640px){body{font-size:15px}.topbar-inner{padding:8px 14px;gap:8px}.brand{min-width:44px;min-height:44px}.brand span:last-child{display:none}.topbar-actions{gap:6px}.topbar-actions .btn{min-width:44px;padding:8px 10px}.topbar-actions .btn-label{display:none}.layout{padding:0 16px}.hero{padding:30px 24px;border-radius:12px}.hero-sub{font-size:15px}.hero-stats{gap:20px}.stat strong{font-size:26px}.quick-guide{grid-template-columns:1fr;gap:4px}.guide-item{padding:12px 0}.directory-head{align-items:flex-start;flex-direction:column;gap:3px}.scenario-index{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.scenario-card{min-height:118px;padding:11px}.results-bar{align-items:flex-start;flex-wrap:wrap}.results-bar .btn{margin-left:0;min-height:44px}.library-section{padding-top:28px}.topic h3{font-size:18px}.nav-link{min-height:44px}.copy-install{width:44px;height:44px}.copy-code{min-height:44px}.search-clear{width:44px;height:44px;top:1px}.bookmark-toggle{margin-left:0}.section-head h2{font-size:27px}.demo-body{padding:12px}.code-scroll pre{font-size:12.5px;padding:16px}.notice{padding:15px}.back-top{right:16px;bottom:16px}.hide-small{display:none}}
+@media print{body{background:var(--surface);font-size:11pt}.topbar,.sidebar,.back-top,.toast,.results-bar,.copy-code,.copy-install,.skip-link,.backdrop,.directory,.bookmark-toggle{display:none!important}.layout{display:block;max-width:none;padding:0}.main{padding:0}.hero{margin:0 0 20px;padding:24px;background:var(--surface);color:var(--text);border:1px solid var(--line)}.hero:after{display:none}.hero-sub,.hero-kicker,.stat span{color:var(--ink-650)}.hero-stats{border-color:var(--line)}.quick-guide{grid-template-columns:repeat(4,1fr)}.library-section{break-before:page;border:0}.topic{break-inside:avoid}.code-block{break-inside:auto}.code-block:not([open])>.code-scroll{display:block!important}.code-scroll{max-height:none;overflow:visible}.code-scroll pre{min-width:0;white-space:pre-wrap;word-break:break-word;font-size:8.5pt}.demo{break-inside:avoid}.section-head{display:block}.install{margin-top:10px;max-width:none}.footer{break-before:avoid}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{animation:none!important;transition:none!important}}
+.reading-progress{position:static;display:grid;grid-template-columns:auto minmax(60px,1fr);align-items:center;gap:10px;flex:1 1 420px;min-width:180px;max-width:560px;margin:0;padding:0}.read-progress-label{color:var(--ink-800);font-size:13px;font-weight:700;white-space:nowrap}.read-progress-track{height:7px;overflow:hidden;border-radius:999px;background:var(--line)}.read-progress-fill{width:100%;height:100%;border-radius:inherit;background:var(--teal-600);transform:scaleX(0);transform-origin:left center;transition:transform .18s ease-out}.read-toggle{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;margin-left:auto;padding:7px 10px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink-650);font-size:12px;font-weight:650;white-space:nowrap}.read-toggle:hover{border-color:var(--teal-700);color:var(--teal-700)}.read-toggle.active{background:var(--teal-100);border-color:var(--teal-700);color:var(--teal-700)}.read-toggle+.bookmark-toggle{margin-left:0}
+@media(max-width:1180px){.reading-progress{display:none}}
+@media(max-width:640px){.read-toggle,.read-toggle+.bookmark-toggle{margin-left:0}}
+@media print{.reading-progress,.read-toggle{display:none!important}}
+@media(prefers-reduced-motion:reduce){.read-progress-fill{transition:none}}
+</style>
+  <script type="module">
+var B=Object.freeze,oe=Object.defineProperty;var K=(e,a)=>B(oe(e,"raw",{value:B(a||e.slice())}));(function(){const a=document.createElement("link").relList;if(a&&a.supports&&a.supports("modulepreload"))return;for(const r of document.querySelectorAll('link[rel="modulepreload"]'))n(r);new MutationObserver(r=>{for(const s of r)if(s.type==="childList")for(const l of s.addedNodes)l.tagName==="LINK"&&l.rel==="modulepreload"&&n(l)}).observe(document,{childList:!0,subtree:!0});function o(r){const s={};return r.integrity&&(s.integrity=r.integrity),r.referrerPolicy&&(s.referrerPolicy=r.referrerPolicy),r.crossOrigin==="use-credentials"?s.credentials="include":r.crossOrigin==="anonymous"?s.credentials="omit":s.credentials="same-origin",s}function n(r){if(r.ep)return;r.ep=!0;const s=o(r);fetch(r.href,s)}})();var U;window.handbookExpansion=(()=>{const e=String.raw,a={};a.pandas=[{t:"query：用可读的表达式筛选本期大额分录",lib:"pandas",level:"核心",s:"按期间、公司和金额组合筛选，减少多层布尔括号，让规则更接近财务语言。",e:["query 用字符串表达式引用列名，@ 引用 Python 变量。","多个条件仍需注意 and、or 与括号。","不可信输入不要直接拼进 query 表达式，列名含空格时应使用反引号。"],code:e`import pandas as pd
+
+gl = pd.DataFrame({"entity": ["CN01", "CN01", "HK01"], "period": ["2026-03"] * 3, "amount": [5000, 20000, 30000]})
+period = "2026-03"
+threshold = 10000
+result = gl.query("period == @period and amount >= @threshold")
+print(result)`,out:e`  entity   period  amount
+1   CN01  2026-03   20000
+2   HK01  2026-03   30000`},{t:"assign：一次派生净额、税额与差异率",lib:"pandas",level:"核心",s:"用链式 assign 逐步生成报表字段，保持原始 DataFrame 不被意外修改。",e:["assign 返回新 DataFrame，适合链式处理。","后续表达式可以引用前面刚创建的列。","除零和缺失值应在派生前明确处理。"],code:e`import pandas as pd
+
+df = pd.DataFrame({"net": [1000.0, 2000.0], "actual": [120.0, 180.0], "budget": [100.0, 200.0]})
+result = df.assign(
+    tax=lambda x: x["net"] * 0.13,
+    gross=lambda x: x["net"] + x["tax"],
+    variance=lambda x: x["actual"] - x["budget"],
+    variance_pct=lambda x: x["variance"] / x["budget"],
+)
+print(result.round(2))`,out:e`      net   actual  budget     tax   gross  variance  variance_pct
+0  1000.0    120.0   100.0  130.00 1130.00      20.0          0.20
+1  2000.0    180.0   200.0  260.00 2260.00     -20.0         -0.10`},{t:"sort_values + drop_duplicates：每个凭证保留最新版本",lib:"pandas",level:"核心",s:"上游多次重推同一凭证时，按更新时间保留最后一条，而不是任意去重。",e:["先按业务键和更新时间排序，再按业务键去重。","keep='last' 保留排序后的最后一条。","时间相同时应增加版本号或序号作为决胜字段。"],code:e`import pandas as pd
+
+df = pd.DataFrame({
+    "doc_id": ["A01", "A01", "A02"],
+    "updated_at": pd.to_datetime(["2026-03-01 09:00", "2026-03-01 10:00", "2026-03-01 09:30"]),
+    "amount": [100, 120, 80],
+})
+latest = df.sort_values(["doc_id", "updated_at"]).drop_duplicates("doc_id", keep="last")
+print(latest)`,out:e`  doc_id          updated_at  amount
+1    A01 2026-03-01 10:00:00     120
+2    A02 2026-03-01 09:30:00      80`},{t:"replace 与 map：统一公司状态和报表口径",lib:"pandas",level:"核心",s:"把 Y/N、是/否等混合状态标准化，并将币种映射为报表顺序。",e:["replace 适合值到值的批量替换。","map 可应用字典、函数或 Series。","未映射值应显式检查，不要静默变成 NaN。"],code:e`import pandas as pd
+
+df = pd.DataFrame({"entity": ["CN01", "HK01", "SG01"], "active_raw": ["Y", "否", "是"]})
+df["active"] = df["active_raw"].replace({"Y": True, "N": False, "是": True, "否": False})
+currency_order = {"CNY": 1, "HKD": 2, "USD": 3}
+df["currency"] = ["CNY", "HKD", "USD"]
+df["currency_order"] = df["currency"].map(currency_order)
+assert df[["active", "currency_order"]].notna().all().all()
+print(df)`,out:e`  entity active_raw  active currency  currency_order
+0   CN01          Y    True      CNY               1
+1   HK01         否   False      HKD               2
+2   SG01         是    True      USD               3`},{t:"category：降低重复维度内存并固定排序",lib:"pandas",level:"常用",s:"公司、科目和期间大量重复时转为分类类型，并自定义管理报表顺序。",e:["category 适合基数较低、重复较多的维度。","ordered=True 可定义非字母顺序。","转换前先比较唯一值数量，极高基数字段未必节省内存。"],code:e`import pandas as pd
+
+entities = pd.Series(["HK01", "CN01", "HK01", "SG01"] * 1000, dtype="string")
+ordered = entities.astype("category").cat.set_categories(["CN01", "HK01", "SG01"], ordered=True)
+print("原内存（字节）：", entities.memory_usage(deep=True))
+print("分类内存（字节）：", ordered.memory_usage(deep=True))
+print(ordered.sort_values().head(3).tolist())`,out:e`原内存（字节）： 266248
+分类内存（字节）： 4336
+['CN01', 'CN01', 'CN01']`,note:"内存数字会随 pandas 版本和数据变化，本页仅展示输出结构。"},{t:"to_numeric 与 to_datetime：把脏数据留作可追查错误",lib:"pandas",level:"核心",s:"统一金额和日期的类型，将无法解析的记录单独输出，而不是让流程在中途崩溃。",e:["errors='coerce' 把无法解析的值变为 NaN／NaT。","应使用原始行号或业务键生成异常清单。","日期格式混杂时可显式 format 或分批解析。"],code:e`import pandas as pd
+
+raw = pd.DataFrame({"doc_id": ["A01", "A02", "A03"], "amount": ["1,200", "bad", "800"], "date": ["2026-03-01", "not-date", "2026-03-03"]})
+df = raw.assign(
+    amount=lambda x: pd.to_numeric(x["amount"].str.replace(",", "", regex=False), errors="coerce"),
+    date=lambda x: pd.to_datetime(x["date"], errors="coerce"),
+)
+errors = df[df[["amount", "date"]].isna().any(axis=1)]
+print(errors[["doc_id", "amount", "date"]])`,out:e`  doc_id  amount       date
+1    A02     NaN        NaT
+2    A03   800.0 2026-03-03`,note:"示例展示失败行筛选结构；A03 仅日期失败，A02 金额和日期均失败。"},{t:"isna、fillna 与 ffill：区分“零值”和“沿用前值”",lib:"pandas",level:"核心",s:"处理余额表和维度字段缺失，避免把所有空白都错误地填成零。",e:["isna 先识别缺失位置，再按字段业务含义处理。","fillna(0) 适合确认缺失即零的金额，ffill 适合时间序列沿用上一有效值。","ffill 不能跨越公司或期间边界，分组数据应先 groupby。"],code:e`import pandas as pd
+
+df = pd.DataFrame({"entity": ["CN01"] * 4, "month": [1, 2, 3, 4], "balance": [100.0, None, 130.0, None], "note": [None, "调整", None, "复核"]})
+df["balance"] = df.groupby("entity")["balance"].ffill()
+df["note"] = df["note"].fillna("无备注")
+print(df)`,out:e`  entity  month  balance note
+0   CN01      1    100.0   无备注
+1   CN01      2    100.0     调整
+2   CN01      3    130.0   无备注
+3   CN01      4    130.0     复核`},{t:"duplicated：生成重复键异常清单而不是直接删除",lib:"pandas",level:"核心",s:"检查公司＋期间＋凭证号是否重复，并保留全部重复记录供复核。",e:["duplicated(keep=False) 标记同一组内的所有重复行。","subset 必须表达真实业务键。","重复可能是合法多行分录，删除前必须理解凭证行结构。"],code:e`import pandas as pd
+
+df = pd.DataFrame({"entity": ["CN01"] * 3, "period": ["2026-03"] * 3, "doc_id": ["A01", "A01", "A02"], "line": [1, 1, 1]})
+keys = ["entity", "period", "doc_id", "line"]
+df["duplicate_flag"] = df.duplicated(keys, keep=False)
+exceptions = df[df["duplicate_flag"]]
+print(exceptions)`,out:e`  entity   period doc_id  line  duplicate_flag
+0   CN01  2026-03    A01     1            True
+1   CN01  2026-03    A01     1            True`},{t:"set_index 与 reset_index：用复合键对齐报表",lib:"pandas",level:"常用",s:"将公司、期间设为复合索引进行对齐，输出时再恢复为普通列。",e:["复合索引便于按业务键选择和算术对齐。","reset_index 把索引恢复为列，避免导出时丢失维度。","索引唯一性可用 index.is_unique 检查。"],code:e`import pandas as pd
+
+df = pd.DataFrame({"entity": ["CN01", "HK01"], "period": ["2026-03"] * 2, "amount": [120, 90]})
+indexed = df.set_index(["entity", "period"])
+print("索引唯一：", indexed.index.is_unique)
+print(indexed.loc[("CN01", "2026-03"), "amount"])
+print(indexed.reset_index())`,out:e`索引唯一： True
+120
+  entity   period  amount
+0   CN01  2026-03     120
+1   HK01  2026-03      90`},{t:"stack 与 unstack：长宽表之间灵活转换",lib:"pandas",level:"常用",s:"将月份列从列索引转成行索引，或在管理报表展示前恢复宽表。",e:["unstack 把内层行索引移到列，stack 做相反转换。","操作前应理解 MultiIndex 的层级顺序。","新版 pandas 推荐显式管理索引和缺失值规则。"],code:e`import pandas as pd
+
+wide = pd.DataFrame([[100, 120], [90, 95]], index=["CN01", "HK01"], columns=["2026-01", "2026-02"])
+long = wide.stack().rename("revenue").rename_axis(["entity", "period"])
+restored = long.unstack("period")
+print(long)
+print(restored)`,out:e`entity  period
+CN01    2026-01    100
+        2026-02    120
+HK01    2026-01     90
+        2026-02     95
+Name: revenue, dtype: int64
+
+period   2026-01  2026-02
+entity
+CN01         100      120
+HK01          90       95`},{t:"crosstab：公司与报表状态的计数交叉表",lib:"pandas",level:"常用",s:"统计各公司已复核、待复核和异常凭证数量，并添加行列合计。",e:["crosstab 默认计数，也可通过 values 和 aggfunc 做金额汇总。","margins 添加总计。","它适合快速交叉分析，复杂透视仍可用 pivot_table。"],code:e`import pandas as pd
+
+df = pd.DataFrame({"entity": ["CN01", "CN01", "HK01", "HK01"], "status": ["已复核", "待复核", "已复核", "已复核"]})
+result = pd.crosstab(df["entity"], df["status"], margins=True, margins_name="合计")
+print(result)`,cols:["公司","待复核","已复核","合计"],rows:[["CN01","1","1","2"],["HK01","0","2","2"],["合计","1","3","4"]]},{t:"cut：按固定金额区间划分复核等级",lib:"pandas",level:"常用",s:"按企业重要性水平将凭证分为常规、关注和重大，区间边界可明确控制。",e:["cut 使用固定边界，适合有业务阈值的分类。","right=False 表示左闭右开区间。","labels 数量必须比边界数量少 1。"],code:e`import pandas as pd
+
+df = pd.DataFrame({"doc_id": ["A01", "A02", "A03"], "amount": [5000, 50000, 200000]})
+df["level"] = pd.cut(df["amount"], bins=[0, 10000, 100000, float("inf")], labels=["常规", "关注", "重大"], right=False)
+print(df)`,out:e`  doc_id  amount level
+0    A01    5000   常规
+1    A02   50000   关注
+2    A03  200000   重大`},{t:"qcut：按样本分位数划分客户组",lib:"pandas",level:"常用",s:"把客户按收入分成数量相近的三组，用于分层分析而非固定金额阈值。",e:["qcut 根据分位数切分，每组样本量通常较接近。","duplicates='drop' 可处理重复边界，但会减少组数。","分组结果依赖当前样本，不等同于固定业务等级。"],code:e`import pandas as pd
+
+df = pd.DataFrame({"customer": list("ABCDEF"), "revenue": [50, 80, 100, 200, 300, 500]})
+df["tier"] = pd.qcut(df["revenue"], q=3, labels=["T3", "T2", "T1"])
+print(df)`,out:e`  customer  revenue tier
+0        A       50   T3
+1        B       80   T3
+2        C      100   T2
+3        D      200   T2
+4        E      300   T1
+5        F      500   T1`},{t:"groupby.transform：保留明细并计算组内贡献度",lib:"pandas",level:"核心",s:"每条凭证明细保留原始行，同时增加公司合计和公司内金额占比。",e:["transform 返回与原始行数一致的结果。","它避免先聚合再 merge 的重复代码。","分母为零时应单独处理，不能直接忽略。"],code:e`import pandas as pd
+
+df = pd.DataFrame({"entity": ["CN01"] * 3 + ["HK01"], "amount": [100.0, 200.0, 100.0, 80.0]})
+df["entity_total"] = df.groupby("entity")["amount"].transform("sum")
+df["contribution"] = df["amount"] / df["entity_total"]
+print(df)`,out:e`  entity  amount  entity_total  contribution
+0   CN01   100.0         400.0          0.25
+1   CN01   200.0         400.0          0.50
+2   CN01   100.0         400.0          0.25
+3   HK01    80.0          80.0          1.00`},{t:"groupby.cumsum：按公司重置的累计金额",lib:"pandas",level:"核心",s:"计算各公司自己的 YTD，避免上一家公司的累计值流入下一家公司。",e:["累计前先按公司和期间排序。","groupby.cumsum 在每组内部重新累计。","自定义财年仍需先映射正确的财年字段。"],code:e`import pandas as pd
+
+df = pd.DataFrame({"entity": ["CN01", "CN01", "HK01", "HK01"], "month": [1, 2, 1, 2], "revenue": [100, 120, 80, 90]})
+df = df.sort_values(["entity", "month"])
+df["ytd"] = df.groupby("entity")["revenue"].cumsum()
+print(df)`,out:e`  entity  month  revenue  ytd
+0   CN01      1      100  100
+1   CN01      2      120  220
+2   HK01      1       80   80
+3   HK01      2       90  170`},{t:"expanding：从期初至今的累计均值与最大值",lib:"pandas",level:"常用",s:"观察预算单价从期初到当月的平均水平和历史峰值。",e:["expanding 使用从首行到当前行的扩张窗口。","min_periods 控制至少需要多少观测。","它与固定窗口 rolling 的含义不同。"],code:e`import pandas as pd
+
+s = pd.Series([100, 120, 90, 150], index=["1月", "2月", "3月", "4月"])
+result = pd.DataFrame({"price": s, "avg_to_date": s.expanding().mean(), "max_to_date": s.expanding().max()})
+print(result.round(2))`,out:e`     price  avg_to_date  max_to_date
+1月    100       100.00        100.0
+2月    120       110.00        120.0
+3月     90       103.33        120.0
+4月    150       115.00        150.0`},{t:"ewm：指数加权趋势，让近期月份权重更高",lib:"pandas",level:"进阶",s:"管理层更关注近期表现时，用指数加权均值平滑收入趋势。",e:["span=3 控制平滑程度，数值越大越平滑。","adjust=False 使用递归权重形式。","EWMA 是展示方法，不应替代正式预测模型。"],code:e`import pandas as pd
+
+revenue = pd.Series([100, 130, 90, 150], index=["1月", "2月", "3月", "4月"])
+ewma = revenue.ewm(span=3, adjust=False).mean()
+print(pd.DataFrame({"revenue": revenue, "ewma": ewma.round(2)}))`,out:e`     revenue   ewma
+1月      100 100.00
+2月      130 115.00
+3月       90 102.50
+4月      150 126.25`},{t:"分组 rolling：每家公司自己的 3 个月趋势",lib:"pandas",level:"核心",s:"多公司数据同时计算 3M 平均，确保窗口不会跨公司串行。",e:["先排序，再在每组内 rolling。","groupby.rolling 可能产生额外索引层级，需要 reset_index 处理。","min_periods=3 可排除不完整窗口。"],code:e`import pandas as pd
+
+df = pd.DataFrame({"entity": ["CN01"] * 3 + ["HK01"] * 3, "month": [1, 2, 3] * 2, "revenue": [100, 120, 90, 80, 90, 100]})
+df = df.sort_values(["entity", "month"])
+df["rolling_3m"] = df.groupby("entity")["revenue"].transform(lambda s: s.rolling(3, min_periods=3).mean())
+print(df)`,out:e`  entity  month  revenue  rolling_3m
+0   CN01      1      100         NaN
+1   CN01      2      120         NaN
+2   CN01      3       90      103.33
+3   HK01      1       80         NaN
+4   HK01      2       90         NaN
+5   HK01      3      100       90.00`},{t:"分组 Top N：每家公司收入最高的两个客户",lib:"pandas",level:"核心",s:"先按公司和收入排序，再在每组取前两行，保留客户明细。",e:["sort_values 统一决定全局排序顺序。","groupby.head(2) 在每组内部取前两条。","并列名次需要额外定义排序决胜字段。"],code:e`import pandas as pd
+
+df = pd.DataFrame({"entity": ["CN01"] * 3 + ["HK01"] * 2, "customer": ["A", "B", "C", "D", "E"], "revenue": [100, 300, 200, 90, 120]})
+top = df.sort_values(["entity", "revenue"], ascending=[True, False]).groupby("entity").head(2)
+print(top)`,out:e`  entity customer  revenue
+1   CN01        B     300
+2   CN01        C     200
+4   HK01        E     120
+3   HK01        D      90`},{t:"merge_asof：按交易日匹配最近有效汇率",lib:"pandas",level:"进阶",s:"交易日不是汇率发布日时，匹配不晚于交易日的最近一条汇率。",e:["左右数据必须分别按日期键排序。","direction='backward' 只允许使用当日或更早汇率。","by='currency' 保证不同币种独立匹配。"],code:e`import pandas as pd
+
+tx = pd.DataFrame({"date": pd.to_datetime(["2026-03-02", "2026-03-03"]), "currency": ["USD", "USD"], "amount": [100, 100]})
+rates = pd.DataFrame({"date": pd.to_datetime(["2026-03-01", "2026-03-03"]), "currency": ["USD", "USD"], "rate": [7.10, 7.15]})
+result = pd.merge_asof(tx.sort_values("date"), rates.sort_values("date"), on="date", by="currency", direction="backward")
+result["cny"] = result["amount"] * result["rate"]
+print(result)`,out:e`       date currency  amount  rate    cny
+0 2026-03-02      USD     100  7.10  710.0
+1 2026-03-03      USD     100  7.15  715.0`,note:"正式折算应使用企业批准汇率，并检查是否意外使用未来数据。"},{t:"compare：对照两版报表的单元格变化",lib:"pandas",level:"常用",s:"比较重跑前后的管理报表，只展示发生变化的公司和金额。",e:["compare 要求两方索引与列标签可对齐。","result_names 可自定义新旧版本列名。","比较前应先排序并设置业务键索引。"],code:e`import pandas as pd
+
+old = pd.DataFrame({"revenue": [100, 90]}, index=["CN01", "HK01"])
+new = pd.DataFrame({"revenue": [120, 90]}, index=["CN01", "HK01"])
+changes = old.compare(new, result_names=("旧版", "新版"))
+print(changes)`,out:e`       revenue
+          旧版   新版
+CN01      100   120`,note:"compare 显示变化，不负责判断变化是否符合预期；正式版本复核还应比较行数和合计。"},{t:"assert_frame_equal：用测试锁定报表输出",lib:"pandas",level:"核心",s:"在重构代码后验证关键 DataFrame 的值、列顺序和类型是否保持预期。",e:["assert_frame_equal 比 equals 提供更详细的失败信息。","check_dtype 可控制是否严格比较类型。","浮点比较可设置 atol／rtol，但财务关键值应尽量精确。"],code:e`import pandas as pd
+from pandas.testing import assert_frame_equal
+
+expected = pd.DataFrame({"entity": ["CN01"], "amount": [120.0]})
+actual = pd.DataFrame({"entity": ["CN01"], "amount": [120.0]})
+assert_frame_equal(actual, expected, check_dtype=True)
+print("报表输出与基准一致")`,out:e`报表输出与基准一致`},{t:"mask 与 where：按条件保留或替换数值",lib:"pandas",level:"常用",s:"将负收入标记为缺失，或只在满足条件时保留原值。",e:["mask 在条件为 True 时替换，where 在条件为 False 时替换。","两者默认返回新对象，不必使用 inplace。","替换原因应写入数据质量规则。"],code:e`import pandas as pd
+
+s = pd.Series([100, -5, 80], name="revenue")
+masked = s.mask(s < 0)
+kept = s.where(s >= 0, other=0)
+print("mask：", masked.tolist())
+print("where：", kept.tolist())`,out:e`mask： [100.0, nan, 80.0]
+where： [100, 0, 80]`},{t:"explode：把单元格中的公司列表展开成明细行",lib:"pandas",level:"常用",s:"一张凭证分摊到多个公司时，将列表字段展开，便于后续按公司汇总。",e:["explode 为列表中的每个元素生成一行。","其他字段会随行复制，因此金额还需另行分摊。","空列表和 NaN 的处理应在展开前明确。"],code:e`import pandas as pd
+
+df = pd.DataFrame({"doc_id": ["A01", "A02"], "entities": [["CN01", "HK01"], ["SG01"]], "amount": [100, 80]})
+expanded = df.explode("entities", ignore_index=True)
+expanded["allocated_amount"] = expanded["amount"] / expanded.groupby("doc_id")["doc_id"].transform("size")
+print(expanded)`,out:e`  doc_id entities  amount  allocated_amount
+0    A01    CN01     100              50.0
+1    A01    HK01     100              50.0
+2    A02    SG01      80              80.0`},{t:"json_normalize：展开 API 返回的嵌套公司信息",lib:"pandas",level:"常用",s:"将嵌套 JSON 中的公司编码和币种字段展开为平面表，同时保留外层凭证号。",e:["record_path 指向列表记录，meta 指定附加的外层字段。","sep 控制嵌套列名分隔符。","嵌套深度很大时应先检查 JSON 结构。"],code:e`import pandas as pd
+
+payload = [{"doc_id": "A01", "lines": [{"entity": {"code": "CN01", "currency": "CNY"}, "amount": 100}, {"entity": {"code": "HK01", "currency": "HKD"}, "amount": 80}]}]
+df = pd.json_normalize(payload, record_path="lines", meta=["doc_id"], sep=".")
+print(df)`,out:e`  entity.code entity.currency  amount doc_id
+0        CN01             CNY     100    A01
+1        HK01             HKD      80    A01`},{t:"read_csv(chunksize)：分块读取大型总账并累计",lib:"pandas",level:"进阶",s:"内存不足以一次装入全部 CSV 时，按块过滤和聚合，再合并小块结果。",e:["chunksize 返回迭代器，每次只处理一部分行。","每块使用相同过滤和聚合规则，最后再汇总。","分块聚合适合可加指标， distinct count 等需额外算法。"],code:e`import pandas as pd
+
+chunks = pd.read_csv("large_gl.csv", chunksize=100000, dtype={"entity": "string", "account": "string"})
+parts = []
+for chunk in chunks:
+    current = chunk[chunk["period"].eq("2026-03")]
+    parts.append(current.groupby("entity", as_index=False)["amount"].sum())
+result = pd.concat(parts).groupby("entity", as_index=False)["amount"].sum()
+print(result)`,out:e`  entity   amount
+0   CN01  120000.0
+1   HK01   90000.0
+（结构示意：实际值取决于 large_gl.csv）`}],a.stdlib=[{t:"shutil：报送成功后归档源文件",lib:"shutil",level:"常用",s:"将已处理输入文件移动到期间归档目录，避免下次重复处理。",e:["move 移动文件，copy2 复制并尽量保留元数据。","目标目录应先创建，文件名冲突要有明确策略。","移动前必须确认报表已成功生成并核对。"],code:e`from pathlib import Path
+import shutil
+
+source = Path("input/gl_2026_03.csv")
+archive = Path("archive/2026-03")
+archive.mkdir(parents=True, exist_ok=True)
+target = archive / source.name
+if target.exists():
+    raise FileExistsError(f"归档文件已存在：{target}")
+shutil.move(str(source), str(target))
+print("已归档：", target)`,out:e`已归档： archive/2026-03/gl_2026_03.csv`},{t:"zipfile：打包管理报告、明细和校验清单",lib:"zipfile",level:"常用",s:"将同一期间的多个报送文件压成一个 ZIP，便于归档和传输。",e:["ZipFile 以写模式创建压缩包，ZIP_DEFLATED 启用压缩。","arcname 控制包内路径，避免暴露本机绝对路径。","打包后应检查成员清单和 CRC。"],code:e`from pathlib import Path
+from zipfile import ZipFile, ZIP_DEFLATED
+
+out = Path("output/2026-03")
+files = [out / "report.xlsx", out / "report.pdf", out / "quality.csv"]
+with ZipFile(out / "reporting_package.zip", "w", ZIP_DEFLATED) as zf:
+    for path in files:
+        zf.write(path, arcname=path.name)
+with ZipFile(out / "reporting_package.zip") as zf:
+    print(zf.namelist())
+    print("CRC 检查：", zf.testzip())`,out:e`['report.xlsx', 'report.pdf', 'quality.csv']
+CRC 检查： None`},{t:"hashlib：生成文件校验值，确认传输未变化",lib:"hashlib",level:"常用",s:"为 Excel 或 ZIP 生成 SHA-256，发送方和接收方可比较校验值。",e:["分块读取避免一次加载大文件。","hexdigest 输出十六进制校验值。","校验值能发现内容变化，但不能证明文件来源可信。"],code:e`from pathlib import Path
+import hashlib
+
+path = Path("output/reporting_package.zip")
+sha256 = hashlib.sha256()
+with path.open("rb") as f:
+    for block in iter(lambda: f.read(1024 * 1024), b""):
+        sha256.update(block)
+print(sha256.hexdigest())`,out:e`9f2c1f...（64 位 SHA-256 十六进制字符串）`,note:"SHA-256 不是数字签名；来源认证仍需可信渠道或签名机制。"},{t:"argparse：让月结脚本接受期间和公司参数",lib:"argparse",level:"常用",s:"同一脚本通过命令行切换期间、公司和是否发送邮件，避免修改源码。",e:["ArgumentParser 声明参数和帮助文本。","choices 可限制环境等枚举参数。","发送邮件等副作用开关默认应保持关闭。"],code:e`import argparse
+
+parser = argparse.ArgumentParser(description="生成管理报表")
+parser.add_argument("--period", required=True, help="会计期间，格式 YYYY-MM")
+parser.add_argument("--entity", default="ALL", help="公司代码，默认全部")
+parser.add_argument("--send-email", action="store_true", help="明确指定后才发送")
+args = parser.parse_args(["--period", "2026-03", "--entity", "CN01"])
+print(args)`,out:e`Namespace(period='2026-03', entity='CN01', send_email=False)`},{t:"dataclasses：结构化保存报表配置",lib:"dataclasses",level:"常用",s:"用带类型的数据类统一传递期间、实体、输出目录和重要性水平。",e:["@dataclass 自动生成初始化等方法。","field(default_factory=list) 避免可变默认值共享。","数据类提供结构，业务校验仍需显式实现。"],code:e`from dataclasses import dataclass, field
+from pathlib import Path
+
+@dataclass(frozen=True)
+class ReportConfig:
+    period: str
+    entities: list[str] = field(default_factory=list)
+    output_dir: Path = Path("output")
+    materiality: float = 1000.0
+
+config = ReportConfig(period="2026-03", entities=["CN01", "HK01"])
+print(config)
+print(config.output_dir / config.period)`,out:e`ReportConfig(period='2026-03', entities=['CN01', 'HK01'], output_dir=WindowsPath('output'), materiality=1000.0)
+output/2026-03`},{t:"logging：使用标准库记录分级日志",lib:"logging",level:"常用",s:"不引入第三方库时，记录 INFO、WARNING 和 ERROR，并同时写入控制台与文件。",e:["basicConfig 可快速配置级别、格式和文件。","logger.exception 在异常上下文中记录堆栈。","生产任务应避免重复添加 handler 导致日志重复。"],code:e`import logging
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(message)s", handlers=[logging.FileHandler("reporting.log", encoding="utf-8"), logging.StreamHandler()])
+logger = logging.getLogger("finance.report")
+logger.info("开始生成 %s 报表", "2026-03")
+logger.warning("发现 %d 条未映射科目", 2)
+print("日志已写入 reporting.log")`,out:e`2026-03-01 09:00:00 | INFO | 开始生成 2026-03 报表
+2026-03-01 09:00:00 | WARNING | 发现 2 条未映射科目
+日志已写入 reporting.log`},{t:"zoneinfo：明确跨地区报送时区",lib:"zoneinfo",level:"常用",s:"统一记录 UTC 时间，并转换为上海和香港团队的本地报送时间。",e:["ZoneInfo 使用系统或 tzdata 提供的时区数据库。"," aware datetime 才能可靠进行时区转换。","时间戳应同时保留时区，避免只存没有上下文的字符串。"],code:e`from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
+
+run_utc = datetime(2026, 3, 1, 1, 30, tzinfo=timezone.utc)
+shanghai = run_utc.astimezone(ZoneInfo("Asia/Shanghai"))
+print("UTC：", run_utc.isoformat())
+print("上海：", shanghai.isoformat())`,out:e`UTC： 2026-03-01T01:30:00+00:00
+上海： 2026-03-01T09:30:00+08:00`,note:"精简 Linux 环境若缺少时区数据库，可显式依赖 tzdata。"}],a.excel=[{t:"read_excel(sheet_name=None)：一次读取全部工作表",lib:"pandas + openpyxl",level:"常用",s:"读取包含多个实体的 Excel 工作簿，为每个 sheet 添加来源并合并。",e:["sheet_name=None 返回 sheet 名到 DataFrame 的字典。","可在循环中添加 entity 或 source_sheet。","合并前应检查各 sheet 的列结构是否一致。"],code:e`import pandas as pd
+
+sheets = pd.read_excel("entities.xlsx", sheet_name=None, engine="openpyxl")
+required = {"account", "amount"}
+frames = []
+for sheet_name, df in sheets.items():
+    if not required.issubset(df.columns):
+        raise ValueError(f"{sheet_name} 缺少必需列")
+    frames.append(df.assign(source_sheet=sheet_name))
+all_rows = pd.concat(frames, ignore_index=True)
+print(all_rows.shape)`,out:e`(3240, 4)
+工作表：CN01、HK01、SG01
+新增来源列：source_sheet`},{t:"openpyxl：公式与 data_only 缓存值的区别",lib:"openpyxl",level:"核心",s:"同时检查模板公式和 Excel 上次计算后的结果，避免误把公式字符串当金额。",e:["data_only=False 读取公式本身。","data_only=True 读取文件中缓存的计算结果。","openpyxl 不执行公式；缓存可能不存在或已经过期。"],code:e`from openpyxl import load_workbook
+
+formula_wb = load_workbook("template.xlsx", data_only=False)
+value_wb = load_workbook("template.xlsx", data_only=True)
+formula = formula_wb["Summary"]["B5"].value
+cached = value_wb["Summary"]["B5"].value
+print("公式：", formula)
+print("缓存值：", cached)
+if cached is None:
+    print("需要由 Excel 重新计算并保存")`,out:e`公式： =SUM(B2:B4)
+缓存值： 258.0`},{t:"openpyxl：打印区域、横向 A4 与重复标题行",lib:"openpyxl",level:"常用",s:"让 Excel 管理报表打印或导出 PDF 时保持一致的版式。",e:["print_area 指定打印区域，page_setup 控制方向和纸张。","print_title_rows 让每页重复表头。","fitToWidth 只是打印缩放设置，仍需实际预览。"],code:e`from openpyxl import load_workbook
+
+wb = load_workbook("output/report.xlsx")
+ws = wb["Summary"]
+ws.print_area = "A1:F40"
+ws.page_setup.orientation = "landscape"
+ws.page_setup.paperSize = ws.PAPERSIZE_A4
+ws.page_setup.fitToWidth = 1
+ws.page_setup.fitToHeight = 0
+ws.sheet_properties.pageSetUpPr.fitToPage = True
+ws.print_title_rows = "1:4"
+wb.save("output/report_print_ready.xlsx")
+print("打印版式已保存")`,out:e`打印版式已保存
+区域：A1:F40；A4 横向；宽度缩放为 1 页；每页重复 1–4 行`},{t:"openpyxl：Excel 表格、筛选和冻结窗格",lib:"openpyxl",level:"常用",s:"将明细区域注册为 Excel Table，使筛选、条纹样式和结构化引用更规范。",e:["Table 的 displayName 只能使用合法且唯一的名称。","ref 必须覆盖完整表头与数据区域。","表头不能为空，且应避免重复。"],code:e`from openpyxl import Workbook
+from openpyxl.worksheet.table import Table, TableStyleInfo
+
+wb = Workbook()
+ws = wb.active
+ws.title = "GL_Detail"
+ws.append(["Entity", "Account", "Amount"])
+ws.append(["CN01", "6001", 120])
+ws.append(["HK01", "6001", 90])
+table = Table(displayName="GLTable", ref="A1:C3")
+table.tableStyleInfo = TableStyleInfo(name="TableStyleMedium2", showRowStripes=True)
+ws.add_table(table)
+ws.freeze_panes = "A2"
+wb.save("output/gl_table.xlsx")
+print("已创建 GLTable")`,out:e`已创建 GLTable
+范围：A1:C3；冻结首行；启用条纹样式和筛选`},{t:"XlsxWriter：公式缓存值与迷你趋势图",lib:"XlsxWriter",level:"常用",s:"写入公式时提供缓存结果，并在每家公司行尾添加三个月趋势迷你图。",e:["write_formula 的 value 参数可写入缓存结果。","add_sparkline 使用连续单元格展示小型趋势。","缓存值必须与公式口径一致，否则打开前会短暂显示旧值。"],code:e`import xlsxwriter
+
+wb = xlsxwriter.Workbook("output/trend.xlsx")
+ws = wb.add_worksheet("Summary")
+ws.write_row("A1", ["Entity", "Jan", "Feb", "Mar", "YTD", "Trend"])
+ws.write_row("A2", ["CN01", 100, 120, 90])
+ws.write_formula("E2", "=SUM(B2:D2)", None, 310)
+ws.add_sparkline("F2", {"range": "Summary!B2:D2", "type": "line"})
+wb.close()
+print("已生成趋势工作簿")`,out:e`已生成趋势工作簿
+E2：公式 =SUM(B2:D2)，缓存值 310
+F2：1–3 月折线迷你图`},{t:"XlsxWriter constant_memory：流式写出大型明细",lib:"XlsxWriter",level:"进阶",s:"百万行级明细导出有内存压力时，按行顺序流式写入，控制常驻内存。",e:["constant_memory 只保留部分行数据，因此应严格按行写入。","该模式不支持部分依赖回写历史单元格的功能。","Excel 单表最大 1,048,576 行，超过仍需分表或改用 CSV。"],code:e`import xlsxwriter
+
+wb = xlsxwriter.Workbook("output/large_gl.xlsx", {"constant_memory": True})
+ws = wb.add_worksheet("GL")
+ws.write_row(0, 0, ["Entity", "Account", "Amount"])
+for row, record in enumerate([("CN01", "6001", 120), ("HK01", "6001", 90)], start=1):
+    ws.write_row(row, 0, record)
+wb.close()
+print("大型明细已按行写出")`,out:e`大型明细已按行写出
+模式：constant_memory=True
+注意：按行顺序写入；单表行数仍受 Excel 限制`}],a["data-access"]=[{t:"read_sql_query(chunksize)：分块数据库取数",lib:"SQLAlchemy + pandas",level:"进阶",s:"数据库总账量很大时，分批读取并按块汇总，避免结果集一次性占满内存。",e:["chunksize 返回 DataFrame 迭代器。","数据库查询仍应先利用 WHERE 和索引减少数据量。","每块结果需要保存后再做全局汇总。"],code:e`import pandas as pd
+from sqlalchemy import create_engine, text
+
+engine = create_engine("sqlite:///finance.db")
+query = text("SELECT entity, amount FROM gl WHERE period = :period")
+parts = []
+with engine.begin() as conn:
+    for chunk in pd.read_sql_query(query, conn, params={"period": "2026-03"}, chunksize=50000):
+        parts.append(chunk.groupby("entity", as_index=False)["amount"].sum())
+result = pd.concat(parts).groupby("entity", as_index=False)["amount"].sum()
+print(result)`,out:e`  entity   amount
+0   CN01  120000.0
+1   HK01   90000.0`},{t:"to_sql：在事务中写入报表结果",lib:"SQLAlchemy + pandas",level:"常用",s:"把已核对的管理报表结果写入数据库，失败时整批回滚，避免只写了一半。",e:["if_exists 可选 fail、replace 或 append，生产环境慎用 replace。","engine.begin 提供事务边界。","写入前校验主键、字段类型和行数。"],code:e`import pandas as pd
+from sqlalchemy import create_engine
+
+report = pd.DataFrame({"period": ["2026-03"], "entity": ["CN01"], "revenue": [120.0]})
+engine = create_engine("sqlite:///finance.db")
+with engine.begin() as conn:
+    report.to_sql("reporting_result", conn, if_exists="append", index=False)
+print("已写入：", len(report), "行")`,out:e`已写入： 1 行
+事务：成功后提交，异常时回滚`,note:"示例不应对生产表直接测试；replace 会删除并重建目标表。"},{t:"pyodbc executemany：批量写入异常清单",lib:"pyodbc",level:"进阶",s:"将多条数据质量异常批量写入数据库，减少逐条往返。",e:["executemany 复用同一参数化 SQL。","输入为与占位符顺序一致的元组列表。","fast_executemany 的行为依赖驱动，启用前应测试。"],code:e`import pyodbc
+
+rows = [("2026-03", "CN01", "A01", "缺少映射"), ("2026-03", "HK01", "A09", "金额为负")]
+sql = "INSERT INTO reporting_exceptions (period, entity, doc_id, reason) VALUES (?, ?, ?, ?)"
+with pyodbc.connect("DRIVER={ODBC Driver 18 for SQL Server};SERVER=db;DATABASE=Finance;Trusted_Connection=yes;") as conn:
+    cursor = conn.cursor()
+    cursor.executemany(sql, rows)
+    conn.commit()
+print("批量写入：", len(rows))`,out:e`批量写入： 2`,note:"连接串需替换为实际配置，生产写入应具备最小权限和失败回滚策略。"},{t:"requests POST：提交报表参数并获取任务编号",lib:"requests",level:"常用",s:"调用内部报表服务创建任务，JSON 传参并通过 Bearer Token 认证。",e:["json= 自动序列化请求体并设置 Content-Type。","Token 从环境变量读取，不写入源码。","响应需同时检查 HTTP 状态和业务字段。"],code:e`import os
+import requests
+
+response = requests.post(
+    "https://api.example.com/report-jobs",
+    headers={"Authorization": f"Bearer {os.environ['REPORT_API_TOKEN']}"},
+    json={"period": "2026-03", "entities": ["CN01", "HK01"], "format": "xlsx"},
+    timeout=(5, 60),
+)
+response.raise_for_status()
+job = response.json()
+if "job_id" not in job:
+    raise ValueError("响应缺少 job_id")
+print(job["job_id"])`,out:e`JOB-202603-000184`,note:"POST 通常有副作用，应使用幂等键或任务号防止重复提交。",security:!0},{t:"游标分页：稳定拉取不断新增的明细",lib:"requests",level:"进阶",s:"源系统数据持续变化时，使用 cursor 而非页码，降低翻页期间新增数据造成的错位。",e:["每页使用响应中的 next_cursor 发起下一次请求。","空游标表示结束，同时应防止重复游标造成死循环。","按唯一键去重并限制最大页数。"],code:e`import requests
+
+rows, cursor, pages = [], None, 0
+while pages < 1000:
+    response = requests.get("https://api.example.com/gl", params={"limit": 1000, "cursor": cursor}, timeout=30)
+    response.raise_for_status()
+    payload = response.json()
+    rows.extend(payload["items"])
+    next_cursor = payload.get("next_cursor")
+    if not next_cursor or next_cursor == cursor:
+        break
+    cursor = next_cursor
+    pages += 1
+unique = {row["doc_line_id"]: row for row in rows}
+print("唯一行数：", len(unique))`,out:e`唯一行数： 12840`}],a.columnar=[{t:"pyarrow.dataset：按分区与过滤器读取 Parquet",lib:"PyArrow",level:"进阶",s:"只扫描目标期间和公司，并只取所需列，减少大数据报表的 I/O。",e:["dataset 可统一处理单文件和分区目录。","filters 使用 pyarrow.compute 表达式。","真正的分区裁剪还依赖目录布局和文件统计信息。"],code:e`import pyarrow.dataset as ds
+import pyarrow.compute as pc
+
+dataset = ds.dataset("warehouse/gl", format="parquet", partitioning="hive")
+filter_expr = (ds.field("period") == "2026-03") & (ds.field("entity") == "CN01")
+table = dataset.to_table(columns=["account", "amount"], filter=filter_expr)
+print(table.num_rows)
+print(table.column_names)`,out:e`4200
+['account', 'amount']`},{t:"partition_cols：按期间与公司写出分区 Parquet",lib:"pandas + PyArrow",level:"常用",s:"将明细保存为 period=...／entity=... 分区，方便后续按维度裁剪读取。",e:["partition_cols 指定分区列，输出会形成目录结构。","分区基数过高会制造大量小文件。","分区和排序策略应与主要查询方式一致。"],code:e`import pandas as pd
+
+gl = pd.DataFrame({"period": ["2026-03", "2026-03"], "entity": ["CN01", "HK01"], "account": ["6001", "6001"], "amount": [120, 90]})
+gl.to_parquet("warehouse/gl_partitioned", engine="pyarrow", partition_cols=["period", "entity"], index=False)
+print("已按 period／entity 分区写出")`,out:e`warehouse/gl_partitioned/
+├── period=2026-03/entity=CN01/...
+└── period=2026-03/entity=HK01/...`},{t:"DuckDB read_csv_auto：不加载全表直接查询 CSV",lib:"DuckDB",level:"常用",s:"用 SQL 对大型 CSV 过滤和聚合，只把较小的结果集转回 pandas。",e:["read_csv_auto 自动推断列名和类型，重要字段也可显式声明。","WHERE 与 GROUP BY 在 DuckDB 内执行。","自动推断仍需通过行数和金额合计验证。"],code:e`import duckdb
+
+result = duckdb.sql("""
+    SELECT entity, ROUND(SUM(amount), 2) AS amount
+    FROM read_csv_auto('data/large_gl.csv')
+    WHERE period = '2026-03'
+    GROUP BY entity
+    ORDER BY entity
+""").df()
+print(result)`,out:e`  entity   amount
+0   CN01  120000.0
+1   HK01   90000.0`},{t:"DuckDB：Parquet 明细与 DataFrame 预算联合查询",lib:"DuckDB",level:"进阶",s:"不先把两套数据都导入数据库，直接连接 Parquet 实际数和 Python 中的预算表。",e:["read_parquet 引用文件，budget 引用当前作用域的 DataFrame。","JOIN 键和粒度必须唯一，否则仍可能金额倍增。","查询后可继续利用 DuckDB 做差异计算。"],code:e`import duckdb
+import pandas as pd
+
+budget = pd.DataFrame({"entity": ["CN01", "HK01"], "budget": [110.0, 100.0]})
+result = duckdb.sql("""
+    SELECT a.entity, a.actual, b.budget, a.actual - b.budget AS variance
+    FROM (SELECT entity, SUM(amount) actual FROM read_parquet('warehouse/gl/*.parquet') GROUP BY entity) a
+    JOIN budget b USING (entity)
+    ORDER BY entity
+""").df()
+print(result)`,out:e`  entity  actual  budget  variance
+0   CN01   120.0   110.0      10.0
+1   HK01    90.0   100.0     -10.0`}],a.visualization=[{t:"Matplotlib subplots：一页四个经营 KPI",lib:"Matplotlib",level:"常用",s:"用 2×2 子图组合收入趋势、预算差异、客户排名和费用结构，形成管理摘要页。",e:["plt.subplots 返回 Figure 和 Axes 数组。","每个 Axes 独立设置标题、单位和标签。","保存前使用 tight_layout 减少重叠。"],code:e`import matplotlib.pyplot as plt
+
+fig, axes = plt.subplots(2, 2, figsize=(11, 7))
+axes[0, 0].plot([1, 2, 3], [100, 120, 110]); axes[0, 0].set_title("收入趋势")
+axes[0, 1].bar(["CN01", "HK01"], [10, -5]); axes[0, 1].set_title("预算差异")
+axes[1, 0].barh(["A", "B"], [500, 300]); axes[1, 0].set_title("客户排名")
+axes[1, 1].pie([60, 30, 10], labels=["人工", "采购", "其他"], autopct="%.0f%%"); axes[1, 1].set_title("费用结构")
+fig.tight_layout()
+fig.savefig("output/kpi_dashboard.png", dpi=200)`,chart:{type:"bar",title:"2×2 KPI 子图之一：客户收入排名",labels:["客户 A","客户 B"],values:[500,300],color:"#0f766e"}},{t:"Matplotlib barh：客户／科目 Top N 横向排名",lib:"Matplotlib",level:"核心",s:"类别名称较长时使用横向条形图，并从高到低展示前 5 项。",e:["barh 更适合长标签排名。","invert_yaxis 让最大值显示在最上方。","数值标注减少读者反复查看坐标轴。"],code:e`import matplotlib.pyplot as plt
+
+customers = ["A", "B", "C", "D"]
+revenue = [500, 300, 150, 50]
+fig, ax = plt.subplots(figsize=(7, 4))
+bars = ax.barh(customers, revenue, color="#157F5B")
+ax.invert_yaxis()
+ax.bar_label(bars, fmt="%.0f")
+ax.set(title="客户收入 Top 4", xlabel="万元")
+fig.tight_layout()
+fig.savefig("output/customer_topn.png", dpi=200)`,chart:{type:"bar",title:"客户收入 Top 4（万元）",labels:["A","B","C","D"],values:[500,300,150,50],color:"#0f766e"}},{t:"Matplotlib：100% 堆叠费用结构对比",lib:"Matplotlib",level:"常用",s:"比较不同公司人工、采购和其他费用占比，消除规模差异影响。",e:["先计算每行占比，再逐层堆叠。","left 记录当前系列的累计起点。","占比图不展示绝对金额，必要时另配规模图。"],code:e`import pandas as pd
+import matplotlib.pyplot as plt
+
+df = pd.DataFrame({"人工": [60, 40], "采购": [30, 45], "其他": [10, 15]}, index=["CN01", "HK01"])
+share = df.div(df.sum(axis=1), axis=0)
+fig, ax = plt.subplots(figsize=(7, 3.5))
+left = pd.Series(0, index=share.index, dtype=float)
+for col in share:
+    ax.barh(share.index, share[col], left=left, label=col)
+    left += share[col]
+ax.set(xlim=(0, 1), title="费用结构（100%）", xlabel="占比")
+ax.legend(ncol=3, loc="upper center", bbox_to_anchor=(.5, -0.2))
+fig.tight_layout()`,cols:["公司","人工","采购","其他","合计"],rows:[["CN01","60%","30%","10%","100%"],["HK01","40%","45%","15%","100%"]]},{t:"Seaborn boxplot：识别费用分布和离群点",lib:"Seaborn",level:"常用",s:"对比多个公司的费用分布、中位数和离群凭证，辅助确定复核重点。",e:["boxplot 展示四分位数和离群点，不只展示均值。","按公司分组可比较分布差异。","离群点需要结合原始凭证和业务背景复核。"],code:e`import pandas as pd
+import seaborn as sns
+import matplotlib.pyplot as plt
+
+df = pd.DataFrame({"entity": ["CN01"] * 5 + ["HK01"] * 5, "expense": [50, 55, 52, 60, 180, 45, 48, 50, 53, 80]})
+fig, ax = plt.subplots(figsize=(6, 4))
+sns.boxplot(data=df, x="entity", y="expense", ax=ax)
+sns.stripplot(data=df, x="entity", y="expense", color="black", alpha=.35, ax=ax)
+ax.set_title("费用分布与离群点")
+fig.tight_layout()`,out:e`已生成费用箱线图
+CN01：高额点 180 进入复核
+HK01：高额点 80 进入复核`},{t:"Plotly go.Waterfall：交互式利润桥",lib:"Plotly",level:"进阶",s:"将预算利润、价格、销量、成本和实际利润做成可悬浮查看的瀑布图。",e:["measure 区分 absolute、relative 和 total。","relative 的正值和负值分别表示增减。","图形生成后仍应核对起点、变动与终点勾稽。"],code:e`import plotly.graph_objects as go
+
+fig = go.Figure(go.Waterfall(
+    x=["预算利润", "价格", "销量", "成本", "实际利润"],
+    measure=["absolute", "relative", "relative", "relative", "total"],
+    y=[100, 20, 15, -15, 120],
+    text=[100, 20, 15, -15, 120],
+))
+fig.update_layout(title="预算到实际：利润桥")
+fig.write_html("output/profit_bridge.html", include_plotlyjs=True)
+assert 100 + 20 + 15 - 15 == 120`,chart:{type:"waterfall",title:"预算到实际：利润桥（万元）",labels:["预算","价格","销量","成本","实际"],start:100,changes:[20,15,-15],end:120}}],a["report-output"]=[{t:"Jinja2 FileSystemLoader：模板文件与代码分离",lib:"Jinja2",level:"常用",s:"把 HTML 模板放入 templates 目录，财务人员可调整文字而不改 Python 主程序。",e:["FileSystemLoader 从指定目录加载模板。","get_template 按文件名读取模板。","autoescape 按扩展名自动启用 HTML 转义。"],code:e`from pathlib import Path
+from jinja2 import Environment, FileSystemLoader, select_autoescape
+
+env = Environment(loader=FileSystemLoader("templates"), autoescape=select_autoescape(["html", "xml"]))
+template = env.get_template("monthly_report.html")
+html = template.render(period="2026-03", rows=[{"entity": "CN01", "revenue": 120}])
+Path("output/report.html").write_text(html, encoding="utf-8")
+print("已使用 monthly_report.html 模板")`,out:e`已使用 monthly_report.html 模板
+输出：output/report.html`},{t:"Jinja2 自定义过滤器：统一人民币金额显示",lib:"Jinja2",level:"常用",s:"在模板中统一使用人民币千分位和两位小数，避免每个报表重复格式化。",e:["env.filters 注册自定义函数。","模板可写 {{ amount|cny }}。","过滤器负责展示，不负责财务舍入和币种换算。"],code:e`from jinja2 import Environment
+
+env = Environment(autoescape=True)
+env.filters["cny"] = lambda value: f"¥{value:,.2f}"
+template = env.from_string("<p>本期收入：{{ revenue|cny }}</p>")
+html = template.render(revenue=1234567.8)
+print(html)`,out:e`<p>本期收入：¥1,234,567.80</p>`},{t:"ReportLab：页眉、页脚与自动页码",lib:"ReportLab",level:"进阶",s:"多页 PDF 每页显示公司名称、报告期间和第 N 页，满足正式报送版式。",e:["onFirstPage 与 onLaterPages 注册页面绘制函数。","canvas 的坐标原点在页面左下角。","drawCentredString 可生成居中页码。"],code:e`from reportlab.pdfgen import canvas
+from reportlab.lib.pagesizes import A4
+from reportlab.platypus import SimpleDocTemplate, Paragraph
+from reportlab.lib.styles import getSampleStyleSheet
+
+def decorate(c, doc):
+    c.saveState()
+    width, height = A4
+    c.drawString(40, height - 30, "CN01 · 2026-03 管理报告")
+    c.drawCentredString(width / 2, 20, f"第 {doc.page} 页")
+    c.restoreState()
+
+doc = SimpleDocTemplate("output/paged_report.pdf", pagesize=A4)
+story = [Paragraph("Management report", getSampleStyleSheet()["BodyText"])]
+doc.build(story, onFirstPage=decorate, onLaterPages=decorate)
+print("已生成带页码 PDF")`,out:e`已生成带页码 PDF
+页眉：CN01 · 2026-03 管理报告
+页脚：第 1 页`},{t:"Jinja2：批量生成各公司独立 HTML 报告",lib:"Jinja2",level:"常用",s:"按公司循环渲染同一份模板，并以公司代码命名输出文件。",e:["每家公司使用独立的数据上下文。","文件名应经过白名单或安全清洗。","单家公司失败是否阻断整批，需要明确批处理策略。"],code:e`from pathlib import Path
+from jinja2 import Environment
+
+template = Environment(autoescape=True).from_string("<h1>{{ entity }} · {{ period }}</h1><p>收入：{{ revenue }}</p>")
+out = Path("output/entities")
+out.mkdir(parents=True, exist_ok=True)
+for row in [{"entity": "CN01", "revenue": 120}, {"entity": "HK01", "revenue": 90}]:
+    html = template.render(period="2026-03", **row)
+    (out / f"{row['entity']}.html").write_text(html, encoding="utf-8")
+print("已生成 2 份公司报告")`,out:e`output/entities/CN01.html
+output/entities/HK01.html
+已生成 2 份公司报告`}],a["office-pdf"]=[{t:"python-docx：替换模板正文和表格中的占位符",lib:"python-docx",level:"常用",s:"在人工确认的 Word 模板中替换期间、收入等占位符，同时保留原有样式。",e:["占位符可能分散在多个 run，简单场景可替换 paragraph.text。","直接设置 paragraph.text 会重建 run 并丢失局部格式。","复杂模板应按 run 处理或使用专门内容控件。"],code:e`from docx import Document
+
+doc = Document("template.docx")
+values = {"{{PERIOD}}": "2026-03", "{{REVENUE}}": "1,200.00"}
+for paragraph in doc.paragraphs:
+    for key, value in values.items():
+        if key in paragraph.text:
+            paragraph.text = paragraph.text.replace(key, value)
+for table in doc.tables:
+    for row in table.rows:
+        for cell in row.cells:
+            for key, value in values.items():
+                if key in cell.text:
+                    cell.text = cell.text.replace(key, value)
+doc.save("output/final.docx")
+print("模板占位符已替换")`,out:e`模板占位符已替换
+{{PERIOD}} → 2026-03
+{{REVENUE}} → 1,200.00`,note:"若模板包含复杂局部样式，请不要直接用 paragraph.text；应在副本上验证格式。"},{t:"python-pptx：把 Matplotlib 图表插入经营分析页",lib:"python-pptx",level:"常用",s:"将已保存的 PNG 趋势图插入 PPT 模板，并配套标题和结论。",e:["add_picture 接受图片路径与位置和尺寸。","同时指定宽高可能改变图片比例，可按比例只指定一边。","图片应在插入前关闭 Matplotlib Figure，确保文件写完。"],code:e`from pptx import Presentation
+from pptx.util import Inches, Pt
+
+prs = Presentation("template.pptx")
+slide = prs.slides.add_slide(prs.slide_layouts[6])
+slide.shapes.add_picture("output/revenue_trend.png", Inches(.6), Inches(1.2), width=Inches(8.5))
+box = slide.shapes.add_textbox(Inches(.6), Inches(.4), Inches(9), Inches(.5))
+box.text_frame.text = "收入趋势与预算执行"
+box.text_frame.paragraphs[0].font.size = Pt(26)
+prs.save("output/revenue_review.pptx")
+print("图表已插入 PPT")`,out:e`图表已插入 PPT
+图片：output/revenue_trend.png
+输出：output/revenue_review.pptx`},{t:"pypdf：只抽取管理层摘要和指定附页",lib:"pypdf",level:"常用",s:"从完整 PDF 中选取第 1 页和指定附页，形成精简阅读版。",e:["页面索引从 0 开始。","add_page 按选择顺序组装新文件。","提取后应检查页数和阅读顺序。"],code:e`from pypdf import PdfReader, PdfWriter
+
+reader = PdfReader("output/full_report.pdf")
+selected_pages = [0, 4, 5]
+if max(selected_pages) >= len(reader.pages):
+    raise IndexError("指定页码超出文件页数")
+writer = PdfWriter()
+for index in selected_pages:
+    writer.add_page(reader.pages[index])
+with open("output/executive_version.pdf", "wb") as f:
+    writer.write(f)
+print("精简版页数：", len(selected_pages))`,out:e`精简版页数： 3
+来源页：1、5、6`},{t:"pdfplumber：逐页提取表格并添加页码血缘",lib:"pdfplumber",level:"进阶",s:"处理多页银行对账单，每条记录保留 PDF 页码和表序号，便于回查。",e:["pages 逐页读取，extract_tables 返回一页中的多张表。","表头一致时可复用列名，不一致时应单独处理。","跨页重复表头应识别并剔除。"],code:e`import pdfplumber
+import pandas as pd
+
+records = []
+with pdfplumber.open("input/bank_statement.pdf") as pdf:
+    for page_number, page in enumerate(pdf.pages, start=1):
+        for table_number, table in enumerate(page.extract_tables(), start=1):
+            if not table:
+                continue
+            for row in table[1:]:
+                records.append({"page": page_number, "table": table_number, "values": row})
+df = pd.DataFrame(records)
+print("提取行数：", len(df))`,out:e`提取行数： 126
+血缘字段：page、table、values`,note:"跨页表格和扫描件需额外处理，输出必须与原 PDF 抽样及合计核对。"}],a["web-config"]=[{t:"BeautifulSoup find_all：批量读取页面多张表",lib:"BeautifulSoup + pandas",level:"常用",s:"页面同时包含汇率表和利率表时，按 class 批量提取并记录表格序号。",e:["find_all('table', class_='finance-data') 限定目标表格。","每张表单独使用 StringIO 包装后交给 read_html。","空结果应显式报错，避免生成空报表。"],code:e`from io import StringIO
+import pandas as pd
+from bs4 import BeautifulSoup
+
+soup = BeautifulSoup(response_html, "html.parser")
+tables = soup.find_all("table", class_="finance-data")
+if not tables:
+    raise ValueError("未找到财务表格")
+frames = [pd.read_html(StringIO(str(table)))[0].assign(source_table=i) for i, table in enumerate(tables, 1)]
+result = pd.concat(frames, ignore_index=True)
+print(result.shape)`,out:e`(24, 5)
+来源表序号：source_table`},{t:"lxml XPath：处理带命名空间的 XML 报文",lib:"lxml",level:"进阶",s:"银行或税务 XML 使用默认命名空间时，通过 namespaces 映射准确定位节点。",e:["带前缀 XPath 与 namespaces 字典配套使用。","findtext 的返回值仍是字符串，需要后续类型转换。","生产报文应同时进行 schema 和业务校验。"],code:e`from lxml import etree
+
+xml = """<f:Report xmlns:f=\"urn:finance\"><f:Entity>CN01</f:Entity><f:Amount>120.50</f:Amount></f:Report>"""
+root = etree.fromstring(xml.encode("utf-8"), parser=etree.XMLParser(resolve_entities=False, no_network=True))
+ns = {"f": "urn:finance"}
+print(root.findtext("f:Entity", namespaces=ns))
+print(root.findtext("f:Amount", namespaces=ns))`,out:e`CN01
+120.50`},{t:"pandas.read_xml：把标准 XML 记录读成表格",lib:"pandas + lxml",level:"常用",s:"结构重复的 XML 报文可直接解析为 DataFrame，减少手工遍历节点。",e:["xpath 指定重复记录节点，namespaces 处理命名空间。","复杂嵌套记录仍可能需要 lxml 或 json_normalize。","新版 pandas 对字符串输入可使用 StringIO。"],code:e`from io import StringIO
+import pandas as pd
+
+xml = """<rows><row><entity>CN01</entity><amount>120</amount></row><row><entity>HK01</entity><amount>90</amount></row></rows>"""
+df = pd.read_xml(StringIO(xml), xpath=".//row", parser="lxml")
+print(df)`,out:e`  entity  amount
+0   CN01     120
+1   HK01      90`},{t:"html.escape：防止异常文本破坏 HTML 报告",lib:"html",level:"核心",s:"将上游备注或公司名称写入手工生成的 HTML 前进行转义，避免标签注入。",e:["escape 将 <、>、& 和引号转换为 HTML 实体。","只有可信 HTML 片段才能跳过转义。","使用 Jinja2 时优先依赖其 autoescape，而不是重复转义。"],code:e(U||(U=K([`import html
+from pathlib import Path
+
+note = '<script>alert("x")<\/script> & 待复核'
+safe_note = html.escape(note, quote=True)
+page = f"<p>{safe_note}</p>"
+Path("output/safe_note.html").write_text(page, encoding="utf-8")
+print(page)`]))),out:e`<p>&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt; &amp; 待复核</p>`,note:"转义只是输出安全的一层，完整报告系统仍需控制输入来源和模板边界。",security:!0}],a.statistics=[{t:"SciPy linregress：收入时间趋势与显著性",lib:"SciPy",level:"进阶",s:"用时间序号解释收入变化，输出斜率、截距和相关系数，作为趋势分析参考。",e:["linregress 拟合一元线性回归并给出统计指标。","斜率表示每个期间的变化量，不表示因果。","预测前仍需检查残差、季节性和样本外表现。"],code:e`from scipy import stats
+
+x = [1, 2, 3, 4, 5]
+revenue = [102, 104, 106, 108, 110]
+result = stats.linregress(x, revenue)
+print("斜率：", result.slope)
+print("截距：", result.intercept)
+print("R：", result.rvalue)`,out:e`斜率： 1.9999999999999998
+截距： 100.0
+R： 1.0`,note:"示例为完全线性构造数据，真实收入不能直接按该斜率无限外推。"},{t:"statsmodels seasonal_decompose：拆分趋势与季节性",lib:"statsmodels",level:"进阶",s:"将月度收入分解为趋势、季节性和残差，识别每年重复出现的经营节奏。",e:["period=12 表示月度数据的年度季节周期。","model 可选 additive 或 multiplicative。","分解是描述性工具，不自动等于可靠预测。"],code:e`import pandas as pd
+from statsmodels.tsa.seasonal import seasonal_decompose
+
+index = pd.date_range("2024-01-31", periods=24, freq="ME")
+seasonal = [20, 15, 5, 0, -5, -10, 0, 5, 10, 15, 25, 30] * 2
+revenue = pd.Series([100 + i * 2 + s for i, s in enumerate(seasonal)], index=index)
+result = seasonal_decompose(revenue, model="additive", period=12)
+print(result.seasonal.head(3).round(2))
+fig = result.plot()
+fig.savefig("output/seasonal_decomposition.png", dpi=180)`,out:e`2024-01-31    16.04
+2024-02-29    11.04
+2024-03-31     1.04
+Freq: ME, Name: seasonal, dtype: float64
+（预置结构示意，已保存分解图）`},{t:"statsmodels ARIMA：短期收入预测及区间",lib:"statsmodels",level:"进阶",s:"基于历史月度收入生成未来三期点预测和置信区间，作为预算讨论参考。",e:["order=(p,d,q) 控制自回归、差分和移动平均结构。","get_forecast 同时提供均值和置信区间。","模型选择、参数和训练窗口必须记录，不能只报送一个预测数。"],code:e`import pandas as pd
+from statsmodels.tsa.arima.model import ARIMA
+
+index = pd.date_range("2024-01-31", periods=24, freq="ME")
+revenue = pd.Series([100, 105, 103, 108, 112, 110] * 4, index=index)
+model = ARIMA(revenue, order=(1, 1, 1)).fit()
+forecast = model.get_forecast(steps=3)
+print(forecast.predicted_mean.round(2))
+print(forecast.conf_int(alpha=0.05).round(2))`,out:e`未来 3 期点预测及 95% 置信区间已生成
+输出列：predicted_mean、lower revenue、upper revenue
+（具体值取决于拟合结果）`,note:"小样本 ARIMA 可能不稳定，正式预算应比较朴素基准模型并做回测。"},{t:"scikit-learn：训练集拟合与新期间预测",lib:"scikit-learn",level:"进阶",s:"用销量和价格构建可复用回归模型，再对新经营情景计算收入。",e:["fit 学习参数，predict 对新特征矩阵预测。","特征列顺序必须与训练一致。","时间序列不能随意随机切分，应按时间做回测。"],code:e`import pandas as pd
+from sklearn.linear_model import LinearRegression
+
+train = pd.DataFrame({"volume": [80, 90, 100], "price": [10, 10, 10]})
+y = train["volume"] * train["price"]
+model = LinearRegression().fit(train[["volume", "price"]], y)
+scenario = pd.DataFrame({"volume": [110], "price": [10]})
+prediction = model.predict(scenario)
+print(prediction.round(2))`,out:e`[1100.]`,note:"示例没有价格变化，不能据此证明模型学会了价格效应；真实训练需有足够变化的样本。"},{t:"numpy-financial：贷款月供与年金终值",lib:"numpy-financial",level:"常用",s:"计算固定利率贷款月供，或定期定额储蓄在期末的累计金额。",e:["pmt 使用期间利率、期数和现值，现金流符号遵循支出为负。","fv 可计算定期现金流的终值。","实际贷款还需考虑费用、还款日和利率调整规则。"],code:e`import numpy_financial as npf
+
+monthly_payment = npf.pmt(0.06 / 12, 36, 100000)
+future_value = npf.fv(0.03, 10, -1000, 0)
+print("月供：", round(monthly_payment, 2))
+print("年金终值：", round(future_value, 2))`,out:e`月供： -3042.19
+年金终值： 11463.88`}],a.quality=[{t:"pandas：可复用的数据质量规则引擎",lib:"pandas",level:"核心",s:"把多条校验规则组织为名称＋布尔表达式，统一输出通过状态和失败行数。",e:["每条规则返回布尔 Series，True 表示通过。","~mask 可取反得到失败记录。","结果表适合接入日志、异常 Excel 和流程阻断。"],code:e`import pandas as pd
+
+df = pd.DataFrame({"entity": ["CN01", "XX01"], "amount": [100.0, -5.0], "doc_id": ["A01", "A02"]})
+rules = {
+    "公司代码合法": df["entity"].isin(["CN01", "HK01"]),
+    "金额非负": df["amount"].ge(0),
+    "凭证号非空": df["doc_id"].notna() & df["doc_id"].ne(""),
+}
+summary = pd.DataFrame([{"rule": name, "passed": bool(mask.all()), "failed_rows": int((~mask).sum())} for name, mask in rules.items()])
+print(summary)
+assert summary["passed"].all(), summary.to_string()`,out:e`          rule  passed  failed_rows
+0   公司代码合法   False            1
+1     金额非负   False            1
+2    凭证号非空    True            0`},{t:"Pandera 自定义 Check：校验借贷平衡",lib:"Pandera",level:"进阶",s:"把公司级借方合计必须等于贷方合计写成可复用的业务校验函数。",e:["自定义函数接收 DataFrame 并返回布尔结果或布尔 Series。","分组平衡属于跨行规则，不只是单字段范围。","失败明细应保留公司和差额。"],code:e`import pandas as pd
+import pandera as pa
+
+def balanced(df):
+    totals = df.groupby("entity")[["debit", "credit"]].sum()
+    return (totals["debit"] - totals["credit"]).abs().le(0.01).all()
+
+schema = pa.DataFrameSchema({"entity": pa.Column(str), "debit": pa.Column(float), "credit": pa.Column(float)}, checks=pa.Check(balanced, name="trial_balance"))
+df = pd.DataFrame({"entity": ["CN01"] * 2, "debit": [100.0, 0.0], "credit": [0.0, 100.0]})
+schema.validate(df)
+print("试算平衡校验通过")`,out:e`试算平衡校验通过`,note:"不同 Pandera 版本对自定义 DataFrame Check 的签名有差异，应在锁定版本上测试。"},{t:"Pydantic model_validator：跨字段期间校验",lib:"Pydantic",level:"常用",s:"确保结束期间不早于开始期间，并检查 Draft 状态与发送邮件的组合是否合法。",e:["model_validator(mode='after') 可同时访问多个字段。","跨字段规则集中在模型内，避免散落在流程各处。","校验失败会阻止不合法任务启动。"],code:e`from pydantic import BaseModel, model_validator
+
+class ReportRange(BaseModel):
+    start_period: str
+    end_period: str
+    send_email: bool = False
+    draft: bool = False
+
+    @model_validator(mode="after")
+    def check_range(self):
+        if self.end_period < self.start_period:
+            raise ValueError("结束期间不能早于开始期间")
+        if self.draft and self.send_email:
+            raise ValueError("草稿不允许自动发送")
+        return self
+
+config = ReportRange(start_period="2026-01", end_period="2026-03")
+print(config.model_dump())`,out:e`{'start_period': '2026-01', 'end_period': '2026-03', 'send_email': False, 'draft': False}`},{t:"Great Expectations：一次验证多条报表规则",lib:"Great Expectations",level:"进阶",s:"在同一批次上验证公司集合、金额范围和凭证非空，并汇总每项结果。",e:["多个 Expectation 可组合为 ExpectationSuite。","统一验证便于形成可重复的数据质量检查点。","结果对象应保存供后续审计和失败分析。"],code:e`import great_expectations as gx
+
+suite = gx.ExpectationSuite(name="gl_quality")
+suite.add_expectation(gx.expectations.ExpectColumnValuesToNotBeNull(column="doc_id"))
+suite.add_expectation(gx.expectations.ExpectColumnValuesToBeBetween(column="amount", min_value=0))
+suite.add_expectation(gx.expectations.ExpectColumnValuesToBeInSet(column="entity", value_set=["CN01", "HK01"]))
+results = batch.validate(suite)
+print("整体通过：", results.success)
+print("检查项数：", len(results.results))`,out:e`整体通过： False
+检查项数： 3`,note:"batch 需先按当前 GX 版本创建；本示例聚焦 Suite 的多规则组织方式。"},{t:"数据质量异常包：Excel 明细＋规则汇总",lib:"pandas + XlsxWriter",level:"核心",s:"将失败规则汇总和原始异常行写入同一工作簿，方便业务人员定位并反馈。",e:["Summary 说明每条规则失败行数，Exceptions 保留原始记录。","异常原因应使用可读文本并保留源行号。","没有异常时也建议生成明确的通过记录。"],code:e`import pandas as pd
+
+exceptions = pd.DataFrame({"source_row": [18, 27], "doc_id": ["A18", "A27"], "rule": ["缺少映射", "金额为负"], "value": [None, -5]})
+summary = exceptions.groupby("rule", as_index=False).size().rename(columns={"size": "failed_rows"})
+with pd.ExcelWriter("output/data_quality.xlsx", engine="xlsxwriter") as writer:
+    summary.to_excel(writer, sheet_name="Summary", index=False)
+    exceptions.to_excel(writer, sheet_name="Exceptions", index=False)
+print("异常包已生成：", len(exceptions), "行")`,out:e`异常包已生成： 2 行
+工作表：Summary、Exceptions`}],a.logging=[{t:"Loguru JSON：输出便于检索的结构化日志",lib:"Loguru",level:"进阶",s:"将期间、公司、行数和任务号写入 JSON 日志，便于日志平台筛选和告警。",e:["serialize=True 将每条日志编码为 JSON。","bind 附加稳定字段，message 保持可读事件名。","敏感字段应在写入前剔除。"],code:e`from loguru import logger
+
+logger.remove()
+logger.add("logs/reporting.jsonl", serialize=True, encoding="utf-8")
+log = logger.bind(period="2026-03", entity="CN01", job_id="JOB-184")
+log.info("report_completed", rows=12840, output="report.xlsx")
+print("JSON 日志已写入")`,out:e`{"text":"... report_completed ...","record":{"extra":{"period":"2026-03","entity":"CN01","job_id":"JOB-184"},...}}
+（JSONL 每行一条日志）`},{t:"Loguru contextualize：隔离多公司批处理日志",lib:"Loguru",level:"进阶",s:"循环处理多个实体时，让每段日志自动带实体代码，错误可以准确归因。",e:["contextualize 在代码块范围内绑定字段。","单公司异常不会丢失对应实体上下文。","并行任务还需使用可传播上下文的任务封装。"],code:e`from loguru import logger
+
+for entity in ["CN01", "HK01"]:
+    with logger.contextualize(entity=entity, period="2026-03"):
+        logger.info("开始处理")
+        try:
+            if entity == "HK01":
+                raise ValueError("模拟异常")
+            logger.info("处理完成")
+        except Exception:
+            logger.exception("公司处理失败")`,out:e`... entity=CN01 ... 开始处理
+... entity=CN01 ... 处理完成
+... entity=HK01 ... 开始处理
+... entity=HK01 ... 公司处理失败 ...`},{t:"python-dotenv：开发／生产配置分离与启动检查",lib:"python-dotenv",level:"常用",s:"按 REPORT_ENV 加载不同配置，并在任务开始前集中检查必需变量。",e:["override=False 防止本地文件意外覆盖已注入的生产环境变量。","必需变量集中检查比运行时逐个 KeyError 更易排查。","启动日志只输出变量是否存在，不输出秘密。"],code:e`import os
+from pathlib import Path
+from dotenv import load_dotenv
+
+env_name = os.getenv("REPORT_ENV", "dev")
+load_dotenv(Path("config") / f"{env_name}.env", override=False)
+required = ["REPORT_SENDER", "REPORT_PASSWORD", "DATABASE_URL"]
+missing = [name for name in required if not os.getenv(name)]
+if missing:
+    raise RuntimeError(f"缺少环境变量：{missing}")
+print("配置检查通过，环境：", env_name)`,out:e`配置检查通过，环境： dev`,note:"不同环境的配置文件都不能包含被提交到版本库的真实密钥。",security:!0},{t:"运行清单：记录耗时、行数、版本和输出校验值",lib:"time + json + hashlib",level:"核心",s:"每次报送生成 manifest.json，帮助复核这次运行用了什么输入、产生什么输出、花费多久。",e:["perf_counter 适合测量耗时。","manifest 应包含期间、行数、输出文件和生成时间。","清单与实际文件应放在同一期间目录。"],code:e`import json
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+start = time.perf_counter()
+rows = 12840
+manifest = {
+    "period": "2026-03",
+    "rows": rows,
+    "generated_at": datetime.now(timezone.utc).isoformat(),
+    "status": "success",
+}
+time.sleep(0.01)
+manifest["duration_seconds"] = round(time.perf_counter() - start, 3)
+Path("output/manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+print(manifest)`,out:e`{'period': '2026-03', 'rows': 12840, 'generated_at': '2026-03-01T01:30:00+00:00', 'status': 'success', 'duration_seconds': 0.01}`}],a.performance=[{t:"pandas 向量化替代逐行 apply",lib:"pandas",level:"核心",s:"用列运算一次计算价税合计，避免逐行 Python 函数调用带来的额外开销。",e:["向量化表达式通常比 apply(axis=1) 更简洁也更快。","复杂规则可先尝试 np.select 或分组向量化。","优化前后应使用同一基准数据核对结果。"],code:e`import pandas as pd
+
+df = pd.DataFrame({"net": [1000.0, 2000.0], "rate": [0.13, 0.13]})
+# 推荐：列级向量化
+vectorized = df["net"] * (1 + df["rate"])
+# 对比：逐行调用
+rowwise = df.apply(lambda row: row["net"] * (1 + row["rate"]), axis=1)
+assert vectorized.equals(rowwise)
+print(vectorized)`,out:e`0    1130.0
+1    2260.0
+dtype: float64`},{t:"Polars：列裁剪、表达式派生和条件聚合",lib:"Polars",level:"进阶",s:"只选择需要列，同时计算净额与正金额合计，减少无关数据处理。",e:["select 明确输出表达式，with_columns 保留原列并派生。","pl.when().then().otherwise() 表达条件。","惰性执行时可进一步优化投影和过滤。"],code:e`import polars as pl
+
+df = pl.DataFrame({"entity": ["CN01", "CN01"], "debit": [100.0, 0.0], "credit": [0.0, 80.0], "unused": [1, 2]})
+result = df.with_columns((pl.col("debit") - pl.col("credit")).alias("net")).select(["entity", "net"])
+print(result)`,out:e`shape: (2, 2)
+┌────────┬───────┐
+│ entity ┆ net   │
+│ CN01   ┆ 100.0 │
+│ CN01   ┆ 0.0   │
+└────────┴───────┘`},{t:"Polars join：实际与预算连接及行数检查",lib:"Polars",level:"进阶",s:"以公司和科目连接实际与预算，并用 validate 约束关系，避免重复键放大。",e:["join 的 on 指定业务键，how 指定连接方式。","validate='1:1' 要求两侧键均唯一。","连接后计算差异并保留必要来源列。"],code:e`import polars as pl
+
+actual = pl.DataFrame({"entity": ["CN01"], "account": ["6001"], "actual": [120.0]})
+budget = pl.DataFrame({"entity": ["CN01"], "account": ["6001"], "budget": [110.0]})
+result = actual.join(budget, on=["entity", "account"], how="inner", validate="1:1").with_columns((pl.col("actual") - pl.col("budget")).alias("variance"))
+print(result)`,out:e`shape: (1, 5)
+CN01 | 6001 | actual=120.0 | budget=110.0 | variance=10.0`,note:"validate 参数格式可能随 Polars 版本调整，旧版本需按对应文档修改。"},{t:"Dask repartition：控制分区大小后聚合",lib:"Dask",level:"进阶",s:"分区过多或过少时重新分区，改善大文件聚合的调度与内存使用。",e:["repartition 会改变分区布局，可能触发额外 shuffle。","分区不是越多越好，应结合文件大小和 CPU 核数。","优化前后比较任务数、峰值内存与耗时。"],code:e`import dask.dataframe as dd
+
+gl = dd.read_csv("data/large/gl_*.csv", blocksize="64MB")
+gl = gl.repartition(npartitions=8)
+result = gl[gl["period"].eq("2026-03")].groupby("entity")["amount"].sum().compute()
+print(result)`,out:e`entity
+CN01    120000.0
+HK01     90000.0
+Name: amount, dtype: float64`}],a["market-data"]=[{t:"yfinance：多币种汇率对齐并折算管理报表",lib:"yfinance + pandas",level:"可选",s:"获取多个币种历史序列，按日期与本地金额连接，形成分析用人民币折算表。",e:["多 ticker 下载结果可能具有多层列索引，需要检查结构。","汇率日期与交易日应显式对齐并处理缺失。","公开数据仅用于分析，法定折算使用企业批准汇率。"],code:e`import pandas as pd
+import yfinance as yf
+
+prices = yf.download(["CNY=X", "HKDCNY=X"], period="1mo", auto_adjust=False, progress=False)["Close"]
+prices.columns = ["usd_cny", "hkd_cny"]
+fx = prices.reset_index().melt(id_vars="Date", var_name="pair", value_name="rate").dropna()
+fx.to_csv("output/fx_analysis.csv", index=False, encoding="utf-8-sig")
+print(fx.tail())`,out:e`        Date      pair  rate
+0 2026-03-30   usd_cny  7.10
+1 2026-03-30   hkd_cny  0.91
+（仅示意结构，不是实际市场报价）`},{t:"pandas-datareader：同时读取多条 FRED 序列",lib:"pandas-datareader",level:"可选",s:"将汇率、利率等公开宏观序列对齐到同一日期索引，用于经营分析附录。",e:["序列列表可一次读取多列。","不同频率的序列对齐前应明确 forward-fill 或插值规则。","保留来源、序列代码和提取时间。"],code:e`from datetime import datetime
+import pandas_datareader.data as web
+
+series = web.DataReader(["DEXCHUS", "DGS10"], "fred", datetime(2025, 1, 1), datetime(2026, 3, 31))
+series = series.rename(columns={"DEXCHUS": "usd_cny", "DGS10": "us_10y_yield"})
+series.to_csv("output/macro_appendix.csv", encoding="utf-8-sig")
+print(series.tail())`,out:e`            usd_cny  us_10y_yield
+DATE
+2026-03-30     7.10          4.20
+2026-03-31     7.11          4.22
+（仅示意结构，不是实际 FRED 返回值）`}],a.capstone=[{t:"多公司批处理：单家失败不阻断其他公司",lib:"pandas + Loguru",level:"进阶",s:"逐公司生成报表并汇总成功、失败清单，使异常公司可单独重跑。",e:["每家公司在独立 try/except 中处理。","结果清单记录状态、输出路径和错误信息。","批处理结束仍需返回非零状态或生成明确告警。"],code:e`from loguru import logger
+
+results = []
+for entity in ["CN01", "HK01", "SG01"]:
+    try:
+        if entity == "HK01":
+            raise ValueError("源文件缺失")
+        output = f"output/{entity}.xlsx"
+        results.append({"entity": entity, "status": "success", "output": output})
+    except Exception as exc:
+        logger.exception("公司报表失败：{}", entity)
+        results.append({"entity": entity, "status": "failed", "error": str(exc)})
+print(results)
+if any(row["status"] == "failed" for row in results):
+    print("存在失败公司，需要重跑")`,out:e`[{'entity': 'CN01', 'status': 'success', 'output': 'output/CN01.xlsx'},
+ {'entity': 'HK01', 'status': 'failed', 'error': '源文件缺失'},
+ {'entity': 'SG01', 'status': 'success', 'output': 'output/SG01.xlsx'}]
+存在失败公司，需要重跑`},{t:"原子写出与运行清单：避免半份报表被误认为成功",lib:"pathlib + json",level:"进阶",s:"先写临时文件，全部校验通过后再替换正式文件，并生成唯一运行清单。",e:["replace 在同一文件系统内完成原子替换。","正式文件只有在所有步骤成功后才更新。","失败时清理临时文件并保留上一版有效报表。"],code:e`from pathlib import Path
+import json
+
+out = Path("output")
+out.mkdir(exist_ok=True)
+final = out / "monthly_report.html"
+temp = out / "monthly_report.html.tmp"
+try:
+    temp.write_text("<h1>2026-03 月报</h1>", encoding="utf-8")
+    if temp.stat().st_size == 0:
+        raise ValueError("临时文件为空")
+    temp.replace(final)
+    (out / "success_manifest.json").write_text(json.dumps({"period": "2026-03", "status": "success"}), encoding="utf-8")
+finally:
+    if temp.exists():
+        temp.unlink()
+print("正式文件已原子更新")`,out:e`正式文件已原子更新
+monthly_report.html
+success_manifest.json`}];const o={id:"engineering",title:"工程化、测试与自动调度",install:"pip install pytest tenacity APScheduler schedule holidays jsonschema",desc:"当月结脚本进入长期使用，需要测试、重试、调度、并发、依赖记录和安全资源管理。调度示例默认只注册任务，不会在本页启动。",items:[{t:"pytest.mark.parametrize：一组规则覆盖多个期间",lib:"pytest",level:"核心",s:"用多组输入验证预算差异函数，避免为每个案例重复写测试。",e:["parametrize 将输入和预期结果组合成独立测试用例。","边界案例应包含零预算和负差异。","测试文件通常放在 tests/ 目录。"],code:e`import pytest
+
+def variance(actual, budget):
+    return actual - budget
+
+@pytest.mark.parametrize("actual,budget,expected", [(120, 110, 10), (90, 100, -10), (100, 0, 100)])
+def test_variance(actual, budget, expected):
+    assert variance(actual, budget) == expected
+
+# 运行：pytest -q`,out:e`3 passed`},{t:"pytest tmp_path：测试 Excel 导出而不污染正式目录",lib:"pytest + pandas",level:"核心",s:"在临时目录生成并重新读取报表，验证导出文件真实存在且内容正确。",e:["tmp_path 是 pytest 提供的独立临时目录。","测试应验证文件内容，而不只检查函数没报错。","临时目录由测试框架管理。"],code:e`import pandas as pd
+
+def test_excel_export(tmp_path):
+    expected = pd.DataFrame({"entity": ["CN01"], "revenue": [120]})
+    path = tmp_path / "report.xlsx"
+    expected.to_excel(path, index=False)
+    actual = pd.read_excel(path)
+    pd.testing.assert_frame_equal(actual, expected)
+
+# 运行：pytest -q`,out:e`1 passed`},{t:"pytest.raises：确认非法期间会被阻断",lib:"pytest",level:"核心",s:"测试错误输入不仅不能生成报表，还必须给出明确的错误信息。",e:["raises 声明预期异常类型。","match 用正则检查错误消息。","异常路径和正常路径都应纳入测试。"],code:e`import re
+import pytest
+
+def validate_period(period):
+    if not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", period):
+        raise ValueError("期间必须为 YYYY-MM")
+    return period
+
+def test_invalid_period():
+    with pytest.raises(ValueError, match="YYYY-MM"):
+        validate_period("2026-13")
+
+# 运行：pytest -q`,out:e`1 passed`},{t:"unittest：不依赖 pytest 的标准测试套件",lib:"unittest",level:"常用",s:"在只允许标准库的环境中，用 TestCase 组织报表计算测试。",e:["setUp 为每个测试准备独立数据。","assertEqual、assertRaises 表达预期。","通过 python -m unittest 自动发现测试。"],code:e`import unittest
+
+class ReportTest(unittest.TestCase):
+    def setUp(self):
+        self.actual = 120
+        self.budget = 110
+
+    def test_variance(self):
+        self.assertEqual(self.actual - self.budget, 10)
+
+    def test_zero_budget(self):
+        with self.assertRaises(ZeroDivisionError):
+            _ = self.actual / 0
+
+if __name__ == "__main__":
+    unittest.main()`,out:e`Ran 2 tests
+OK`},{t:"unittest.mock：不访问真实 API 测试报表逻辑",lib:"unittest.mock",level:"常用",s:"用模拟响应替代网络请求，稳定测试异常处理和字段解析。",e:["patch 替换指定位置的 requests.get。","模拟对象应设置状态码和 JSON 数据。","替换路径必须是被测试模块实际引用的位置。"],code:e`from unittest.mock import Mock, patch
+
+def load_rate(requests_module):
+    response = requests_module.get("https://api.example.com/rate", timeout=10)
+    response.raise_for_status()
+    return response.json()["rate"]
+
+mock_response = Mock()
+mock_response.json.return_value = {"rate": 7.10}
+mock_response.raise_for_status.return_value = None
+with patch("requests.get", return_value=mock_response) as mocked:
+    import requests
+    rate = load_rate(requests)
+print(rate)
+assert mocked.called`,out:e`7.1`},{t:"Tenacity：只为可恢复异常设置重试",lib:"Tenacity",level:"常用",s:"网络暂时失败时指数退避重试，业务校验错误则立即失败，避免无意义重试。",e:["stop_after_attempt 限制次数，wait_exponential 增加等待。","retry 指定需要重试的异常类型。","重试应配合超时、日志和幂等设计。"],code:e`import requests
+from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_exception_type
+
+@retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=1, max=8), retry=retry_if_exception_type(requests.RequestException), reraise=True)
+def get_rates():
+    response = requests.get("https://api.example.com/rates", timeout=10)
+    response.raise_for_status()
+    return response.json()
+
+print(get_rates())`,out:e`{"items": [...], "retry": "最多 3 次，指数退避"}`,note:"页面未发起请求；生产重试还应尊重服务端的 Retry-After。"},{t:"APScheduler：按工作日定时生成月报",lib:"APScheduler",level:"进阶",s:"注册每周一上午的报表任务，使用明确时区并允许手动调用同一函数。",e:["CronTrigger 表达周、日和时分。","func 指向可序列化调用的函数，参数显式传递。","生产调度还需处理进程重启、错过任务和重复运行。"],code:e`from apscheduler.schedulers.background import BackgroundScheduler
+from apscheduler.triggers.cron import CronTrigger
+
+def generate_report(period):
+    print("生成报表：", period)
+
+scheduler = BackgroundScheduler(timezone="Asia/Shanghai")
+scheduler.add_job(generate_report, CronTrigger(day_of_week="mon", hour=9, minute=17), kwargs={"period": "2026-03"}, id="weekly_report", replace_existing=True)
+# scheduler.start()  # 生产确认后再启动
+print("任务已注册：weekly_report")`,out:e`任务已注册：weekly_report
+触发：每周一 09:17，Asia/Shanghai
+当前仅注册，未启动`},{t:"schedule：轻量级每日任务入口",lib:"schedule",level:"可选",s:"在简单常驻脚本中注册每日报送任务，适合低复杂度本地自动化。",e:["every().day.at 注册本地时间任务。","run_pending 需要持续循环和休眠。","它不提供完整企业级调度、持久化和故障恢复能力。"],code:e`import time
+import schedule
+
+def job():
+    print("生成并核对待报送文件")
+
+schedule.every().day.at("09:17").do(job)
+print("任务已注册；示例不进入永久循环")
+# 常驻运行时：
+# while True:
+#     schedule.run_pending()
+#     time.sleep(30)`,out:e`任务已注册；示例不进入永久循环`},{t:"holidays：按国家地区构建报送日历",lib:"holidays",level:"常用",s:"判断日期是否为指定国家或地区节假日，再与企业自定义关账日历合并。",e:["HolidaysBase 可按年份和国家生成节假日。","成员判断返回日期是否匹配。","中国大陆调班和企业特殊日历仍需额外维护。"],code:e`from datetime import date
+import holidays
+
+cn_holidays = holidays.country_holidays("CN", years=[2026])
+for day in [date(2026, 1, 1), date(2026, 1, 2)]:
+    print(day, cn_holidays.get(day, "非节假日"))`,out:e`2026-01-01 元旦
+2026-01-02 非节假日`,note:"节假日库不能自动保证覆盖全部调班安排，法定报送日历应与官方发布核对。"},{t:"ThreadPoolExecutor：并发拉取多家公司 API 数据",lib:"concurrent.futures",level:"进阶",s:"I/O 等待较多的公司取数任务可并发执行，同时收集每家结果和异常。",e:["线程池适合网络或文件 I/O，不会让纯 Python CPU 计算线性加速。","max_workers 控制并发，避免压垮上游服务。","as_completed 按完成顺序收集结果。"],code:e`from concurrent.futures import ThreadPoolExecutor, as_completed
+
+def fetch_entity(entity):
+    if entity == "HK01":
+        raise ValueError("模拟网络失败")
+    return {"entity": entity, "rows": 100}
+
+results = {}
+with ThreadPoolExecutor(max_workers=3) as pool:
+    futures = {pool.submit(fetch_entity, e): e for e in ["CN01", "HK01", "SG01"]}
+    for future in as_completed(futures):
+        entity = futures[future]
+        try:
+            results[entity] = future.result()
+        except Exception as exc:
+            results[entity] = {"error": str(exc)}
+print(results)`,out:e`{'CN01': {'entity': 'CN01', 'rows': 100}, 'SG01': {'entity': 'SG01', 'rows': 100}, 'HK01': {'error': '模拟网络失败'}}`},{t:"ProcessPoolExecutor：CPU 密集型公司计算并行",lib:"concurrent.futures",level:"进阶",s:"大量独立数值模拟可使用多进程绕过 GIL，但函数和参数必须可序列化。",e:["进程池适合 CPU 密集型任务，启动和数据传输有额外成本。","Windows 需要 if __name__ == '__main__' 保护入口。","小公司或小数据不应盲目并行。"],code:e`from concurrent.futures import ProcessPoolExecutor
+
+def simulate(entity):
+    total = sum(i * i for i in range(10000))
+    return entity, total
+
+if __name__ == "__main__":
+    with ProcessPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(simulate, ["CN01", "HK01"]))
+    print(results)`,out:e`[('CN01', 333283335000), ('HK01', 333283335000)]`},{t:"subprocess：以参数数组安全调用外部报表工具",lib:"subprocess",level:"进阶",s:"调用受信任的外部转换程序，捕获输出和返回码，避免 shell 字符串拼接。",e:["参数列表减少 shell 注入风险，shell=False 是默认安全选择。","check=True 在非零返回码时抛异常。","timeout 防止外部进程无限等待。"],code:e`import subprocess
+
+result = subprocess.run(
+    ["python", "--version"],
+    capture_output=True,
+    text=True,
+    check=True,
+    timeout=30,
+)
+print(result.stdout.strip() or result.stderr.strip())`,out:e`Python 3.12.x`,note:"不要把不可信文件名拼进 shell=True 的命令字符串。"},{t:"functools.lru_cache：缓存同一期间的只读汇率查询",lib:"functools",level:"常用",s:"同一币种和日期在一次运行中重复查询时复用结果，减少重复 I/O。",e:["lru_cache 要求参数可哈希，并假设相同输入返回相同结果。","源数据更新后需要 cache_clear 或新运行。","缓存不能替代明确的数据版本管理。"],code:e`from functools import lru_cache
+
+@lru_cache(maxsize=128)
+def get_rate(currency, day):
+    print("查询源系统：", currency, day)
+    return 7.10 if currency == "USD" else 0.91
+
+print(get_rate("USD", "2026-03-31"))
+print(get_rate("USD", "2026-03-31"))
+print(get_rate.cache_info())`,out:e`查询源系统： USD 2026-03-31
+7.1
+7.1
+CacheInfo(hits=1, misses=1, maxsize=128, currsize=1)`},{t:"itertools.batched：把明细分成固定批次",lib:"itertools",level:"常用",s:"批量写库或调用 API 时按固定大小切分记录，控制单批负载。",e:["batched 返回惰性批次迭代器。","最后一批可能不足 n 条。","Python 3.12 起提供；旧版本需使用兼容实现。"],code:e`from itertools import batched
+
+rows = [{"doc_id": f"A{i:03d}"} for i in range(1, 8)]
+for batch in batched(rows, 3):
+    print("批次行数：", len(batch), "首条：", batch[0]["doc_id"])`,out:e`批次行数： 3 首条： A001
+批次行数： 3 首条： A004
+批次行数： 1 首条： A007`},{t:"contextlib.ExitStack：统一管理多个文件和连接",lib:"contextlib",level:"进阶",s:"动态数量的输入文件或数据库连接可在同一上下文中可靠关闭。",e:["enter_context 注册需要退出的上下文管理器。","退出顺序与进入顺序相反。","异常发生时也会执行清理。"],code:e`from contextlib import ExitStack
+from pathlib import Path
+
+paths = [Path("input/CN01.csv"), Path("input/HK01.csv")]
+with ExitStack() as stack:
+    files = [stack.enter_context(path.open(encoding="utf-8-sig")) for path in paths]
+    line_counts = {path.stem: sum(1 for _ in f) for path, f in zip(paths, files)}
+print(line_counts)
+print("所有文件已关闭：", all(f.closed for f in files))`,out:e`{'CN01': 4201, 'HK01': 3801}
+所有文件已关闭： True`},{t:"jsonschema：在运行前验证 YAML／JSON 配置结构",lib:"jsonschema",level:"常用",s:"校验期间格式、实体数组和输出目录等配置字段，避免错误配置进入报表主流程。",e:["Draft202012Validator 声明字段类型、必填项和正则。","iter_errors 可一次收集多项错误。","结构验证后仍需执行业务规则。"],code:e`from jsonschema import Draft202012Validator
+
+schema = {
+    "type": "object",
+    "required": ["period", "entities"],
+    "properties": {
+        "period": {"type": "string", "pattern": r"^\d{4}-(0[1-9]|1[0-2])$"},
+        "entities": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+    },
+}
+config = {"period": "2026-03", "entities": ["CN01"]}
+errors = list(Draft202012Validator(schema).iter_errors(config))
+assert not errors
+print("配置结构校验通过")`,out:e`配置结构校验通过`},{t:"importlib.metadata：记录实际运行的依赖版本",lib:"importlib.metadata",level:"常用",s:"在运行清单中记录 Python 和关键库版本，便于复现“同一份代码结果不同”的问题。",e:["version 读取已安装发行包的版本。","PackageNotFoundError 应转换为明确的缺失依赖信息。","版本清单不能替代完整锁文件，但有助于审计。"],code:e`import sys
+from importlib.metadata import version, PackageNotFoundError
+
+packages = ["pandas", "numpy", "openpyxl"]
+versions = {}
+for package in packages:
+    try:
+        versions[package] = version(package)
+    except PackageNotFoundError:
+        versions[package] = "NOT_INSTALLED"
+print({"python": sys.version.split()[0], **versions})`,out:e`{'python': '3.12.x', 'pandas': '已安装版本', 'numpy': '已安装版本', 'openpyxl': '已安装版本'}`},{t:"TemporaryDirectory：隔离中间文件并自动清理",lib:"tempfile",level:"常用",s:"图表、临时 CSV 等中间产物放入独立临时目录，避免覆盖正式文件或残留敏感数据。",e:["with 退出时自动删除临时目录。","正式输出需要在退出前复制到目标位置。","崩溃或强制 kill 后仍应检查残留风险。"],code:e`from pathlib import Path
+from tempfile import TemporaryDirectory
+
+with TemporaryDirectory(prefix="reporting_") as tmp:
+    temp_dir = Path(tmp)
+    chart = temp_dir / "revenue.png"
+    chart.write_bytes(b"demo-image-bytes")
+    print("临时文件大小：", chart.stat().st_size)
+print("临时目录已清理：", not temp_dir.exists())`,out:e`临时文件大小： 16
+临时目录已清理： True`}]};return{additions:a,engineering:o}})();const t=String.raw,P=[{id:"pandas",title:"pandas：财务数据处理主干",install:"pip install pandas openpyxl pyarrow",desc:"覆盖从读取总账、清洗与合并，到管理口径汇总、时间序列和报表样式的完整链路。示例优先使用 pandas 2.2+／3.x 的现代写法。",items:[{t:"读取 CSV 与 Excel：一开始就把类型读对",lib:"pandas",level:"核心",s:"月结导入总账时，防止公司代码前导零丢失、金额被读成文本、日期无法参与期间计算。",e:["dtype 明确关键维度与金额类型；string 类型比 object 更适合维度字段。","parse_dates 将日期解析为 DatetimeIndex 可用的日期类型。","usecols 只取报表需要的列，减少内存与无关字段。"],code:t`import pandas as pd
+
+gl = pd.read_csv(
+    "gl_2026_03.csv",
+    usecols=["entity", "account", "date", "doc_id", "amount"],
+    dtype={"entity": "string", "account": "string", "doc_id": "string"},
+    parse_dates=["date"],
+    encoding="utf-8-sig",
+)
+
+budget = pd.read_excel(
+    "budget_2026.xlsx",
+    sheet_name="Budget",
+    dtype={"entity": "string", "account": "string"},
+)
+
+print(gl.dtypes)
+print(gl.head(3))`,out:t`entity            string
+account           string
+date      datetime64[ns]
+doc_id            string
+amount           float64
+dtype: object
+
+  entity account       date       doc_id   amount
+0   CN01   6001 2026-03-01  INV-0001   120000.0
+1   CN01   6401 2026-03-01  INV-0002   -48000.0
+2   HK01   6001 2026-03-02  INV-0003    86000.0`,note:"Excel 的 .xls 需要 xlrd，.xlsb 需要 pyxlsb；生产文件建议同时校验列名、行数和金额合计。"},{t:"清洗科目表：列名、空格、缺失值与重复凭证",lib:"pandas",level:"核心",s:"统一上游导出文件的格式，避免同一公司因尾随空格被拆成两组，或重复凭证被重复汇总。",e:["批量规范化列名，维度列去空格并统一大小写。","金额先去除千分位再转数值，无法转换的内容保留为 NA 以便追查。","重复检查必须基于业务键，不宜盲目删除整行重复。"],code:t`import pandas as pd
+
+raw = pd.DataFrame({
+    " Entity ": [" CN01 ", "CN01", "CN01", "HK01"],
+    "Doc ID": ["INV-001", "INV-001", "INV-001", "INV-002"],
+    "Amount": ["1,200.50", "1,200.50", "bad", "800"],
+})
+raw.columns = raw.columns.str.strip().str.lower().str.replace(" ", "_")
+raw["entity"] = raw["entity"].str.strip().str.upper()
+raw["amount"] = pd.to_numeric(
+    raw["amount"].str.replace(",", "", regex=False), errors="coerce"
+)
+
+bad_amount = raw[raw["amount"].isna()]
+clean = raw.dropna(subset=["amount"]).drop_duplicates(
+    subset=["entity", "doc_id"], keep="first"
+)
+
+print("待追查：", len(bad_amount), "行")
+print(clean)`,out:t`待追查： 1 行
+  entity   doc_id   amount
+0   CN01  INV-001  1200.50
+3   HK01  INV-002   800.00`,note:"不要静默丢弃异常行：将 bad_amount 单独输出到数据质量报告，并记录剔除原因。"},{t:"试算平衡：借贷差额与公司级核对",lib:"pandas",level:"核心",s:"在生成报表前，按公司与期间检查借方和贷方是否相等，并定位不平衡实体。",e:["命名聚合让输出列直接具备可读名称。","差额保留两位小数只用于展示；判断时可设置合理容差。","abs(diff) <= 0.01 用容差处理浮点误差，但不能替代原因调查。"],code:t`import pandas as pd
+
+entries = pd.DataFrame({
+    "entity": ["CN01", "CN01", "CN01", "HK01", "HK01"],
+    "period": ["2026-03"] * 5,
+    "debit": [1000, 200, 0, 500, 0],
+    "credit": [0, 0, 1200, 0, 490],
+})
+
+check = (
+    entries.groupby(["period", "entity"], as_index=False)
+    .agg(debit_total=("debit", "sum"), credit_total=("credit", "sum"))
+)
+check["difference"] = check["debit_total"] - check["credit_total"]
+check["balanced"] = check["difference"].abs() <= 0.01
+
+print(check)
+assert check["balanced"].all(), "存在不平衡实体，请检查 check 输出"`,cols:["期间","公司","借方合计","贷方合计","差额","是否平衡"],rows:[["2026-03","CN01","1,200.00","1,200.00","0.00","True"],["2026-03","HK01","500.00","490.00","10.00","False"]],note:"assert 适合在流程中快速阻断；正式报送建议记录错误并生成异常清单，而不是只中断程序。"},{t:"实际 vs 预算：一次算出差异额与差异率",lib:"pandas",level:"核心",s:"将实际与预算按公司、科目汇总，形成最常见的预算执行分析表。",e:["outer 合并保留只出现在实际或只出现在预算中的记录。","fillna(0) 仅在业务确认“缺失即零”后使用。","预算为零时差异率没有常规意义，应避免直接除以零。"],code:t`import pandas as pd
+import numpy as np
+
+actual = pd.DataFrame({"entity": ["CN01", "CN01"], "account": ["6001", "6401"], "actual": [120, 48]})
+budget = pd.DataFrame({"entity": ["CN01", "CN01"], "account": ["6001", "6401"], "budget": [110, 50]})
+
+report = actual.merge(budget, on=["entity", "account"], how="outer", validate="one_to_one")
+report[["actual", "budget"]] = report[["actual", "budget"]].fillna(0)
+report["variance"] = report["actual"] - report["budget"]
+report["variance_pct"] = np.where(
+    report["budget"].ne(0),
+    report["variance"] / report["budget"],
+    np.nan,
+)
+print(report.round(4))`,cols:["公司","科目","实际","预算","差异额","差异率"],rows:[["CN01","6001","120","110","+10","+9.09%"],["CN01","6401","48","50","-2","-4.00%"]],note:"费用科目“实际低于预算”通常是有利差异，收入科目则相反；管理报表应另外定义 favorable 标志。"},{t:"数据透视：公司 × 月份的管理报表",lib:"pandas",level:"核心",s:"把明细总账转换为行是公司、列是月份、附合计的标准 Reporting 表。",e:["pivot_table 自动完成分组与交叉展开。","aggfunc='sum' 适合金额；默认 mean 往往不符合财务汇总口径。","margins 添加总计，fill_value=0 仅用于最终展示。"],code:t`import pandas as pd
+
+df = pd.DataFrame({
+    "entity": ["CN01", "CN01", "HK01", "HK01"],
+    "month": ["2026-01", "2026-02", "2026-01", "2026-02"],
+    "revenue": [100, 120, 80, 90],
+})
+
+pivot = pd.pivot_table(
+    df,
+    values="revenue",
+    index="entity",
+    columns="month",
+    aggfunc="sum",
+    fill_value=0,
+    margins=True,
+    margins_name="合计",
+    observed=True,
+)
+print(pivot)`,cols:["公司","2026-01","2026-02","合计"],rows:[["CN01","100","120","220"],["HK01","80","90","170"],["合计","180","210","390"]]},{t:"安全合并：科目映射与重复键防线",lib:"pandas",level:"核心",s:"把总账科目映射到报表行项目，同时防止映射表重复导致金额倍增。",e:["validate='many_to_one' 强制右表科目唯一。","indicator 标记左右表匹配来源，未匹配记录应进入异常表。","合并前后做金额勾稽，是防止行数膨胀的最后一道检查。"],code:t`import pandas as pd
+
+gl = pd.DataFrame({"account": ["6001", "6401", "6999"], "amount": [120, -48, 5]})
+mapping = pd.DataFrame({
+    "account": ["6001", "6401"],
+    "statement_line": ["营业收入", "营业成本"],
+})
+
+before = gl["amount"].sum()
+merged = gl.merge(
+    mapping,
+    on="account",
+    how="left",
+    validate="many_to_one",
+    indicator=True,
+)
+unmapped = merged[merged["_merge"].eq("left_only")]
+after = merged["amount"].sum()
+
+assert before == after, "合并前后金额不一致"
+print("未映射科目：", unmapped["account"].tolist())
+print(merged.drop(columns="_merge"))`,out:t`未映射科目： ['6999']
+  account  amount statement_line
+0    6001     120         营业收入
+1    6401     -48         营业成本
+2    6999       5            NaN`,note:"merge 不会自动保证数字不变；validate、indicator 与前后合计应一起使用。"},{t:"批量合并月度文件：保留来源与期间",lib:"pandas + pathlib",level:"核心",s:"将文件夹内 12 个月 CSV 纵向拼成一张事实表，并保留文件名用于血缘追踪。",e:["pathlib.glob 定位文件，列表推导先收集再一次性 concat。","assign(source_file=path.name) 添加血缘字段。","ignore_index=True 重建行号，不会重建业务主键。"],code:t`from pathlib import Path
+import pandas as pd
+
+files = sorted(Path("data/monthly").glob("gl_*.csv"))
+if not files:
+    raise FileNotFoundError("没有找到 gl_*.csv")
+
+frames = [
+    pd.read_csv(path, dtype={"entity": "string", "account": "string"})
+    .assign(source_file=path.name)
+    for path in files
+]
+all_gl = pd.concat(frames, ignore_index=True)
+
+print(f"文件数：{len(files)}；总行数：{len(all_gl)}")
+print(all_gl.groupby("source_file")["amount"].agg(["count", "sum"]))`,out:t`文件数：3；总行数：12580
+                 count       sum
+source_file
+gl_2026_01.csv    4200  1832000.0
+gl_2026_02.csv    3980  1765000.0
+gl_2026_03.csv    4400  2014000.0`,note:"不要在循环里反复 pd.concat；文件结构不一致时先校验每批列名与类型。"},{t:"宽表转长表：12 个月预算标准化",lib:"pandas",level:"核心",s:"把 Excel 中一月到十二月的横向预算列，转成便于数据库与 BI 使用的长表。",e:["id_vars 保留公司与科目维度。","var_name 与 value_name 给新列明确命名。","长表更适合继续合并、筛选、分组和追加新期间。"],code:t`import pandas as pd
+
+wide = pd.DataFrame({
+    "entity": ["CN01", "HK01"],
+    "account": ["6001", "6001"],
+    "2026-01": [100, 80],
+    "2026-02": [110, 85],
+})
+
+long = wide.melt(
+    id_vars=["entity", "account"],
+    var_name="period",
+    value_name="budget",
+)
+print(long)`,cols:["公司","科目","期间","预算"],rows:[["CN01","6001","2026-01","100"],["HK01","6001","2026-01","80"],["CN01","6001","2026-02","110"],["HK01","6001","2026-02","85"]]},{t:"期间、月结与 YTD：从交易日期到累计口径",lib:"pandas",level:"核心",s:"将交易日汇总到月末，并计算年内累计收入，避免手工做逐月累加。",e:["to_period('M') 生成会计月份，适合按期间键合并。","resample('ME') 按日历月末聚合；旧版 pandas 可使用 'M'。","按年份分组后 cumsum，确保跨年时累计值重新从零开始。"],code:t`import pandas as pd
+
+tx = pd.DataFrame({
+    "date": pd.to_datetime(["2026-01-15", "2026-02-10", "2026-02-20"]),
+    "revenue": [100, 80, 40],
+})
+monthly = tx.set_index("date")["revenue"].resample("ME").sum().to_frame()
+monthly["period"] = monthly.index.to_period("M").astype(str)
+monthly["ytd"] = monthly.groupby(monthly.index.year)["revenue"].cumsum()
+
+print(monthly[["period", "revenue", "ytd"]])`,cols:["月末","期间","当月收入","YTD"],rows:[["2026-01-31","2026-01","100","100"],["2026-02-28","2026-02","120","220"]],note:"会计期间不一定等于日历月；4-4-5 日历或自定义财年应使用期间映射表。"},{t:"同比与环比：正确处理缺失和零基数",lib:"pandas",level:"核心",s:"生成月度收入的 MoM 与 YoY，避免 pct_change 自动填补缺失月份造成误导。",e:["shift(1) 对上月，shift(12) 对上年同月。","pct_change(fill_method=None) 不自动填补缺失值。","where(base.ne(0)) 防止除以零；缺失期间应先补齐期间骨架。"],code:t`import pandas as pd
+
+m = pd.DataFrame({
+    "month": pd.period_range("2025-01", periods=13, freq="M"),
+    "revenue": [90, 95, 100, 98, 105, 110, 108, 115, 120, 118, 125, 130, 99],
+})
+m["mom"] = m["revenue"].pct_change(periods=1, fill_method=None)
+base_yoy = m["revenue"].shift(12)
+m["yoy"] = (m["revenue"] / base_yoy - 1).where(base_yoy.ne(0))
+
+print(m.tail(2).assign(
+    mom=lambda x: x["mom"].map(lambda v: f"{v:.2%}" if pd.notna(v) else "—"),
+    yoy=lambda x: x["yoy"].map(lambda v: f"{v:.2%}" if pd.notna(v) else "—"),
+))`,cols:["期间","收入","MoM","YoY"],rows:[["2025-12","130","+4.00%","—"],["2026-01","99","-23.85%","+10.00%"]],note:"多公司数据必须先按 entity 分组，再 shift／pct_change，否则会把上一家公司的月末带到下一家公司。"},{t:"滚动 3 个月平均：平滑月结波动",lib:"pandas",level:"核心",s:"在管理报表中展示 3M rolling average，识别趋势而不是被单月噪声带偏。",e:["先排序，rolling 才有正确的时间顺序。","window=3 表示当前月加前两个月。","min_periods=3 要求窗口完整，前两个月返回 NA。"],code:t`import pandas as pd
+
+m = pd.DataFrame({
+    "month": pd.date_range("2026-01-31", periods=4, freq="ME"),
+    "revenue": [100, 130, 115, 145],
+}).sort_values("month")
+
+m["rolling_3m"] = m["revenue"].rolling(window=3, min_periods=3).mean()
+print(m.round(2))`,cols:["月份","收入","3M 平均"],rows:[["2026-01-31","100","—"],["2026-02-28","130","—"],["2026-03-31","115","115.00"],["2026-04-30","145","130.00"]]},{t:"Top N 与贡献度：定位关键客户／科目",lib:"pandas",level:"核心",s:"按收入排序，保留前 2 个客户并计算贡献度和累计贡献度，用于 Pareto 分析。",e:["nlargest 直接取最大值记录，避免手写排序切片。","rank 可生成并列规则明确的名次。","累计贡献度帮助识别 80% 收入来源，但不应掩盖长尾风险。"],code:t`import pandas as pd
+
+customers = pd.DataFrame({"customer": ["A", "B", "C", "D"], "revenue": [500, 300, 150, 50]})
+top = customers.nlargest(2, "revenue").copy()
+top["rank"] = top["revenue"].rank(method="dense", ascending=False).astype(int)
+top["contribution"] = top["revenue"] / customers["revenue"].sum()
+top["cum_contribution"] = top["contribution"].cumsum()
+
+print(top)`,cols:["客户","收入","名次","贡献度","累计贡献度"],rows:[["A","500","1","50%","50%"],["B","300","2","30%","80%"]]},{t:"科目重分类与符号转换",lib:"pandas",level:"核心",s:"将借正贷负的总账金额转换为管理报表符号，并按报表行项目重分类。",e:["map 用于一对一映射，未匹配值会成为 NA。","报表符号必须来自经确认的科目规则，不能凭科目名称猜。","groupby(dropna=False) 让未映射项目显式出现。"],code:t`import pandas as pd
+
+gl = pd.DataFrame({"account": ["6001", "6401", "6601"], "gl_amount": [-120, 48, 12]})
+line_map = {"6001": "营业收入", "6401": "营业成本", "6601": "销售费用"}
+sign_map = {"6001": -1, "6401": 1, "6601": 1}
+
+gl["statement_line"] = gl["account"].map(line_map)
+gl["report_amount"] = gl["gl_amount"] * gl["account"].map(sign_map)
+result = gl.groupby("statement_line", dropna=False, as_index=False)["report_amount"].sum()
+print(result)`,cols:["报表行项目","报表金额"],rows:[["营业收入","120"],["营业成本","48"],["销售费用","12"]]},{t:"Styler：金额格式与差异红黄绿提示",lib:"pandas",level:"常用",s:"在 HTML 或 Excel 输出前设置千分位、百分比和差异颜色，让数字更易读。",e:["Styler 只改变展示，不改变底层数值。","format 按列设置显示格式；map 按单元格值应用样式。","Styler.to_excel 与 ExcelWriter 配合可保留部分格式。"],code:t`import pandas as pd
+
+report = pd.DataFrame({
+    "entity": ["CN01", "HK01"],
+    "actual": [1200.5, 980],
+    "budget": [1100, 1000],
+    "variance_pct": [0.0914, -0.02],
+})
+
+def variance_color(v):
+    if pd.isna(v):
+        return ""
+    return "color: #157f5b" if v >= 0 else "color: #b42318"
+
+styled = (
+    report.style
+    .format({"actual": "{:,.2f}", "budget": "{:,.2f}", "variance_pct": "{:+.2%}"})
+    .map(variance_color, subset=["variance_pct"])
+)
+html = styled.to_html()
+print(html[:160])`,out:t`<style type="text/css">
+#T_xxx_row0_col3, #T_xxx_row1_col3 {
+  color: #157f5b;
+}
+...
+实际显示：1,200.50　预算显示：1,100.00　差异率：+9.14%`,note:"Styler 生成的 HTML 适合嵌入管理报告；写入 Excel 前应在目标版本上检查样式兼容性。"}]},{id:"numpy",title:"NumPy：财务 Reporting 常用数值计算",install:"pip install numpy",desc:"覆盖数组、维度、广播、条件、缺失值、聚合、累计收益、排序、分位数、工作日、插值、矩阵与文件保存。NumPy 适合数值计算；带标签的财务表仍优先使用 pandas，精确入账金额仍优先使用 Decimal。",items:[{t:"np.array：创建数组并检查 dtype、shape 与 ndim",lib:"NumPy",level:"核心",s:"把公司 × 科目的数值表转成数组，先确认维度、元素数量和数据类型，再做后续计算。",e:["np.array 可从列表创建一维或多维数组。","shape 描述各轴长度，ndim 是轴数，size 是元素总数。","dtype 决定数值类型；财务金额常见 float64，但精确舍入应使用 Decimal。"],code:t`import numpy as np
+
+amounts = np.array([[120, 48], [90, 45]], dtype=np.float64)
+print("shape:", amounts.shape)
+print("ndim:", amounts.ndim)
+print("size:", amounts.size)
+print("dtype:", amounts.dtype)`,out:t`shape: (2, 2)
+ndim: 2
+size: 4
+dtype: float64`},{t:"索引、切片与布尔筛选：定位目标金额",lib:"NumPy",level:"核心",s:"提取单笔金额、连续期间，或筛出所有负数分录和异常金额。",e:["索引从 0 开始，-1 表示最后一个元素。","切片 start:stop 包含 start、不包含 stop。","布尔数组可直接筛出满足条件的元素。"],code:t`import numpy as np
+
+amounts = np.array([120, -48, 90, -5])
+print("第一笔：", amounts[0])
+print("最后一笔：", amounts[-1])
+print("中间两笔：", amounts[1:3])
+print("负数分录：", amounts[amounts < 0])`,out:t`第一笔： 120
+最后一笔： -5
+中间两笔： [-48  90]
+负数分录： [-48  -5]`},{t:"向量化与广播：一次计算多公司、多产品收入",lib:"NumPy",level:"核心",s:"数量矩阵的每一列分别乘对应产品单价，无须逐行写 Python 循环。",e:["向量化运算直接作用于整个数组。","广播会把 shape 为 (2,) 的单价应用到 (3,2) 数量矩阵的每一行。","广播必须满足维度兼容；* 是逐元素乘法，不是矩阵乘法。"],code:t`import numpy as np
+
+qty = np.array([[10, 2], [5, 8], [8, 4]])
+price = np.array([100.0, 25.0])
+revenue_detail = qty * price
+entity_revenue = revenue_detail.sum(axis=1)
+
+print(revenue_detail)
+print(entity_revenue)`,out:t`[[1000.   50.]
+ [ 500.  200.]
+ [ 800.  100.]]
+[1050.  700.  900.]`},{t:"sum、mean、min、max：按行或按列聚合",lib:"NumPy",level:"核心",s:"计算公司 × 科目矩阵的总计、公司合计、科目合计和平均金额。",e:["axis=None 对全部元素聚合。","axis=0 沿行方向压缩，得到每列合计；axis=1 得到每行合计。","财务汇总前应明确每个轴代表公司、科目还是期间。"],code:t`import numpy as np
+
+amounts = np.array([[120, 48], [90, 45], [110, 50]])
+print("总计：", amounts.sum())
+print("各科目合计：", amounts.sum(axis=0))
+print("各公司合计：", amounts.sum(axis=1))
+print("科目均值：", amounts.mean(axis=0).round(2))
+print("最大值：", amounts.max(), "最小值：", amounts.min())`,out:t`总计： 463
+各科目合计： [320 143]
+各公司合计： [168 135 160]
+科目均值： [106.67  47.67]
+最大值： 120 最小值： 45`},{t:"np.where：二选一条件标记与替换",lib:"NumPy",level:"核心",s:"按预算差异生成有利／不利标志，或将不符合规则的数值替换为默认值。",e:["np.where(condition, x, y) 按元素选择 x 或 y。","它也可只传条件来返回索引，但财务标记通常使用三参数形式。","有利方向必须结合收入／费用口径，示例仅按正差异简化。"],code:t`import numpy as np
+
+variance = np.array([10, -2, 5, -8])
+flag = np.where(variance >= 0, "有利", "不利")
+print(flag)
+print("负差异位置：", np.where(variance < 0)[0].tolist())`,out:t`['有利' '不利' '有利' '不利']
+负差异位置： [1, 3]`,note:"真实报表应按科目性质定义 favorable，不应统一把正差异当作有利。"},{t:"np.select：多档金额分层",lib:"NumPy",level:"核心",s:"按凭证金额划分高、中、低优先级，生成复核队列。",e:["condlist 与 choicelist 按位置一一对应。","条件按顺序匹配，先满足的条件先生效。","default 处理所有条件都不满足的记录。"],code:t`import numpy as np
+
+amount = np.array([5000, 20000, 150000])
+conditions = [amount > 100000, amount > 10000]
+choices = ["高优先级", "中优先级"]
+review_level = np.select(conditions, choices, default="低优先级")
+print(review_level)`,out:t`['低优先级' '中优先级' '高优先级']`},{t:"isnan、isfinite 与 nan 聚合：处理缺失和无穷值",lib:"NumPy",level:"核心",s:"识别 NaN、正负无穷，在计算平均收入前避免异常值污染结果。",e:["np.isnan 识别 NaN，np.isfinite 同时排除 NaN 和无穷。","np.where 将非有限值统一替换为 NaN。","nansum、nanmean 忽略 NaN，但全为 NaN 时仍需谨慎处理。"],code:t`import numpy as np
+
+values = np.array([100.0, np.nan, 120.0, np.inf, -np.inf])
+print("isnan：", np.isnan(values))
+print("isfinite：", np.isfinite(values))
+clean = np.where(np.isfinite(values), values, np.nan)
+print("nansum：", np.nansum(clean))
+print("nanmean：", np.nanmean(clean))`,out:t`isnan： [False  True False False False]
+isfinite： [ True False  True False False]
+nansum： 220.0
+nanmean： 110.0`},{t:"np.clip：敏感性参数上下限",lib:"NumPy",level:"常用",s:"把模拟增长率限制在业务允许的 0% 到 20% 区间，避免情景越界。",e:["np.clip(values, min, max) 小于下限取下限，大于上限取上限。","它只截断数值，不会解释为什么越界。","生产模型应保留越界记录，而不是只静默截断。"],code:t`import numpy as np
+
+growth = np.array([-0.05, 0.08, 0.40])
+bounded = np.clip(growth, 0, 0.20)
+print(bounded)`,out:t`[0.   0.08 0.2 ]`},{t:"round、floor、ceil：展示舍入与取整",lib:"NumPy",level:"常用",s:"设置分析数值的小数位，或计算向下／向上取整的数量。",e:["np.round 使用 NumPy 的舍入规则，不等同于财务自定义四舍五入。","floor 向负无穷取整，ceil 向正无穷取整。","入账金额和税额应使用 Decimal 明确舍入模式。"],code:t`import numpy as np
+
+values = np.array([1234.567, 1234.564])
+print("两位小数：", np.round(values, 2))
+units = np.array([12.34, -12.34])
+print("floor：", np.floor(units))
+print("ceil：", np.ceil(units))`,out:t`两位小数： [1234.57 1234.56]
+floor： [ 12. -13.]
+ceil： [ 13. -12.]`,note:"银行家舍入、四舍五入和税费规则并不总是相同，财务入账不要只依赖 np.round。"},{t:"np.diff：月度差异额与增长率",lib:"NumPy",level:"核心",s:"根据连续月份收入计算环比差异额和环比增速。",e:["np.diff 默认计算后一项减前一项，输出长度少 1。","用上月收入作为分母可计算增长率。","期间缺失时不能直接假设相邻元素就是相邻月份。"],code:t`import numpy as np
+
+revenue = np.array([100, 120, 108, 135], dtype=float)
+change = np.diff(revenue)
+growth = change / revenue[:-1]
+print("差异额：", change)
+print("环比：", growth)`,out:t`差异额： [ 20. -12.  27.]
+环比： [ 0.2  -0.1  0.25]`},{t:"cumsum 与 cumprod：YTD 和累计收益",lib:"NumPy",level:"核心",s:"累计月度收入，或把多期收益率连乘成累计财富指数。",e:["cumsum 做累计求和，适合 YTD 金额。","cumprod(1 + returns) 做复利连乘，不能直接累加收益率。","跨财年或多公司时应先分组，NumPy 本身没有 pandas 的 groupby。"],code:t`import numpy as np
+
+revenue = np.array([100, 120, 90])
+print("YTD：", np.cumsum(revenue))
+returns = np.array([0.10, -0.05, 0.20])
+wealth_index = np.cumprod(1 + returns)
+print("财富指数：", wealth_index.round(4))
+print("累计收益：", (wealth_index - 1).round(4))`,out:t`YTD： [100 220 310]
+财富指数： [1.1    1.045  1.254 ]
+累计收益： [0.1    0.045  0.254 ]`},{t:"log1p 与 expm1：小增长率对数转换及还原",lib:"NumPy",level:"核心",s:"对增长率做建模前转换，并在需要时还原到原始增长率。",e:["log1p(x) 计算 log(1+x)，在 x 接近 0 时更稳定。","expm1(y) 计算 exp(y)-1，是 log1p 的逆运算。","log1p 的输入必须大于 -1；x=-1 为负无穷，x<-1 无实数结果。"],code:t`import numpy as np
+
+growth = np.array([-0.5, 0.0, 0.1, 1.0])
+log_growth = np.log1p(growth)
+restored = np.expm1(log_growth)
+
+for g, v in zip(growth, log_growth):
+    print(f"growth={g:>5.1%}  log1p={v:.6f}")
+print("还原：", restored.round(6))`,out:t`growth=-50.0%  log1p=-0.693147
+growth=  0.0%  log1p= 0.000000
+growth= 10.0%  log1p= 0.095310
+growth=100.0%  log1p= 0.693147
+还原： [-0.5  0.   0.1  1. ]`},{t:"np.random：可复现的预算模拟",lib:"NumPy",level:"常用",s:"用固定随机种子生成预算敏感性样本，使每次运行结果一致，便于复核。",e:["推荐使用 np.random.default_rng(seed) 创建独立 Generator。","normal 生成正态扰动；Generator 也支持 integers、choice、uniform 等方法。","随机数仅用于模拟，不适用于密码、令牌等安全场景。"],code:t`import numpy as np
+
+rng = np.random.default_rng(42)
+shocks = rng.normal(loc=0.0, scale=0.02, size=3)
+base_revenue = 1_000_000
+simulated = base_revenue * (1 + shocks)
+
+print("随机扰动：", shocks.round(6))
+print("模拟收入：", simulated.round(2))`,out:t`随机扰动： [ 0.006094 -0.0208    0.015009]
+模拟收入： [1006094.34   979200.32 1015009.02]`,note:"真实敏感性分析应记录 seed、分布、参数和业务假设；伪随机数不能用于安全凭证。"},{t:"np.unique：维度去重与重复次数",lib:"NumPy",level:"核心",s:"获取科目清单并统计每个科目出现次数，辅助发现重复凭证键。",e:["np.unique 默认返回排序后的唯一值。","return_counts=True 同时返回每个唯一值出现次数。","return_index 和 return_inverse 可用于更复杂的原位置映射。"],code:t`import numpy as np
+
+accounts = np.array(["6001", "6401", "6001", "6601", "6401"])
+unique_accounts, counts = np.unique(accounts, return_counts=True)
+print(unique_accounts)
+print(counts)
+print(dict(zip(unique_accounts.tolist(), counts.tolist())))`,out:t`['6001' '6401' '6601']
+[2 2 1]
+{'6001': 2, '6401': 2, '6601': 1}`},{t:"sort 与 argsort：排序和 Top N 原始位置",lib:"NumPy",level:"核心",s:"按客户收入降序排序，同时保留客户名称与原始位置。",e:["np.sort 返回排序后的值，不保留原始标签。","np.argsort 返回排序索引，可同时应用到客户、收入等多个数组。","负号可实现数值降序；字符串或其他类型应使用合适排序键。"],code:t`import numpy as np
+
+customers = np.array(["A", "B", "C", "D"])
+revenue = np.array([300, 500, 150, 50])
+order = np.argsort(-revenue)
+print("排序索引：", order)
+print("客户：", customers[order])
+print("收入：", revenue[order])
+print("Top 2：", customers[order[:2]].tolist())`,out:t`排序索引： [1 0 2 3]
+客户： ['B' 'A' 'C' 'D']
+收入： [500 300 150  50]
+Top 2： ['B', 'A']`},{t:"percentile 与 quantile：分位数和异常阈值",lib:"NumPy",level:"常用",s:"用 IQR 方法识别高额异常凭证，形成人工复核线索。",e:["quantile(q) 中 q 取 0 到 1；percentile 使用 0 到 100。","IQR=Q3-Q1，常见上界为 Q3+1.5×IQR。","默认插值方法会随版本参数演进，重要模型应显式记录 method。"],code:t`import numpy as np
+
+amounts = np.array([50, 55, 60, 65, 70, 75, 80, 500])
+q1, median, q3 = np.quantile(amounts, [0.25, 0.5, 0.75])
+iqr = q3 - q1
+upper = q3 + 1.5 * iqr
+print("Q1／中位数／Q3：", q1, median, q3)
+print("异常上界：", upper)
+print("超上界凭证：", amounts[amounts > upper])`,out:t`Q1／中位数／Q3： 58.75 67.5 76.25
+异常上界： 102.5
+超上界凭证： [500]`,note:"统计异常不等于会计错误，阈值应结合业务分布和重要性水平。"},{t:"np.corrcoef：驱动因素相关性",lib:"NumPy",level:"常用",s:"快速检查销量与收入的线性相关程度，为驱动分析提供线索。",e:["corrcoef 返回相关系数矩阵，非对角线表示两个变量的相关性。","相关系数接近 1 表示强正线性相关，不表示因果。","样本量、异常值和非线性关系都会影响解释。"],code:t`import numpy as np
+
+volume = np.array([80, 85, 90, 95, 100])
+revenue = np.array([800, 850, 900, 950, 1000])
+correlation = np.corrcoef(volume, revenue)
+print(correlation)
+print("相关系数：", correlation[0, 1].round(4))`,out:t`[[1. 1.]
+ [1. 1.]]
+相关系数： 1.0`,note:"示例为完全线性构造数据；真实业务不能把高相关直接解释为因果。"},{t:"concatenate、vstack 与 column_stack：拼接数组",lib:"NumPy",level:"常用",s:"把不同季度或不同实体的数值数组合并成统一分析结构。",e:["concatenate 沿既有轴拼接。","vstack 按行堆叠，适合追加公司／期间记录。","column_stack 按列组合，适合把同期间指标并排。"],code:t`import numpy as np
+
+q1 = np.array([100, 120])
+q2 = np.array([130, 140])
+print("连续序列：", np.concatenate([q1, q2]))
+print("按行堆叠：\n", np.vstack([q1, q2]))
+print("按列组合：\n", np.column_stack([q1, q2]))`,out:t`连续序列： [100 120 130 140]
+按行堆叠：
+ [[100 120]
+ [130 140]]
+按列组合：
+ [[100 130]
+ [120 140]]`},{t:"reshape、T 与 ravel：重排维度和转置",lib:"NumPy",level:"常用",s:"把一维数值整理成公司 × 月份矩阵，或转置为月份 × 公司。",e:["reshape 改变形状但不改变元素总数。","T 对二维数组执行行列转置。","ravel 将数组展平为一维；view 与 copy 行为需根据后续修改需求确认。"],code:t`import numpy as np
+
+matrix = np.arange(1, 7).reshape(2, 3)
+print("2×3：\n", matrix)
+print("转置 shape：", matrix.T.shape)
+print("转置：\n", matrix.T)
+print("展平：", matrix.ravel())`,out:t`2×3：
+ [[1 2 3]
+ [4 5 6]]
+转置 shape： (3, 2)
+转置：
+ [[1 4]
+ [2 5]
+ [3 6]]
+展平： [1 2 3 4 5 6]`},{t:"np.meshgrid：价格 × 销量敏感性矩阵",lib:"NumPy",level:"常用",s:"生成价格和销量的所有组合，一次计算二维敏感性分析表。",e:["meshgrid 将两个一维参数扩展为同形状矩阵。","向量化乘法同时得到每种组合的收入。","参数个数增加时组合数会指数增长，应控制网格密度。"],code:t`import numpy as np
+
+price = np.array([100, 105])
+volume = np.array([80, 90])
+p, v = np.meshgrid(price, volume)
+revenue = p * v
+print("价格矩阵：\n", p)
+print("销量矩阵：\n", v)
+print("收入矩阵：\n", revenue)`,out:t`价格矩阵：
+ [[100 105]
+ [100 105]]
+销量矩阵：
+ [[80 80]
+ [90 90]]
+收入矩阵：
+ [[8000 8400]
+ [9000 9450]]`},{t:"busday_offset、busday_count 与 is_busday：工作日",lib:"NumPy",level:"常用",s:"计算关账后的下一个工作日、期间工作日数量，并检查节假日。",e:["busday_offset 按工作日滚动日期，默认周一至周五。","busday_count 的结束日期不包含在计数内。","holidays 可传入企业节假日，但无法自动覆盖所有调班规则。"],code:t`import numpy as np
+
+next_workday = np.busday_offset("2026-03-27", 1, roll="forward")
+workdays = np.busday_count("2026-03-01", "2026-04-01")
+checks = np.is_busday(
+    np.array(["2026-01-01", "2026-01-02"], dtype="datetime64[D]"),
+    holidays=["2026-01-01"],
+)
+print("下一工作日：", next_workday)
+print("3 月工作日：", workdays)
+print("是否工作日：", checks)`,out:t`下一工作日： 2026-03-30
+3 月工作日： 22
+是否工作日： [False  True]`,note:"中国大陆调班工作日不能仅靠周末和节假日列表推断，正式关账日历应使用企业日历表。"},{t:"datetime64 与 arange：生成期间序列和月末",lib:"NumPy",level:"常用",s:"生成连续会计月份及对应月末日期，作为报表期间骨架。",e:["datetime64[M] 以月为精度，datetime64[D] 以日为精度。","arange 按指定精度生成连续期间。","下个月第一天减一天可得到当月月末。"],code:t`import numpy as np
+
+month_start = np.arange("2026-01", "2026-05", dtype="datetime64[M]")
+month_end = month_start + np.timedelta64(1, "M") - np.timedelta64(1, "D")
+print("月份：", month_start)
+print("月末：", month_end)`,out:t`月份： ['2026-01' '2026-02' '2026-03' '2026-04']
+月末： ['2026-01-31' '2026-02-28' '2026-03-31' '2026-04-30']`},{t:"np.interp：期间利率线性插值",lib:"NumPy",level:"常用",s:"根据已知期限利率估算目标期间利率，用于折现或敏感性分析。",e:["xp 必须是递增的已知期限，fp 为对应利率。","目标值超出已知范围时默认使用端点值，而不是外推。","线性插值只是模型假设，复杂收益率曲线需使用专门方法。"],code:t`import numpy as np
+
+known_days = np.array([30, 90, 180, 365])
+known_rates = np.array([0.015, 0.018, 0.020, 0.022])
+target_days = np.array([60, 120, 270])
+rates = np.interp(target_days, known_days, known_rates)
+print(rates.round(6))`,out:t`[0.0165   0.018667 0.020973]`},{t:"isclose 与 allclose：带容差的金额勾稽",lib:"NumPy",level:"核心",s:"比较源系统与报表金额，允许极小浮点误差，但不放过真正差额。",e:["isclose 逐元素比较，allclose 判断整个数组是否都接近。","atol 是绝对容差，rtol 是相对容差；财务核对常需显式设置。","容差规则应与币种、单位和重要性水平一致。"],code:t`import numpy as np
+
+source = np.array([1000.00, 2000.00])
+report = np.array([1000.005, 1999.995])
+print(np.isclose(source, report, rtol=0, atol=0.01))
+print("全部通过：", np.allclose(source, report, rtol=0, atol=0.01))
+print("严格容差：", np.isclose(source, report, rtol=0, atol=0.001))`,out:t`[ True  True]
+全部通过： True
+严格容差： [False False]`},{t:"np.convolve：3 期移动平均",lib:"NumPy",level:"常用",s:"对收入序列计算等权 3 期移动平均，得到不含不完整窗口的结果。",e:["ones(3)/3 构造等权窗口。","mode='valid' 只保留完整窗口，输出长度减少 2。","复杂滚动统计、带标签期间和缺失处理通常用 pandas rolling 更直观。"],code:t`import numpy as np
+
+revenue = np.array([100, 120, 130, 90, 150], dtype=float)
+weights = np.ones(3) / 3
+moving_average = np.convolve(revenue, weights, mode="valid")
+print(moving_average.round(2))`,out:t`[116.67 113.33 123.33]`},{t:"save、load 与 savez_compressed：保存数值中间结果",lib:"NumPy",level:"常用",s:"将敏感性分析参数和结果保存为 .npz，下次无须重算即可复核。",e:["savez_compressed 将多个命名数组写入一个压缩文件。","np.load 返回的对象可用 with 管理，并按名称读取数组。","加载不可信文件时应保持 allow_pickle=False。"],code:t`from pathlib import Path
+import numpy as np
+
+Path("output").mkdir(exist_ok=True)
+price = np.array([100, 105])
+volume = np.array([80, 90])
+np.savez_compressed("output/scenarios.npz", price=price, volume=volume)
+
+with np.load("output/scenarios.npz", allow_pickle=False) as data:
+    print("数组名称：", data.files)
+    print("收入：", data["price"] * data["volume"])`,out:t`数组名称： ['price', 'volume']
+收入： [8000 9450]`,note:"不要加载来源不明且允许 pickle 的 .npy／.npz 文件；本示例显式关闭 allow_pickle。",security:!0},{t:"@：数量矩阵 × 单价向量",lib:"NumPy",level:"核心",s:"批量计算多个实体的产品收入；@ 是矩阵乘法，不是逐元素乘法。",e:["qty 的形状为 (2, 2)，price 为 (2,)，结果形状为 (2,)。","每行代表一个实体，每列代表一个产品。","逐元素乘法是 *，矩阵乘法是 @，两者不可混用。"],code:t`import numpy as np
+
+# 行：CN01、HK01；列：产品 A、产品 B
+qty = np.array([[10, 2], [5, 8]])
+price = np.array([100.0, 25.0])
+revenue = qty @ price
+
+print(revenue)
+print("合计：", revenue.sum())`,cols:["实体","产品 A 数量","产品 B 数量","收入"],rows:[["CN01","10","2","1,050.00"],["HK01","5","8","700.00"],["合计","—","—","1,750.00"]]},{t:"np.linalg.solve：求解成本分配联立方程",lib:"NumPy",level:"进阶",s:"在两个成本中心相互分配或联立核对时，求解未知金额。",e:["solve(A, b) 求解 Ax=b，要求系数矩阵满足可解条件。","通常优先使用 solve，而不是先显式计算 inv(A) 再相乘。","财务模型应检查方程业务含义、条件数和结果合理性。"],code:t`import numpy as np
+
+# 2x + y = 1000；x + 3y = 2000
+A = np.array([[2.0, 1.0], [1.0, 3.0]])
+b = np.array([1000.0, 2000.0])
+x, y = np.linalg.solve(A, b)
+
+print("x, y =", x, y)
+print("回代检查：", A @ np.array([x, y]))`,out:t`x, y = 200.0 600.0
+回代检查： [1000. 2000.]`}]},{id:"stdlib",title:"Python 标准库：无须安装的报表基本功",install:"# 标准库无需 pip install",desc:"处理期间、精确金额、文件、文本、配置与邮件。标准库往往比引入新依赖更稳定，也更易维护。",items:[{t:"pathlib：创建期间目录并安全拼接路径",lib:"pathlib",level:"核心",s:"按期间组织输入、输出和归档文件，避免手写反斜杠造成跨平台问题。",e:["/ 运算符拼接路径，Windows 与 macOS／Linux 都适用。","mkdir(parents=True, exist_ok=True) 可重复执行。","resolve() 便于日志记录绝对路径。"],code:t`from pathlib import Path
+
+period = "2026-03"
+root = Path("reporting")
+out = root / "output" / period
+out.mkdir(parents=True, exist_ok=True)
+
+report_path = out / "management_report.xlsx"
+print(report_path)
+print("目录已就绪：", out.resolve())`,out:t`reporting/output/2026-03/management_report.xlsx
+目录已就绪： D:\finance\reporting\output\2026-03`},{t:"datetime：月末、关账日与报送截止日",lib:"datetime + calendar",level:"核心",s:"根据任意会计期间计算该月最后一天，并生成固定的工作流截止日。",e:["calendar.monthrange 返回该月天数，兼容闰年。","date.replace(day=last_day) 得到日历月末。","工作日截止日需另行处理周末与节假日，不能只用 timedelta。"],code:t`from datetime import date, timedelta
+import calendar
+
+period = date(2026, 2, 1)
+last_day = calendar.monthrange(period.year, period.month)[1]
+month_end = period.replace(day=last_day)
+draft_due = month_end + timedelta(days=3)
+
+print("月末：", month_end)
+print("初稿截止（自然日）：", draft_due)`,out:t`月末： 2026-02-28
+初稿截止（自然日）： 2026-03-03`,note:"这里仅是自然日示例；正式关账日历应使用企业节假日表。"},{t:"Decimal：税额与人民币金额精确舍入",lib:"decimal",level:"核心",s:"避免 0.1 这类二进制浮点误差进入发票金额、税额和总账分录。",e:["从字符串创建 Decimal，不要先转成 float。","quantize 指定小数位，ROUND_HALF_UP 对应常见四舍五入。","具体舍入规则必须遵循企业政策和适用法规。"],code:t`from decimal import Decimal, ROUND_HALF_UP
+
+net = Decimal("1234.567")
+tax_rate = Decimal("0.13")
+cent = Decimal("0.01")
+
+tax = (net * tax_rate).quantize(cent, rounding=ROUND_HALF_UP)
+gross = (net + tax).quantize(cent, rounding=ROUND_HALF_UP)
+
+print("税额：", tax)
+print("价税合计：", gross)`,out:t`税额： 160.49
+价税合计： 1395.06`},{t:"csv 与 json：轻量数据交换",lib:"csv + json",level:"常用",s:"读取简单 CSV，或把报表运行参数保存为带中文的 JSON 配置。",e:["newline='' 是 csv 模块推荐的文件打开方式。","ensure_ascii=False 保留中文字符。","JSON 适合配置和小型数据，不适合代替大型明细表。"],code:t`import csv
+import json
+
+with open("entities.csv", newline="", encoding="utf-8-sig") as f:
+    entities = list(csv.DictReader(f))
+
+config = {"period": "2026-03", "entities": ["CN01", "HK01"], "currency": "CNY"}
+with open("run_config.json", "w", encoding="utf-8") as f:
+    json.dump(config, f, ensure_ascii=False, indent=2)
+
+print(config)`,out:t`{
+  "period": "2026-03",
+  "entities": [
+    "CN01",
+    "HK01"
+  ],
+  "currency": "CNY"
+}`},{t:"re：从文本提取凭证号与期间",lib:"re",level:"常用",s:"从文件名或文本备注中提取结构化字段，并对不符合规则的内容显式报错。",e:["原始字符串 r'...' 减少正则反斜杠转义。","命名分组 (?P<year>...) 让提取结果更易读。","fullmatch 比 search 更适合校验完整字段。"],code:t`import re
+
+filename = "GL_CN01_2026-03_v1.csv"
+pattern = r"GL_(?P<entity>[A-Z0-9]+)_(?P<period>\d{4}-\d{2})_v\d+\.csv"
+match = re.fullmatch(pattern, filename)
+
+if match is None:
+    raise ValueError(f"文件名不符合规则：{filename}")
+
+print(match.groupdict())`,out:t`{'entity': 'CN01', 'period': '2026-03'}`,note:"正则可校验格式，但不能保证期间真实存在；之后仍需日期与业务规则校验。"},{t:"collections 与 itertools：重复键及情景组合",lib:"collections + itertools",level:"常用",s:"Counter 快速定位重复凭证；product 生成价格与销量的预算敏感性组合。",e:["Counter 统计业务键出现次数，适合数据质量检查。","product 做笛卡尔积，组合数会随参数个数快速增长。","情景结果应保留参数列，避免只输出金额。"],code:t`from collections import Counter
+from itertools import product
+
+ids = ["INV-001", "INV-002", "INV-001"]
+duplicates = [key for key, count in Counter(ids).items() if count > 1]
+
+scenarios = [
+    {"price": p, "volume": v, "revenue": p * v}
+    for p, v in product([100, 105], [80, 90])
+]
+print("重复凭证：", duplicates)
+print(scenarios)`,out:t`重复凭证： ['INV-001']
+[{'price': 100, 'volume': 80, 'revenue': 8000},
+ {'price': 100, 'volume': 90, 'revenue': 9000},
+ {'price': 105, 'volume': 80, 'revenue': 8400},
+ {'price': 105, 'volume': 90, 'revenue': 9450}]`},{t:"math 与 statistics：快速指标 sanity check",lib:"math + statistics",level:"常用",s:"对金额序列做有限值检查和简单波动检查，作为入库前的辅助验证。",e:["math.isfinite 可识别 inf 与 nan。","mean 和 pstdev 分别计算均值和总体标准差。","统计异常不等于会计错误，仍需结合业务背景。"],code:t`import math
+import statistics
+
+values = [100.0, 105.0, 98.0, 130.0]
+assert all(math.isfinite(v) for v in values)
+
+print("均值：", round(statistics.mean(values), 2))
+print("总体标准差：", round(statistics.pstdev(values), 2))`,out:t`均值： 108.25
+总体标准差： 12.36`},{t:"email 与 smtplib：自动发送管理报表",lib:"email + smtplib",level:"进阶",s:"报表生成后，通过企业 SMTP 发送 HTML 摘要和 Excel 附件。",e:["EmailMessage 分别设置纯文本与 HTML 正文。","附件以字节流加入，并指定 MIME 类型。","密码从环境变量读取，SSL 连接使用加密通道。"],code:t`import os
+import smtplib
+from email.message import EmailMessage
+from pathlib import Path
+
+msg = EmailMessage()
+msg["Subject"] = "2026-03 管理报表"
+msg["From"] = os.environ["REPORT_SENDER"]
+msg["To"] = "finance.manager@example.com"
+msg.set_content("请查收本期管理报表。")
+msg.add_alternative("<h2>2026-03 管理报表</h2><p>请查收附件。</p>", subtype="html")
+
+attachment = Path("output/2026-03/report.xlsx")
+msg.add_attachment(
+    attachment.read_bytes(),
+    maintype="application",
+    subtype="vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    filename=attachment.name,
+)
+
+with smtplib.SMTP_SSL("smtp.example.com", 465) as smtp:
+    smtp.login(os.environ["REPORT_SENDER"], os.environ["REPORT_PASSWORD"])
+    smtp.send_message(msg)
+print("邮件已提交")`,out:t`邮件已提交
+主题：2026-03 管理报表
+附件：report.xlsx`,note:"这是外部副作用示例，演示页没有发送邮件。生产运行应限制收件人、使用专用账号，并保留发送日志。",security:!0}]},{id:"excel",title:"Excel：读写、格式、图表与桌面自动化",install:"pip install openpyxl XlsxWriter xlrd pyxlsb xlwings pywin32",desc:"openpyxl 擅长修改现有工作簿，XlsxWriter 擅长生成格式化新报表；xlwings 与 pywin32 依赖本机 Excel，不能当作纯 Linux 库使用。",items:[{t:"pandas ExcelWriter：一次输出多个工作表",lib:"pandas + XlsxWriter",level:"核心",s:"将管理摘要、明细和异常清单写入同一工作簿，并自动调整列宽。",e:["with 上下文管理器确保文件正确关闭。","不同 DataFrame 写入不同 sheet，明细保留用于追溯。","set_column 设置列宽和数值格式，不改变数据本身。"],code:t`import pandas as pd
+
+summary = pd.DataFrame({"entity": ["CN01", "HK01"], "revenue": [1200, 980]})
+exceptions = pd.DataFrame({"doc_id": ["INV-9"], "reason": ["缺少科目映射"]})
+
+with pd.ExcelWriter(
+    "output/management_report.xlsx",
+    engine="xlsxwriter",
+    datetime_format="yyyy-mm-dd",
+) as writer:
+    summary.to_excel(writer, sheet_name="Summary", index=False)
+    exceptions.to_excel(writer, sheet_name="Exceptions", index=False)
+    workbook = writer.book
+    money_fmt = workbook.add_format({"num_format": "#,##0.00"})
+    sheet = writer.sheets["Summary"]
+    sheet.set_column("A:A", 16)
+    sheet.set_column("B:B", 18, money_fmt)
+    sheet.freeze_panes(1, 0)
+
+print("已生成：management_report.xlsx")`,out:t`已生成：management_report.xlsx
+工作表：Summary、Exceptions
+Summary：冻结首行，收入列为 #,##0.00，公司列宽 16`},{t:"openpyxl：在现有模板中填数并设置样式",lib:"openpyxl",level:"核心",s:"保留企业 Excel 模板，在指定单元格写入期间与金额，添加表头和负数格式。",e:["load_workbook 读取现有 .xlsx 模板。","Font、PatternFill、Border 控制单元格样式。","number_format 使用 Excel 格式代码显示千分位与红色负数。"],code:t`from openpyxl import load_workbook
+from openpyxl.styles import Font, PatternFill
+
+wb = load_workbook("template.xlsx")
+ws = wb["Summary"]
+ws["B2"] = "2026-03"
+ws["B5"] = 1200000.50
+ws["B5"].number_format = '#,##0.00;[Red]-#,##0.00'
+
+for cell in ws[4]:
+    cell.font = Font(bold=True, color="FFFFFF")
+    cell.fill = PatternFill("solid", fgColor="17324D")
+
+ws.freeze_panes = "A5"
+wb.save("output/management_report_styled.xlsx")
+print("模板已填数并另存")`,out:t`模板已填数并另存
+B2：2026-03
+B5：1,200,000.50
+表头：深蓝底白字；冻结窗格：A5`,note:"openpyxl 不会计算公式；data_only=True 读取的是 Excel 上次保存的缓存结果。"},{t:"XlsxWriter：原生 Excel 图表与条件格式",lib:"XlsxWriter",level:"常用",s:"创建可直接报送的工作簿，嵌入收入柱状图，并高亮负差异。",e:["add_chart 创建 Excel 原生图表，可在 Office 中继续编辑。","add_series 引用工作表单元格区域。","conditional_format 为负差异添加醒目底色。"],code:t`import xlsxwriter
+
+wb = xlsxwriter.Workbook("output/budget_report.xlsx")
+ws = wb.add_worksheet("Summary")
+ws.write_row("A1", ["Entity", "Actual", "Budget", "Variance"])
+ws.write_row("A2", ["CN01", 120, 110, 10])
+ws.write_row("A3", ["HK01", 90, 100, -10])
+
+red = wb.add_format({"bg_color": "#FDE2E1", "font_color": "#B42318"})
+ws.conditional_format("D2:D100", {"type": "cell", "criteria": "<", "value": 0, "format": red})
+
+chart = wb.add_chart({"type": "column"})
+chart.add_series({
+    "name": "Actual",
+    "categories": "=Summary!$A$2:$A$3",
+    "values": "=Summary!$B$2:$B$3",
+})
+chart.set_title({"name": "Actual by entity"})
+ws.insert_chart("F2", chart)
+wb.close()
+print("已生成带图表的 budget_report.xlsx")`,out:t`已生成带图表的 budget_report.xlsx
+Summary!D3：红色负差异提示
+Summary!F2：Actual by entity 柱状图`},{t:"xlrd：读取旧版 .xls 文件",lib:"xlrd",level:"可选",s:"兼容历史系统导出的 .xls，而不是把扩展名强行改成 .xlsx。",e:["xlrd 当前主要用于旧 .xls，不用于新 .xlsx。","pandas 通过 engine='xlrd' 调用对应读取器。","长期方案应将历史文件转换为受支持的新格式。"],code:t`import pandas as pd
+
+legacy = pd.read_excel(
+    "legacy/gl_2025.xls",
+    sheet_name=0,
+    engine="xlrd",
+    dtype={"account": "string"},
+)
+print(legacy.shape)
+print(legacy.head())`,out:t`(1250, 8)
+  entity account        date  amount
+0   CN01    6001 2025-12-01  1000.0
+1   CN01    6401 2025-12-01   400.0`,note:"文件格式必须由真实内容决定；不要仅修改扩展名。"},{t:"pyxlsb：读取二进制 .xlsb 总账",lib:"pyxlsb",level:"可选",s:"读取部分 ERP 或 Power Pivot 场景生成的大型二进制 Excel 文件。",e:["pandas 将读取工作委托给 pyxlsb 引擎。","sheet_name 可使用名称或索引。","读取后仍需按财务规则校验类型与合计。"],code:t`import pandas as pd
+
+gl = pd.read_excel(
+    "legacy/general_ledger.xlsb",
+    sheet_name="GL",
+    engine="pyxlsb",
+)
+print(gl.columns.tolist())
+print(len(gl))`,out:t`['Entity', 'Account', 'Date', 'DocID', 'Debit', 'Credit']
+85320`},{t:"xlwings：调用本机 Excel 刷新并保存",lib:"xlwings",level:"进阶",s:"刷新模板中的透视表或外部连接，利用 Excel 自身计算引擎更新公式。",e:["xw.App 启动真实 Excel 应用，因此需要本机安装 Excel。","api.RefreshAll 调用 Excel COM 接口。","finally 确保退出 Excel，减少后台进程残留。"],code:t`import xlwings as xw
+
+app = xw.App(visible=False, add_book=False)
+try:
+    wb = app.books.open("template_with_query.xlsx")
+    wb.api.RefreshAll()
+    app.calculate()
+    wb.save("output/refreshed.xlsx")
+    wb.close()
+finally:
+    app.quit()
+
+print("Excel 模板已刷新并保存")`,out:t`Excel 模板已刷新并保存
+输出：output/refreshed.xlsx`,note:"Windows 桌面自动化需在交互式会话中验证；服务器无人值守运行前应确认许可与稳定性。"},{t:"pywin32：通过 Excel 导出 PDF",lib:"win32com",level:"进阶",s:"将已设置打印区域的 Excel 管理报表通过 Microsoft Excel 导出为 PDF。",e:["DispatchEx 创建独立 Excel 实例。","ExportAsFixedFormat(0, ...) 中 0 表示 PDF。","路径使用绝对路径，finally 释放工作簿与应用。"],code:t`from pathlib import Path
+import win32com.client
+
+xlsx = Path("output/report.xlsx").resolve()
+pdf = Path("output/report.pdf").resolve()
+excel = win32com.client.DispatchEx("Excel.Application")
+excel.Visible = False
+excel.DisplayAlerts = False
+
+wb = None
+try:
+    wb = excel.Workbooks.Open(str(xlsx))
+    wb.ExportAsFixedFormat(0, str(pdf))
+finally:
+    if wb is not None:
+        wb.Close(SaveChanges=False)
+    excel.Quit()
+
+print(pdf)`,out:t`D:\finance\output\report.pdf`,note:"仅适用于安装 Excel 的 Windows；Excel 进程未被释放时先检查异常路径和 COM 对象引用。"}]},{id:"data-access",title:"数据库与 API：可重复、可审计地取数",install:"pip install SQLAlchemy pyodbc requests",desc:"生产 Reporting 应优先参数化查询、明确超时和重试策略，并记录取数期间、行数与源系统。",items:[{t:"SQLAlchemy：参数化查询到 DataFrame",lib:"SQLAlchemy + pandas",level:"核心",s:"从关系数据库按期间读取总账，避免字符串拼接 SQL 导致注入或日期格式问题。",e:["create_engine 管理连接；具体 URL 随数据库变化。","text 与 :period 绑定参数，不直接拼接用户输入。","with engine.begin() 自动管理事务与连接释放。"],code:t`import pandas as pd
+from sqlalchemy import create_engine, text
+
+engine = create_engine("sqlite:///finance.db")
+query = text("""
+    SELECT entity, account, posting_date, amount
+    FROM general_ledger
+    WHERE period = :period
+""")
+with engine.begin() as conn:
+    gl = pd.read_sql_query(query, conn, params={"period": "2026-03"})
+
+print(gl.shape)`,out:t`(12840, 4)
+查询参数：{'period': '2026-03'}`,note:"数据库 URL 中的密码应来自安全环境配置；查询只授予报表所需的最小权限。"},{t:"pyodbc：读取 SQL Server／Access",lib:"pyodbc + pandas",level:"常用",s:"通过 ODBC 驱动连接企业数据库，并使用问号占位符传参。",e:["连接串同时依赖驱动、服务器和数据库配置。","params 列表与 SQL 中 ? 的顺序一致。","连接和游标应在完成后关闭。"],code:t`import pyodbc
+import pandas as pd
+
+conn_str = (
+    "DRIVER={ODBC Driver 18 for SQL Server};"
+    "SERVER=db.example.com;DATABASE=Finance;"
+    "Trusted_Connection=yes;TrustServerCertificate=no;"
+)
+sql = "SELECT entity, account, amount FROM gl WHERE period = ?"
+
+with pyodbc.connect(conn_str, timeout=10) as conn:
+    gl = pd.read_sql_query(sql, conn, params=["2026-03"])
+
+print(gl.head())`,out:t`  entity account  amount
+0   CN01    6001  1200.0
+1   CN01    6401   480.0`,note:"ODBC Driver 名称必须与机器已安装驱动一致；证书设置不要为图省事而关闭验证。"},{t:"requests：带超时、重试与分页的 API 取数",lib:"requests",level:"常用",s:"从内部财务 API 分页拉取汇率或主数据，避免网络抖动导致整批失败。",e:["HTTPAdapter + Retry 只重试指定状态与 GET 请求。","timeout 防止请求无限等待。","raise_for_status 将 HTTP 错误显式暴露。"],code:t`import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
+
+session = requests.Session()
+retry = Retry(
+    total=3,
+    backoff_factor=0.5,
+    status_forcelist=(429, 500, 502, 503, 504),
+    allowed_methods=frozenset(["GET"]),
+)
+session.mount("https://", HTTPAdapter(max_retries=retry))
+
+rows, page = [], 1
+while True:
+    response = session.get(
+        "https://api.example.com/rates",
+        params={"period": "2026-03", "page": page, "size": 500},
+        timeout=(5, 30),
+    )
+    response.raise_for_status()
+    payload = response.json()
+    rows.extend(payload["items"])
+    if not payload.get("has_next"):
+        break
+    page += 1
+
+print("取得记录：", len(rows))`,out:t`取得记录： 1240
+请求：GET /rates?period=2026-03&page=1&size=500
+重试：429 / 5xx，指数退避`,note:"Token 不要写入源码；分页接口应设置最大页数并校验是否出现重复记录。"}]},{id:"columnar",title:"Parquet 与 DuckDB：本地分析加速",install:"pip install pyarrow fastparquet duckdb pandas",desc:"当月结明细从几万行增长到千万行，列式存储与列裁剪通常比反复读取 CSV 更合适。",items:[{t:"PyArrow：DataFrame 与 Parquet 互转",lib:"PyArrow",level:"常用",s:"把清洗后的总账保存为带类型、可列裁剪的 Parquet，加速后续读取。",e:["Table.from_pandas 保留 DataFrame 索引需通过 preserve_index 明确。","write_table 的 compression 控制压缩格式。","read_table(columns=...) 只读取目标列。"],code:t`import pandas as pd
+import pyarrow as pa
+import pyarrow.parquet as pq
+
+gl = pd.DataFrame({"entity": ["CN01"], "account": ["6001"], "amount": [1200.0]})
+table = pa.Table.from_pandas(gl, preserve_index=False)
+pq.write_table(table, "warehouse/gl_2026_03.parquet", compression="snappy")
+
+small = pq.read_table(
+    "warehouse/gl_2026_03.parquet",
+    columns=["entity", "amount"],
+).to_pandas()
+print(small)`,out:t`  entity  amount
+0   CN01  1200.0
+文件：warehouse/gl_2026_03.parquet
+压缩：snappy；读取列：entity、amount`},{t:"fastparquet：pandas 的另一条 Parquet 引擎",lib:"fastparquet",level:"可选",s:"在既有 fastparquet 依赖链中读写 Parquet，并通过 pandas 统一接口。",e:["engine='fastparquet' 选择读取与写入实现。","index=False 避免把无业务含义的行号另存一列。","不同引擎对嵌套类型支持不同，复杂 schema 需测试。"],code:t`import pandas as pd
+
+summary = pd.DataFrame({"entity": ["CN01", "HK01"], "revenue": [120, 90]})
+summary.to_parquet(
+    "warehouse/revenue.parquet",
+    engine="fastparquet",
+    compression="snappy",
+    index=False,
+)
+loaded = pd.read_parquet("warehouse/revenue.parquet", engine="fastparquet")
+print(loaded)`,out:t`  entity  revenue
+0   CN01      120
+1   HK01       90`},{t:"DuckDB：直接对 DataFrame／Parquet 写 SQL",lib:"DuckDB",level:"常用",s:"让熟悉 SQL 的财务人员在本地完成聚合，再把结果转回 pandas。",e:["DuckDB 可引用当前 Python 作用域中的 DataFrame 变量。","read_parquet 可直接扫描文件，无须先全部载入 pandas。",".df() 将查询结果转换为 DataFrame。"],code:t`import duckdb
+import pandas as pd
+
+gl = pd.DataFrame({
+    "entity": ["CN01", "CN01", "HK01"],
+    "period": ["2026-03"] * 3,
+    "amount": [120, -48, 90],
+})
+result = duckdb.sql("""
+    SELECT entity, ROUND(SUM(amount), 2) AS net_amount
+    FROM gl
+    WHERE period = '2026-03'
+    GROUP BY entity
+    ORDER BY entity
+""").df()
+
+print(result)
+# 大文件可改用：FROM read_parquet('warehouse/gl/*.parquet')`,cols:["公司","净额"],rows:[["CN01","72.00"],["HK01","90.00"]]}]},{id:"visualization",title:"可视化：从趋势到差异解释",install:"pip install matplotlib seaborn plotly kaleido pandas",desc:"财务图表先回答业务问题，再选择图形。保持单位、期间、零点、颜色与差异方向一致，避免只追求美观。",items:[{t:"Matplotlib：实际 vs 预算趋势图",lib:"Matplotlib",level:"核心",s:"绘制月度实际与预算两条线，并标出最后一个实际值，适合月报正文。",e:["subplots 显式创建 Figure 与 Axes，便于保存和排版。","label 配合 legend 标识系列，marker 突出月份。","savefig 使用 dpi=200 和 bbox_inches='tight' 输出清晰图片。"],code:t`import matplotlib.pyplot as plt
+
+months = ["1月", "2月", "3月", "4月"]
+actual = [100, 130, 115, 145]
+budget = [110, 115, 120, 125]
+
+plt.rcParams["font.sans-serif"] = ["Microsoft YaHei", "SimHei"]
+plt.rcParams["axes.unicode_minus"] = False
+fig, ax = plt.subplots(figsize=(8, 4.5))
+ax.plot(months, actual, marker="o", linewidth=2.2, label="实际")
+ax.plot(months, budget, marker="o", linestyle="--", label="预算")
+ax.annotate("145", (months[-1], actual[-1]), xytext=(0, 10), textcoords="offset points", ha="center")
+ax.set(title="收入趋势（万元）", ylabel="万元")
+ax.grid(axis="y", alpha=.25)
+ax.legend(frameon=False)
+fig.tight_layout()
+fig.savefig("output/revenue_trend.png", dpi=200, bbox_inches="tight")
+plt.close(fig)`,chart:{type:"line",title:"收入趋势（万元）",labels:["1月","2月","3月","4月"],series:[{name:"实际",values:[100,130,115,145],color:"#0f766e"},{name:"预算",values:[110,115,120,125],color:"#52677a"}]}},{t:"Matplotlib：利润桥／瀑布图",lib:"Matplotlib",level:"常用",s:"解释从预算利润到实际利润的各项驱动，正向贡献与负向贡献分开着色。",e:["bottom 决定每根浮动柱的起点。","累计值在每一步后更新，最后单独画实际总额。","财务桥必须核对：预算 + 所有变动 = 实际。"],code:t`import matplotlib.pyplot as plt
+
+labels = ["预算利润", "价格", "销量", "成本", "汇率", "实际利润"]
+changes = [100, 20, 15, -12, -3, 120]
+fig, ax = plt.subplots(figsize=(9, 4.5))
+running = changes[0]
+ax.bar(0, running, color="#17324D")
+
+for i, delta in enumerate(changes[1:-1], start=1):
+    bottom = running if delta >= 0 else running + delta
+    ax.bar(i, abs(delta), bottom=bottom, color="#157F5B" if delta >= 0 else "#B42318")
+    running += delta
+
+ax.bar(len(labels) - 1, running, color="#17324D")
+ax.set_xticks(range(len(labels)), labels)
+ax.set_ylabel("万元")
+ax.set_title("预算到实际：利润桥")
+assert changes[0] + sum(changes[1:-1]) == changes[-1]
+fig.tight_layout()
+fig.savefig("output/profit_bridge.png", dpi=200)`,chart:{type:"waterfall",title:"预算到实际：利润桥（万元）",labels:["预算","价格","销量","成本","汇率","实际"],start:100,changes:[20,15,-12,-3],end:120}},{t:"Seaborn：公司 × 月份差异热力图",lib:"Seaborn",level:"常用",s:"快速定位哪个公司、哪个月份的预算差异最突出。",e:["heatmap 用颜色表达数值大小，annot=True 显示原始值。","center=0 让色阶以零为中心。","颜色只是提示，具体差异额仍需标注。"],code:t`import pandas as pd
+import seaborn as sns
+import matplotlib.pyplot as plt
+
+variance = pd.DataFrame(
+    [[10, -5, 8, 12], [-8, 4, -12, 6], [3, 7, -2, 9]],
+    index=["CN01", "HK01", "SG01"],
+    columns=["1月", "2月", "3月", "4月"],
+)
+plt.rcParams["font.sans-serif"] = ["Microsoft YaHei", "SimHei"]
+fig, ax = plt.subplots(figsize=(7, 3.5))
+sns.heatmap(variance, annot=True, fmt=".0f", center=0, cmap="RdYlGn", ax=ax)
+ax.set_title("预算差异热力图（万元）")
+fig.tight_layout()
+fig.savefig("output/variance_heatmap.png", dpi=200)`,heatmap:{columns:["1月","2月","3月","4月"],rows:[{name:"CN01",values:[10,-5,8,12]},{name:"HK01",values:[-8,4,-12,6]},{name:"SG01",values:[3,7,-2,9]}]}},{t:"Plotly：可交互 HTML 管理图表",lib:"Plotly",level:"常用",s:"生成可缩放、悬浮查看数值的 HTML 图表，供管理层离线打开。",e:["px.line 快速绘制长表数据，color 区分系列。","update_layout 设置标题与图例。","include_plotlyjs=True 将库内嵌，单个 HTML 可离线查看。"],code:t`import pandas as pd
+import plotly.express as px
+
+df = pd.DataFrame({
+    "month": ["1月", "2月", "3月", "4月"] * 2,
+    "series": ["实际"] * 4 + ["预算"] * 4,
+    "revenue": [100, 130, 115, 145, 110, 115, 120, 125],
+})
+fig = px.line(df, x="month", y="revenue", color="series", markers=True)
+fig.update_layout(title="收入趋势（万元）", hovermode="x unified")
+fig.write_html("output/revenue_interactive.html", include_plotlyjs=True)
+fig.show()`,chart:{type:"line",title:"收入趋势（本地 HTML 可悬浮、缩放）",labels:["1月","2月","3月","4月"],series:[{name:"实际",values:[100,130,115,145],color:"#0f766e"},{name:"预算",values:[110,115,120,125],color:"#52677a"}]},note:"include_plotlyjs=True 会让文件变大；本页仅展示静态效果，真实交互由本地 Python 生成的 HTML 提供。"},{t:"Kaleido：把 Plotly 导出为静态图片",lib:"Kaleido",level:"进阶",s:"将交互图导出为 PNG／SVG／PDF，插入 Word、PPT 或 PDF 管理报告。",e:["write_image 指定扩展名决定输出格式。","width、height、scale 控制尺寸与清晰度。","新版 Kaleido 通常需要可用 Chrome／Chromium 环境。"],code:t`import plotly.graph_objects as go
+
+fig = go.Figure(go.Bar(x=["CN01", "HK01"], y=[120, 90], name="收入"))
+fig.update_layout(title="公司收入（万元）", width=800, height=450)
+fig.write_image("output/revenue_by_entity.png", scale=2)
+fig.write_image("output/revenue_by_entity.svg")
+print("已导出 PNG 与 SVG")`,chart:{type:"bar",title:"公司收入（万元）",labels:["CN01","HK01"],values:[120,90],color:"#0f766e"},note:"若导出失败，先按所用 Kaleido 版本检查浏览器依赖，不要忽略版本差异。"}]},{id:"report-output",title:"HTML 与 PDF：模板化管理报告",install:"pip install Jinja2 ReportLab WeasyPrint Markdown",desc:"将数字、文字与样式解耦：DataFrame 负责计算，模板负责表达，导出器负责最终文件。",items:[{t:"Jinja2：生成带异常摘要的 HTML 报告",lib:"Jinja2",level:"核心",s:"把期间、KPI 与公司行项目渲染为可复用 HTML，避免手工拼接大段字符串。",e:["autoescape=True 防止文本被当作 HTML 注入。","for 循环渲染明细行，变量插值渲染期间与 KPI。","format 过滤器可自定义金额显示。"],code:t`from jinja2 import Environment
+from pathlib import Path
+
+env = Environment(autoescape=True)
+template = env.from_string("""
+<h1>{{ period }} 管理报告</h1>
+<p>收入：{{ revenue:,.2f }} 万元</p>
+<table>
+{% for row in rows %}
+<tr><td>{{ row.entity }}</td><td>{{ row.actual:,.2f }}</td></tr>
+{% endfor %}
+</table>
+""")
+html = template.render(
+    period="2026-03",
+    revenue=210.0,
+    rows=[{"entity": "CN01", "actual": 120}, {"entity": "HK01", "actual": 90}],
+)
+Path("output/report.html").write_text(html, encoding="utf-8")
+print(html)`,out:t`<h1>2026-03 管理报告</h1>
+<p>收入：210.00 万元</p>
+<table>
+<tr><td>CN01</td><td>120.00</td></tr>
+<tr><td>HK01</td><td>90.00</td></tr>
+</table>`},{t:"ReportLab：直接生成中文 PDF 摘要",lib:"ReportLab",level:"常用",s:"不经过 HTML，直接创建带标题、段落和表格的 PDF 财务摘要。",e:["UnicodeCIDFont('STSong-Light') 提供中文 CID 字体支持。","SimpleDocTemplate 管理页面流，Paragraph 与 Table 为可流动元素。","TableStyle 控制表头背景、网格与对齐。"],code:t`from reportlab.lib import colors
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import getSampleStyleSheet
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.cidfonts import UnicodeCIDFont
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Table, TableStyle
+
+pdfmetrics.registerFont(UnicodeCIDFont("STSong-Light"))
+styles = getSampleStyleSheet()
+styles["Title"].fontName = "STSong-Light"
+styles["BodyText"].fontName = "STSong-Light"
+
+doc = SimpleDocTemplate("output/summary.pdf", pagesize=A4)
+story = [Paragraph("2026-03 管理摘要", styles["Title"]), Paragraph("单位：万元", styles["BodyText"])]
+data = [["公司", "实际", "预算"], ["CN01", "120", "110"], ["HK01", "90", "100"]]
+table = Table(data)
+table.setStyle(TableStyle([
+    ("FONTNAME", (0, 0), (-1, -1), "STSong-Light"),
+    ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#17324D")),
+    ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+    ("GRID", (0, 0), (-1, -1), .5, colors.grey),
+]))
+story.append(table)
+doc.build(story)
+print("已生成 summary.pdf")`,out:t`已生成 summary.pdf
+页面：A4
+标题：2026-03 管理摘要
+表格：3 行 × 3 列，中文字体 STSong-Light`},{t:"WeasyPrint：把 HTML／CSS 报表转成 PDF",lib:"WeasyPrint",level:"常用",s:"复用 HTML 报告的排版，通过 CSS @page 控制 A4 页面、页边距和页码。",e:["HTML.write_pdf 将完整 HTML 字符串渲染成 PDF。","@page 可设置纸张与页边距。","字体与分页效果依赖系统环境，交付前应实际打开 PDF 检查。"],code:t`from weasyprint import HTML
+
+html = """
+<style>
+@page { size: A4; margin: 18mm; }
+body { font-family: 'Microsoft YaHei', sans-serif; }
+table { width: 100%; border-collapse: collapse; }
+td, th { border-bottom: 1px solid #ccd5dd; padding: 8px; }
+</style>
+<h1>2026-03 管理报告</h1>
+<table><tr><th>公司</th><th>收入</th></tr>
+<tr><td>CN01</td><td>120</td></tr></table>
+"""
+HTML(string=html, base_url=".").write_pdf("output/report.pdf")
+print("HTML 已转换为 PDF")`,out:t`HTML 已转换为 PDF
+纸张：A4；页边距：18 mm
+输出：output/report.pdf`,note:"WeasyPrint 的安装依赖随操作系统不同；它不是浏览器，也不执行页面 JavaScript。"},{t:"Markdown：生成轻量报送说明",lib:"Markdown",level:"常用",s:"把月结说明写成 Markdown，再转为 HTML 片段嵌入邮件或报告。",e:["extensions=['tables'] 启用表格扩展。","Markdown 适合文字说明，不适合复杂 Excel 样式。","不可信 Markdown 内容在转 HTML 后仍需安全过滤。"],code:t`from pathlib import Path
+import markdown
+
+text = """
+# 2026-03 月结说明
+
+| 公司 | 收入 | 预算差异 |
+|---|---:|---:|
+| CN01 | 120 | +10 |
+
+**结论：** 收入高于预算，需进一步拆解价格与销量贡献。
+"""
+fragment = markdown.markdown(text, extensions=["tables"])
+Path("output/monthly_notes.html").write_text(fragment, encoding="utf-8")
+print(fragment)`,out:t`<h1>2026-03 月结说明</h1>
+<table>...公司／收入／预算差异...</table>
+<p><strong>结论：</strong> 收入高于预算，需进一步拆解价格与销量贡献。</p>`}]},{id:"office-pdf",title:"Word、PPT 与 PDF 后处理",install:"pip install python-docx python-pptx pypdf pdfplumber",desc:"适合自动填充管理材料、合并附件和从 PDF 提取表格。版式复杂时，优先使用人工确认过的模板。",items:[{t:"python-docx：填充 Word 管理摘要",lib:"python-docx",level:"常用",s:"生成带标题、要点和公司表格的 Word 报告，保留后续人工编辑空间。",e:["Document 可创建新文件，也可读取既有 .docx 模板。","add_heading、add_paragraph、add_table 构建主要内容。","金额在写入前格式化，表格内容最终都是文本。"],code:t`from docx import Document
+
+rows = [("CN01", "120.00", "+9.09%"), ("HK01", "90.00", "-10.00%")]
+doc = Document()
+doc.add_heading("2026-03 管理摘要", level=0)
+doc.add_paragraph("单位：万元。收入与预算差异如下。")
+table = doc.add_table(rows=1, cols=3)
+table.style = "Light Shading Accent 1"
+for cell, text in zip(table.rows[0].cells, ["公司", "实际", "差异率"]):
+    cell.text = text
+for entity, actual, variance in rows:
+    cells = table.add_row().cells
+    for cell, text in zip(cells, [entity, actual, variance]):
+        cell.text = text
+
+doc.save("output/management_summary.docx")
+print("Word 报告已生成")`,out:t`Word 报告已生成
+标题：2026-03 管理摘要
+表格：公司／实际／差异率，共 2 条公司记录`},{t:"python-pptx：生成经营分析 PPT 页面",lib:"python-pptx",level:"常用",s:"使用现有模板新增 KPI 页，写入本期收入和预算差异。",e:["Presentation('template.pptx') 保留模板主题与母版。","slide_layouts 的索引取决于模板，应按实际模板调整。","文本框与表格位置使用 Inches 统一设置。"],code:t`from pptx import Presentation
+from pptx.util import Inches, Pt
+
+prs = Presentation("template.pptx")
+slide = prs.slides.add_slide(prs.slide_layouts[6])
+title = slide.shapes.add_textbox(Inches(.6), Inches(.4), Inches(9), Inches(.6))
+title.text_frame.text = "2026-03 经营分析"
+title.text_frame.paragraphs[0].font.size = Pt(28)
+
+shape = slide.shapes.add_table(2, 3, Inches(.6), Inches(1.4), Inches(8.5), Inches(1.2))
+table = shape.table
+for col, text in enumerate(["指标", "实际", "预算差异"]):
+    table.cell(0, col).text = text
+for col, text in enumerate(["收入（万元）", "210", "+10"]):
+    table.cell(1, col).text = text
+
+prs.save("output/monthly_review.pptx")
+print("PPT 已生成")`,out:t`PPT 已生成
+新增页：2026-03 经营分析
+KPI 表：收入（万元）／实际 210／预算差异 +10`},{t:"pypdf：合并、拆分与页码提取",lib:"pypdf",level:"常用",s:"将主报告与各实体附件合并为一个 PDF，或只抽取管理摘要页。",e:["PdfReader 读取页面，PdfWriter 组装新文档。","append 合并整个文件；add_page 可逐页选择。","with 确保文件句柄及时关闭。"],code:t`from pypdf import PdfReader, PdfWriter
+
+writer = PdfWriter()
+for path in ["output/main.pdf", "output/entity_appendix.pdf"]:
+    writer.append(path)
+
+with open("output/full_report.pdf", "wb") as f:
+    writer.write(f)
+
+reader = PdfReader("output/full_report.pdf")
+print("合并后页数：", len(reader.pages))`,out:t`合并后页数： 18
+main.pdf：4 页
+entity_appendix.pdf：14 页`,note:"pypdf 不擅长复杂表格识别；加密或扫描 PDF 需要额外处理，且应遵守文件权限。"},{t:"pdfplumber：提取 PDF 文本与表格",lib:"pdfplumber + pandas",level:"进阶",s:"从银行对账单或外部报表 PDF 中提取表格，转成 DataFrame 后再核对。",e:["extract_tables 返回按页、按表组织的二维列表。","首行作为表头，其余行作为数据。","扫描件没有文本层时需要 OCR，pdfplumber 本身不是 OCR 引擎。"],code:t`import pdfplumber
+import pandas as pd
+
+with pdfplumber.open("input/bank_statement.pdf") as pdf:
+    tables = pdf.pages[0].extract_tables()
+
+if not tables:
+    raise ValueError("第一页未识别到表格，请检查文本层与表格线")
+
+rows = tables[0]
+bank = pd.DataFrame(rows[1:], columns=rows[0])
+print(bank.head())`,out:t`      日期        摘要      收入      支出       余额
+0 2026-03-01  客户回款  50000.00       NaN  150000.00
+1 2026-03-02  供应商付款      NaN  20000.00  130000.00`,note:"PDF 表格提取后必须做金额合计、页数与抽样核对；无框线表格可能需要显式 table_settings。"}]},{id:"web-config",title:"网页、XML 与 YAML 配置",install:"pip install beautifulsoup4 lxml PyYAML pandas",desc:"用于网页表格采集、结构化报文解析和报送参数外置。不可信内容必须按不可信输入处理。",items:[{t:"BeautifulSoup + read_html：抓取网页财务表格",lib:"BeautifulSoup + pandas",level:"常用",s:"定位页面中指定表格，再交给 pandas 解析，避免把导航列表误读成数据。",e:["select_one('table#rates') 通过 id 精确定位。","StringIO 包装 HTML 字符串，兼容新版 pandas 输入要求。","抓取前应确认网站条款、访问频率与数据使用权限。"],code:t`from io import StringIO
+import requests
+from bs4 import BeautifulSoup
+import pandas as pd
+
+response = requests.get("https://example.com/rates", timeout=30)
+response.raise_for_status()
+soup = BeautifulSoup(response.text, "html.parser")
+table = soup.select_one("table#rates")
+if table is None:
+    raise ValueError("未找到 table#rates")
+
+rates = pd.read_html(StringIO(str(table)))[0]
+print(rates.head())`,out:t`  Currency  Rate       Date
+0      USD 7.10 2026-03-31
+1      EUR 7.65 2026-03-31`},{t:"lxml：解析 XML 财务报文",lib:"lxml",level:"进阶",s:"从银行、税务或内部接口 XML 中提取公司、期间和金额节点。",e:["XMLParser(resolve_entities=False) 禁止解析外部实体。","findtext 提供简洁的节点文本读取。","金额从文本转为 Decimal 前，应校验币种与格式。"],code:t`from decimal import Decimal
+from lxml import etree
+
+xml = """<Report><Entity>CN01</Entity><Period>2026-03</Period><Revenue currency=\"CNY\">120.50</Revenue></Report>"""
+parser = etree.XMLParser(resolve_entities=False, no_network=True)
+root = etree.fromstring(xml.encode("utf-8"), parser=parser)
+
+result = {
+    "entity": root.findtext("Entity"),
+    "period": root.findtext("Period"),
+    "currency": root.find("Revenue").get("currency"),
+    "revenue": Decimal(root.findtext("Revenue")),
+}
+print(result)`,out:t`{'entity': 'CN01', 'period': '2026-03', 'currency': 'CNY', 'revenue': Decimal('120.50')}`,note:"不要对不可信 XML 开启外部实体解析；生产报文还应使用 XSD 验证。",security:!0},{t:"PyYAML：把期间、公司与路径移出代码",lib:"PyYAML",level:"常用",s:"同一套报表脚本通过 YAML 配置切换期间和实体，不必每次修改源码。",e:["safe_load 只解析安全的基础 YAML 类型。","配置加载后仍需校验，不能因为格式正确就假定业务合法。","密钥、密码和 Token 不建议直接放在 YAML 文件中。"],code:t`from pathlib import Path
+import yaml
+
+config = yaml.safe_load(Path("reporting.yaml").read_text(encoding="utf-8"))
+required = {"period", "entities", "output_dir"}
+missing = required - config.keys()
+if missing:
+    raise ValueError(f"缺少配置：{sorted(missing)}")
+
+print(config["period"])
+print(config["entities"])`,out:t`2026-03
+['CN01', 'HK01']
+
+# reporting.yaml 示例
+period: 2026-03
+entities: [CN01, HK01]
+output_dir: output/2026-03`}]},{id:"statistics",title:"财务统计、预测与估值",install:"pip install scipy statsmodels scikit-learn numpy-financial python-dateutil pandas",desc:"这些工具用于辅助分析，不会自动产生正确业务结论。样本、假设、口径与模型限制必须写进报告。",items:[{t:"SciPy：两组金额差异的统计检验",lib:"SciPy",level:"进阶",s:"比较两个区域的费用分布是否存在统计差异，作为业务复核线索。",e:["ttest_ind 是独立样本 t 检验，不是“证明”两组完全相同或不同。","equal_var=False 使用 Welch 版本，不要求方差相等。","p 值不能替代差异金额、样本量与业务意义。"],code:t`from scipy import stats
+
+region_a = [102, 98, 110, 105, 99, 104]
+region_b = [120, 118, 125, 117, 122, 119]
+result = stats.ttest_ind(region_a, region_b, equal_var=False)
+
+print(f"t={result.statistic:.4f}")
+print(f"p={result.pvalue:.6f}")`,out:t`t=-7.9799
+p=0.000027
+解释：样本下两组均值差异明显；仍需检查样本独立性与业务原因。`},{t:"statsmodels：收入驱动回归",lib:"statsmodels",level:"进阶",s:"用价格、销量等驱动因素解释收入变化，并输出系数与拟合优度。",e:["add_constant 添加截距项。","OLS(...).fit() 拟合线性回归。","R² 只描述样本内拟合，不能证明因果或保证预测准确。"],code:t`import pandas as pd
+import statsmodels.api as sm
+
+df = pd.DataFrame({
+    "volume": [80, 85, 90, 95, 100, 105],
+    "price": [10, 10, 10.2, 10.2, 10.5, 10.5],
+})
+df["revenue"] = df["volume"] * df["price"] + [2, -1, 1, -2, 0, 1]
+X = sm.add_constant(df[["volume", "price"]])
+model = sm.OLS(df["revenue"], X).fit()
+
+print(model.params.round(3))
+print("R-squared:", round(model.rsquared, 4))`,out:t`const    -1118.388
+volume        9.728
+price       114.038
+R-squared: 0.9997`,note:"示例使用构造数据；真实模型应检查共线性、异方差、残差和样本外表现。"},{t:"scikit-learn：孤立森林识别异常凭证",lib:"scikit-learn",level:"进阶",s:"结合金额与账龄找出离群凭证，生成人工复核队列，而不是自动认定错报。",e:["IsolationForest 输出 -1 表示模型判定的离群点。","contamination 是预期异常比例假设。","必须保留原始凭证键，便于追溯与解释。"],code:t`import pandas as pd
+from sklearn.ensemble import IsolationForest
+
+entries = pd.DataFrame({
+    "doc_id": ["A01", "A02", "A03", "A04", "A05"],
+    "amount": [100, 105, 98, 102, 5000],
+    "aging_days": [10, 12, 9, 11, 180],
+})
+model = IsolationForest(contamination=0.2, random_state=42)
+entries["anomaly_flag"] = model.fit_predict(entries[["amount", "aging_days"]])
+review = entries[entries["anomaly_flag"].eq(-1)]
+
+print(review)`,out:t`  doc_id  amount  aging_days  anomaly_flag
+4    A05   5000          180            -1
+结论：A05 进入人工复核队列，不代表已确认错误。`},{t:"numpy-financial：NPV 与 IRR",lib:"numpy-financial",level:"常用",s:"计算投资项目净现值和内部收益率，辅助资本开支评价。",e:["现金流首期通常为期初投入，后续为各期净现金流。","npv 的第一个现金流按期初处理，不再折现。","非常规现金流可能产生多个 IRR，需结合项目规则判断。"],code:t`import numpy_financial as npf
+
+cashflows = [-1000, 300, 350, 400, 450]
+rate = 0.08
+npv = npf.npv(rate, cashflows)
+irr = npf.irr(cashflows)
+
+print(f"NPV={npv:.2f}")
+print(f"IRR={irr:.2%}")`,out:t`NPV=226.14
+IRR=17.09%`},{t:"dateutil：按自然月推算报告期间",lib:"python-dateutil",level:"常用",s:"处理“上月同日”“季度后两个月”等 datetime.timedelta 难以表达的自然月规则。",e:["relativedelta(months=-1) 处理月份跨度。","对月末日期做滚动时要明确业务期望。","该库处理日期规则，不等同于完整会计日历。"],code:t`from datetime import date
+from dateutil.relativedelta import relativedelta
+
+close_date = date(2026, 3, 31)
+previous_same_day = close_date - relativedelta(months=1)
+next_review = close_date + relativedelta(months=2)
+
+print(previous_same_day)
+print(next_review)`,out:t`2026-02-28
+2026-05-31`,note:"relativedelta 会进行月末调整；若需要固定日或工作日，应另写规则并测试闰年。"}]},{id:"quality",title:"数据质量：让错误在报送前暴露",install:"pip install pandera great-expectations pydantic pandas",desc:"把“列必须存在、金额必须有限、公司必须在主数据中、期间必须合法”等规则写成可执行检查，并保留失败样例。",items:[{t:"Pandera：总账 Schema 与业务规则校验",lib:"Pandera",level:"核心",s:"在进入汇总前验证字段类型、公司代码和金额范围，一次收集所有失败项。",e:["DataFrameSchema 声明每列类型与约束。","Check.isin 限定实体主数据，Check.ge 限制金额下界。","lazy=True 收集全部错误，而不是遇到第一条就停止。"],code:t`import pandas as pd
+import pandera as pa
+
+schema = pa.DataFrameSchema({
+    "entity": pa.Column(str, pa.Check.isin(["CN01", "HK01"])),
+    "account": pa.Column(str, pa.Check.str_length(4, 4)),
+    "amount": pa.Column(float, pa.Check.ge(0)),
+})
+gl = pd.DataFrame({
+    "entity": ["CN01", "XX01"],
+    "account": ["6001", "6401"],
+    "amount": [120.0, -5.0],
+})
+
+try:
+    valid = schema.validate(gl, lazy=True)
+    print("校验通过")
+except pa.errors.SchemaErrors as exc:
+    print(exc.failure_cases[["column", "check", "failure_case"]])`,out:t`  column       check failure_case
+0  entity  isin(...)         XX01
+1  amount    ge(0.0)          -5.0
+结论：两条规则失败，明细进入异常报告。`,note:"不同 Pandera 版本的错误字段可能略有差异；应把 failure_cases 原样保留用于排查。"},{t:"Great Expectations：可复用数据质量检查点",lib:"Great Expectations",level:"进阶",s:"将金额非负等规则组织为可复用验证，并输出 success 状态供报送流程判断。",e:["ephemeral context 不把配置持久化，适合快速示例。","Pandas datasource 将 DataFrame 注册为批次。","ExpectColumnValuesToBeBetween 声明列值范围。"],code:t`import pandas as pd
+import great_expectations as gx
+
+df = pd.DataFrame({"amount": [100.0, -5.0, 80.0]})
+context = gx.get_context(mode="ephemeral")
+datasource = context.data_sources.add_pandas("finance")
+asset = datasource.add_dataframe_asset("gl")
+definition = asset.add_batch_definition_whole_dataframe("current")
+batch = definition.get_batch(batch_parameters={"dataframe": df})
+
+expectation = gx.expectations.ExpectColumnValuesToBeBetween(
+    column="amount", min_value=0
+)
+result = batch.validate(expectation)
+print("校验是否通过：", result.success)`,out:t`校验是否通过： False
+失败样例：amount = -5.0`,note:"GX 1.x 与旧版 API 差异较大；项目应锁定版本，并按所用版本建立 datasource、batch 与 expectation。"},{t:"Pydantic：校验单条报送参数",lib:"Pydantic",level:"常用",s:"在任务启动时检查期间格式、公司名称和输出路径，避免跑到最后才发现参数错误。",e:["BaseModel 声明参数结构，Field 添加数值约束。","field_validator 编写自定义期间规则。","ValidationError 提供逐字段错误，可写入运行日志。"],code:t`import re
+from pydantic import BaseModel, Field, field_validator
+
+class ReportConfig(BaseModel):
+    period: str
+    entity: str
+    materiality: float = Field(gt=0)
+    include_draft: bool = False
+
+    @field_validator("period")
+    @classmethod
+    def valid_period(cls, value):
+        if not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", value):
+            raise ValueError("期间必须为 YYYY-MM")
+        return value
+
+config = ReportConfig(period="2026-03", entity="CN01", materiality=1000)
+print(config.model_dump())`,out:t`{'period': '2026-03', 'entity': 'CN01', 'materiality': 1000.0, 'include_draft': False}`}]},{id:"logging",title:"日志与配置：可追踪、可部署",install:"pip install loguru python-dotenv",desc:"自动报送不仅要“跑完”，还要能回答何时跑、用了什么参数、处理多少行、哪里失败以及凭证是否存在。",items:[{t:"Loguru：记录期间、行数、耗时与异常",lib:"Loguru",level:"常用",s:"将控制台日志与按日期保存的文件日志结合，失败时保留堆栈。",e:["logger.add 配置文件轮转、保留期限与编码。","logger.bind 给同一期间的所有日志附加上下文。","logger.exception 在 except 中记录完整异常堆栈。"],code:t`from loguru import logger
+
+logger.add(
+    "logs/report_{time:YYYY-MM-DD}.log",
+    rotation="10 MB",
+    retention="30 days",
+    encoding="utf-8",
+)
+log = logger.bind(period="2026-03", entity="CN01")
+
+try:
+    rows = 12840
+    if rows == 0:
+        raise ValueError("源数据为空")
+    log.info("读取完成，rows={rows}", rows=rows)
+except Exception:
+    log.exception("报表任务失败")`,out:t`2026-03-01 09:15:22 | INFO | period=2026-03 entity=CN01 | 读取完成，rows=12840
+日志文件：logs/report_2026-03-01.log`},{t:"python-dotenv：环境配置与密钥隔离",lib:"python-dotenv",level:"核心",s:"把数据库地址、SMTP 账号等环境配置与代码分离，避免密钥进入版本库。",e:["load_dotenv 读取本地 .env 中的环境变量。","os.environ[...] 对必需变量强制取值，缺失立即失败。",".env 应加入 .gitignore，生产密钥优先使用密钥管理服务。"],code:t`import os
+from dotenv import load_dotenv
+
+load_dotenv("config/.env")
+sender = os.environ["REPORT_SENDER"]
+password = os.environ["REPORT_PASSWORD"]
+environment = os.getenv("REPORT_ENV", "dev")
+
+print("环境：", environment)
+print("发件人：", sender)
+print("密码长度：", len(password))  # 不打印密码本身`,out:t`环境： dev
+发件人：finance.report@example.com
+密码长度： 18
+（密码内容未输出）`,note:"不要把真实 .env 写入交付文件或提交 Git；日志中也要避免打印连接串和 Token。",security:!0}]},{id:"performance",title:"Polars、Dask 与 Numba：性能进阶",install:"pip install polars dask[dataframe] numba pandas pyarrow",desc:"先用 profiling 找到瓶颈，再换引擎。小数据不必为性能牺牲可读性；大数据优先列裁剪、过滤下推和分区。",items:[{t:"Polars：LazyFrame 过滤与聚合",lib:"Polars",level:"进阶",s:"对多个月度 CSV 延迟执行查询，让引擎优化扫描、过滤与分组。",e:["scan_csv 建立惰性查询，不会立即读取全部文件。","filter 与 group_by 声明计算逻辑。","collect 才触发执行并返回 DataFrame。"],code:t`import polars as pl
+
+result = (
+    pl.scan_csv("data/monthly/gl_*.csv")
+    .filter(pl.col("period").eq("2026-03"))
+    .group_by("entity")
+    .agg(pl.col("amount").sum().round(2).alias("net_amount"))
+    .sort("entity")
+    .collect()
+)
+print(result)`,out:t`shape: (2, 2)
+┌────────┬────────────┐
+│ entity ┆ net_amount │
+│ CN01   ┆ 72.00      │
+│ HK01   ┆ 90.00      │
+└────────┴────────────┘`,note:"glob、schema 推断与执行参数随版本演进；上线前固定版本并用真实文件验证。"},{t:"Dask：超过单机内存的分区计算",lib:"Dask",level:"进阶",s:"将大型 CSV 按分区读取，仅在 compute 时执行汇总，适合既有 pandas 习惯的超大数据流程。",e:["dd.read_csv 返回分区 DataFrame。","groupby 会涉及分区间 shuffle，应减少不必要分组。","compute 将结果真正计算为 pandas 对象。"],code:t`import dask.dataframe as dd
+
+gl = dd.read_csv(
+    "data/large/gl_*.csv",
+    dtype={"entity": "string", "account": "string"},
+    assume_missing=True,
+)
+result = (
+    gl[gl["period"].eq("2026-03")]
+    .groupby("entity")["amount"]
+    .sum()
+    .compute()
+)
+print(result)`,out:t`entity
+CN01    72.0
+HK01    90.0
+Name: amount, dtype: float64`,note:"Dask 并不保证一定更快；分区大小、列裁剪和文件格式往往比“是否使用 Dask”更关键。"},{t:"Numba：加速纯数值循环",lib:"Numba",level:"进阶",s:"对难以向量化、但计算密集的数值函数做 JIT 编译，例如逐期现金流规则。",e:["@njit 以 nopython 模式编译函数。","首次调用包含编译成本，后续重复调用才可能受益。","pandas 字符串处理与 Excel I/O 不适合用 Numba 加速。"],code:t`from numba import njit
+
+@njit
+def compound_cashflow(initial, rate, periods):
+    values = [initial]
+    value = initial
+    for _ in range(periods):
+        value *= 1 + rate
+        values.append(value)
+    return values
+
+result = compound_cashflow(1000.0, 0.03, 3)
+print([round(v, 2) for v in result])`,out:t`[1000.0, 1030.0, 1060.9, 1092.73]`,note:"金额最终入账仍需 Decimal 与明确舍入；Numba 示例仅用于数值模拟。"}]},{id:"market-data",title:"市场数据扩展：汇率与宏观附录",install:"pip install yfinance pandas-datareader pandas",desc:"仅用于公开市场数据附录或分析，不是企业法定汇率源。报送必须记录数据源、抓取时间、期间和缺失处理。",items:[{t:"yfinance：下载汇率历史并保存",lib:"yfinance",level:"可选",s:"获取公开汇率历史作为分析附录，并保留原始 CSV 以便追溯。",e:["Ticker('CNY=X') 是 Yahoo 的美元兑人民币示例代码。","history(period='1mo') 获取近期历史。","reset_index 将日期索引转回列，便于保存 CSV。"],code:t`import yfinance as yf
+
+fx = yf.Ticker("CNY=X").history(period="1mo", auto_adjust=False)
+if fx.empty:
+    raise ValueError("未获取到汇率，请检查代码、网络与数据源")
+
+fx = fx.reset_index()[["Date", "Close"]].rename(columns={"Close": "usd_cny"})
+fx.to_csv("output/usd_cny_history.csv", index=False, encoding="utf-8-sig")
+print(fx.tail())`,out:t`       Date  usd_cny
+0 2026-03-27     7.10
+1 2026-03-30     7.12
+2 2026-03-31     7.11
+（仅示意输出结构，不是实际市场报价）`,note:"公开接口可能限流、变更或返回缺失；法定折算应采用企业批准的数据源。页面未发起任何市场数据请求。"},{t:"pandas-datareader：读取 FRED 宏观序列",lib:"pandas-datareader",level:"可选",s:"读取 FRED 公开宏观序列，为经营分析附录添加上下文。",e:["DataReader 指定序列代码、数据源和起止日期。","dropna 仅用于明确规则后的展示，不能掩盖源数据缺口。","应保存序列代码、来源和提取时间。"],code:t`from datetime import datetime
+import pandas_datareader.data as web
+
+start = datetime(2025, 1, 1)
+end = datetime(2026, 3, 31)
+series = web.DataReader("DEXCHUS", "fred", start, end)
+series = series.dropna().rename(columns={"DEXCHUS": "usd_cny"})
+series.to_csv("output/fred_usd_cny.csv", encoding="utf-8-sig")
+print(series.tail())`,out:t`            usd_cny
+DATE
+2026-03-27     7.10
+2026-03-30     7.12
+2026-03-31     7.11
+（仅示意输出结构，不是实际 FRED 返回值）`,note:"网络、序列可用性与修订政策由数据源决定；正式报告需要复核提取时的数据版本。"}]},{id:"capstone",title:"端到端：从总账到 Excel 与 HTML 月报",install:"pip install pandas XlsxWriter Jinja2",desc:"把前面的核心能力串成一条最小闭环：构造输入 → 校验 → 汇总 → 预算差异 → 多表 Excel → HTML 摘要。",items:[{t:"可复用月结函数：校验、汇总、导出与勾稽",lib:"pandas + XlsxWriter + Jinja2",level:"进阶",s:"形成可作为月结脚本起点的完整函数，包含输入检查、关键输出和报送前后合计核对。",e:["必填列和空表在入口检查，防止错误向下游传播。","汇总、差异、导出分层，输出仍保留明细和异常。","函数返回关键 KPI 与文件路径，便于接入日志、邮件或定时任务。"],code:t`from pathlib import Path
+import pandas as pd
+from jinja2 import Environment
+
+def build_monthly_report(gl, budget, period, output_dir):
+    required = {"entity", "account", "period", "actual"}
+    missing = required - set(gl.columns)
+    if missing or gl.empty:
+        raise ValueError(f"总账为空或缺少字段：{sorted(missing)}")
+    if not gl["period"].eq(period).all():
+        raise ValueError("输入包含非本期数据")
+
+    actual = gl.groupby(["entity", "account"], as_index=False)["actual"].sum()
+    report = actual.merge(
+        budget, on=["entity", "account"], how="outer", validate="one_to_one", indicator=True
+    )
+    if report["_merge"].ne("both").any():
+        raise ValueError("实际与预算键未完全匹配")
+
+    report["variance"] = report["actual"] - report["budget"]
+    input_total = gl["actual"].sum()
+    output_total = report["actual"].sum()
+    if abs(input_total - output_total) > 0.01:
+        raise ValueError("汇总前后金额不一致")
+
+    out = Path(output_dir) / period
+    out.mkdir(parents=True, exist_ok=True)
+    xlsx_path = out / "monthly_report.xlsx"
+    with pd.ExcelWriter(xlsx_path, engine="xlsxwriter") as writer:
+        report.drop(columns="_merge").to_excel(writer, sheet_name="Summary", index=False)
+        gl.to_excel(writer, sheet_name="GL_Detail", index=False)
+        ws = writer.sheets["Summary"]
+        money = writer.book.add_format({"num_format": "#,##0.00;[Red]-#,##0.00"})
+        ws.set_column("C:E", 16, money)
+        ws.freeze_panes(1, 0)
+
+    template = Environment(autoescape=True).from_string(
+        "<h1>{{ period }} 月报</h1><p>实际合计：{{ total:,.2f }}</p>"
+    )
+    html_path = out / "monthly_report.html"
+    html_path.write_text(template.render(period=period, total=output_total), encoding="utf-8")
+    return {"actual_total": output_total, "xlsx": xlsx_path, "html": html_path}
+
+gl = pd.DataFrame({
+    "entity": ["CN01", "CN01", "HK01"],
+    "account": ["6001", "6401", "6001"],
+    "period": ["2026-03"] * 3,
+    "actual": [120.0, 48.0, 90.0],
+})
+budget = pd.DataFrame({
+    "entity": ["CN01", "CN01", "HK01"],
+    "account": ["6001", "6401", "6001"],
+    "budget": [110.0, 50.0, 100.0],
+})
+result = build_monthly_report(gl, budget, "2026-03", "output")
+print(result)`,out:t`{
+  'actual_total': 258.0,
+  'xlsx': WindowsPath('output/2026-03/monthly_report.xlsx'),
+  'html': WindowsPath('output/2026-03/monthly_report.html')
+}
+
+Excel：Summary、GL_Detail
+HTML：<h1>2026-03 月报</h1><p>实际合计：258.00</p>`,note:"生产版还应加入期间参数校验、日志、异常清单、科目映射、审批状态、原子写入与输出文件复核。"}]}],H=window.handbookExpansion;H&&(Object.entries(H.additions).forEach(([e,a])=>{const o=P.find(n=>n.id===e);if(!o)throw new Error(`Unknown handbook section: ${e}`);o.items.push(...a)}),P.push(H.engineering));const ne={copy:'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>'},i=e=>String(e).replace(/[&<>"']/g,a=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[a]),se=e=>e.toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]+/g,"-").replace(/^-|-$/g,""),O=P.reduce((e,a)=>e+a.items.length,0);function ie(e){if(!e.cols)return`<pre class="output-pre">${i(e.out||"代码运行完成，请查看生成的输出文件。")}</pre>`;const a=e.cols.map(n=>`<th scope="col">${i(n)}</th>`).join(""),o=e.rows.map(n=>`<tr>${n.map(r=>{const s=String(r);return`<td${/^-\d/.test(s)?' class="num-neg"':/^\+\d/.test(s)?' class="num-pos"':""}>${i(s)}</td>`}).join("")}</tr>`).join("");return`<div class="table-scroll"><table><thead><tr>${a}</tr></thead><tbody>${o}</tbody></table></div>${e.out?`<pre class="output-pre" style="margin-top:12px">${i(e.out)}</pre>`:""}`}function le(e){const d=e.series.flatMap(p=>p.values),f=Math.max(...d)*1.12,c=Math.min(0,Math.min(...d)),u=p=>46+p*654/Math.max(1,e.labels.length-1),m=p=>38+(f-p)*200/(f-c||1),_=Array.from({length:5},(p,b)=>{const N=f-b*(f-c)/4,v=38+b*200/4;return`<line class="grid" x1="46" y1="${v}" x2="700" y2="${v}"/><text x="38" y="${v+4}" text-anchor="end">${Math.round(N)}</text>`}).join(""),x=e.series.map(p=>{const b=p.values.map((v,k)=>`${u(k)},${m(v)}`).join(" "),N=p.values.map((v,k)=>`<circle cx="${u(k)}" cy="${m(v)}" r="4" fill="${p.color}"/>`).join("");return`<polyline points="${b}" fill="none" stroke="${p.color}" stroke-width="2.5" stroke-linejoin="round"/>${N}`}).join(""),h=e.labels.map((p,b)=>`<text x="${u(b)}" y="266" text-anchor="middle">${i(p)}</text>`).join("");return`<div class="legend">${e.series.map(p=>`<span><i style="background:${p.color}"></i>${i(p.name)}</span>`).join("")}</div><div class="chart-wrap"><svg class="chart" viewBox="0 0 720 280" role="img" aria-label="${i(e.title)}"><title>${i(e.title)}</title>${_}${x}${h}</svg></div>`}function pe(e){const l=Math.max(...e.values)*1.15,d=650/e.values.length,f=Math.min(110,d*.55),c=Array.from({length:5},(m,_)=>{const x=l-_*l/4,h=34+_*174/4;return`<line class="grid" x1="46" y1="${h}" x2="700" y2="${h}"/><text x="38" y="${h+4}" text-anchor="end">${Math.round(x)}</text>`}).join(""),u=e.values.map((m,_)=>{const x=m/l*174,h=46+_*d+(d-f)/2,y=208-x;return`<rect x="${h}" y="${y}" width="${f}" height="${x}" rx="4" fill="${e.color}"/><text x="${h+f/2}" y="${y-8}" text-anchor="middle">${m}</text><text x="${h+f/2}" y="236" text-anchor="middle">${i(e.labels[_])}</text>`}).join("");return`<div class="chart-wrap"><svg class="chart" viewBox="0 0 720 250" role="img" aria-label="${i(e.title)}"><title>${i(e.title)}</title>${c}${u}</svg></div>`}function de(e){const l=[e.start];let d=e.start;e.changes.forEach(y=>{d+=y,l.push(d)}),l.push(e.end);const f=Math.max(...l)*1.18,c=y=>30+(f-y)*202/f,u=650/e.labels.length,m=Math.min(76,u*.58);let _=`<rect x="${46+(u-m)/2}" y="${c(e.start)}" width="${m}" height="${232-c(e.start)}" rx="3" fill="#17324D"/><text x="${46+u/2}" y="${c(e.start)-7}" text-anchor="middle">${e.start}</text>`;d=e.start,e.changes.forEach((y,p)=>{const b=d+y,N=Math.max(d,b),v=Math.min(d,b),k=46+(p+1)*u+(u-m)/2;_+=`<rect x="${k}" y="${c(N)}" width="${m}" height="${Math.max(2,c(v)-c(N))}" rx="3" fill="${y>=0?"#157F5B":"#B42318"}"/><text x="${k+m/2}" y="${c(N)-7}" text-anchor="middle">${y>0?"+":""}${y}</text>`,d=b});const x=46+(e.labels.length-1)*u+(u-m)/2;_+=`<rect x="${x}" y="${c(e.end)}" width="${m}" height="${232-c(e.end)}" rx="3" fill="#17324D"/><text x="${x+m/2}" y="${c(e.end)-7}" text-anchor="middle">${e.end}</text>`;const h=e.labels.map((y,p)=>`<text x="${46+p*u+u/2}" y="264" text-anchor="middle">${i(y)}</text>`).join("");return`<div class="chart-wrap"><svg class="chart" viewBox="0 0 720 280" role="img" aria-label="${i(e.title)}"><title>${i(e.title)}</title><line class="axis" x1="46" y1="232" x2="700" y2="232"/>${_}${h}</svg></div>`}function ce(e){const a=Math.max(...e.rows.flatMap(n=>n.values.map(Math.abs)));let o=`<div class="table-scroll"><div class="heatmap" role="img" aria-label="公司乘以月份的预算差异热力图"><span></span>${e.columns.map(n=>`<span class="head">${i(n)}</span>`).join("")}`;return e.rows.forEach(n=>{o+=`<span class="head">${i(n.name)}</span>`,n.values.forEach(r=>{const s=.12+Math.abs(r)/a*.5,l=r>=0?`rgba(21,127,91,${s})`:`rgba(180,35,24,${s})`;o+=`<span class="cell" style="background:${l}">${r>0?"+":""}${r}</span>`})}),o+"</div></div>"}function ue(e){return e.chart?e.chart.type==="line"?le(e.chart):e.chart.type==="bar"?pe(e.chart):de(e.chart):e.heatmap?ce(e.heatmap):ie(e)}function me(){const e=document.getElementById("nav-list"),a=document.getElementById("sections");e.innerHTML=P.map(o=>`<li><a class="nav-link" href="#${o.id}" data-section-link="${o.id}"><span>${i(o.title)}</span><span class="nav-count">${o.items.length}</span></a></li>`).join(""),a.innerHTML=P.map((o,n)=>`
+    <section class="library-section" id="${o.id}" data-section="${o.id}" aria-labelledby="${o.id}-title">
+      <div class="section-head">
+        <div><div class="section-title"><span class="section-index">${String(n+1).padStart(2,"0")}</span><h2 id="${o.id}-title">${i(o.title)}</h2></div><p class="section-desc">${i(o.desc)}</p></div>
+        <div class="install"><code>${i(o.install)}</code><button class="copy-install" type="button" data-copy="${i(o.install)}" aria-label="复制 ${i(o.title)} 安装命令">${ne.copy}</button></div>
+      </div>
+      ${o.items.map((r,s)=>{const l=`${o.id}-${s+1}-${se(r.t)}`,d=[r.t,r.lib,r.level,r.s,...r.e,r.code,r.note||""].join(" ").toLowerCase();return`<article class="topic" id="${l}" data-level="${r.level}" data-search="${i(d)}">
+          <div class="topic-head"><h3>${i(r.t)}</h3><span class="badges"><span class="badge">${i(r.lib)}</span><span class="badge level-${r.level}">${r.level}</span></span></div>
+          <p class="scenario"><strong>场景：</strong>${i(r.s)}</p>
+          <ul class="explain">${r.e.map(f=>`<li>${i(f)}</li>`).join("")}</ul>
+          <details class="code-block"${n<2?" open":""}><summary class="code-summary">Python 代码<button class="copy-code" type="button" data-code-target="code-${l}">复制代码</button></summary><div class="code-scroll"><pre tabindex="0"><code id="code-${l}">${i(r.code)}</code></pre></div></details>
+          <div class="demo"><div class="demo-head">静态效果演示 · 预置样例</div><div class="demo-body">${ue(r)}</div></div>
+          ${r.note?`<p class="note${r.security?" security":""}">${i(r.note)}</p>`:""}
+        </article>`}).join("")}
+    </section>`).join(""),document.getElementById("stat-sections").textContent=P.length,document.getElementById("stat-topics").textContent=O,document.getElementById("stat-code").textContent=O}let z;function F(e){const a=document.getElementById("toast");a.textContent=e,a.classList.add("show"),clearTimeout(z),z=setTimeout(()=>a.classList.remove("show"),1400)}async function j(e,a){try{if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(e);else{const n=document.createElement("textarea");n.value=e,n.style.position="fixed",n.style.opacity="0",document.body.appendChild(n),n.select();const r=document.execCommand("copy");if(n.remove(),!r)throw new Error("copy failed")}const o=a?.textContent;a?.classList.contains("copy-code")&&(a.textContent="已复制"),F("已复制到剪贴板"),setTimeout(()=>{a?.classList.contains("copy-code")&&(a.textContent=o)},1200)}catch{F("复制失败，请选中代码后手动复制")}}const w=document.getElementById("search"),I=document.getElementById("level-filter"),R=document.getElementById("scenario-filter");function S(){const e=w.value.trim().toLowerCase(),a=I.value,o=R.value;let n=0;document.querySelectorAll(".topic").forEach(r=>{const s=(!e||r.dataset.search.includes(e))&&(a==="all"||r.dataset.level===a)&&(o==="all"||r.dataset.scenario===o);r.hidden=!s,s&&n++}),document.querySelectorAll("[data-section]").forEach(r=>{const s=!!r.querySelector(".topic:not([hidden])");r.hidden=!s;const l=document.querySelector(`[data-section-link="${r.dataset.section}"]`);l&&(l.hidden=!s)}),document.querySelectorAll("[data-scenario-card]").forEach(r=>{const s=r.dataset.scenarioCard===o;r.classList.toggle("active",s),r.setAttribute("aria-pressed",String(s))}),document.getElementById("visible-count").textContent=n,document.getElementById("empty").classList.toggle("visible",n===0),document.getElementById("search-clear").classList.toggle("visible",!!w.value)}function G(){w.value="",I.value="all",R.value="all",S(),w.focus()}const M=document.getElementById("sidebar"),D=document.getElementById("menu-toggle"),X=document.getElementById("backdrop");function A(e){M.classList.toggle("open",e),X.classList.toggle("visible",e),D.setAttribute("aria-expanded",String(e)),D.setAttribute("aria-label",e?"关闭目录":"打开目录"),e?w.focus():D.focus()}me();S();w.addEventListener("input",S);I.addEventListener("change",S);R.addEventListener("change",S);document.getElementById("search-clear").addEventListener("click",()=>{w.value="",S(),w.focus()});document.getElementById("reset-filter").addEventListener("click",G);document.getElementById("empty-reset").addEventListener("click",G);D.addEventListener("click",()=>A(!M.classList.contains("open")));X.addEventListener("click",()=>A(!1));document.addEventListener("keydown",e=>{e.key==="Escape"&&M.classList.contains("open")&&A(!1),(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"&&(e.preventDefault(),w.focus())});document.getElementById("nav-list").addEventListener("click",e=>{e.target.closest("a")&&A(!1)});document.getElementById("expand-all").addEventListener("click",()=>{document.querySelectorAll(".topic:not([hidden]) .code-block").forEach(e=>e.open=!0),F("已展开当前筛选下的代码")});document.getElementById("collapse-all").addEventListener("click",()=>{document.querySelectorAll(".topic:not([hidden]) .code-block").forEach(e=>e.open=!1),F("已收起当前筛选下的代码")});document.getElementById("print-page").addEventListener("click",()=>window.print());document.addEventListener("click",e=>{const a=e.target.closest(".copy-code");if(a){e.preventDefault(),e.stopPropagation(),j(document.getElementById(a.dataset.codeTarget).textContent,a);return}const o=e.target.closest(".copy-install");o&&j(o.dataset.copy,o)});const fe=document.getElementById("back-top");window.addEventListener("scroll",()=>fe.classList.toggle("visible",window.scrollY>700),{passive:!0});const ye=new IntersectionObserver(e=>{const a=e.filter(o=>o.isIntersecting).sort((o,n)=>n.intersectionRatio-o.intersectionRatio)[0];a&&document.querySelectorAll(".nav-link").forEach(o=>{const n=o.dataset.sectionLink===a.target.id;o.classList.toggle("active",n),n?o.setAttribute("aria-current","location"):o.removeAttribute("aria-current")})},{rootMargin:"-15% 0px -65% 0px",threshold:[0,.1,.3]});document.querySelectorAll("[data-section]").forEach(e=>ye.observe(e));let J=[];window.addEventListener("beforeprint",()=>{J=[...document.querySelectorAll(".code-block")].map(e=>e.open),document.querySelectorAll(".code-block").forEach(e=>e.open=!0)});window.addEventListener("afterprint",()=>{document.querySelectorAll(".code-block").forEach((e,a)=>e.open=J[a])});const Q="financeReportingHandbookBookmarkV1",Z="financeReportingHandbookReadV1",ee=[{id:"close",label:"月结、总账与对账",desc:"清洗、合并、试算平衡与月结闭环"},{id:"analysis",label:"预算与经营分析",desc:"预算差异、财务指标与市场参考"},{id:"time",label:"期间与趋势分析",desc:"日期、同比环比、滚动与账龄"},{id:"excel",label:"Excel 与报送",desc:"工作簿、公式、格式与打印"},{id:"visualization",label:"图表与管理呈现",desc:"趋势、结构、瀑布图与交互图"},{id:"documents",label:"HTML、PDF 与 Office",desc:"模板报告、Word、PPT 与 PDF"},{id:"data",label:"数据获取与存储",desc:"文件、数据库、API 与列式数据"},{id:"quality",label:"数值、质量与性能",desc:"NumPy、统计、校验与大数据优化"},{id:"automation",label:"配置、日志与调度",desc:"参数、凭证、通知与自动运行"},{id:"engineering",label:"工程化、测试与安全",desc:"依赖、测试、版本、Git 与交付"}],ge={pandas:"close",numpy:"quality",stdlib:"automation",excel:"excel","data-access":"data",columnar:"data",visualization:"visualization","report-output":"documents","office-pdf":"documents","web-config":"data",statistics:"quality",quality:"quality",logging:"automation",performance:"quality","market-data":"analysis",capstone:"close",engineering:"engineering"},V=/日期|期间|同比|环比|滚动|移动平均|账龄|季度|年度|财年|时间序列|重采样|cumsum|expanding|ewm|merge_asof|resample|date_range|zoneinfo|工作日|月结日历/i,_e=/预算|差异|预测|指标|收入|利润|成本|费用|应收|应付|现金流|汇率|收益率|波动率|估值|情景|敏感性|投资回报/i;function he(e,a){const o=`${a.querySelector("h3").textContent} ${a.querySelector(".scenario").textContent}`;if(e==="pandas"||e==="capstone"){if(V.test(o))return"time";if(_e.test(o))return"analysis"}return e==="stdlib"&&V.test(o)?"time":ge[e]||"close"}const q=[...document.querySelectorAll(".topic")];q.forEach(e=>{const o=e.closest("[data-section]").dataset.section,n=e.querySelector("h3").textContent.trim();e.dataset.scenario=he(o,e),e.tabIndex=-1;const r=document.createElement("button");r.type="button",r.className="read-toggle",r.dataset.readId=e.id,r.setAttribute("aria-pressed","false"),r.setAttribute("aria-label",`将“${n}”标为已读`),r.innerHTML='<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg><span>标为已读</span>',e.querySelector(".topic-head").appendChild(r);const s=document.createElement("button");s.type="button",s.className="bookmark-toggle",s.dataset.bookmarkId=e.id,s.dataset.bookmarkTitle=n,s.dataset.sectionId=o,s.setAttribute("aria-pressed","false"),s.setAttribute("aria-label",`将“${n}”设为全页唯一书签`),s.innerHTML='<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4V3Z"/></svg><span>设为书签</span>',e.querySelector(".topic-head").appendChild(s)});const C=document.getElementById("scenario-filter");ee.forEach(e=>{const a=document.createElement("option");a.value=e.id,a.textContent=e.label,C.appendChild(a)});const be=document.getElementById("library-index");document.querySelectorAll("[data-section]").forEach(e=>{const a=document.createElement("a");a.className="library-chip",a.href=`#${e.id}`,a.dataset.libraryLink=e.id;const o=document.createElement("span");o.textContent=e.querySelector("h2").textContent;const n=document.createElement("strong");n.textContent=e.querySelectorAll(".topic").length,a.append(o,n),be.appendChild(a)});const xe=document.getElementById("scenario-index");ee.forEach(e=>{const a=q.filter(l=>l.dataset.scenario===e.id).length,o=document.createElement("button");o.type="button",o.className="scenario-card",o.dataset.scenarioCard=e.id,o.setAttribute("aria-pressed","false");const n=document.createElement("strong");n.textContent=e.label;const r=document.createElement("small");r.textContent=e.desc;const s=document.createElement("span");s.className="count",s.textContent=`${a} 个主题`,o.append(n,r,s),xe.appendChild(o)});let W;function $(e){const a=document.getElementById("toast");a.textContent=e,a.classList.add("show"),clearTimeout(W),W=setTimeout(()=>a.classList.remove("show"),2400)}let T=!0,g=null;try{const e=localStorage.getItem(Q);if(e){const a=JSON.parse(e);a&&typeof a.id=="string"&&document.getElementById(a.id)&&(g=a)}}catch{T=!1}let L=!0,E=new Set;try{const e=JSON.parse(localStorage.getItem(Z)||"[]");Array.isArray(e)&&(E=new Set(e.filter(a=>typeof a=="string"&&document.getElementById(a))))}catch{L=!1}function te(){document.querySelectorAll("[data-read-id]").forEach(n=>{const r=E.has(n.dataset.readId),s=n.closest(".topic").querySelector("h3").textContent.trim();n.classList.toggle("active",r),n.setAttribute("aria-pressed",String(r)),n.setAttribute("aria-label",r?`将“${s}”标为未读`:`将“${s}”标为已读`),n.querySelector("span").textContent=r?"已读":"标为已读",n.closest(".topic").classList.toggle("is-read",r)});const e=E.size,a=q.length;document.getElementById("read-progress-text").textContent=`已读 ${e} / ${a}`;const o=document.getElementById("read-progress-track");o.setAttribute("aria-valuenow",String(e)),o.setAttribute("aria-valuemax",String(a)),o.setAttribute("aria-valuetext",`已读 ${e} 个主题，共 ${a} 个主题`),document.getElementById("read-progress-fill").style.transform=`scaleX(${a?e/a:0})`}function ve(e){const a=e.dataset.readId;if(E.has(a)?E.delete(a):E.add(a),L)try{const o=q.filter(n=>E.has(n.id)).map(n=>n.id);localStorage.setItem(Z,JSON.stringify(o))}catch{L=!1,$("浏览器存储不可用，已读状态仅在本次打开期间有效")}te()}function ae(){document.querySelectorAll("[data-bookmark-id]").forEach(e=>{const a=!!(g&&e.dataset.bookmarkId===g.id);e.classList.toggle("active",a),e.setAttribute("aria-pressed",String(a)),e.querySelector("span").textContent=a?"已设书签":"设为书签"}),document.querySelectorAll("[data-continue-reading]").forEach(e=>{e.disabled=!g,g?e.title=`继续阅读：${g.title}`:e.removeAttribute("title")}),document.getElementById("sidebar-bookmark-title").textContent=g?g.title:"尚未设置书签"}function we(e){if(g={id:e.dataset.bookmarkId,title:e.dataset.bookmarkTitle,sectionId:e.dataset.sectionId,updatedAt:new Date().toISOString()},T)try{localStorage.setItem(Q,JSON.stringify(g))}catch{T=!1}ae(),$(T?`已保存唯一书签：${g.title}`:`浏览器存储不可用，书签仅在本次打开期间有效：${g.title}`)}function re(){document.getElementById("search").value="",document.getElementById("level-filter").value="all",C.value="all",C.dispatchEvent(new Event("change",{bubbles:!0}))}let Y;function Ne(){if(!g)return;const e=document.getElementById(g.id);if(!e){$("未找到这个书签对应的主题，请重新设置");return}re(),document.getElementById("sidebar").classList.contains("open")&&document.getElementById("backdrop").click(),requestAnimationFrame(()=>{e.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"}),e.focus({preventScroll:!0}),e.classList.add("bookmark-target"),clearTimeout(Y),Y=setTimeout(()=>e.classList.remove("bookmark-target"),1800),history.replaceState(null,"",`#${e.id}`)})}document.addEventListener("click",e=>{const a=e.target.closest("[data-read-id]");if(a){ve(a);return}const o=e.target.closest("[data-bookmark-id]");if(o){we(o);return}if(e.target.closest("[data-continue-reading]")){Ne();return}const n=e.target.closest("[data-scenario-card]");if(n){C.value=C.value===n.dataset.scenarioCard?"all":n.dataset.scenarioCard,C.dispatchEvent(new Event("change",{bubbles:!0})),document.querySelector(".results-bar").scrollIntoView({block:"start"});return}e.target.closest("[data-library-link]")&&re()});te();ae();C.dispatchEvent(new Event("change",{bubbles:!0}));
+
+</script>
+</head>
+<body>
+<a class="skip-link" href="#content">跳到正文</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <button class="btn menu-toggle" id="menu-toggle" type="button" aria-label="打开目录" aria-expanded="false" aria-controls="sidebar">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+    <a class="brand" href="#top" aria-label="返回手册顶部"><span class="brand-mark">Py</span><span>财务 Reporting 代码手册</span></a>
+    <div class="reading-progress" aria-label="顺序阅读进度">
+      <span class="read-progress-label" id="read-progress-text" aria-live="polite">已读 0 / 200</span>
+      <div class="read-progress-track" id="read-progress-track" role="progressbar" aria-label="已读主题进度" aria-valuemin="0" aria-valuenow="0" aria-valuemax="200">
+        <div class="read-progress-fill" id="read-progress-fill"></div>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn" type="button" data-continue-reading disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4V3Z"/></svg><span class="btn-label">继续阅读</span></button>
+      <button class="btn" id="expand-all" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 9 4 4 4-4M8 15l4-4 4 4"/></svg><span class="btn-label">展开代码</span></button>
+      <button class="btn" id="collapse-all" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 15 4-4 4 4M8 9l4 4 4-4"/></svg><span class="btn-label">收起代码</span></button>
+      <button class="btn btn-primary" id="print-page" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z"/></svg><span class="btn-label">打印 / PDF</span></button>
+    </div>
+  </div>
+</header>
+<div class="layout" id="top">
+  <aside class="sidebar" id="sidebar" aria-label="手册目录与筛选">
+    <label class="sidebar-label" for="search">搜索代码与场景</label>
+    <div class="search-wrap">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <input class="search" id="search" type="search" placeholder="如：预算差异、merge、PDF" autocomplete="off">
+      <button class="search-clear" id="search-clear" type="button" aria-label="清空搜索">×</button>
+    </div>
+    <label class="sr-only" for="level-filter">按层级筛选</label>
+    <select class="select" id="level-filter">
+      <option value="all">全部层级</option><option value="核心">仅核心</option><option value="常用">仅常用</option><option value="进阶">仅进阶</option><option value="可选">仅可选</option>
+    </select>
+    <label class="sr-only" for="scenario-filter">按财务场景筛选</label>
+    <select class="select" id="scenario-filter"><option value="all">全部财务场景</option></select>
+    <div class="bookmark-panel">
+      <span class="sidebar-label">我的唯一书签</span>
+      <button class="btn continue-button" type="button" data-continue-reading disabled>继续阅读</button>
+      <p id="sidebar-bookmark-title">尚未设置书签</p>
+      <small>新书签会覆盖旧书签，仅保存在当前浏览器。</small>
+    </div>
+    <span class="sidebar-label">库与主题</span>
+    <nav aria-label="库目录"><ul class="nav-list" id="nav-list"></ul></nav>
+    <p class="sidebar-foot">核心示例优先详细讲解；进阶示例聚焦最常用入口。所有代码均可复制，静态演示不依赖网络。</p>
+  </aside>
+  <button class="backdrop" id="backdrop" type="button" aria-label="关闭目录"></button>
+  <main class="main" id="content" tabindex="-1">
+    <section class="hero" aria-labelledby="page-title">
+      <p class="hero-kicker">FINANCE REPORTING · PYTHON FIELD GUIDE</p>
+      <h1 id="page-title">从总账到管理报表，<br>一份能直接抄作业的代码手册</h1>
+      <p class="hero-sub">围绕月结、预算对比、同比环比、Excel 报送、图表、PDF、数据校验与自动化，给出中文业务场景、完整代码、逐点解释和对应效果。</p>
+      <div class="hero-stats" aria-label="手册内容统计">
+        <div class="stat"><strong id="stat-sections">17</strong><span>库与场景模块</span></div>
+        <div class="stat"><strong id="stat-topics">200</strong><span>Reporting 主题</span></div>
+        <div class="stat"><strong id="stat-code">200</strong><span>可复制代码块</span></div>
+        <div class="stat"><strong>100%</strong><span>离线静态页面</span></div>
+      </div>
+    </section>
+    <div class="notice">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.7 2.6 17a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.7a2 2 0 0 0-3.4 0Z"/></svg>
+      <div><strong>如何理解“效果演示”：</strong>本页不会在浏览器中执行 Python。结果区使用固定样例展示代码运行后的表格、文字或图表结构；涉及本地文件、数据库、Excel、邮件和网络的示例，需要替换路径与凭证后在本地运行。金额单位、会计口径和税率均为演示假设。</div>
+    </div>
+    <section class="quick-guide" aria-label="推荐使用顺序">
+      <div class="guide-item"><strong>01 · 先跑通数据链</strong><span>pandas 清洗 → 校验 → 合并 → 汇总，先保证报表数字可靠。</span></div>
+      <div class="guide-item"><strong>02 · 再做财务表达</strong><span>预算差异、同比环比、滚动趋势与科目映射，形成管理口径。</span></div>
+      <div class="guide-item"><strong>03 · 输出标准产物</strong><span>Excel 工作簿、Matplotlib 图表、HTML／PDF 与 Word／PPT。</span></div>
+      <div class="guide-item"><strong>04 · 最后自动化</strong><span>参数化、日志、配置、邮件与定时调度；凭证不要写进代码。</span></div>
+    </section>
+    <section class="directory" aria-label="库目录与财务场景索引">
+      <div class="directory-block">
+        <div class="directory-head"><h2>库目录</h2><span>按工具链定位</span></div>
+        <div class="library-index" id="library-index"></div>
+      </div>
+      <div class="directory-block">
+        <div class="directory-head"><h2>财务场景索引</h2><span>点击卡片筛选，可与搜索和层级组合</span></div>
+        <div class="scenario-index" id="scenario-index"></div>
+      </div>
+    </section>
+    <div class="results-bar" aria-live="polite"><span>当前显示 <strong id="visible-count">0</strong> 个主题</span><button class="btn" id="reset-filter" type="button">重置筛选</button></div>
+    <div id="sections"></div>
+    <section class="empty" id="empty" aria-live="polite"><h2>没有匹配的主题</h2><p>试试更短的关键词，例如“合并”“图表”或库名。</p><button class="btn btn-primary" id="empty-reset" type="button">清除全部筛选</button></section>
+    <footer class="footer"><strong>使用边界：</strong>示例用于财务 Reporting 学习与流程搭建，不替代会计政策、审计判断或生产环境代码审查。第三方库 API 可能随版本调整，上线前请锁定依赖版本，并用脱敏小样完成核对。随机、日期与市场数据示例均应保留来源、运行期间和可复现参数。</footer>
+  </main>
+</div>
+<a class="back-top" id="back-top" href="#top" aria-label="返回顶部"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></a>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
