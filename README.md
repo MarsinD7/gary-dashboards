@@ -1,8 +1,8 @@
 # Gary Dashboards
 
-[打开六个看板](https://marsind7.github.io/gary-dashboards/)
+[打开看板导航](https://marsind7.github.io/gary-dashboards/)
 
-六个网页看板的公开发布版本。GitHub Pages 由仓库中的 Actions 工作流部署。站点源码在 `dashboards-site.tar.gz` 内，可解压得到 `site/`。如果直接提交 `site/` 源码，工作流优先使用该目录。
+网页看板的公开发布版本。GitHub Pages 由仓库中的 Actions 工作流部署。早期看板源码在 `dashboards-site.tar.gz` 内，可解压得到 `site/`。如果直接提交 `site/` 源码，工作流优先使用该目录。
 
 个人勾选、评分、训练记录和备份保留在浏览器或 Notion。请勿提交自己的 JSON 备份。宇宙书房、剧集、Steam 及尖塔可从旧看板导出，再在新版同类看板导入。训练看板仅迁移当周匹配的勾选。
 
@@ -14,3 +14,8 @@
 [财务 Reporting Python 代码手册](https://marsind7.github.io/gary-dashboards/python-handbook/) · [离线训练版](https://marsind7.github.io/gary-dashboards/python-handbook/offline-training.html) · [下载离线 ZIP](https://marsind7.github.io/gary-dashboards/python-handbook/offline-training.zip)
 
 离线训练版包含 17 个章节、200 道题和 600 个训练步骤。邮箱、业务对象和财务输入均为模拟数据。
+
+
+[枪手观察站｜阿森纳赛程与伤停](https://marsind7.github.io/gary-dashboards/arsenal/)
+
+枪手观察站的静态文件在 `arsenal/` 下。赛程与伤停按来源手工核对，更新时保持 `seed.json` 和 `seed.js` 一致。个人更新只写入浏览器，可在设置中导入和导出 JSON。
