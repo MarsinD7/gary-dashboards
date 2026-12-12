@@ -106,7 +106,7 @@ function mountWidget(host, symbol, { mini = false, quote = "", interval = "1", t
     width: "100%",
     locale: quote === "symbol-info" ? "en" : "zh_CN",
     colorTheme: "dark",
-    isTransparent: true,
+    isTransparent: false,
   } : {
     symbol,
     interval,
