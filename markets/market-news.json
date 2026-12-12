@@ -1,0 +1,179 @@
+{
+  "updatedAt": "2026-12-12T15:11:11.899Z",
+  "groups": {
+    "featured": [
+      {
+        "tag": "NVDA",
+        "title": "Jensen Huang takes drastic steps to repair Nvidia's reputation",
+        "source": "Yahoo Finance",
+        "url": "https://www.thestreet.com/investing/nvidia-ai-chip-ownership-plan-china-proposal-congress?.tsrc=rss",
+        "publishedAt": "2026-12-12T14:33:00.000Z"
+      },
+      {
+        "tag": "AI",
+        "title": "“$1.6 Trillion in Hyperscaler Capex” in 2027, Up From About $1 Trillion, per Morgan Stanley’s Mike Gapen",
+        "source": "Yahoo Finance",
+        "url": "https://www.tikr.com/blog/1-6-trillion-in-hyperscaler-capex-in-2027-up-from-about-1-trillion-per-morgan-stanleys-mike-gapen?ref=yahoofinance&tlnk=yf-261212-5w5h77jc&.tsrc=rss",
+        "publishedAt": "2026-12-12T14:21:22.000Z"
+      },
+      {
+        "tag": "MSFT",
+        "title": "Investors Were Asked to “Suspend Our Collective Disbelief” on Hyperscaler Spending, per a Halftime Panelist. Now Microsoft Must Show Returns",
+        "source": "Yahoo Finance",
+        "url": "https://www.tikr.com/blog/investors-were-asked-to-suspend-our-collective-disbelief-on-hyperscaler-spending-per-a-halftime-panelist-now-microsoft-must-show-returns?ref=yahoofinance&tlnk=yf-261212-prh32973&.tsrc=rss",
+        "publishedAt": "2026-12-12T14:20:20.000Z"
+      },
+      {
+        "tag": "AI",
+        "title": "3 AI Chip Stocks Retail Investors May Watch as Funding Risks Hit Infrastructure",
+        "source": "Yahoo Finance",
+        "url": "https://finance.yahoo.com/technology/ai/articles/3-ai-chip-stocks-retail-141041730.html?.tsrc=rss",
+        "publishedAt": "2026-12-12T14:10:41.000Z"
+      },
+      {
+        "tag": "TSLA",
+        "title": "Commerce Is Probing Battery Imports. Fluence, Enphase and Tesla Stock Are in the Line of Fire",
+        "source": "The Globe and Mail",
+        "url": "https://news.google.com/rss/articles/CBMihwJBVV95cUxPaEtFTU1aVFRNeUljazRlcVNmQl9GcGxnS1A1X2hPVU90bW1CYXozblp5NEpqWjZSRlhsdDBkUjRCbDQzMzlMc0MxRHB1RjhfeGNNeWhvR3BqVllsUUdwa0FDaEI5bUhteUpyZHBvcEJQT05hYjlRbV9IaTFTaWsyMlZUVElKX1pIMzJteHBqY1NNVUJpVzZOV05NWjBHcnBhLWNDR0IwNlhieTdfcFYyOVNGUjhjVkJuZGczYzFxS0xVVDQ3ODFoRWhfYmx2TUhDbXBFZzlxWXlBb1Jub3lHaGVCaGQyVTZSeVdXVXcwbGlHVHlyTFdGS2FmemxiNGZ1N24xeDk5UQ?oc=5",
+        "publishedAt": "2026-12-12T14:00:38.000Z"
+      },
+      {
+        "tag": "META",
+        "title": "Dow Jones Futures: Market Damaged But Anthropic, Meta Strong; Oracle, Micron Earnings Due",
+        "source": "Yahoo Finance",
+        "url": "https://finance.yahoo.com/m/c098a5d0-5f18-3ad3-9746-2afd63666f0d/dow-jones-futures%3A-market.html?.tsrc=rss",
+        "publishedAt": "2026-12-12T13:44:20.000Z"
+      },
+      {
+        "tag": "ANT",
+        "title": "Claude Personal Finance Is Easy to Use. Is It Worth It?",
+        "source": "Bloomberg.com",
+        "url": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxQdTQ2X3pINGl1VzBobFAwT200dU9jTFpVRWxYanZZWWRzcFpzRVlTN0YxdlhfbVFleFA4cUZPNXlNQW01Tk5KaUpMMDVXMUJDVUFNLXBSbXlzM0FjNkpLZkROUlNLVlVrNVg0UFAzMy0yRzNfcE5PQXY3Y1FsTkQzOTJlOWdCel9nS0JLa0dEaDdHa2lfVG5TNmNvOGpkZ0loVDZGOEVnNUhnaWk0bFViVnYtaktlRkhVa0Z2dVFQVDBLTzZQYmdXUg?oc=5",
+        "publishedAt": "2026-12-12T13:01:01.000Z"
+      },
+      {
+        "tag": "ANT",
+        "title": "Anthropic's Dario Amodei: \"I don't think we should train Claude to take away people's agency or tell them what to do\"",
+        "source": "CBS News",
+        "url": "https://news.google.com/rss/articles/CBMihgFBVV95cUxOYWFoVVgxRDhPRmp5ekZxZ3pRSkpEYzBsQjUtU004SWpPOXJiZHY4SFZVbHc2bWRqMmowQkZfOUlTaWJLUGo5Z2s2NUFPS2s1c2NxbkxSOC1peEM0TU45ellLUEIzNHF0elU5Vm9WQVdYTk14UTJOZEF0RGFqWDJxOW8zb0Z6QQ?oc=5",
+        "publishedAt": "2026-12-12T12:49:52.000Z"
+      }
+    ],
+    "infra": [
+      {
+        "tag": "MU",
+        "title": "Dow Jones Futures: Market Damaged But Anthropic, Meta Strong; Oracle, Micron Earnings Due",
+        "source": "Yahoo Finance",
+        "url": "https://finance.yahoo.com/m/c098a5d0-5f18-3ad3-9746-2afd63666f0d/dow-jones-futures%3A-market.html?.tsrc=rss",
+        "publishedAt": "2026-12-12T13:44:20.000Z"
+      },
+      {
+        "tag": "VRT",
+        "title": "Hawley Wants a One-Year Data Center Moratorium. So Far, Local Bans Have Stalled Just 2.3 GW. Good News for Vertiv",
+        "source": "TIKR.com",
+        "url": "https://news.google.com/rss/articles/CBMi0gFBVV95cUxPeFBRd3BSZmNmTEdybEJRWFVLRDBua25oU3NxLVB5RmMxQnFWRXpIS1NaUlFkTGZEY2RHVGRqdjU4Vm9JWHcwN3BGR2FIeE8yNTFVU25TcGZlcnVyRG1pRkxpZFZkem1LUi1uTk52LUJMVmVtOTZqTGhCZ2IwWl92dXdNRG1RN2dKQ25zLWFpWGtPcDdIcjF0XzNSUUp1c0xHVmhLWWx3MHJYYlp0b2xQWlhLSXVpbDNqZEdCbHRYMWRZRVRrVmh6dTh1Q3QtODlPekE?oc=5",
+        "publishedAt": "2026-12-12T13:41:15.000Z"
+      },
+      {
+        "tag": "MU",
+        "title": "“You Have to Be Thinking Two Years Out” on Memory, Says Amazon’s Devices Chief. Micron’s Pricing Power Lasts",
+        "source": "Yahoo Finance",
+        "url": "https://www.tikr.com/blog/amazon-panos-panay-memory-shortage-micron-pricing-power?ref=yahoofinance&tlnk=yf-261212-hxg6g7rc&.tsrc=rss",
+        "publishedAt": "2026-12-12T12:51:21.000Z"
+      },
+      {
+        "tag": "AVGO",
+        "title": "Broadcom’s AI Chips Beat by $600 Million. Nothing Else Moved the Needle",
+        "source": "Yahoo Finance",
+        "url": "https://www.tikr.com/blog/broadcom-ai-chips-beat-q4-earnings-arista?ref=yahoofinance&tlnk=yf-261212-43j57j56&.tsrc=rss",
+        "publishedAt": "2026-12-12T12:38:36.000Z"
+      },
+      {
+        "tag": "AVGO",
+        "title": "Broadcom Is Propping Up Two AI Startups, but Hock Tan Expects Them to Walk Soon: 'We Expect Them to Be Independent…'",
+        "source": "Yahoo Finance",
+        "url": "https://finance.yahoo.com/technology/ai/articles/broadcom-propping-two-ai-startups-123005351.html?.tsrc=rss",
+        "publishedAt": "2026-12-12T12:30:05.000Z"
+      },
+      {
+        "tag": "INFRA",
+        "title": "Tesla’s Chip Fab Targets a First Test Chip “Around June.” Volume Production Still Waits for Late 2028",
+        "source": "Yahoo Finance",
+        "url": "https://www.tikr.com/blog/teslas-chip-fab-targets-a-first-test-chip-around-june-volume-production-still-waits-for-late-2028?ref=yahoofinance&tlnk=yf-261212-fr5q2c8j&.tsrc=rss",
+        "publishedAt": "2026-12-12T12:05:35.000Z"
+      },
+      {
+        "tag": "AMD",
+        "title": "AMD Has Slid Since October: Why Citi Still Sees 71% Upside After Cutting Its Target",
+        "source": "Yahoo Finance",
+        "url": "https://www.tikr.com/blog/amd-has-slid-since-october-why-citi-still-sees-77-upside-after-cutting-its-target?ref=yahoofinance&tlnk=yf-261212-4fm95g6j&.tsrc=rss",
+        "publishedAt": "2026-12-12T10:51:11.000Z"
+      },
+      {
+        "tag": "TSM",
+        "title": "Bryan PD to use drones, TSMC chip facility moves forward: 5 stories to catch up on in Aggieland",
+        "source": "Community Impact",
+        "url": "https://news.google.com/rss/articles/CBMi7AFBVV95cUxOQkdfblNDLW9ZUlA1NW5jRzJlX09qZUliUTkxYUJnWk1CbUhBeV9pWmFjTmJFeV9VY1hObkxXcy0zVkJ3cU1rbzdFb0FMSFN5TUFoajFFUlBZODdhcnlUWUVGMUwyMmx0dVVCblVSVml4VUQtN2ZkbjNLQmtRQVZBNFMxUWR4Vjg3ZnpqZmp2bkVCQlpJQmdqTTJhSi1wLXJKVlhsSXpnZkdNQ05qaEd6SHJ3eldGa0k2R0djUFNfUTBCbndkQVJoUUFHdFFpdndQbklqaXFQcnNoUTJhNHkzODNFbTI4VHl1NEhtZQ?oc=5",
+        "publishedAt": "2026-12-12T00:00:00.000Z"
+      }
+    ],
+    "bench": [
+      {
+        "tag": "SPY",
+        "title": "A New S&P 500 ETF Targets High-Single-Digit Payouts—But Caps the Upside",
+        "source": "Nasdaq",
+        "url": "https://news.google.com/rss/articles/CBMilwFBVV95cUxNQUR5aHRHS0YwaHp2M3VTVjNESEpZeWNzeFVWc2FCMEVab1djMEZYUG1qNzdoLTlLcjkzZEg3UjRHR0NYbmNWcXk1NERoV1hMaTZYUl9aTUJRUExvZlJBYkItcmF5bnYyUVY5NXoyWl9Ic2ZWZ0ZpbkN3ZDBVOVYxLVktU1BRQi1VVFdtck1XUGZUSDJ5Wmdv?oc=5",
+        "publishedAt": "2026-12-12T12:35:00.000Z"
+      },
+      {
+        "tag": "SPY",
+        "title": "Nearly Half of the S&P 500 Rides on Just 20 Stocks. Here's What That Means for Your Portfolio.",
+        "source": "Yahoo Finance",
+        "url": "https://news.google.com/rss/articles/CBMikgFBVV95cUxPeTNER1JidmM5ZVltZW1xMG50Qm1lTjItTlp0ZzI5dUJWNmJ1Zkh6WmdQc1VhNXhwaFVPTE83WG8tMWZrMkhyRE5SdklPaElhRG90cW1Vck9uOWdQb2c0bUFNdTFXYk83WXlBZ3lwR2hWbjV1eF9NNGR4RmtTMkpuQnN0bllUMHRya2xadFdCOUlmUQ?oc=5",
+        "publishedAt": "2026-12-12T12:10:02.000Z"
+      },
+      {
+        "tag": "UST",
+        "title": "‘We Should Audit the Fed,’ Says Rand Paul: Mohamed El-Erian Calls Interest Rate Hike ‘More Hawkish Than the Consensus Expectation’",
+        "source": "Yahoo Finance",
+        "url": "https://finance.yahoo.com/economy/policy/articles/audit-fed-says-rand-paul-114506040.html?.tsrc=rss",
+        "publishedAt": "2026-12-12T11:45:06.000Z"
+      },
+      {
+        "tag": "UST",
+        "title": "U.S. Stocks Slide on Inflation, Nvidia, AI Funding Fears",
+        "source": "WSJ",
+        "url": "https://news.google.com/rss/articles/CBMiogFBVV95cUxOQVJUSE9rVWhfcGY5Ny1HMUNCYmZoNkhycVFlSHk2bDBEWFlqU0gzaUVoSmQ4dEpMbktwc203NF92bjNVUlY1cElZalRzeWpxczNnM0hRSHhFZDAwUWhTaDFOcVhCMFBJdjJnYmtMNkdyTm9taVVEcnA3ekN6dVJSQlRhcmpsbHV2dGtpZ244QnFhVDA4ZGQtSjFwdDI3cTBLQVE?oc=5",
+        "publishedAt": "2026-12-12T10:55:42.000Z"
+      },
+      {
+        "tag": "QQQ",
+        "title": "Anthropic to Enter Nasdaq 100, CoreWeave Exit in Index Reshuffle",
+        "source": "Yahoo Finance",
+        "url": "https://finance.yahoo.com/markets/stocks/articles/anthropic-enter-nasdaq-100-coreweave-014333648.html?.tsrc=rss",
+        "publishedAt": "2026-12-12T01:43:33.000Z"
+      },
+      {
+        "tag": "QQQ",
+        "title": "S&P 500 and Nasdaq-100 Forecast: Tech Rebound Faces Downtrend Risk",
+        "source": "FXEmpire",
+        "url": "https://news.google.com/rss/articles/CBMitgFBVV95cUxNWVlmQldicmFwcFAxbGRvOC1LeUxOMWxSNWtQVldfUHlVbVcwWnZoNlo2cHBHRWVTTVI0UkNtNXh2VmlNR3pmdTdLQXhLaVVWVlRTTV84bUFQeTlOSkJzbjRPMnFBWXZHaEVpcjdCZFB4ZmZuSzUtT05BTjdiVnQwUnotU21pRVE5ZE9zQVFQSlo0Ny1jbFF3TFI4X1c4ZHVhSzZZeFJRYUE4M25rQVpFX0dxcWpYdw?oc=5",
+        "publishedAt": "2026-12-12T01:22:00.000Z"
+      },
+      {
+        "tag": "MKT",
+        "title": "Stocks Rebound as Oil Prices Plunge",
+        "source": "Nasdaq",
+        "url": "https://news.google.com/rss/articles/CBMickFVX3lxTE1STHhBOG9UR2FueU9nYm9pT1BabGpZdDZubW1KaE9sTU9SVTA4U2xuOVc0UkttbC13emE4ZkZFcFVnQlF4Y1JJNkN5US1JQ0FjTDBjNnlWZnV0clU0Y2VmTFFsamtfR0F2blRhWVRXQUVOZw?oc=5",
+        "publishedAt": "2026-12-11T23:46:00.000Z"
+      },
+      {
+        "tag": "MKT",
+        "title": "US stocks end mostly higher and bonds gain as oil drops",
+        "source": "Reuters",
+        "url": "https://news.google.com/rss/articles/CBMie0FVX3lxTE15dE56NEt0ZENsY081YmJuaHhqdUlzQTFXaEg4Wmt6NWZOYzlSNklWWDM0NHVsblpsanp1aDNibDNUdnZDWFhDRmtyeDI0a21tdE9wc1lnZ3d3NTc5X25WckxmSnFxVUs4U1VwZ2dGblktWGZ2cFpyVktoTQ?oc=5",
+        "publishedAt": "2026-12-11T23:32:38.000Z"
+      }
+    ]
+  }
+}

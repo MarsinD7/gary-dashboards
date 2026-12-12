@@ -39,14 +39,23 @@ const watch = document.querySelector("#watchlist");
 const cards = document.querySelector("#cards");
 const requestTime = document.querySelector("#request-time");
 const groupButtons = document.querySelectorAll("[data-group]");
+const newsList = document.querySelector("#news-list");
+const newsGroupLabel = document.querySelector("#news-group-label");
+const newsUpdated = document.querySelector("#news-updated");
+const newsScopeButtons = document.querySelectorAll("[data-news-scope]");
+const newsSymbolBtn = document.querySelector("#news-symbol-btn");
 const marketTabs = [...document.querySelectorAll('[role="tab"]')];
 const yieldButtons = document.querySelectorAll("[data-yield]");
 const yieldChart = document.querySelector("#yield-chart");
 const bitcoinChart = document.querySelector("#bitcoin-chart");
 const cardWidgets = new Map();
 const mountedCards = new Set();
+const groupLabels = { featured: "重点关注", infra: "AI 基建", bench: "市场基准" };
 let activeGroup = "featured";
 let activeSymbol = groups.featured[0][0];
+let activeNewsScope = "group";
+let newsData = null;
+let newsRequest = null;
 let activeYield = "10";
 let activeTab = marketTabs[0];
 
@@ -171,8 +180,10 @@ function renderChart() {
   focusName.textContent = item.name;
   document.querySelector("#focus-role").textContent = item.role;
   document.querySelector("#quote-link").href = "https://finance.yahoo.com/quote/" + item.ticker + "/";
+  if (newsSymbolBtn) newsSymbolBtn.textContent = "仅看 " + item.ticker;
   mountWidget(stockQuote, item.symbol, { quote: "symbol-info" });
   mountWidget(chart, item.symbol);
+  renderNews();
 }
 
 function syncSelection() {
@@ -268,9 +279,118 @@ for (const button of groupButtons) {
   });
 }
 
-function refreshStocks() {
+function refreshStocks(force = false) {
   renderChart();
   for (const symbol of mountedCards) mountCard(symbol);
+  loadNews(force);
+}
+
+function formatRelativeTime(iso) {
+  const ts = Date.parse(iso);
+  if (!Number.isFinite(ts)) return "";
+  const diffMin = Math.max(0, Math.floor((Date.now() - ts) / 60000));
+  if (diffMin < 60) return (diffMin || 1) + " 分钟前";
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return diffHr + " 小时前";
+  const diffDay = Math.floor(diffHr / 24);
+  if (diffDay <= 7) return diffDay + " 天前";
+  return sgtDate.format(new Date(ts));
+}
+
+function renderNews() {
+  if (!newsList || !newsGroupLabel || !newsUpdated) return;
+  const item = symbols.get(activeSymbol);
+  newsGroupLabel.textContent = activeNewsScope === "symbol"
+    ? item.ticker + " · " + item.name
+    : (groupLabels[activeGroup] || "关注板块");
+
+  if (!newsData) {
+    newsList.replaceChildren(element("div", "news-empty", "正在读取最新动态…"));
+    return;
+  }
+
+  if (newsData.updatedAt) {
+    const dt = new Date(newsData.updatedAt);
+    newsUpdated.textContent = "更新于 " + sgtDate.format(dt) + " " + singaporeTime.format(dt) + " SGT";
+  } else {
+    newsUpdated.textContent = "定时刷新 · RSS";
+  }
+
+  const groupItems = newsData.groups?.[activeGroup] || [];
+  const allItems = Object.values(newsData.groups || {}).flat();
+  const visible = activeNewsScope === "symbol"
+    ? allItems.filter((entry) => entry.tag === item.ticker).slice(0, 6)
+    : groupItems.slice(0, 6);
+
+  if (!visible.length) {
+    const empty = element("div", "news-empty");
+    const msg = activeNewsScope === "symbol"
+      ? "当前批次暂未收录 " + item.ticker + " 独立头条，可切回「当前分组」或直接查看外部资讯。"
+      : "当前分组暂未同步到最新动态，工作流将在下一个美股时段自动刷新。";
+    const fallbackLink = element("a", "", "查看 " + item.ticker + " Yahoo 新闻");
+    fallbackLink.href = "https://finance.yahoo.com/quote/" + item.ticker + "/news/";
+    fallbackLink.target = "_blank";
+    fallbackLink.rel = "noopener";
+    empty.append(element("span", "", msg), fallbackLink);
+    newsList.replaceChildren(empty);
+    return;
+  }
+
+  newsList.replaceChildren(...visible.map((entry) => {
+    const link = element("a", "news-item");
+    link.href = entry.url;
+    link.target = "_blank";
+    link.rel = "noopener nofollow";
+
+    const top = element("div", "news-item-top");
+    const tag = element("span", "ticker news-tag", entry.tag || "MKT");
+    const rel = formatRelativeTime(entry.publishedAt);
+    const meta = element("span", "news-meta", [entry.source, rel].filter(Boolean).join(" · "));
+    top.append(tag, meta);
+
+    const headline = element("span", "news-headline", entry.title);
+    link.append(top, headline);
+    return link;
+  }));
+}
+
+async function loadNews(force = false) {
+  if (!newsList) return;
+  if (!newsRequest || force) {
+    const url = force ? "./market-news.json?t=" + Date.now() : "./market-news.json";
+    const req = fetchJson(url, 8000);
+    newsRequest = req;
+    try {
+      const data = await req;
+      if (newsRequest === req) {
+        newsData = data;
+        renderNews();
+      }
+    } catch {
+      if (newsRequest === req) {
+        newsRequest = null;
+        if (!newsData) {
+          newsData = { updatedAt: "", groups: {} };
+          newsUpdated.textContent = "等待数据同步";
+        }
+        renderNews();
+      }
+    }
+  } else {
+    renderNews();
+  }
+}
+
+for (const button of newsScopeButtons) {
+  button.addEventListener("click", () => {
+    const scope = button.dataset.newsScope;
+    if (scope === activeNewsScope) return;
+    activeNewsScope = scope;
+    for (const choice of newsScopeButtons) {
+      choice.setAttribute("aria-pressed", String(choice === button));
+    }
+    renderNews();
+  });
 }
 
 const treasuryTerms = ["2", "5", "10", "30"];
@@ -571,3 +691,4 @@ window.setInterval(updateClocks, 1000);
 renderCards();
 renderWatch();
 renderChart();
+loadNews();

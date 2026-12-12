@@ -4,7 +4,8 @@ on:
     branches: [main]
   workflow_dispatch:
   schedule:
-    - cron: "17 22 * * 1-5"
+    - cron: "17 12,16,22 * * 1-5"
+    - cron: "17 1 * * 2-6"
 permissions:
   contents: read
   pages: write
@@ -40,6 +41,7 @@ jobs:
           test -f site/index.html
           test -f site/markets/treasury-yields.json
           node scripts/refresh-treasury.mjs
+          node tools/refresh-news.mjs
       - name: Add noindex to published HTML
         run: |
           python3 - <<'PY'
