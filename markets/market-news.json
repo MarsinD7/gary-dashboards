@@ -1,178 +1,803 @@
 {
-  "updatedAt": "2026-12-12T15:11:11.899Z",
-  "groups": {
-    "featured": [
+  "updatedAt": "2026-12-12T15:29:36.036Z",
+  "ttlHours": 24,
+  "bySymbol": {
+    "NVDA": [
+      {
+        "tag": "NVDA",
+        "title": "NVDAB Price Climbs 2% As Investors Bet On Nvidia Rebound",
+        "titleZh": "投资者押注 Nvidia 反弹，NVDAB 价格上涨 2%",
+        "source": "MarketForces Africa",
+        "url": "https://news.google.com/rss/articles/CBMiigFBVV95cUxNbDBmX3NrMWxJNVh1Y3h3WS1obDJlUy1wUXMxVGU4TktMMG8xa19ZSXNpMUF2UjhSSm4zaFlQa253ek5tSDBkcFNNdXNjRXpjX2oxS19GeDAyd2Q3T09CWENhdkROTkFNaEtqRnVSU3Z5SDc1OWRVRXplQW1ZR3ZqVUJPX055UkVEVUE?oc=5",
+        "publishedAt": "2026-12-12T15:23:11.000Z"
+      },
+      {
+        "tag": "NVDA",
+        "title": "How Nvidia Backed AI Financing Could Shape KKR Stock, Ares Management And TPG",
+        "titleZh": "Nvidia 支持的人工智能融资如何影响 KKR 股票、Ares Management 和 TPG",
+        "source": "Yahoo Finance",
+        "url": "https://finance.yahoo.com/technology/ai/articles/nvidia-backed-ai-financing-could-151148102.html?.tsrc=rss",
+        "publishedAt": "2026-12-12T15:11:48.000Z"
+      },
       {
         "tag": "NVDA",
         "title": "Jensen Huang takes drastic steps to repair Nvidia's reputation",
+        "titleZh": "黄仁勋采取严厉措施修复 Nvidia 声誉",
         "source": "Yahoo Finance",
         "url": "https://www.thestreet.com/investing/nvidia-ai-chip-ownership-plan-china-proposal-congress?.tsrc=rss",
         "publishedAt": "2026-12-12T14:33:00.000Z"
       },
       {
-        "tag": "AI",
-        "title": "“$1.6 Trillion in Hyperscaler Capex” in 2027, Up From About $1 Trillion, per Morgan Stanley’s Mike Gapen",
-        "source": "Yahoo Finance",
-        "url": "https://www.tikr.com/blog/1-6-trillion-in-hyperscaler-capex-in-2027-up-from-about-1-trillion-per-morgan-stanleys-mike-gapen?ref=yahoofinance&tlnk=yf-261212-5w5h77jc&.tsrc=rss",
-        "publishedAt": "2026-12-12T14:21:22.000Z"
+        "tag": "NVDA",
+        "title": "Nvidia Shares Slide Below $130 After Delayed 10-Q Cites Material Weaknesses",
+        "titleZh": "10-Q 报告延迟后，Nvidia 股价跌破 130 美元",
+        "source": "Briefs Finance",
+        "url": "https://news.google.com/rss/articles/CBMikgFBVV95cUxNN1RCdURlU1JBTzlRYmtLc3BzczNYd1RlRm1EZFpoWXBubTZkTE1TeU8yY0lBUkJLMHJIX2ZhT19RMlFPb0xUM1E3R2w5ekRESzcwSDdnUDVTWTR1cWhXMy1Hdm9zOTBfSzZFWktCQ2FfNGt4RERNczF4a3lEYnNadWk4enJwNDBoUC03YnA0cTZNZw?oc=5",
+        "publishedAt": "2026-12-12T14:15:00.000Z"
       },
+      {
+        "tag": "NVDA",
+        "title": "Nvidia Scandal Puts Cisco Stock And AI Security Shares In Focus",
+        "titleZh": "英伟达丑闻使思科股票和人工智能安全股成为焦点",
+        "source": "Yahoo Finance",
+        "url": "https://finance.yahoo.com/technology/ai/articles/nvidia-scandal-puts-cisco-stock-130907789.html?.tsrc=rss",
+        "publishedAt": "2026-12-12T13:09:07.000Z"
+      }
+    ],
+    "MSFT": [
       {
         "tag": "MSFT",
         "title": "Investors Were Asked to “Suspend Our Collective Disbelief” on Hyperscaler Spending, per a Halftime Panelist. Now Microsoft Must Show Returns",
-        "source": "Yahoo Finance",
-        "url": "https://www.tikr.com/blog/investors-were-asked-to-suspend-our-collective-disbelief-on-hyperscaler-spending-per-a-halftime-panelist-now-microsoft-must-show-returns?ref=yahoofinance&tlnk=yf-261212-prh32973&.tsrc=rss",
-        "publishedAt": "2026-12-12T14:20:20.000Z"
+        "titleZh": "一位半场小组成员表示，投资者被要求“暂时停止对超大规模支出的集体怀疑”。现在微软必须展示回报",
+        "source": "TIKR.com",
+        "url": "https://news.google.com/rss/articles/CBMiqwJBVV95cUxPWUxLQWFlNU4xLUhKQ1JCRmlpVWVyQk5vMkNEOWVoWjNJTHhpWTg2ZkpOdWp1ZFprOHJMWUViTHBya2FGZGQxRmYzMV9lN3AtS3J2cFBKUVlLR0ZzQ0ZpUDVjMnAzZkItbkVXMGlHenYwYnJoM0NpUjVPai0wVEF1OUFKT0kzX1VlNUFlckpSVWZ0ekpVZmtsT09WcHVtTXRILUJwVk52Tm9FVHhUV1N6OWJIa2lzTzUtNmRfcDQyQXgyU3Z2LXA0T2ZJRThDV2lPLV9tbWVoVHZLYWVjY1NfT3NMN2ZtZzlxMWxHS0pneUNrQzRwRndJVlZtbDd2Wnc0cUtrN1hnb2JxRUs0aVdQZFFWTDNEdlVRdXBmRk45VWhHVFFKRTB6THhJdw?oc=5",
+        "publishedAt": "2026-12-12T14:33:53.000Z"
       },
       {
-        "tag": "AI",
-        "title": "3 AI Chip Stocks Retail Investors May Watch as Funding Risks Hit Infrastructure",
-        "source": "Yahoo Finance",
-        "url": "https://finance.yahoo.com/technology/ai/articles/3-ai-chip-stocks-retail-141041730.html?.tsrc=rss",
-        "publishedAt": "2026-12-12T14:10:41.000Z"
+        "tag": "MSFT",
+        "title": "Hunting Alphas Downgrades Microsoft on Cloud and AI Competition",
+        "titleZh": "狩猎阿尔法降低了微软在云和人工智能竞争中的评级",
+        "source": "Wisevoter",
+        "url": "https://news.google.com/rss/articles/CBMijwFBVV95cUxNbnk1RzFkb2NuNE5fZ1hjSzMzcU1hV204emkxUG14WkZqZUt3NXBPdTk2ckZVQXhld3loamF6R2l2QVhRU0RscjJkRmJ0c1YxZzJZNGdJM2U0QWRmN0lSS3hiUFdFeUxnRGItaXNNbG5CVmU5SEpuUEcwNEMzdFZ4VmVISXZxY3NDRVdnbnhjdw?oc=5",
+        "publishedAt": "2026-12-12T12:49:00.000Z"
       },
       {
-        "tag": "TSLA",
-        "title": "Commerce Is Probing Battery Imports. Fluence, Enphase and Tesla Stock Are in the Line of Fire",
+        "tag": "MSFT",
+        "title": "Microsoft Paid $18.8B for Nuance; in MSFT Stock, $28.5B Now",
+        "titleZh": "微软斥资 18.8B 美元收购 Nuance；在 MSFT 股票中，现在 $28.5B",
+        "source": "FourWeekMBA",
+        "url": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxQaHFQSTByQk91VGwtbWNnSzZsRjBJM05naE1HUGU5RDBkVGRlOUtfeVRUODlTaXJvREpLNXFYVHRaV1RjaUFPNWx5QmtTajVSMk50QllVZC1SeHJJUGlSaTlyMmxqVnNaOEJKS0hQem9BNTZFSmlORkZ5ODYyRlo4NmF1a0RQTEUzV3RN?oc=5",
+        "publishedAt": "2026-12-12T12:41:53.000Z"
+      },
+      {
+        "tag": "MSFT",
+        "title": "Microsoft (MSFT) Has Pulled Back from Its High, and I Think It’s a Buying Opportunity",
+        "titleZh": "微软（MSFT）已从高位回落，我认为这是一个买入机会",
         "source": "The Globe and Mail",
-        "url": "https://news.google.com/rss/articles/CBMihwJBVV95cUxPaEtFTU1aVFRNeUljazRlcVNmQl9GcGxnS1A1X2hPVU90bW1CYXozblp5NEpqWjZSRlhsdDBkUjRCbDQzMzlMc0MxRHB1RjhfeGNNeWhvR3BqVllsUUdwa0FDaEI5bUhteUpyZHBvcEJQT05hYjlRbV9IaTFTaWsyMlZUVElKX1pIMzJteHBqY1NNVUJpVzZOV05NWjBHcnBhLWNDR0IwNlhieTdfcFYyOVNGUjhjVkJuZGczYzFxS0xVVDQ3ODFoRWhfYmx2TUhDbXBFZzlxWXlBb1Jub3lHaGVCaGQyVTZSeVdXVXcwbGlHVHlyTFdGS2FmemxiNGZ1N24xeDk5UQ?oc=5",
-        "publishedAt": "2026-12-12T14:00:38.000Z"
+        "url": "https://news.google.com/rss/articles/CBMi_AFBVV95cUxNdkdaSjBCOEFLLVNOSGs3M0FEem5RSVFkWTNnUWx4b2FEVDhpNDhSS1RFR2tWNmF4a0xuMUc5YTcxd1doMHJ6UXUtRzh3UUpXbTJhRWFfWDhua2VLTHdhMm1WRWZPazZoNERtX1dQZnp5eVBpdkd0N1d3dW5WLWpmZHVLaGJhNDFIMXl4Q1hrckdkTUV2bklEdUVsVVZCSTVpcC1vZktqLTdaUEdQN0JxV2lLOTZzV2Q3MDE4Tm5GZjhrY1o3eWUxdENhOW1jZ19LYzdSNndWTnFwZW1YT3pNLXhXUHNhTU9pUVRFQnlTemZUMjQ5UW5NUnNfcC0?oc=5",
+        "publishedAt": "2026-12-12T12:24:50.000Z"
       },
       {
-        "tag": "META",
-        "title": "Dow Jones Futures: Market Damaged But Anthropic, Meta Strong; Oracle, Micron Earnings Due",
-        "source": "Yahoo Finance",
-        "url": "https://finance.yahoo.com/m/c098a5d0-5f18-3ad3-9746-2afd63666f0d/dow-jones-futures%3A-market.html?.tsrc=rss",
-        "publishedAt": "2026-12-12T13:44:20.000Z"
-      },
-      {
-        "tag": "ANT",
-        "title": "Claude Personal Finance Is Easy to Use. Is It Worth It?",
-        "source": "Bloomberg.com",
-        "url": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxQdTQ2X3pINGl1VzBobFAwT200dU9jTFpVRWxYanZZWWRzcFpzRVlTN0YxdlhfbVFleFA4cUZPNXlNQW01Tk5KaUpMMDVXMUJDVUFNLXBSbXlzM0FjNkpLZkROUlNLVlVrNVg0UFAzMy0yRzNfcE5PQXY3Y1FsTkQzOTJlOWdCel9nS0JLa0dEaDdHa2lfVG5TNmNvOGpkZ0loVDZGOEVnNUhnaWk0bFViVnYtaktlRkhVa0Z2dVFQVDBLTzZQYmdXUg?oc=5",
-        "publishedAt": "2026-12-12T13:01:01.000Z"
-      },
-      {
-        "tag": "ANT",
-        "title": "Anthropic's Dario Amodei: \"I don't think we should train Claude to take away people's agency or tell them what to do\"",
-        "source": "CBS News",
-        "url": "https://news.google.com/rss/articles/CBMihgFBVV95cUxOYWFoVVgxRDhPRmp5ekZxZ3pRSkpEYzBsQjUtU004SWpPOXJiZHY4SFZVbHc2bWRqMmowQkZfOUlTaWJLUGo5Z2s2NUFPS2s1c2NxbkxSOC1peEM0TU45ellLUEIzNHF0elU5Vm9WQVdYTk14UTJOZEF0RGFqWDJxOW8zb0Z6QQ?oc=5",
-        "publishedAt": "2026-12-12T12:49:52.000Z"
+        "tag": "MSFT",
+        "title": "Hunting Alphas Downgrades Microsoft as Azure Share Falls to 19%",
+        "titleZh": "Azure 份额跌至 19%，狩猎 Alphas 下调微软评级",
+        "source": "TOKENPOST",
+        "url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE9fcnRSVmlITHR4WUJ1c2R4cnBmVVg0Q0h2QnF1LVFBLWJqM3JUSHR1aldWM0FYeFd0M2UtaFNYdVJDTWdXUlJtUm9BX1F3S2lGWWpBd21aRjVSZw?oc=5",
+        "publishedAt": "2026-12-12T12:18:08.000Z"
       }
     ],
-    "infra": [
+    "AAPL": [
       {
-        "tag": "MU",
-        "title": "Dow Jones Futures: Market Damaged But Anthropic, Meta Strong; Oracle, Micron Earnings Due",
-        "source": "Yahoo Finance",
-        "url": "https://finance.yahoo.com/m/c098a5d0-5f18-3ad3-9746-2afd63666f0d/dow-jones-futures%3A-market.html?.tsrc=rss",
-        "publishedAt": "2026-12-12T13:44:20.000Z"
+        "tag": "AAPL",
+        "title": "How to get up to $95 from Apple’s Siri AI settlement – if you file by Dec 21",
+        "titleZh": "如果您在 12 月 21 日之前提交申请，如何从 Apple Siri AI 和解中获得高达 95 美元的赔偿",
+        "source": "ZDNET",
+        "url": "https://news.google.com/rss/articles/CBMihgFBVV95cUxQd0hTU1BzWlpQdThKU1BEdkYybEhRMFM5MmlVV2NDekptMEVFTmZndUtSZFVOX0dnS2ZlZl9PTXFfanFLWXJxU0E4dGNabHE1UGRWVFpEZllWanpDZTUzby1HbUtUZ0RkaVlsTDFWaTQzSzZSbGFxZ2hrMkpWcWc0cm12c3pDZw?oc=5",
+        "publishedAt": "2026-12-12T14:57:04.000Z"
       },
       {
-        "tag": "VRT",
-        "title": "Hawley Wants a One-Year Data Center Moratorium. So Far, Local Bans Have Stalled Just 2.3 GW. Good News for Vertiv",
+        "tag": "AAPL",
+        "title": "Apple Rolls Out Three-Band Custom EQ for AirPods via Firmware 9A348",
+        "titleZh": "Apple 通过固件 9A348 为 AirPods 推出三频段自定义均衡器",
+        "source": "BigGo Finance",
+        "url": "https://news.google.com/rss/articles/CBMidkFVX3lxTE01TWE0VExUZ2lHQkM3UmlfRUZsRVFPRlE3T3dyRE13bmRQMDF0NmMxclc4VDNpdVNJNld2WW1DYWVPUFlwb1NLLTR2SWhEYXlLM0xRWGNnbVlLb011NW9VNFZjRjV6VmwwWGhRS3dwZ0g1U1o0U0E?oc=5",
+        "publishedAt": "2026-12-12T12:05:00.000Z"
+      },
+      {
+        "tag": "AAPL",
+        "title": "Bad News: Memory Prices Are “Up About 350% in a Year,” per CNBC. Apple’s CFO Pins Most of Its Margin Pressure on It",
+        "titleZh": "坏消息：据 CNBC 报道，内存价格“一年内上涨了约 350%”。苹果首席财务官将大部分利润压力归咎于它",
         "source": "TIKR.com",
-        "url": "https://news.google.com/rss/articles/CBMi0gFBVV95cUxPeFBRd3BSZmNmTEdybEJRWFVLRDBua25oU3NxLVB5RmMxQnFWRXpIS1NaUlFkTGZEY2RHVGRqdjU4Vm9JWHcwN3BGR2FIeE8yNTFVU25TcGZlcnVyRG1pRkxpZFZkem1LUi1uTk52LUJMVmVtOTZqTGhCZ2IwWl92dXdNRG1RN2dKQ25zLWFpWGtPcDdIcjF0XzNSUUp1c0xHVmhLWWx3MHJYYlp0b2xQWlhLSXVpbDNqZEdCbHRYMWRZRVRrVmh6dTh1Q3QtODlPekE?oc=5",
-        "publishedAt": "2026-12-12T13:41:15.000Z"
+        "url": "https://news.google.com/rss/articles/CBMi4AFBVV95cUxQQzBwV1ZLbGgxZDh5c2RfN20tbF9RaDhjcndkV1cwdW5BOG5MRm1fdFJpQUd4WHJBVkxWOHBsNmswbHBWSlZ4Tm1PNC0yZXcyUllJSjJ0ZXVWdTRxNXZIaHlBb3pzWVY3SXZkQ0dtMl9ld08xLW9wVUdRWlF4X3QwYUMzNWtVbk9EbXBtNnBSOFFXZVRJZG9KaXpYVTFOLU5sSU1saXdIMDBCUHdPZ2tHTEdxcmpYZnhNRU56NXpWNmxDZWdlWm1jYzNQTm80R2hVS0RnazRMQ2lxaUZlSENKcA?oc=5",
+        "publishedAt": "2026-12-12T11:37:30.000Z"
       },
       {
-        "tag": "MU",
+        "tag": "AAPL",
+        "title": "Dan Ives Stock Picks 2027: Tech Bull Picks AMZN, MSFT, GOOGL And AAPL As AI Winners For 2027 — Says Nvidia Fears Are Creating A 'Perfect Storm' For AI Stocks",
+        "titleZh": "Dan Ives 选择 2027 年股票：科技牛选择 AMZN、MSFT、GOOGL 和 AAPL 作为 2027 年 AI 赢家 - 表示 Nvidia 的担忧正在为 AI 股票制造一场“完美风暴”",
+        "source": "Yahoo Finance",
+        "url": "https://stocktwits.com/news-articles/markets/equity/dan-ives-stock-picks-2027-amzn-msft-googl-aapl-nvidia-fears-ai-stocks/cN5qE9SR9zI?.tsrc=rss",
+        "publishedAt": "2026-12-12T05:57:57.000Z"
+      },
+      {
+        "tag": "AAPL",
+        "title": "AAPL Dec 2026 302.500 call (AAPL261211C00302500) Stock Price, News, Quote & History",
+        "titleZh": "AAPL Dec 2026 302.500 call (AAPL261211C00302500) 股票价格、新闻、报价和历史",
+        "source": "Yahoo! Finance Canada",
+        "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTFBDTG84T1gyS2NELThoVU5sd25zazYxMjAyVi1DLUhFV2xYMGdrc2M1a0R0MHlWeVg1NmJyNEI0TmhXSVRYYjVFRlY0WnhqamZlSDRQU19OaHRCZmdWbmJFRG9ManU2Zw?oc=5",
+        "publishedAt": "2026-12-12T02:30:58.000Z"
+      }
+    ],
+    "AMZN": [
+      {
+        "tag": "AMZN",
+        "title": "Fermi: Blue Texas Datacenter At 3x Discount To Replacement, Now With Amazon In The Mix",
+        "titleZh": "Fermi：Blue Texas 数据中心更换价格为 3 倍折扣，现在亚马逊也加入其中",
+        "source": "Seeking Alpha",
+        "url": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxNSmhrWmpQNll1MWdKdHV0QVU4S0lWWTA0NlF5aXFCTWhuNmppcTdEQm15Sm9OSnpaVU0zQ1psNzBXVmVVb3B2QUVKSTZJajlsV0VCd3ZVOTZRanlEMWtQejJObWMzaDJ2R2FGZEJ6aHluUU51WjJiZVZEQnhtdWJXRFpiR0xkUF9UeDRWZlZDTm0zMXp0TTNZMTgydTl0bGg3SlA2aDNPeDloYS1fRXY4OGRXQjkya2lUVHg5aHE4ZHFCM0k?oc=5",
+        "publishedAt": "2026-12-12T14:37:14.000Z"
+      },
+      {
+        "tag": "AMZN",
         "title": "“You Have to Be Thinking Two Years Out” on Memory, Says Amazon’s Devices Chief. Micron’s Pricing Power Lasts",
+        "titleZh": "亚马逊设备主管表示，“你必须考虑两年后”的内存问题。美光的定价能力持久",
         "source": "Yahoo Finance",
         "url": "https://www.tikr.com/blog/amazon-panos-panay-memory-shortage-micron-pricing-power?ref=yahoofinance&tlnk=yf-261212-hxg6g7rc&.tsrc=rss",
         "publishedAt": "2026-12-12T12:51:21.000Z"
       },
       {
+        "tag": "AMZN",
+        "title": "Wells Fargo Sticks to Their Buy Rating for Amazon (AMZN)",
+        "titleZh": "富国银行维持对亚马逊（AMZN）的买入评级",
+        "source": "The Globe and Mail",
+        "url": "https://news.google.com/rss/articles/CBMi1gFBVV95cUxNNy1OR2hTWlJMU240UmhlU0ZHZzRSbU0xWTRIdGpFS01HWXhiMEQ0ZFN3eU5tcGJZZnpMS1dvQVBlak5ibnRONVB6a21mN3hzNHN0X3dtS3pPaHZacTB1RU5qYU9BN0RzMjBwb2pRWEs5MnRRTkY1c09OcnRZYWE5MmlNLTYzMG5nYXRsQVU3cFE2UzJNdFBTbGlWczZybVliRjJtMDU0bm1ua3V1Q0dDeWhnRDl6WXAzcVBKQTREUzhUampqQVlnRlp2UHFNWTlPdkFrV3N3?oc=5",
+        "publishedAt": "2026-12-12T12:45:53.000Z"
+      },
+      {
+        "tag": "AMZN",
+        "title": "AWS Is “Materially Supply Constrained” Today, Says Its CEO. So Much for an AI Glut",
+        "titleZh": "AWS 首席执行官表示，目前“材料供应受到限制”。人工智能过剩就这么多了",
+        "source": "TIKR.com",
+        "url": "https://news.google.com/rss/articles/CBMipwFBVV95cUxPV3BISzh2QzFhUHBfdlJ4ZGpmUFRrMEpQYk53UVpvUjUwaHhyb05Id2JLYklMTUdXVkU0amNJUVEtSlEyMmY2NVM2dkZlVFMxRjQwLTJINTgwdXo0Z09EbWpFcXNsS1FoS0lyYWlGbEZMUXZZV2FKUDBVTXhZWF9NajVDWnVFLXZiazY1M0hWRVJCRmJ4NWc5Q0NDM0pFR255Znp0NXpaMA?oc=5",
+        "publishedAt": "2026-12-12T12:45:00.000Z"
+      },
+      {
+        "tag": "AMZN",
+        "title": "Analysts Offer Insights on Consumer Cyclical Companies: Amazon (AMZN) and Brinker International (EAT)",
+        "titleZh": "分析师提供对周期性消费品公司的见解：亚马逊 (AMZN) 和 Brinker International (EAT)",
+        "source": "The Globe and Mail",
+        "url": "https://news.google.com/rss/articles/CBMijgJBVV95cUxNNFhrVG04VFdYRlozRk1WNE9JZkw3U3FyWFJRQTBMOVNBTUZoNEJlTmtNYmV4TW1RV0Z1ekxNYlYtZXFMV2haUXZBaFhlUVJMN2Zid3JtcWkwbGl6X1F0cjVZaGJzVTFObjRyZl9hQ1VhZFJCSFJFVFl5NDl3bDBuWmlJb0xpMjRxa0VZcmdVYU92b0JWUzhSaDBNWlFBOFNUZWU4NXJ0NmZfSlN6NFZCbzBrS0xWUmZsbWdGZERDNWJpa1FkQk0xTy1reXRQV0lWc2txYWlVZU04WHUwbXEyOHE1NUNINVBIVkU3SVRfTXJzSFozRENvUDZiUWxoaU9UeDRReHZnY0h6d1EtTEE?oc=5",
+        "publishedAt": "2026-12-12T12:31:01.000Z"
+      }
+    ],
+    "GOOGL": [
+      {
+        "tag": "GOOGL",
+        "title": "Not Alphabet. Not Microsoft. Here’s My Top Cloud Stock for 2027.",
+        "titleZh": "不是字母表。不是微软。这是我的 2027 年顶级云股票。",
+        "source": "The Globe and Mail",
+        "url": "https://news.google.com/rss/articles/CBMi4AFBVV95cUxObWxIdE80T2RMZUttd3hVc3RNRlgyaUlUWDE3ZW1ZdDgyd3FubE13NFRYVXRxNy1SRzBLdmlBY0RIVnhiLUZSRm9DcmdudmxTSnV1U25kQzVzbkcwVGkyN0dza0ljY1VScTM2RVRQcy11N2lnS2ExbHhSZEVWZ0lFY0hfbmlwQ2RlUkkxNmI4UFVMZ3ZFN3duS292dHlIVWJVZElxYXRVNnpHeWRDZU9pSldoVnlMeDNtd2U4QmR6WGFLYmFubTlOUklCcTVURmZKQkl5RkRKZ3ZQSk9IWDFvcA?oc=5",
+        "publishedAt": "2026-12-12T15:24:27.000Z"
+      },
+      {
+        "tag": "GOOGL",
+        "title": "Alphabet’s AI and cloud expansion may offer hig...",
+        "titleZh": "Alphabet 的人工智能和云扩展可能会带来...",
+        "source": "Pluang",
+        "url": "https://news.google.com/rss/articles/CBMingFBVV95cUxObzQ1YjFHUVRoUTd2NEVrQkpqUGlLRFotQUhQd0tPWHo3ZkpDQ2ZKVTN3Ni1GcEM4WGdvenNCN0QyVGtIdmpnaDRQSUUwcUFsM2xQOGd2R0dVOXFyU0tYQnhDN19nSUhOR25QN0ZUY0RaQi1oZ2kyallpUndKVXR2TzRhQVdSQTlJNlMzQVBWWTNobFBiM2dVWmIzd095UQ?oc=5",
+        "publishedAt": "2026-12-12T14:21:15.000Z"
+      },
+      {
+        "tag": "GOOGL",
+        "title": "Broadcom Shares Rally as Citi Signals Stronger Google Demand",
+        "titleZh": "花旗暗示谷歌需求更强劲，博通股价上涨",
+        "source": "Peradaban.id",
+        "url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTFByRlNBOU5HQzBWY3ZHaS15WEpaVVJmWl8wTHpST0VMTEdZNGhfMFUzcXRBdFl0VzNxUzRYdHhqYjM4QmJZa2d3QVpnelFobGFtdE5uMlVtTUhDU0t6TUxUdmdn?oc=5",
+        "publishedAt": "2026-12-12T11:43:38.000Z"
+      },
+      {
+        "tag": "GOOGL",
+        "title": "Opinion: OpenAI, Anthropic and Google Have “a Data Network Effect,” per Nilay Patel. Alphabet’s Lead Gets Harder to Catch",
+        "titleZh": "观点：根据 Nilay Patel 的说法，OpenAI、Anthropic 和 Google 具有“数据网络效应”。 Alphabet 的领先地位越来越难追赶",
+        "source": "TIKR.com",
+        "url": "https://news.google.com/rss/articles/CBMi6AFBVV95cUxPWi1LWWIxTG95alJEQXVSSElkM3V2d1JoWi1HdFh0N2wxQ3Z6Qk9FUlJKSWNtLS1WdnZPVnFtR2NUM0pHZ2xRZUlaVU5VdFl3TEY0UUdJVXJfOXNHdDlBUUlGWlVVbUk5SXNsdlVSR3lGTmFDOFhrc0RSeGZ1TUlaWnE3ZWRLazRBeEZSNEp6eXpnT2lfLVR2SzYwRVhXeUx6Zk1tZ1lGc3JHcUkxUXU3LWVWdUlrbmRITFJMUjdfRlg3STRrMWpMc2JHQ1l3WGo2SDBDRTI1aEh1MHk2anNDUmppcXg2RG1T?oc=5",
+        "publishedAt": "2026-12-12T11:37:30.000Z"
+      },
+      {
+        "tag": "GOOGL",
+        "title": "Google’s AI Glasses Start at $395. Snap’s $2,195 Specs Have a Big Problem",
+        "titleZh": "谷歌的 AI 眼镜起价 395 美元。 Snap 2,195 美元的规格有一个大问题",
+        "source": "Yahoo Finance",
+        "url": "https://www.tikr.com/blog/googles-ai-glasses-start-at-395-snaps-2195-specs-have-a-big-problem?ref=yahoofinance&tlnk=yf-261212-76m9jf25&.tsrc=rss",
+        "publishedAt": "2026-12-12T11:05:42.000Z"
+      }
+    ],
+    "META": [
+      {
+        "tag": "META",
+        "title": "Meta’s new AI agent, Muse, is remarkably useful. And horny",
+        "titleZh": "Meta 的新人工智能代理 Muse 非常有用。和角质",
+        "source": "Stuff",
+        "url": "https://news.google.com/rss/articles/CBMimAFBVV95cUxQdS1GRTVSc2V4UVdUeDVVMFV0dmlmTWhfSm9CaGRaZ3BXSGRaUFl1MTdZSzBSN1dvc2k5VTZsNnZqRUZmbkYyRmZ2UnJZTzg2c0s5R0l1ZmJiVmIxXzVWZkhiNFFLbXJsTU9jdUJmMlB5MnlDZ21idGRUdWo4RGNsTnREODZuTzcxVG5LWWstbzc2Zk1xOGpmOA?oc=5",
+        "publishedAt": "2026-12-12T15:00:00.000Z"
+      },
+      {
+        "tag": "META",
+        "title": "Meta Platforms (NASDAQ: META) Surges 10% In A Down Market, But Negative Free Cash Flow Clouds The Celebration",
+        "titleZh": "Meta Platforms（纳斯达克股票代码：META）在低迷的市场中飙升 10%，但负自由现金流给庆祝活动蒙上阴影",
+        "source": "Foreign Policy Journal",
+        "url": "https://news.google.com/rss/articles/CBMi6AFBVV95cUxPX3N3bVJZNEhLWWw1b0RoZ3pUM1ktUzVXNE4tdVpPSndpZ0J3Tm1FLUNYMnFrZEt5NzBTLWN6ZjRTdjN0MlhtWTU4aDg4LXBIWVRPdTVxaXFKeVdZS0VMVHZGbUFhYkNEdERrTWRrNUJpdXF5MEFJZnFRT3l0RTUtZEhEbGUyenhVSmhSck5yV2VuYXVXOTljUFBtY250cDNUNGw1cTBlRGYtMnptQU93Z1poX19yUm13aEw1OHJRN0Yzb2V2Qmh1T09DeU55MGJpVjA1M3NCdjRKME1LWVdDbWVFc1AxLUtS?oc=5",
+        "publishedAt": "2026-12-12T14:32:25.000Z"
+      },
+      {
+        "tag": "META",
+        "title": "Shopify Is Up 14% in a Week. Is Meta’s Muse Really That Good?",
+        "titleZh": "Shopify 一周内上涨 14%。 Meta的Muse真的那么好吗？",
+        "source": "TIKR.com",
+        "url": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxOWnVZYTMwbVVCR2FReXRXdGpCeVdVV3otTklmYzJaQ0JTZDNIanpMblZZOWZOeVp5dTNuUS1HVlRocGI5dFZ0akQ4bF8xSjVMS3hLZFBhcGkzaFdNal9zT01TWmR5VnFBa0RJNGxIbVdrYzZIMnZQNjl3VXZxRFFWY0JmcGxtTXFKQl9JYmFaSGRMUHRQZGdxQ1NITmhGd3V6RDhIZUU5NnAyblZyVzFHb3JwcEJTN2czd21oaXpYUnRpQQ?oc=5",
+        "publishedAt": "2026-12-12T14:01:59.000Z"
+      },
+      {
+        "tag": "META",
+        "title": "Blow to Labor’s news media plan as Meta refuses to strike deals with Australian publishers",
+        "titleZh": "Meta 拒绝与澳大利亚出版商达成协议，工党新闻媒体计划受到打击",
+        "source": "The Guardian",
+        "url": "https://news.google.com/rss/articles/CBMiywFBVV95cUxONWx6dmJoVFN5MTBxaTdfN2Z5bEh6WHZ6Q1dTcnVrSkd6RHNSemNQUExzUVY0UGpkcnk2Uk1sVlZZaEoyVFotTXhqWFMwZXlnQkZoTDF2TTFlSm1MQndvTS10WVlBSkVJUXFRbzByeHRnSEdyT1dUVjF4VzI1OS1sc09NcTVQakJGaW9sUjZRQlFhMlRlMGlqSlNJUGZzY0lGeWVCTU1ac2M3TDgza0RnRlFMVmRKMzNpNGhQQ21SZVY3ZzQxVEpDTmxtWQ?oc=5",
+        "publishedAt": "2026-12-12T14:00:00.000Z"
+      },
+      {
+        "tag": "META",
+        "title": "Dow Jones Futures: Market Damaged But Anthropic, Meta Strong; Oracle, Micron Earnings Due",
+        "titleZh": "道琼斯期货：市场受损但人为、元强；甲骨文、美光到期收益",
+        "source": "Yahoo Finance",
+        "url": "https://finance.yahoo.com/m/c098a5d0-5f18-3ad3-9746-2afd63666f0d/dow-jones-futures%3A-market.html?.tsrc=rss",
+        "publishedAt": "2026-12-12T13:44:20.000Z"
+      }
+    ],
+    "TSLA": [
+      {
+        "tag": "TSLA",
+        "title": "BNP Paribas Exane Sees 23% Downside in Tesla Now That the SpaceX Deal Is Dead",
+        "titleZh": "法国巴黎银行 Exane 认为 SpaceX 交易终止后特斯拉股价将下跌 23%",
+        "source": "TIKR.com",
+        "url": "https://news.google.com/rss/articles/CBMipAFBVV95cUxQbHQ5OUY2OFA2bm5XWE1jWTh3elphTjdQSWFNYXd6VmJ2Q2JIS0hVcHpMdWV0aXhuN3JTdFVYVmF1U3lUT1B6NUdoN01neW1FRHVqZldMNVFiY2MtX0JncDRZdk9aWVQ4NXhXQ2xYVG5FQjB5WWZpb2xMTEo3T1ByVzBqUWI1RU1HUlBOZEZlaE9SaTRZNjExTmJzRGcyTjNId0pPRw?oc=5",
+        "publishedAt": "2026-12-12T15:12:18.000Z"
+      },
+      {
+        "tag": "TSLA",
+        "title": "Paying 28 Times for a Bank Is “Paying Tesla Prices for a Toyota.” Nubank Bulls Have an Answer",
+        "titleZh": "为银行支付 28 倍的费用就像“以特斯拉的价格购买丰田汽车”。 Nubank 多头有答案",
+        "source": "Yahoo Finance",
+        "url": "https://www.tikr.com/blog/paying-28-times-for-a-bank-is-paying-tesla-prices-for-a-toyota-nubank-bulls-have-an-answer?ref=yahoofinance&tlnk=yf-261212-886h9mqh&.tsrc=rss",
+        "publishedAt": "2026-12-12T15:10:35.000Z"
+      },
+      {
+        "tag": "TSLA",
+        "title": "Tesla Stock-Split Watch: It's Been More Than 4 Years Since the Last One. Here's What Would Have to Happen for the Next.",
+        "titleZh": "特斯拉股票分割观察：距离上一次分割已经过去 4 年多了。以下是接下来会发生的事情。",
+        "source": "The Globe and Mail",
+        "url": "https://news.google.com/rss/articles/CBMiqgJBVV95cUxPRUxiRnJlYS1meXBrbWVZRTBmZWlTZW9KSGF6OVpCVlhBeURpQUFYOHZjN0VLQzA4WU5LX3dkV0wxUFFTeWRyd1pOdTFJLVp3N1VkSzBzWllpRVJUOFB0bVpobkllMmFfZmstMEZPbnNEcnJkNWlJd2x1cmc1YjlDaFpZc05sY2JJN29RV1BWa0EtclJSZGxPeHEyWUJaaUtPLWg0azF5YmJhZnc5Ty1Ob2RCS0MtLXVaNm9FTmJoZWhaMEJtbzNydEZvbF9BSVdyRDNkZUdBcjdWazJBeVp6NGN4MUZNN0c1X01rRVdQdVo1LUV6WmhHU01TYnhSZUFQVUNVZWxrNl9IcTlaZnJ3cWRLbEhnZm52bS1rTjh3clpTN2gzRlBodHln?oc=5",
+        "publishedAt": "2026-12-12T15:06:16.000Z"
+      },
+      {
+        "tag": "TSLA",
+        "title": "Musk Fans Feel Betrayed as Tesla Falls 15% After Talks End",
+        "titleZh": "谈判结束后特斯拉股价下跌 15%，马斯克粉丝感到被背叛",
+        "source": "shattered.io",
+        "url": "https://news.google.com/rss/articles/CBMimAFBVV95cUxQWDU1dHlQQ2FsVTB6M3VOQ1gxV0FXQ1lsRmdlTGRMTGl6QUFOamQ5bmU4R2VJeEtudzk1YXVKbDhWWjJSai05Zm1heGxIcm1mOXJGZFE4ZEF6WnRJekExNzcteXdGLUhoVVFXcGlaRHlXcXdsdFNYWU1IYl9fMHMwVEhfeHNLQ0Vfb3liT19sWFVVVlBTQ2ItUw?oc=5",
+        "publishedAt": "2026-12-12T14:49:14.000Z"
+      },
+      {
+        "tag": "TSLA",
+        "title": "‘You don’t need capital’: Elon Musk says anyone could run a 20-car robotaxi fleet. Here’s the catch landlords know",
+        "titleZh": "“你不需要资金”：埃隆·马斯克表示任何人都可以运营一支由 20 辆车组成的机器人出租车车队。这是楼主知道的要点",
+        "source": "Yahoo Finance",
+        "url": "https://finance.yahoo.com/small-business/articles/don-t-capital-elon-musk-131500332.html?.tsrc=rss",
+        "publishedAt": "2026-12-12T13:15:00.000Z"
+      }
+    ],
+    "ANT": [
+      {
+        "tag": "ANT",
+        "title": "Anthropic backer Tallinn says AI labs put profit over safety, urges halt",
+        "titleZh": "人类支持者塔林表示人工智能实验室将利润置于安全之上，敦促停止",
+        "source": "Cryptopolitan",
+        "url": "https://news.google.com/rss/articles/CBMif0FVX3lxTE5zS3JTWkdJcktaa3ZGUE12YkhjcVJwMDZaSUlNaUZuWlA1N25ZUGlpZm5sbURSdVJXSk5fQ3dCdkpOaHk2Y1hFdW5GNF9WOVRRYkFReU5WdFNWWGJVaTZ1dm4zYkxVd2dLeXlSbnBqSG00Ylo1M2lWeDRrNnNkeVk?oc=5",
+        "publishedAt": "2026-12-12T14:45:26.000Z"
+      },
+      {
+        "tag": "ANT",
+        "title": "Anthropic’s Tom Brown pledges $2.4 billion in shares for nearly 20 million children",
+        "titleZh": "Anthropic 的 Tom Brown 承诺为近 2000 万儿童提供 24 亿美元的股票",
+        "source": "The American Bazaar",
+        "url": "https://news.google.com/rss/articles/CBMingFBVV95cUxORF9YY2U0SkFtMUp3ZGtaWkdBQ29pRVZCUHZtSEhYd2dvN0tDUjZ5Yk5zdHNtMmRXdC1LTGRZZDVVQzkwSGdUMWRuRGh3S291WkxJTDlyYkpjaWVmREV0eS1Lc3FfZTRLTTdMSGtRREg2UXQwangxQUhUQzloemRITW9qeVkxVnFpUWtybGUzb09WWDc2b1JpT0RyeDFxZw?oc=5",
+        "publishedAt": "2026-12-12T13:53:39.000Z"
+      },
+      {
+        "tag": "ANT",
+        "title": "Dow Jones Futures: Market Damaged But Anthropic, Meta Strong; Oracle, Micron Earnings Due",
+        "titleZh": "道琼斯期货：市场受损但人为、元强；甲骨文、美光到期收益",
+        "source": "Yahoo Finance",
+        "url": "https://finance.yahoo.com/m/c098a5d0-5f18-3ad3-9746-2afd63666f0d/dow-jones-futures%3A-market.html?.tsrc=rss",
+        "publishedAt": "2026-12-12T13:44:20.000Z"
+      },
+      {
+        "tag": "ANT",
+        "title": "OpenAI Could Be the Biggest IPO of 2027. Here's What the Anthropic and SpaceX IPOs Taught Me.",
+        "titleZh": "OpenAI 可能成为 2027 年最大的 IPO。以下是 Anthropic 和 SpaceX IPO 教会我的。",
+        "source": "The Globe and Mail",
+        "url": "https://news.google.com/rss/articles/CBMiigJBVV95cUxQVmhVTGVkMVNxVFl6SVdBN2xKUXNtelg4bmNaLS0tck9QR0UtcE9kQm9PdmZSa2QwRU5YSUtCX2xLczQyaGJSektyYjVuZGZCYjZZVDNMQlgxa29UeGphU0RtQkpZXzk5S2kwQm9sM2tfNEtqZ28wUjZUbFVBT3g5cmdiUlkyNTl2dl8wMWx6X25kME84SklZa1d5bVYtWVoxZ3JoTy1tU3RWekNzWWxqS1hYbEFFdHIwSG9RakQ2WGRLMGNuR3JHNU1GaVBzcXhwNXdMdEQxdlQzRjg3ekMyVTFQb3VPQ2RwV0x0MUhpX0E1ZkQ2SzRfMm5Nb3A3MU84LVVpX19KY0tUUQ?oc=5",
+        "publishedAt": "2026-12-12T13:35:06.000Z"
+      },
+      {
+        "tag": "ANT",
+        "title": "Anthropic raises automated AI R&D risk rating to uncertain",
+        "titleZh": "Anthropic 将自动化人工智能研发风险评级提高至不确定",
+        "source": "Digital Watch Observatory",
+        "url": "https://news.google.com/rss/articles/CBMiekFVX3lxTE9vSFZ5cGJVTklSQjhEUDlXU3gzcW1UZUdJdFh1Yy11M1dodndCczFNNnBYSENtUDFZUi0xOEhTdHREaDFMUmJSSlNmQTZDUjNlOVRIdUZXRGtGTGJuNkRnMnFfNExuSV90Rjc4eklWYWFTS2hoT3pxMlpR?oc=5",
+        "publishedAt": "2026-12-12T13:27:46.000Z"
+      }
+    ],
+    "PLTR": [
+      {
+        "tag": "PLTR",
+        "title": "“It’s Crazy Important That Nvidia Works,” Says Palantir’s Alex Karp. Nvidia’s Open Models Are a Big Reason Why",
+        "titleZh": "Palantir 的 Alex Karp 表示：“Nvidia 的运行非常重要。” Nvidia 的开放模型是一个重要原因",
+        "source": "TIKR.com",
+        "url": "https://news.google.com/rss/articles/CBMiygFBVV95cUxNd004TU9fSjNxcDJxUl8tbkVURjB1czZHS1FURk0yYzdTV0lyLWZsQVQ3Z1VOc3FGb3U5eHY2djhtWHlVMlRCNTNlcU1Ec0lDMDVTVzlyX0tkeUhmMm5JTGVNcGV1eENkWXJ5Y3hvRExLUkNKYnlVRjBXU2pGMEZQZUM0UmF5cHhQYmFIZnM5TXdaeFRXaGoybENDbmZYa0JlMUVoeUtIMjRCNER6emNwYktrWmRzbWxRQUdwWVJ5ODJNYnZCM05KQkpn?oc=5",
+        "publishedAt": "2026-12-12T13:01:35.000Z"
+      },
+      {
+        "tag": "PLTR",
+        "title": "Palantir Just Crossed A Historical Moment (NASDAQ:PLTR)",
+        "titleZh": "Palantir 刚刚跨越了一个历史时刻（纳斯达克股票代码：PLTR）",
+        "source": "Seeking Alpha",
+        "url": "https://news.google.com/rss/articles/CBMiigFBVV95cUxOVFRyYnJyRno3RnhVMFBwS2FuQlJGOTlVWXRQX3hWYV9HYURFdnlaUlc4U3FUTHlDcldFQ2xTMlM2LXA2LU1ybkV6NnZXTnFjZ2g5MDJBRTUxUTI4TnZYU3pNNDZkc1NuTF96UWlCeGxpbjJhN0Jld0lmdjZqUFo4dUNUZGpLektFQ0E?oc=5",
+        "publishedAt": "2026-12-12T08:47:35.000Z"
+      },
+      {
+        "tag": "PLTR",
+        "title": "PLTR Dec 2026 360.000 call (PLTR261218C00360000) stock price, news, quote and history",
+        "titleZh": "PLTR Dec 2026 360.000 call (PLTR261218C00360000) 股票价格、新闻、报价和历史",
+        "source": "Yahoo Finance UK",
+        "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE0zMlcxNnltQVJYUjFWMVZaS3pnd1lEMGN1a21zUWRRaFhNUHdCQU5fajRfRkRyb3ZvQVIyUnVpRUJpMUxwRHZZOEVBSC01eDFhdERadkZDVlM2Q1VZZkNhNUNkTjA3dw?oc=5",
+        "publishedAt": "2026-12-12T05:26:00.000Z"
+      },
+      {
+        "tag": "PLTR",
+        "title": "PLTR Jan 2027 180.000 call (PLTR270122C00180000) stock price, news, quote and history",
+        "titleZh": "PLTR Jan 2027 180.000 call (PLTR270122C00180000) 股票价格、新闻、报价和历史",
+        "source": "Yahoo Finance Australia",
+        "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE9KOWlLMEx5V2VqOFR6Y1lFT2ExQTBqVXlnNHBPX2JyczRoUDJvcWNyUDdFUlROSndUX01wQ0NJS21zUzNjTmQ1a3pBNjlDUUtMVkRZbi1PR3V5UkJ4aVB4ODZBSGQxZw?oc=5",
+        "publishedAt": "2026-12-12T05:10:13.000Z"
+      },
+      {
+        "tag": "PLTR",
+        "title": "Palantir CEO names two strongest AI stocks as Nvidia stock tumbles",
+        "titleZh": "随着英伟达股价暴跌，Palantir 首席执行官点名了两只最强劲的人工智能股票",
+        "source": "Yahoo Finance",
+        "url": "https://www.thestreet.com/investing/stocks/karp-two-strongest-ai-stocks-palantir-anthropic-nvidia-tumbles?.tsrc=rss",
+        "publishedAt": "2026-12-12T04:33:00.000Z"
+      }
+    ],
+    "AVGO": [
+      {
+        "tag": "AVGO",
+        "title": "Broadcom: Rarely Been Cheaper, Yet Headwinds Mount; Contrarian Strong Buy (NASDAQ:AVGO)",
+        "titleZh": "博通：价格极其便宜，但逆风却越来越大；逆向强力买入（纳斯达克股票代码：AVGO）",
+        "source": "Seeking Alpha",
+        "url": "https://news.google.com/rss/articles/CBMisAFBVV95cUxNWFhLRG1yS0t1QmZUSE15OE5fTExfcERJQ1JDcWZ5NG9ueHMya251Q2lRVjlEa2NaXzNmdzFTUC1VN2o2SDVOa3JodGtJWURhbXRjVFYxRUVUVmRhSk9iVnduSDZqa0xMcWNtUWpzaFdIQk9rTGctNHNyRl82UTRNZ05yV2hycWtDR3lZem9ucXl1NkVtai14bTBaNGtCZkxubW5memZ1YmxLS0xNZVhzdg?oc=5",
+        "publishedAt": "2026-12-12T14:11:18.000Z"
+      },
+      {
         "tag": "AVGO",
         "title": "Broadcom’s AI Chips Beat by $600 Million. Nothing Else Moved the Needle",
-        "source": "Yahoo Finance",
-        "url": "https://www.tikr.com/blog/broadcom-ai-chips-beat-q4-earnings-arista?ref=yahoofinance&tlnk=yf-261212-43j57j56&.tsrc=rss",
-        "publishedAt": "2026-12-12T12:38:36.000Z"
+        "titleZh": "Broadcom 的 AI 芯片收入超过 6 亿美元。没有其他的事情能打动我们的心",
+        "source": "TIKR.com",
+        "url": "https://news.google.com/rss/articles/CBMirAFBVV95cUxNMU9KeTNBRThDZUthM1dOcGswNHgyeUJYOXZPeGl6Z3B2eENSOTF1YXFlRExhTlJrV3JRMm9TaXN5NUVBN2dCV3N1bkVSRjBwdWtXcUtlVS1Eak9CVlBKazZ0bEowOWtYWmJySWRRSXo4OTk3ekY3U1ZEV3hSQnB0clpBUWp4LWxqbkNOZkljTTBzWkIwcUZfYklnQmwxbmlmZlItdDQxTjh1MWgw?oc=5",
+        "publishedAt": "2026-12-12T13:57:37.000Z"
       },
       {
         "tag": "AVGO",
-        "title": "Broadcom Is Propping Up Two AI Startups, but Hock Tan Expects Them to Walk Soon: 'We Expect Them to Be Independent…'",
-        "source": "Yahoo Finance",
-        "url": "https://finance.yahoo.com/technology/ai/articles/broadcom-propping-two-ai-startups-123005351.html?.tsrc=rss",
-        "publishedAt": "2026-12-12T12:30:05.000Z"
+        "title": "“Look Who’s Laughing Now,” Says Broadcom’s Chip Chief. Custom Chips Now Give Broadcom Pricing Power",
+        "titleZh": "“看看现在谁在笑，”博通的芯片主管说道。定制芯片现在赋予博通定价权",
+        "source": "TIKR.com",
+        "url": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxNc3pILV96a1FGcE1DUXpqanJQZDJTRGQwaU1SZ3pHcWNLeTNoLUpiZ0hlS0VfS0ZBNzB0a0tKWnhnaEZMU3BFSkhQdlM1WnB3N293bUpFZy1tSHBMWDdJTGVQUFdGQnZjNWs5NjZyQTJTekp3amVJTHd1UzQyeWt4bVI4dWpYWXc1ekhJQ0pEclRfN3NiZ0ZfREdWeG8zbEJmaE9nQTZEVkZkZHMxQVR2M3ZRQlVLd25WSGZB?oc=5",
+        "publishedAt": "2026-12-12T13:52:30.000Z"
       },
       {
-        "tag": "INFRA",
-        "title": "Tesla’s Chip Fab Targets a First Test Chip “Around June.” Volume Production Still Waits for Late 2028",
-        "source": "Yahoo Finance",
-        "url": "https://www.tikr.com/blog/teslas-chip-fab-targets-a-first-test-chip-around-june-volume-production-still-waits-for-late-2028?ref=yahoofinance&tlnk=yf-261212-fr5q2c8j&.tsrc=rss",
-        "publishedAt": "2026-12-12T12:05:35.000Z"
+        "tag": "AVGO",
+        "title": "US Stocks This Week: Broadcom, Chewy, AVAV Rally",
+        "titleZh": "本周美股：博通、Chewy、AVAV 反弹",
+        "source": "HDFC Sky",
+        "url": "https://news.google.com/rss/articles/CBMi7wFBVV95cUxPd05Ra3c5RTFNUmhhVGNUUzk0TnVxalNjbVF6UEQxMVdhX3dUVWZNSTJuQlR5VU9kc1Y3VHhNOXhGRmhfVWJpSDVaaFdjQ1FGaWVfc1Y4QWJ1cnpPWkEzbWtFMTIyNkdjenJ2NmZaclRfUDlPbG85Y2ZDYTMxSkZ2RXVrUnR4ODFKX2ZRWXE3eUVXa2RMU3lFMzBWT1RoNEhZdWRUWnoybTlwNncteUpRd1hUR1hVV20xUUhaRU5qbVZiUHNxd1VMUDc3X0ptc3VSaDJBUDhpa0M2aUE5S3pLRWV6dUxFbzFFbldkeGNiYw?oc=5",
+        "publishedAt": "2026-12-12T13:00:22.000Z"
       },
+      {
+        "tag": "AVGO",
+        "title": "Broadcom Is Up 11% in a Week. Is Its 100% Growth Guide Really That Good?",
+        "titleZh": "博通一周内上涨 11%。它的100%成长指南真的那么好吗？",
+        "source": "TIKR.com",
+        "url": "https://news.google.com/rss/articles/CBMimgFBVV95cUxNT244Nll2cjdXRElWeVlGcTFSdmxubHc2TFU4RE1MMF9QWXBkSVpEUnA2UTJLRlVtNU5LcVN0XzBIRGtiQ2hTalIwM2R3Wjd6NUtjWmlmeGpiUWc3ZFpfLU1nRDF6dUIycElUODdIbDRhYXhsVXd0bnhUcFJCTlJzODN1LW9FSkdGLXQ1OWJHU2tpN3hLZTc5eGxR?oc=5",
+        "publishedAt": "2026-12-12T12:45:00.000Z"
+      }
+    ],
+    "AMD": [
       {
         "tag": "AMD",
         "title": "AMD Has Slid Since October: Why Citi Still Sees 71% Upside After Cutting Its Target",
+        "titleZh": "AMD 自 10 月份以来一直在下滑：为什么花旗在削减目标后仍看到 71% 的上涨空间",
         "source": "Yahoo Finance",
         "url": "https://www.tikr.com/blog/amd-has-slid-since-october-why-citi-still-sees-77-upside-after-cutting-its-target?ref=yahoofinance&tlnk=yf-261212-4fm95g6j&.tsrc=rss",
         "publishedAt": "2026-12-12T10:51:11.000Z"
       },
       {
-        "tag": "TSM",
-        "title": "Bryan PD to use drones, TSMC chip facility moves forward: 5 stories to catch up on in Aggieland",
-        "source": "Community Impact",
-        "url": "https://news.google.com/rss/articles/CBMi7AFBVV95cUxOQkdfblNDLW9ZUlA1NW5jRzJlX09qZUliUTkxYUJnWk1CbUhBeV9pWmFjTmJFeV9VY1hObkxXcy0zVkJ3cU1rbzdFb0FMSFN5TUFoajFFUlBZODdhcnlUWUVGMUwyMmx0dVVCblVSVml4VUQtN2ZkbjNLQmtRQVZBNFMxUWR4Vjg3ZnpqZmp2bkVCQlpJQmdqTTJhSi1wLXJKVlhsSXpnZkdNQ05qaEd6SHJ3eldGa0k2R0djUFNfUTBCbndkQVJoUUFHdFFpdndQbklqaXFQcnNoUTJhNHkzODNFbTI4VHl1NEhtZQ?oc=5",
-        "publishedAt": "2026-12-12T00:00:00.000Z"
+        "tag": "AMD",
+        "title": "AMD Dec 2026 497.500 call (AMD261221C00497500) stock historical prices and data",
+        "titleZh": "AMD Dec 2026 497.500 看涨 (AMD261221C00497500) 股票历史价格和数据",
+        "source": "Yahoo Finance Australia",
+        "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTE5vMk9QbkhtQWJUZjh3a1g3TE9GYUYzQ19tbFVvN0k3LUZKV0ZUMHRKZ0F4SngwN2JMT1B6UjV3em95NmNsLWV0MlEtWHM4QnMyYnE0eEt1ZnZoXzZTZFF6N1VVSG13c3J2V3Q4Zmpadw?oc=5",
+        "publishedAt": "2026-12-12T10:48:06.000Z"
+      },
+      {
+        "tag": "AMD",
+        "title": "AMD Dec 2026 395.000 call (AMD261221C00395000) stock historical prices and data",
+        "titleZh": "AMD Dec 2026 395.000 看涨 (AMD261221C00395000) 股票历史价格和数据",
+        "source": "Yahoo Finance UK",
+        "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTE1qLWpfY294NDBFdXRjMGE5R3Zxc2x0R0RfMlFLekEzV0luQ3VSR3RmX0ZCQ3ZSYVE3MFJ3c2pMTER1SE5wb3lRYmt2Z0JRUzI0S014UDROZ1c0VHdFVEh2WmdaeEx5MFM4dHV4alg2TQ?oc=5",
+        "publishedAt": "2026-12-12T10:34:30.000Z"
+      },
+      {
+        "tag": "AMD",
+        "title": "Cathie Wood bought shares of AMD, SpaceX and Co...",
+        "titleZh": "Cathie Wood 购买了 AMD、SpaceX 和 Co...",
+        "source": "Pluang",
+        "url": "https://news.google.com/rss/articles/CBMid0FVX3lxTE5YOFJVTXUxSkxETEtzZzBZMFVwV0dHSGxxZUV1a0YyREhTV3IwR1NqZm9MV0Rnem53R00xNk9kT2NXcWxyMnJUT0NsZkY3Z016cmlaNDV3WTlEMWF4VldwSGRMZExyRG1zdzA1WnNhS18zZjA5RUtF?oc=5",
+        "publishedAt": "2026-12-12T10:02:59.000Z"
+      },
+      {
+        "tag": "AMD",
+        "title": "AMD stock: Mark Papermaster promoted to president and CTO",
+        "titleZh": "AMD股票：Mark Papermaster晋升为总裁兼首席技术官",
+        "source": "ad-hoc-news.de",
+        "url": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxPYjJocGRua3NWY3YtYkltUUVQVkpSSXAzVXljdkpDTEdteFVMRDM3T0p3aXY2blpiS1ctYlpSenBlVElFazl3cVVKa2VnWFlmUW5NS0hyVHFfVDVNQlg5VlFBeDVZYmJ0Z2xfdHYwWGRnZS1lUTFVMFgteFJWSXlWOHNRMTNFXzRqMWVYRXNMU1lscjZUU3FKMUVUNmVJZ29fMjBxaGI3VE5kV0Q2dEVXQjJHVlFVWHpSWkJR?oc=5",
+        "publishedAt": "2026-12-12T10:02:59.000Z"
       }
     ],
-    "bench": [
+    "TSM": [
       {
-        "tag": "SPY",
-        "title": "A New S&P 500 ETF Targets High-Single-Digit Payouts—But Caps the Upside",
-        "source": "Nasdaq",
-        "url": "https://news.google.com/rss/articles/CBMilwFBVV95cUxNQUR5aHRHS0YwaHp2M3VTVjNESEpZeWNzeFVWc2FCMEVab1djMEZYUG1qNzdoLTlLcjkzZEg3UjRHR0NYbmNWcXk1NERoV1hMaTZYUl9aTUJRUExvZlJBYkItcmF5bnYyUVY5NXoyWl9Ic2ZWZ0ZpbkN3ZDBVOVYxLVktU1BRQi1VVFdtck1XUGZUSDJ5Wmdv?oc=5",
-        "publishedAt": "2026-12-12T12:35:00.000Z"
+        "tag": "TSM",
+        "title": "Elon Musk's TeraFab and TSMC move to poach chip engineers from Samsung's Texas operations — $200,000 pay offers and stock options threaten Taylor fab's 2027 2nm ramp",
+        "titleZh": "埃隆·马斯克 (Elon Musk) 的 TeraFab 和台积电 (TSMC) 开始从三星得克萨斯州工厂挖走芯片工程师——20 万美元的薪酬和股票期权威胁到泰勒工厂 2027 年 2 纳米产能的提升",
+        "source": "Tom's Hardware",
+        "url": "https://news.google.com/rss/articles/CBMiwAJBVV95cUxQRHlmMjlKWWd0SUFPbVppSW1UVTI2MW0tYlMwQ0RRZUlWVUtFMEh1cThaR211RFFNdUxibUNpOEFwZl9WX25XeFdYRW5IeFV5NkNXZ25HMlBMc0N3eFJtTUpBYUtleEhtSUEyT2FCNXlMV2NqVWdwcmhBcUxqNWVkN2pNQkZQcUdsanR4cXhrNmRXYzV0LTNZTTZHOVlic0FkaU80TEhuYmlzNjRCOTBjTDFOWGJHa0RLb3Q2Tm5DOXVLMGlYc1RabnVwM0ZCRWhFWEt0TmEzU2pRdndCV2s1SGdqM09CNHdadTVsc2F4cGU5aVNoWVlDWjNvTWZxWjh0QkxLQ2U2NlpkMlhUN3dNQnAxR0FnUlhFakhwMHY3LURHam43SzZlZ2ZIWEdUVVZzcVZiMjZzVlNYNzQ2TmVJaA?oc=5",
+        "publishedAt": "2026-12-12T11:05:00.000Z"
       },
       {
-        "tag": "SPY",
-        "title": "Nearly Half of the S&P 500 Rides on Just 20 Stocks. Here's What That Means for Your Portfolio.",
+        "tag": "TSM",
+        "title": "TSM Dec 2026 355.000 put (TSM261218P00355000) interactive stock chart",
+        "titleZh": "TSM Dec 2026 355.000 put (TSM261218P00355000) 交互式股票图表",
+        "source": "Yahoo Finance Australia",
+        "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE1jUnk2YlNZdGgybkY0TnlWeTA3Umc2WDhobFZILVJrSkFUeTB0U0Y0Y1NqdEFaNktTSnc3MHhyenpqUnpnRnBzemU1MkxJQmRLYWcydVZGUkU3VXV0TWZka1NTbDZLanZqWnBXSw?oc=5",
+        "publishedAt": "2026-12-12T10:42:07.000Z"
+      },
+      {
+        "tag": "TSM",
+        "title": "TSMC Shares Face 2027 Growth Outlook After December Selloff",
+        "titleZh": "台积电股价在 12 月抛售后面临 2027 年增长前景",
+        "source": "SuaraGarut.ID",
+        "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTFB4OGlldHJzVnhsWW4zWV9GZ3FOUFplQWZZdWgtc1NTNmM0T2MyWnpGY1FXbXY4V2h4blF1N1FldzNMcUZrb0dhbi1qeG0tNWxYRm5uRDNRWERCRDN3MWJOSzR5aTMwWjdoeWJ3?oc=5",
+        "publishedAt": "2026-12-12T09:22:29.000Z"
+      },
+      {
+        "tag": "TSM",
+        "title": "TSMC Shares Slide as AI Selloff Overshadows Strong Earnings Growth",
+        "titleZh": "人工智能抛售掩盖了强劲的盈利增长，台积电股价下跌",
+        "source": "gadget.qoo10.co.id",
+        "url": "https://news.google.com/rss/articles/CBMikAFBVV95cUxNczJ1YUlnOURzS2pQU3E2WWM5aHo3WTVMd3NpajFrTmQ3YWNSNmlGeGFIbS03RHBMYVhrRVIwTG8wbHRBazQwRDZnSHFjVlpRNW9rWC1McWhGUzFrcEJFWXNXTXdLN3JUS0l6VkIwSkVtYjJPYXgtSllXYzkzNjdockdLVmZzMjBRdUhNejVIRXQ?oc=5",
+        "publishedAt": "2026-12-12T09:00:29.000Z"
+      },
+      {
+        "tag": "TSM",
+        "title": "TSMC Shares Face 2027 Valuation Upside as AI Demand Grows",
+        "titleZh": "随着人工智能需求的增长，台积电股价在 2027 年面临估值上涨",
+        "source": "bsinews.id",
+        "url": "https://news.google.com/rss/articles/CBMiY0FVX3lxTE5abmthT3lCSmlHbEJQRkVtU0J4dzJMNDlYOXR5T1ZnNUd4MDRoMnFwdzZNbUtsNTVsYjRHenh1b1lYdGlCdnAzUnBSVmc2WVJfNktaZGtoeDdFNUJaeURaNWJtRQ?oc=5",
+        "publishedAt": "2026-12-12T08:58:25.000Z"
+      }
+    ],
+    "ASML": [
+      {
+        "tag": "ASML",
+        "title": "ASML Dec 2026 1405.000 call (ASML261218C01405000) stock price, news, quote and history",
+        "titleZh": "ASML Dec 2026 1405.000 call (ASML261218C01405000) 股票价格、新闻、报价和历史",
+        "source": "Yahoo Finance Australia",
+        "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE5lWGtlNE1wZXpaczZNTjJSaFFWanhkbWxVOXV3VEZSMzBnbF83eVl2S2M2N0RuaEh1UWVRa2JDNHZwNllaNUhpU1djQ0I3TUQ1WGpIWXlJRG84ZW0takJ2M0huSmtSdw?oc=5",
+        "publishedAt": "2026-12-12T04:14:46.000Z"
+      },
+      {
+        "tag": "ASML",
+        "title": "ASML Dec 2026 730.000 put (ASML261218P00730000) interactive stock chart",
+        "titleZh": "ASML Dec 2026 730.000 put (ASML261218P00730000) 交互式股票图表",
+        "source": "Yahoo Finance Australia",
+        "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTFBrZ0E2bFdMSUl0OUh3LVJYWjZEMVZkRmZOYTJ2c1FKZ0lNYmVCMTFZVTNTVVJ6V1JmT3d3a1hpdUQ2eXhlUVRzbVU3bjEtVFdobG5DeHNnNVU3a0pISVJTNU5HNHdfV2dCUmxTNFhn?oc=5",
+        "publishedAt": "2026-12-12T04:14:11.000Z"
+      },
+      {
+        "tag": "ASML",
+        "title": "ASML Dec 2026 1390.000 put (ASML261218P01390000) Stock Price, News, Quote & History",
+        "titleZh": "ASML Dec 2026 1390.000 put (ASML261218P01390000) 股票价格、新闻、报价和历史",
+        "source": "Yahoo! Finance Canada",
+        "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE5WSnRHQkxIWDRIeEplMXRrUF8wb0FmZDdGT0ZnU1ltV1BuSjBXR2JGanVEdjk3UUlBUU9ac3l2S0p2WjFQS3ZOVVdJQl83OVVXZ3oxRVgyNE90Ri1ET29ENDVrN0lDQQ?oc=5",
+        "publishedAt": "2026-12-12T03:33:00.000Z"
+      },
+      {
+        "tag": "ASML",
+        "title": "ASML Dec 2026 1170.000 put (ASML261218P01170000) stock price, news, quote and history",
+        "titleZh": "ASML Dec 2026 1170.000 put (ASML261218P01170000) 股票价格，新闻，报价和历史",
+        "source": "Yahoo Finance Australia",
+        "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTFBuWWtHX0xGRnpaN2MybjQ5RFc1TENVY2poTHE0cDFZWDk5eUVHTC01RlhFTGNiVURnTU5jWV9GWlFNRUV1RGYwYkduRFA1eU4zUGRvTU5zSWpkZF9tNjNBNllSNERYZw?oc=5",
+        "publishedAt": "2026-12-12T03:14:50.000Z"
+      },
+      {
+        "tag": "ASML",
+        "title": "ASML Dec 2026 1327.500 put (ASML261218P01327500) Interactive Stock Chart - Yahoo Finance",
+        "titleZh": "ASML Dec 2026 1327.500 put (ASML261218P01327500) 互动股票图表 - 雅虎财经",
+        "source": "Yahoo! Finance Canada",
+        "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTFAtR1FvRjBVNXRhU1IxSEVIXzRHOGJ4N0VtNnpUMkJwdzRrZ1hpMEVlcl9DeERtaHM4dzBzWGpBY1FlemUyTV9oX0tBUWxJS3RRNlpveGtYdHVrR0l2emI4Znh1TTlqOVpwby16eXN3?oc=5",
+        "publishedAt": "2026-12-12T01:51:57.000Z"
+      }
+    ],
+    "MU": [
+      {
+        "tag": "MU",
+        "title": "“You Have to Be Thinking Two Years Out” on Memory, Says Amazon’s Devices Chief. Micron’s Pricing Power Lasts",
+        "titleZh": "亚马逊设备主管表示，“你必须考虑两年后”的内存问题。美光的定价能力持久",
+        "source": "TIKR.com",
+        "url": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxNR1B2Ry1lVEdId2otbFdHQ2ZVbW4zcWgwNzZpNW5WMmhXY3JIOFVPMnVELUg5ME9KZk9FRVJtcFdoeUpaUjlabjFRU0Y5SVNJUWNYVmRaNU0yVHRJa3ktbFZtOVBlaWdLUEVsWnhENEduLWZYME5aT0JwUGY5eVJPekxvanlUSVFz?oc=5",
+        "publishedAt": "2026-12-12T14:07:39.000Z"
+      },
+      {
+        "tag": "MU",
+        "title": "Dow Jones Futures: Market Damaged But Anthropic, Meta Strong; Oracle, Micron Earnings Due",
+        "titleZh": "道琼斯期货：市场受损但人为、元强；甲骨文、美光到期收益",
         "source": "Yahoo Finance",
-        "url": "https://news.google.com/rss/articles/CBMikgFBVV95cUxPeTNER1JidmM5ZVltZW1xMG50Qm1lTjItTlp0ZzI5dUJWNmJ1Zkh6WmdQc1VhNXhwaFVPTE83WG8tMWZrMkhyRE5SdklPaElhRG90cW1Vck9uOWdQb2c0bUFNdTFXYk83WXlBZ3lwR2hWbjV1eF9NNGR4RmtTMkpuQnN0bllUMHRya2xadFdCOUlmUQ?oc=5",
-        "publishedAt": "2026-12-12T12:10:02.000Z"
+        "url": "https://finance.yahoo.com/m/c098a5d0-5f18-3ad3-9746-2afd63666f0d/dow-jones-futures%3A-market.html?.tsrc=rss",
+        "publishedAt": "2026-12-12T13:44:20.000Z"
       },
       {
-        "tag": "UST",
-        "title": "‘We Should Audit the Fed,’ Says Rand Paul: Mohamed El-Erian Calls Interest Rate Hike ‘More Hawkish Than the Consensus Expectation’",
+        "tag": "MU",
+        "title": "Micron Surges 6.6% on LPDDR6 Sample Shipments, Lifting New York Chip Stocks",
+        "titleZh": "美光 LPDDR6 样品出货量飙升 6.6%，提振纽约芯片股",
+        "source": "BigGo Finance",
+        "url": "https://news.google.com/rss/articles/CBMidkFVX3lxTE5meEdwSjdjQlc5Ym90dExXLTV2TkhaVFFGVkNPRDNoNzBYTTkteVhtbk5vdEVxVzhHWlo1c0hteFA0Yk9BMmZFMy0zSDktVWx0bXVNNjdLYVhxWjdzVnZOc3pmdk9uMnd4ZnhNWjZBRF9uWlFzT2c?oc=5",
+        "publishedAt": "2026-12-12T13:35:00.000Z"
+      },
+      {
+        "tag": "MU",
+        "title": "Analysts’ Opinions Are Mixed on These Technology Stocks: Micron (MU), Paylocity (PCTY) and International Business Machines (IBM)",
+        "titleZh": "分析师对这些科技股的看法不一：Micron (MU)、Paylocity (PCTY) 和 International Business Machines (IBM)",
+        "source": "The Globe and Mail",
+        "url": "https://news.google.com/rss/articles/CBMiqwJBVV95cUxQMHRyeEk4OEZyZERhUVFwYndWWl9jZjJpeDNSWlV3bElINkJ1VTVuRlhJNThjQmZ6X2k3dVdYSTVaVFV0bU5IbHBKZnhXZkZPZHBYRldnemk4NF9zNTU4RXBRQjFRVE5ER3NNcmdKeVZnNnVIeW81RkM1WElLaEI4OFBOaklROUZLVTVpbVBfejVLUXZLYnFSS0JvUFlCQWdGSE5uM2NZZlVjX3F6UWVDbE5tcF9XV0c1N2RGa3V6LWpwb2ZOSmxKUXQ1QXVtZ3NVZDhhVGZHeHpOa2dNZVdhbU9vNnVXRS1vUUtyd3ROSGVnTWwxOTFUUnVoajU4VGt2c3JvTTVtNTV6X2VtbC1PMWkwanpmRG1yWVBRRWU3bF81Q2lqWm9mcUZBYw?oc=5",
+        "publishedAt": "2026-12-12T13:16:28.000Z"
+      },
+      {
+        "tag": "MU",
+        "title": "Micron: Too Little Upside To Chase (For Now)",
+        "titleZh": "美光科技：上涨空间太小，难以追逐（目前）",
+        "source": "Seeking Alpha",
+        "url": "https://news.google.com/rss/articles/CBMiigFBVV95cUxOcElSTHBFZGMzQlpCTnVYenREODBBM0dCS2lfWGhSUXh3NnhLQTh4bXBTTFFPV0hhNE96YlZwZ1cxVW1kSG82enlPSzNVYjJOQzZvSHo5V2NSUWNueG9IQTVjbjVDS0hLMHV0b0ZJcWJVSXVuY2RnRzdXUGI2N2ZPV3ctNTl6eU5iUnc?oc=5",
+        "publishedAt": "2026-12-12T12:48:12.000Z"
+      }
+    ],
+    "ANET": [
+      {
+        "tag": "ANET",
+        "title": "Arista Networks (ANET): New Buy Recommendation for This Technology Giant",
+        "titleZh": "Arista Networks (ANET)：对这家科技巨头的新买入建议",
+        "source": "The Globe and Mail",
+        "url": "https://news.google.com/rss/articles/CBMi7AFBVV95cUxNS08tZk81MUh4WmtKOWdwazhNNGduSmgzYXlzZ1NlVUhnaUJwc0F5QmRUUmIzVzUzSjBpVjBVY0xVbG5CMkhhZEY2aVp2Y2hwZWZEZGtwLUJoUmRZb0ZtaXNBVEVyVUpRYUdwUnF6em16QS1sOG5oTGVkMVoxcGNQVVpHQWo5a1h4a2dnaTJITGE3OXJuMU9IbWxQc3NJTTh2dGdqR3JDWjEyZGdUSzhOZkxZc3ljRmlIdkNQM1p6d3ZyNEdDRmg2dnB1M01WWjlZd0lVc3VMem54MHN0OXFQTmpiaGNRa084dkxDOQ?oc=5",
+        "publishedAt": "2026-12-12T10:16:36.000Z"
+      },
+      {
+        "tag": "ANET",
+        "title": "ANET Nov 2027 195.000 call (ANET271119C00195000) Interactive Stock Chart - Yahoo Finance",
+        "titleZh": "ANET Nov 2027 195.000 call (ANET271119C00195000) 互动股票图表 - 雅虎财经",
+        "source": "Yahoo! Finance Canada",
+        "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE90UGdIZ2FzUmR2MEhpODVXOGZVTDRQbllkZWJZaV9NNTFiWDA0SGduRFMwZWJrV01YcFFPQ1ZEQjdJemtaTmxfc2xmQWRIWF8xX1g3cWtUcU0wbHJlRm10UU14U3RoRXZIa0FhUkRn?oc=5",
+        "publishedAt": "2026-12-12T05:04:13.000Z"
+      },
+      {
+        "tag": "ANET",
+        "title": "ANET Dec 2026 100.000 put (ANET261211P00100000) stock price, news, quote and history",
+        "titleZh": "ANET 2026 年 12 月 100.000 看跌期权 (ANET261211P00100000) 股票价格、新闻、报价和历史",
+        "source": "Yahoo Finance UK",
+        "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE1Ld1I1V1h2Z1FZM0owZzVXZlo0V09oSGprVnA0S1hSc2o1UURGalF5ZE5rQTV4QlkyTnA3VHhYUkdVZFpqc05hMjBOQlM5bmk3RGZ1VmNmMlYwVzRsRGxOVkRPYXpnZw?oc=5",
+        "publishedAt": "2026-12-12T03:21:10.000Z"
+      },
+      {
+        "tag": "ANET",
+        "title": "Top Analyst Reports for Arista, Alibaba & Qualcomm",
+        "titleZh": "Arista、阿里巴巴和高通的顶级分析师报告",
         "source": "Yahoo Finance",
-        "url": "https://finance.yahoo.com/economy/policy/articles/audit-fed-says-rand-paul-114506040.html?.tsrc=rss",
-        "publishedAt": "2026-12-12T11:45:06.000Z"
+        "url": "https://finance.yahoo.com/markets/stocks/articles/top-analyst-reports-arista-alibaba-215500952.html?.tsrc=rss",
+        "publishedAt": "2026-12-11T21:55:00.000Z"
       },
       {
-        "tag": "UST",
-        "title": "U.S. Stocks Slide on Inflation, Nvidia, AI Funding Fears",
-        "source": "WSJ",
-        "url": "https://news.google.com/rss/articles/CBMiogFBVV95cUxOQVJUSE9rVWhfcGY5Ny1HMUNCYmZoNkhycVFlSHk2bDBEWFlqU0gzaUVoSmQ4dEpMbktwc203NF92bjNVUlY1cElZalRzeWpxczNnM0hRSHhFZDAwUWhTaDFOcVhCMFBJdjJnYmtMNkdyTm9taVVEcnA3ekN6dVJSQlRhcmpsbHV2dGtpZ244QnFhVDA4ZGQtSjFwdDI3cTBLQVE?oc=5",
-        "publishedAt": "2026-12-12T10:55:42.000Z"
+        "tag": "ANET",
+        "title": "ANET Jan 2027 200.000 put (ANET270108P00200000) Interactive Stock Chart - Yahoo Finance",
+        "titleZh": "ANET Jan 2027 200.000 put (ANET270108P00200000) 互动股票图表 - 雅虎财经",
+        "source": "Yahoo! Finance Canada",
+        "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE84QjVlTUpfemxrVFlFLVd1M2o1RG9DRkVzTWZ3RTYtN3RsaEoxNDJxNjhuLWFlVnlEQ0FuSkZlSHVlWWpYbnd2cDhEU3B3ZlRNMi1qa09KZHJuSUJEODNEdHFLUEh6dXpTd1JGdEV3?oc=5",
+        "publishedAt": "2026-12-11T20:13:01.000Z"
+      }
+    ],
+    "VRT": [
+      {
+        "tag": "VRT",
+        "title": "Hawley Wants a One-Year Data Center Moratorium. So Far, Local Bans Have Stalled Just 2.3 GW. Good News for Vertiv",
+        "titleZh": "霍利希望暂停数据中心一年。到目前为止，地方禁令仅停滞了 2.3 吉瓦。Vertiv (Vertiv) 的好消息",
+        "source": "TIKR.com",
+        "url": "https://news.google.com/rss/articles/CBMi0gFBVV95cUxPeFBRd3BSZmNmTEdybEJRWFVLRDBua25oU3NxLVB5RmMxQnFWRXpIS1NaUlFkTGZEY2RHVGRqdjU4Vm9JWHcwN3BGR2FIeE8yNTFVU25TcGZlcnVyRG1pRkxpZFZkem1LUi1uTk52LUJMVmVtOTZqTGhCZ2IwWl92dXdNRG1RN2dKQ25zLWFpWGtPcDdIcjF0XzNSUUp1c0xHVmhLWWx3MHJYYlp0b2xQWlhLSXVpbDNqZEdCbHRYMWRZRVRrVmh6dTh1Q3QtODlPekE?oc=5",
+        "publishedAt": "2026-12-12T13:41:15.000Z"
+      },
+      {
+        "tag": "VRT",
+        "title": "Vertiv stock: Company backs Karman's AI cooling round",
+        "titleZh": "Vertiv 股票：公司支持 Karman 的 AI 冷却轮融资",
+        "source": "ad-hoc-news.de",
+        "url": "https://news.google.com/rss/articles/CBMitgFBVV95cUxOQUNQb2E4TWNUZnhUNkV1cGhtRE9hcy1XdGlDc1dmT25iQ2swLXlHZWhwT2hzRzA1cWVIWEhjaHdneEZtQUZHcUJTQ3FaNVEySEJ1NWhqOFlTRlltcl9kMkVyVDkwMUZLOGxsWmRZY0loYnpuR3YxcVNSeUNDS28tMFJ1WHVHQlF5ci1xcmo1UXE4eXVQSmUxMk1LcXRVQnQ4d1BMblppRWhzWFo3ZW5jTVQyemF0UQ?oc=5",
+        "publishedAt": "2026-12-12T10:10:18.000Z"
+      },
+      {
+        "tag": "VRT",
+        "title": "Bank of Nova Scotia stock discloses new Vertiv-linked securities",
+        "titleZh": "新斯科舍银行股票披露新的 Vertiv 相关证券",
+        "source": "ad-hoc-news.de",
+        "url": "https://news.google.com/rss/articles/CBMixgFBVV95cUxOVGlKTXhrRzJFc1lJVDdnUXpGSHZudHlXSElMMDY3a3I1OFJGZk1nQnBjVXFBRVUxcnlaN244WXJ3QzJTV1lKT0FyUnNDNnlBajQtd19IQVlJdkxqeXRJZC1kRTdSemdGdklFaHlCZTE0SG50d1BzMDJTbFZoTE1RamQ3Smw0N2xXcXJ0a1U1a0ZwbWJxQ0gzRWtfTUZpT3BueHVET3RGd0V6ek8zNmhmN1VWRkVSNVhhN08xZ0VBSWtXRVVBOVE?oc=5",
+        "publishedAt": "2026-12-12T09:38:03.000Z"
+      },
+      {
+        "tag": "VRT",
+        "title": "Remaining Bullish on AI Stocks: NVDA, VRT, AVGO",
+        "titleZh": "仍然看好人工智能股票：NVDA、VRT、AVGO",
+        "source": "Finviz",
+        "url": "https://news.google.com/rss/articles/CBMigAFBVV95cUxQZFMtTUZ0MmNSbGRBZG04UUFHSm5BMG5PeTNBQ0tlbHVXRHlvbDZ3Qk43cEsyam5aVW14QllFWHRVbFhHNDUtM3I1aTc0TXdfVXJTNTZBRGtERzB3YTIwX3Rhdm5heGJIcHJSZW5OeFRtcXlZc0o1c08wcGdpUWlUZQ?oc=5",
+        "publishedAt": "2026-12-11T17:18:40.000Z"
+      },
+      {
+        "tag": "VRT",
+        "title": "Is Vertiv Stock Overvalued Or Priced For Growth?",
+        "titleZh": "Vertiv 股票是否被高估或定价为增长？",
+        "source": "Yahoo Finance",
+        "url": "https://www.trefis.com/stock/vrt/articles/634103/is-vertiv-stock-overvalued-or-priced-for-growth/2026-12-11?.tsrc=rss",
+        "publishedAt": "2026-12-11T15:49:47.000Z"
+      }
+    ],
+    "QQQ": [
+      {
+        "tag": "QQQ",
+        "title": "Anthropic to join Nasdaq 100 effective Dec. 21; CoreWeave to exit",
+        "titleZh": "Anthropic 将于 12 月 21 日加入纳斯达克 100 指数； CoreWeave 退出",
+        "source": "Seeking Alpha",
+        "url": "https://news.google.com/rss/articles/CBMihAFBVV95cUxPN2J4M04zejVlcXJGVDFfWFJiT28tVzdEQmpUYUY5djdkdUVtVmhuOHdLRllXbUVoa3BNT2tqd1ItUG04S0FPNXBjNThyc0RQcFJxUlJtYWwtdnpvcTdieEZwcGU3Rk53WHlOQnh5UHdOQjJnWE1VdjNwRVVZVzEtNHZzaTg?oc=5",
+        "publishedAt": "2026-12-12T12:55:28.000Z"
       },
       {
         "tag": "QQQ",
-        "title": "Anthropic to Enter Nasdaq 100, CoreWeave Exit in Index Reshuffle",
-        "source": "Yahoo Finance",
-        "url": "https://finance.yahoo.com/markets/stocks/articles/anthropic-enter-nasdaq-100-coreweave-014333648.html?.tsrc=rss",
-        "publishedAt": "2026-12-12T01:43:33.000Z"
+        "title": "Sezzle (NASDAQ:SEZL) Passes Minervini Trend Template and High Growth Momentum Screen",
+        "titleZh": "Sezzle（纳斯达克股票代码：SEZL）通过米勒维尼趋势模板和高增长动力筛选",
+        "source": "ChartMill",
+        "url": "https://news.google.com/rss/articles/CBMizgFBVV95cUxPOVNvb0FPQXBrTGZYckdYdVVLQ0EwNU1ENFVFME9md1ZtMzBFVzlNSTkxUlNQT0ZQc0pGQUo2S2JmMzFxUVVZVkhpV3Rsek1ZeGVPdDBNSHZMUW03R1laQzVDb2xlXzl1UHRpeVlMMjBxSXBxWGkyMjZoNUNvRDJHSkNacmk3aFZFTEJmcEVyMW5pRmlVb3JhTGliVWNuT0tHaFFwWV8tX1RCZGFnVzl6dUpKR0tnWHJLZzNteHZoSTJNaTU0bmJxNktRbTJGZw?oc=5",
+        "publishedAt": "2026-12-12T12:40:47.000Z"
       },
       {
         "tag": "QQQ",
-        "title": "S&P 500 and Nasdaq-100 Forecast: Tech Rebound Faces Downtrend Risk",
-        "source": "FXEmpire",
-        "url": "https://news.google.com/rss/articles/CBMitgFBVV95cUxNWVlmQldicmFwcFAxbGRvOC1LeUxOMWxSNWtQVldfUHlVbVcwWnZoNlo2cHBHRWVTTVI0UkNtNXh2VmlNR3pmdTdLQXhLaVVWVlRTTV84bUFQeTlOSkJzbjRPMnFBWXZHaEVpcjdCZFB4ZmZuSzUtT05BTjdiVnQwUnotU21pRVE5ZE9zQVFQSlo0Ny1jbFF3TFI4X1c4ZHVhSzZZeFJRYUE4M25rQVpFX0dxcWpYdw?oc=5",
-        "publishedAt": "2026-12-12T01:22:00.000Z"
+        "title": "Stock Market at Close, December 11, 2026: Nasdaq Rebounds 1.1% but Wall Street Ends a Rough Week",
+        "titleZh": "2026 年 12 月 11 日股市收盘：纳斯达克指数反弹 1.1%，但华尔街结束了艰难的一周",
+        "source": "Eurasia Business News",
+        "url": "https://news.google.com/rss/articles/CBMi0gFBVV95cUxNeThLcER3R2pnTjZvejBHQVE2S1czTEdlRDNqcXlIN21pVmFZU0wyYURhV2pzZWw1VDYtMDZNdEhGU1VyTEVwRmNOVDg0eXhlS2J1b2pfc1pUbndLdmNLZlpjNjF2b1NqOXJ2MFRsajJNdUw0SzlaaHgxdVRMRU51RVZSWTJsSmRVeFI4MDFER2h4eFg3eXZEWFh2VXhGanQwcmpJRmswRG1lbG9mQ2RJblNmTWRPQW5OY2V4UmVGWGJJcGNLYXFWNlppcTRZZlViUEE?oc=5",
+        "publishedAt": "2026-12-12T11:47:21.000Z"
       },
       {
-        "tag": "MKT",
-        "title": "Stocks Rebound as Oil Prices Plunge",
-        "source": "Nasdaq",
-        "url": "https://news.google.com/rss/articles/CBMickFVX3lxTE1STHhBOG9UR2FueU9nYm9pT1BabGpZdDZubW1KaE9sTU9SVTA4U2xuOVc0UkttbC13emE4ZkZFcFVnQlF4Y1JJNkN5US1JQ0FjTDBjNnlWZnV0clU0Y2VmTFFsamtfR0F2blRhWVRXQUVOZw?oc=5",
-        "publishedAt": "2026-12-11T23:46:00.000Z"
+        "tag": "QQQ",
+        "title": "Teradyne (NASDAQ:TER) Delivers High-Growth Metrics and Improving Fundamentals",
+        "titleZh": "泰瑞达（纳斯达克股票代码：TER）提供高增长指标并改善基本面",
+        "source": "ChartMill",
+        "url": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxQT2x0MlZYMC1KT2ZLbUFzMTlWY3dURlVOMVZTM2hjVloxQjdncXBSZ3dCTjZ6dFRqSEVpbWU3S0dMT2FqSDItY2xjWFRFbWhyX3o1eU1CWFlEUVhpNGEwTFpMdHBsYVNBSjdTRVFzaWJ3S1EtcFhuZGFMX3NGVW5udmFxcTlULXFMQ2xvd2pURkJPTlRtc0lDejVYNUgzTlVaUnNsbVJNQnRKT0hPM1JvS2dsZXdFemZDR1hvdnE3RHgxT28?oc=5",
+        "publishedAt": "2026-12-12T11:01:05.000Z"
       },
       {
-        "tag": "MKT",
-        "title": "US stocks end mostly higher and bonds gain as oil drops",
-        "source": "Reuters",
-        "url": "https://news.google.com/rss/articles/CBMie0FVX3lxTE15dE56NEt0ZENsY081YmJuaHhqdUlzQTFXaEg4Wmt6NWZOYzlSNklWWDM0NHVsblpsanp1aDNibDNUdnZDWFhDRmtyeDI0a21tdE9wc1lnZ3d3NTc5X25WckxmSnFxVUs4U1VwZ2dGblktWGZ2cFpyVktoTQ?oc=5",
-        "publishedAt": "2026-12-11T23:32:38.000Z"
+        "tag": "QQQ",
+        "title": "Methanex (NASDAQ:MEOH) Looks Like a Decent Value Stock",
+        "titleZh": "Macetex（纳斯达克股票代码：MEOH）看起来是一只不错的价值股票",
+        "source": "ChartMill",
+        "url": "https://news.google.com/rss/articles/CBMipgFBVV95cUxQQW1yeVpjSkYzSlBGTV9BUW8xWExHSHAwY1k3al9YYXZjZGxqaHVFeFRGSDVLb0M3QjIyZ3VwN054djdoR2NMaEJ6dmVuMm03RncwdW9PaHdrS1NaSTEzRVFvOGhDc0ZtSTJjZlI0MWIzZ3pYQy0xMGczbGFVd1I1aHI5UF8yS0N4SWlud1lKdGlxeEwwSl9wekYySGhEV3JjUWZUUXJR?oc=5",
+        "publishedAt": "2026-12-12T09:50:36.000Z"
+      }
+    ],
+    "SPY": [
+      {
+        "tag": "SPY",
+        "title": "Wall Street's AI Rally Faces a 2027 Reckoning as Valuations and Margin Debt Flash Historic Warnings",
+        "titleZh": "估值和保证金债务发出历史性警告，华尔街人工智能涨势面临2027年清算",
+        "source": "BigGo Finance",
+        "url": "https://news.google.com/rss/articles/CBMidkFVX3lxTE14NHJoLXU1a1ZaTXV3VWtybWh0b3FLTlRrLV90dVk0cEhjRWlVck50NVBiVlNqWm01UUdUZXdWMHdsZFoydGdFM3drUHhhem1HbkJQQnBIWUpDbm1uRFFValRPTXdSbzUwamw4blFObWFISGlOVUE?oc=5",
+        "publishedAt": "2026-12-12T14:55:00.000Z"
+      },
+      {
+        "tag": "SPY",
+        "title": "President Donald Trump's Tax Policy Lit a $7.5 Trillion Fire Under Wall Street, but an Unlikely Catalyst May Pull the Plug",
+        "titleZh": "唐纳德·特朗普总统的税收政策点燃了华尔街 7.5 万亿美元的大火，但不太可能的催化剂可能会终止",
+        "source": "The Globe and Mail",
+        "url": "https://news.google.com/rss/articles/CBMisAJBVV95cUxQQkF0WWUyQm84MFlyaVF0TFBPcVZXVkV1SEMzZWpkMkNqeDgzUXRYanppbDc5TUV0N0lBUGxmYldJc1ZXQ3NyUVhINnVkQmlzLUEtM0ZoMW9EOVJzYmFhMW1Hc09KaGFPTkw5Q2pZaEwxRFhRNGNMVUdMd2hhaTZSaVIzeDZlNHpkVVdFY1NnbW9LWjlYbHdrQzJBUjU5X0NoZ19XYTZyQ1lFMlpOTHhPbVZUbndEUzV0Znp4UFA1SElmZmQ1NUJfR3JZZG44VlVmRmZDWnh1WjIxR1RObHctOWoxR05YbEZzSlc0cXY5YjRwYXVKeUYzQ21XY0dLbzU4end5T1Z5eGZLaHZ1Y2prVDAyMTdSNGE1amNvd1NqWk1hQXRlNWNoNTQ2UjlXaHMt?oc=5",
+        "publishedAt": "2026-12-12T14:37:26.000Z"
+      },
+      {
+        "tag": "SPY",
+        "title": "39 Years Later, Gordon Gekko's Wall Street Line Is Still The Greatest Quote On Money",
+        "titleZh": "39 年后，戈登·盖柯的华尔街名言仍然是最伟大的金钱名言",
+        "source": "IMDb",
+        "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTFBIbFVhMFlSUHVZWWJDU2o2a3JQbVhpUlFoRGxfSHQweHVDbzlTV1c4dm9NM0tLQ3RkOVh1enpaMWl1b1pTQkxCSy0xa0lhZV9LVnNMdGVELTdlU1RIWG1mekVwR0pVUQ?oc=5",
+        "publishedAt": "2026-12-12T14:32:35.000Z"
+      },
+      {
+        "tag": "SPY",
+        "title": "The Great Oil Reversal: Wall Street's Next Disinflation Trade (SPX)",
+        "titleZh": "石油大逆转：华尔街的下一个通货紧缩交易 (SPX)",
+        "source": "Seeking Alpha",
+        "url": "https://news.google.com/rss/articles/CBMiogFBVV95cUxNLWJnOEVmMm15amx0bHlDMUl4cFJranJvMlgwT2pRdEtwaldEZTBOUk5hRWVJbEpsNkhFbUlsN3o2YUhBZ2Ffd2dMdzRfZTdRSE1EdkxwMVVmVVl5QnZRX3doOEFPb0w0V01KaWpSRm94OUdOaFZyU1Z0d010WHBMZms3dFQ3SWJGbVhMclY4N0RFNGtQOXZKNzNYWUppZEpfdmc?oc=5",
+        "publishedAt": "2026-12-12T14:30:50.000Z"
+      },
+      {
+        "tag": "SPY",
+        "title": "This Unstoppable Cybersecurity ETF Has Obliterated the S&P 500 in 2026, but Is It Still a Buy Heading Into 2027?",
+        "titleZh": "这款势不可挡的网络安全 ETF 已在 2026 年击败了标普 500 指数，但进入 2027 年仍值得买入吗？",
+        "source": "The Globe and Mail",
+        "url": "https://news.google.com/rss/articles/CBMinwJBVV95cUxNUjFUWHRHZmxSXzBTQjFydUxzX0l6N2N4MVN4ajVQNGNCNW1PZ19ISzQyemRXVmpXMzVHVFEta25ORGJVcXBSUmRpbVFEcFJSMmo3MWU2MTdXZ0lKd2xwM1RVZHdGcU84NHNMT2huNW5fc0ljRkxOcHNhZjkza05tdmx6Rko1MzJzX19jMWRTWEt1NExzcXhoNzJvc1pmcnplUWxXaldlNzl6dVd5YkZtOHhFMkhNWXBldEN6aThSTll2dnNzbXo0SmIwVHJZSFpJclVKaHpmNjB2bUQwbDl3M2xJRHh3Umh3dFhsdURmZU9NSENtbVQwMVk0SnQyVVphYWI2SmNZOUZOMEJCSHl4LUFmZVAwMTZnVG9VZnpoaw?oc=5",
+        "publishedAt": "2026-12-12T14:26:23.000Z"
+      }
+    ],
+    "SMH": [
+      {
+        "tag": "SMH",
+        "title": "Investors Pull More Than $3 Billion From Semiconductor ETF SOXX Amid Chip Stock Sell-Off",
+        "titleZh": "由于芯片股抛售，投资者从半导体 ETF SOXX 撤资超过 30 亿美元",
+        "source": "Wisevoter",
+        "url": "https://news.google.com/rss/articles/CBMikgFBVV95cUxNd3djNHBEUGwwZGtyM2Nsb1hqY2Z1aG1vQV9OM0N2aVJlTXlzcklROUpVV3N2U2dCNDJsMnZiVFRVV1hSX3JhUXJZc2dUZllkZjFtOGFzalpESmlqOUZRN192eVNYT2RhWHZ3RUlBRm9rV2ZKYm5vMHZoZ0dKWW05cUcwd0V6VWFEWG9vUUNKcWhiUQ?oc=5",
+        "publishedAt": "2026-12-12T14:11:00.000Z"
+      },
+      {
+        "tag": "SMH",
+        "title": "iShares Semiconductor ETF falls 38% from its peak as AI spending worries grow",
+        "titleZh": "随着人工智能支出担忧加剧，iShares Semiconductor ETF 从峰值下跌 38%",
+        "source": "PrimeXBT",
+        "url": "https://news.google.com/rss/articles/CBMipgFBVV95cUxPU1FKak1vUHhfUXRERUJ0Rks0THloaUQ0MGlmZ3BrQWIyZTFwWUE1Ry1hVkhjZkdXQXMySDBBQWROR3F5cUFsUFMxSG83MXd3S2RPak1WZG00eEdLS2d1VmNjN2FvMDBtMU9WNE92MG5Xcm9HRUJBaTNhamNFaklQeDZ6ajBlekQwVDdmdlhKcHZjWG5YYV9WcXl0em1FVWRVclBsdnVR?oc=5",
+        "publishedAt": "2026-12-12T14:02:11.000Z"
+      },
+      {
+        "tag": "SMH",
+        "title": "The iShares Semiconductor ETF is down more than...",
+        "titleZh": "iShares Semiconductor ETF 下跌超过...",
+        "source": "Pluang",
+        "url": "https://news.google.com/rss/articles/CBMif0FVX3lxTE9QbTFKVjJvYlBoRmVtNjFDUXRZMlRsWFdrdk5ZNjFyRDkyMFNuWmpQbHpCVFd1WGdQTWJrUFFCclRUaGhzME5YbzkyMERKVDQ1cmR0THVSRzBGcGFDaFVUVnFjWi14WXlOc0lSeHRaLXY3VmJfSW40ck9mMUlacnc?oc=5",
+        "publishedAt": "2026-12-12T13:55:05.000Z"
+      },
+      {
+        "tag": "SMH",
+        "title": "iShares Semiconductor ETF Faces Volatility After $3 Billion in Outflows",
+        "titleZh": "iShares Semiconductor ETF 在 30 亿美元资金流出后面临波动",
+        "source": "www.tokenpost.com",
+        "url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTFBkZHIzVkJNdXp6aEhZZmxmbzJjalIzYnFFWlByZzc4cVdXTThWRXVHOUJFdHVSYTVtQl85YjRINFZVbi1CM0EtZUdTVUhHVTRuclhpTG11cXV2Zw?oc=5",
+        "publishedAt": "2026-12-12T13:48:28.000Z"
+      },
+      {
+        "tag": "SMH",
+        "title": "iShares Semiconductor ETF sits 38% below its peak amid AI sector volatility",
+        "titleZh": "由于人工智能行业波动，iShares Semiconductor ETF 股价较峰值低 38%",
+        "source": "Crypto Briefing",
+        "url": "https://news.google.com/rss/articles/CBMiekFVX3lxTE1mZHBVS2k2dDd4bDA3ZjBXMVBldUExMXJvVkRVYXc2ZTNkUXhnb25PQWtLQ0tUUHlsX0JZV3ZhOEJCdFdxajM0M25pRnpjaGZtUURsMUxxZlZ1bVllcjJhZDRIR1h5Y3NHc1JMME02bUFkM1NxYlczeWpB?oc=5",
+        "publishedAt": "2026-12-12T13:40:10.000Z"
       }
     ]
   }
