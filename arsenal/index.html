@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta name="robots" content="noindex">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c0f15"><title>枪手观察站 · Arsenal Matchday</title>
+<link rel="icon" href="img/ars.png"><link rel="preload" as="image" href="img/northbank.jpg">
+<link rel="stylesheet" href="style.css"><script defer src="seed.js"></script><script defer src="app.js"></script></head>
+<body id="top">
+<header><div class="wrap bar">
+<a class="brand" href="#top"><img src="img/ars.png" width="43" height="47" alt=""><span>枪手观察站<small>GUNNERS WATCH</small></span></a>
+<nav aria-label="主要功能"><a href="#top" class="current">总览</a><a href="#fixtures">赛程赛果</a><a href="#squad">球员伤停</a><a href="#history">更新记录</a></nav>
+<div class="utilities"><button id="zone" title="切换北京时间与英国时间"><i data-icon="globe"></i><span>北京时间</span></button><button id="tools" class="square" aria-label="维护看板" title="维护看板"><i data-icon="settings"></i></button></div>
+</div></header>
+<main class="wrap">
+<section id="hero" aria-label="下一场比赛"><div id="bill"></div><div id="timer"></div></section>
+<div class="columns">
+<div class="left"><section id="fixtures" class="panel">
+<div class="sectionTop"><h2>赛程赛果</h2><div class="selects">
+<label><select aria-label="月份" id="month"><option value="">全部月份</option><option value="11">11 月</option><option value="12">12 月</option></select></label>
+<label><select id="comp" aria-label="赛事"><option value="">全部赛事</option><option>英超</option><option>欧冠</option><option>杯赛</option></select></label></div></div>
+<div class="tabs" id="tabs"><button data-tab="upcoming" aria-pressed="true">即将开赛</button><button data-tab="results" aria-pressed="false">已结束</button><button data-tab="all" aria-pressed="false">全部赛程</button></div>
+<div id="matches" aria-live="polite"></div><div id="cups"></div>
+<div class="footline"><span id="fixtureNote"></span><button id="calendar"><i data-icon="calendar"></i>导出日历</button></div>
+</section>
+<section class="panel" id="history"><div class="sectionTop"><h2>更新记录</h2><button class="minor" id="add"><i data-icon="plus"></i>添加更新</button></div>
+<div id="log"></div><div class="footline"><span id="stamp"></span><button id="manage">备份与导入</button></div></section></div>
+<aside>
+<section class="panel form" id="formCard"></section>
+<section class="panel" id="squad"><div class="sectionTop"><h2>球员伤停</h2><label><select id="player" aria-label="筛选球员"><option value="">全部球员</option></select></label></div><div id="players"></div><button id="reveal" class="wide"></button></section>
+</aside></div></main>
+<footer class="wrap"><span>枪手观察站　·　2026/27 赛季　·　非官方球迷看板</span><button id="sources">数据与图片来源</button></footer>
+<dialog id="info"><div class="modalTitle"><h2 id="infoTitle"></h2><button class="square close" aria-label="关闭"><i data-icon="x"></i></button></div><div id="infoBody"></div></dialog>
+<dialog id="maintenance"><div class="modalTitle"><h2>维护看板</h2><button aria-label="关闭" class="square close"><i data-icon="x"></i></button></div>
+<p>手动更新只保存在当前浏览器。换设备或切换到另一个站点时，先导出 JSON，再导入到另一端。导入会合并记录，跳过重复内容。</p>
+<div class="actions"><button class="primary" id="addFromTools">添加更新</button><button class="plain" id="export">导出更新</button><button class="plain" id="upload">导入更新</button><input type="file" id="import" accept=".json,application/json" hidden></div><p id="notice" role="status"></p></dialog>
+<dialog id="editor"><form id="update"><div class="modalTitle"><h2>添加更新</h2><button class="square close" type="button" id="cancel" aria-label="关闭"><i data-icon="x"></i></button></div>
+<label>更新对象<select id="target" name="target" required></select></label><div id="fields"></div><label>更新日期<input type="date" name="updated" required></label><label>来源链接<input type="url" name="source" placeholder="https://…" required></label><button class="primary" type="submit">保存到本机</button></form></dialog>
+<div id="toast" role="status" hidden></div>
+</body></html>
