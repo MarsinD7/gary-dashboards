@@ -1,0 +1,573 @@
+"use strict";
+
+const groups = {
+  featured: [
+    ["NASDAQ:NVDA", "英伟达", "AI 加速器"],
+    ["NASDAQ:MSFT", "微软", "云与企业 AI"],
+    ["NASDAQ:AAPL", "苹果", "终端生态"],
+    ["NASDAQ:AMZN", "亚马逊", "AWS 云服务"],
+    ["NASDAQ:GOOGL", "Alphabet", "搜索与云"],
+    ["NASDAQ:META", "Meta", "社交与广告"],
+    ["NASDAQ:TSLA", "特斯拉", "自动驾驶"],
+    ["NASDAQ:ANT", "Anthropic", "AI 大模型"],
+    ["NASDAQ:PLTR", "Palantir", "企业数据与 AI"],
+  ],
+  infra: [
+    ["NASDAQ:AVGO", "博通", "定制芯片与网络"],
+    ["NASDAQ:AMD", "AMD", "AI 加速器"],
+    ["NYSE:TSM", "台积电 ADR", "先进制程"],
+    ["NASDAQ:ASML", "阿斯麦", "光刻设备"],
+    ["NASDAQ:MU", "美光", "内存与 HBM"],
+    ["NYSE:ANET", "Arista", "数据中心网络"],
+    ["NYSE:VRT", "Vertiv", "供电与散热"],
+  ],
+  bench: [
+    ["NASDAQ:QQQ", "纳斯达克 100 ETF", "科技股基准"],
+    ["AMEX:SPY", "标普 500 ETF", "美股大盘"],
+    ["NASDAQ:SMH", "半导体 ETF", "芯片板块"],
+  ],
+};
+
+const symbols = new Map(Object.values(groups).flat().map(([symbol, name, role]) => [
+  symbol, { symbol, ticker: symbol.split(":")[1], name, role },
+]));
+const bitcoinSymbol = "COINBASE:BTCUSD";
+const chart = document.querySelector("#chart");
+const stockQuote = document.querySelector("#stock-quote");
+const focusName = document.querySelector("#focus-name");
+const watch = document.querySelector("#watchlist");
+const cards = document.querySelector("#cards");
+const requestTime = document.querySelector("#request-time");
+const groupButtons = document.querySelectorAll("[data-group]");
+const marketTabs = [...document.querySelectorAll('[role="tab"]')];
+const yieldButtons = document.querySelectorAll("[data-yield]");
+const yieldChart = document.querySelector("#yield-chart");
+const bitcoinChart = document.querySelector("#bitcoin-chart");
+const cardWidgets = new Map();
+const mountedCards = new Set();
+let activeGroup = "featured";
+let activeSymbol = groups.featured[0][0];
+let activeYield = "10";
+let activeTab = marketTabs[0];
+
+const hourFormat = (timeZone, seconds = false) => new Intl.DateTimeFormat("en-GB", {
+  timeZone, hourCycle: "h23", hour: "2-digit", minute: "2-digit",
+  ...(seconds ? { second: "2-digit" } : {}),
+});
+const newYorkTime = hourFormat("America/New_York");
+const singaporeTime = hourFormat("Asia/Singapore");
+const singaporeRequestTime = hourFormat("Asia/Singapore", true);
+
+function element(tag, className, content) {
+  const node = document.createElement(tag);
+  node.className = className;
+  if (content) node.textContent = content;
+  return node;
+}
+
+function sourceUrl(symbol) {
+  return "https://www.tradingview.com/symbols/" + symbol.replace(":", "-") + "/";
+}
+
+function sourceLink(symbol, label) {
+  const link = element("a", "", label);
+  link.href = sourceUrl(symbol);
+  link.target = "_blank";
+  link.rel = "noopener nofollow";
+  return link;
+}
+
+function mountWidget(host, symbol, { mini = false, quote = "", interval = "1", timezone = "America/New_York" } = {}) {
+  const ticker = symbol.split(":")[1];
+  host.setAttribute("aria-label", ticker + (quote ? " 报价" : " 行情走势图"));
+  const widget = element("div", "tradingview-widget-container");
+  const surface = element("div", "tradingview-widget-container__widget");
+  const credit = element("div", "tradingview-widget-copyright");
+  credit.append(sourceLink(symbol, ticker + " · TradingView"));
+  const pending = element("div", "widget-message", "正在载入行情…");
+  const script = document.createElement("script");
+  const type = quote || "advanced-chart";
+  script.async = true;
+  script.src = "https://s3.tradingview.com/external-embedding/embed-widget-" + type + ".js";
+  const options = quote ? {
+    symbol,
+    width: "100%",
+    locale: quote === "symbol-info" ? "en" : "zh_CN",
+    colorTheme: "dark",
+    isTransparent: true,
+  } : {
+    symbol,
+    interval,
+    range: "1D",
+    timezone,
+    theme: "dark",
+    style: "3",
+    locale: "zh_CN",
+    backgroundColor: "#151b23",
+    gridColor: "rgba(139, 154, 176, 0.12)",
+    autosize: true,
+    allow_symbol_change: false,
+    hide_side_toolbar: true,
+    hide_top_toolbar: true,
+    hide_legend: true,
+    hide_volume: true,
+    save_image: false,
+    withdateranges: !mini,
+    extended_hours: false,
+    ...(mini ? { hide_bottom_toolbar: true } : {}),
+  };
+  script.textContent = JSON.stringify(options);
+
+  function showFallback() {
+    if (!host.contains(pending)) return;
+    pending.replaceChildren(
+      element("span", "", "暂时无法载入行情"),
+      sourceLink(symbol, "查看 " + ticker + " 原始行情"),
+    );
+  }
+
+  const timeout = window.setTimeout(showFallback, 12000);
+  script.addEventListener("error", () => {
+    window.clearTimeout(timeout);
+    showFallback();
+  }, { once: true });
+  widget.addEventListener("load", (event) => {
+    if (event.target instanceof HTMLIFrameElement) {
+      window.clearTimeout(timeout);
+      pending.remove();
+    }
+  }, true);
+
+  widget.append(surface, credit);
+  host.replaceChildren(widget, pending);
+  if (quote || symbol === bitcoinSymbol) {
+    widget.append(script);
+    return;
+  }
+
+  surface.id = "stock-chart-" + (mini ? ticker.toLowerCase() : "focus");
+  try {
+    new window.TradingView.widget({
+      ...options,
+      container_id: surface.id,
+      overrides: {
+        "mainSeriesProperties.priceAxisProperties.percentage": mini,
+        "mainSeriesProperties.prePostMarket.visible": false,
+        "mainSeriesProperties.prePostMarket.preMarketColor": "rgba(0, 0, 0, 0)",
+        "mainSeriesProperties.prePostMarket.postMarketColor": "rgba(0, 0, 0, 0)",
+        "mainSeriesProperties.prePostMarket.overnightMarketColor": "rgba(0, 0, 0, 0)",
+        "scalesProperties.showPrePostMarketPriceLabel": false,
+      },
+    });
+  } catch {
+    window.clearTimeout(timeout);
+    showFallback();
+  }
+}
+
+function renderChart() {
+  const item = symbols.get(activeSymbol);
+  document.querySelector("#focus-ticker").textContent = item.ticker;
+  focusName.textContent = item.name;
+  document.querySelector("#focus-role").textContent = item.role;
+  document.querySelector("#quote-link").href = "https://finance.yahoo.com/quote/" + item.ticker + "/";
+  mountWidget(stockQuote, item.symbol, { quote: "symbol-info" });
+  mountWidget(chart, item.symbol);
+}
+
+function syncSelection() {
+  document.querySelectorAll("[data-symbol]").forEach((button) => {
+    button.setAttribute("aria-pressed", String(button.dataset.symbol === activeSymbol));
+  });
+}
+
+function selectSymbol(symbol) {
+  if (symbol === activeSymbol) return;
+  activeSymbol = symbol;
+  syncSelection();
+  renderChart();
+}
+
+function renderWatch() {
+  for (const button of groupButtons) {
+    button.setAttribute("aria-pressed", String(button.dataset.group === activeGroup));
+  }
+  watch.replaceChildren(...groups[activeGroup].map(([symbol]) => {
+    const { ticker, name, role } = symbols.get(symbol);
+    const row = element("button", "watch-row");
+    row.type = "button";
+    row.dataset.symbol = symbol;
+    row.setAttribute("aria-label", ticker + " " + name);
+    row.append(element("span", "ticker", ticker), element("span", "watch-name", name), element("span", "watch-role", role));
+    row.addEventListener("click", () => selectSymbol(symbol));
+    return row;
+  }));
+  syncSelection();
+}
+
+function mountCard(symbol) {
+  const { chart, quote } = cardWidgets.get(symbol);
+  mountWidget(quote, symbol, { quote: "single-quote" });
+  mountWidget(chart, symbol, { mini: true });
+  mountedCards.add(symbol);
+}
+
+const cardObserver = "IntersectionObserver" in window
+  ? new IntersectionObserver((entries, observer) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      mountCard(entry.target.dataset.cardSymbol);
+      observer.unobserve(entry.target);
+    }
+  }, { rootMargin: "220px" })
+  : null;
+
+function renderCards() {
+  for (const [symbol, name] of groups.featured) {
+    const card = element("article", "card");
+    const button = element("button", "card-select");
+    button.type = "button";
+    button.dataset.symbol = symbol;
+    button.append(element("span", "ticker", symbols.get(symbol).ticker), element("span", "", name));
+    button.addEventListener("click", () => {
+      if (activeGroup !== "featured") {
+        activeGroup = "featured";
+        renderWatch();
+      }
+      selectSymbol(symbol);
+      focusName.scrollIntoView({ block: "start" });
+    });
+    const quote = element("div", "card-quote");
+    const host = element("div", "card-chart");
+    host.dataset.cardSymbol = symbol;
+    card.append(button, quote, host);
+    cards.append(card);
+    cardWidgets.set(symbol, { chart: host, quote });
+    if (cardObserver) cardObserver.observe(host);
+    else mountCard(symbol);
+  }
+}
+
+function updateClocks() {
+  const now = new Date();
+  const clocks = [["#new-york", newYorkTime], ["#singapore", singaporeTime]];
+  for (const [selector, format] of clocks) {
+    const time = document.querySelector(selector);
+    time.textContent = format.format(now);
+    time.dateTime = now.toISOString();
+  }
+}
+
+for (const button of groupButtons) {
+  button.addEventListener("click", () => {
+    const group = button.dataset.group;
+    if (group === activeGroup) return;
+    activeGroup = group;
+    renderWatch();
+    selectSymbol(groups[group][0][0]);
+  });
+}
+
+function refreshStocks() {
+  renderChart();
+  for (const symbol of mountedCards) mountCard(symbol);
+}
+
+const treasuryTerms = ["2", "5", "10", "30"];
+const savedYields = {
+  rows: JSON.parse(document.querySelector("#treasury-snapshot").textContent),
+  source: "美国财政部",
+};
+let yieldData;
+let yieldRequest;
+
+async function fetchJson(url, timeout) {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), timeout);
+  try {
+    const response = await fetch(url, { signal: controller.signal });
+    if (!response.ok) throw new Error("Market data unavailable");
+    return await response.json();
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
+function loadYields(refresh) {
+  if (!yieldRequest || refresh) {
+    const request = fetchJson("./treasury-yields.json", 11000);
+    yieldRequest = request;
+    request.then((data) => {
+      if (yieldRequest === request) yieldData = data;
+    }, () => {
+      if (yieldRequest === request) yieldRequest = undefined;
+    });
+  }
+  return yieldRequest;
+}
+
+function formatBps(bps) {
+  if (!Number.isFinite(bps)) return "—";
+  if (bps === 0) return "0 bps";
+  return (bps > 0 ? "+" : "") + bps + " bps";
+}
+
+function renderYieldKpis(data) {
+  for (const [index, term] of treasuryTerms.entries()) {
+    const col = index + 1;
+    const valid = data.rows.filter((row) => Number.isFinite(row[col]));
+    const valueNode = document.querySelector(`[data-kpi-value="${term}"]`);
+    const deltaNode = document.querySelector(`[data-kpi-delta="${term}"]`);
+    if (!valueNode || !deltaNode || !valid.length) continue;
+
+    const latest = valid.at(-1)[col];
+    const previous = valid.length >= 2 ? valid.at(-2)[col] : undefined;
+    valueNode.textContent = latest.toFixed(2) + "%";
+    if (Number.isFinite(previous)) {
+      const diffBps = Math.round((latest - previous) * 100);
+      deltaNode.textContent = "较前日 " + formatBps(diffBps);
+      deltaNode.dataset.direction = diffBps > 0 ? "up" : diffBps < 0 ? "down" : "flat";
+    } else {
+      deltaNode.textContent = "较前日 —";
+      delete deltaNode.dataset.direction;
+    }
+  }
+
+  const spreadRows = data.rows.filter((row) => Number.isFinite(row[1]) && Number.isFinite(row[3]));
+  const spreadValue = document.querySelector("#spread-value");
+  const spreadDelta = document.querySelector("#spread-delta");
+  const spreadRegime = document.querySelector("#spread-regime");
+  if (!spreadRows.length || !spreadValue || !spreadDelta || !spreadRegime) return;
+
+  const latestRow = spreadRows.at(-1);
+  const spreadBps = Math.round((latestRow[3] - latestRow[1]) * 100);
+  spreadValue.textContent = formatBps(spreadBps);
+  spreadValue.dataset.direction = spreadBps > 0 ? "up" : spreadBps < 0 ? "down" : "flat";
+  spreadRegime.textContent = spreadBps < 0 ? "曲线倒挂" : "曲线正常";
+  spreadRegime.dataset.regime = spreadBps < 0 ? "inverted" : "normal";
+
+  if (spreadRows.length >= 2) {
+    const prevRow = spreadRows.at(-2);
+    const prevSpreadBps = Math.round((prevRow[3] - prevRow[1]) * 100);
+    const changeBps = spreadBps - prevSpreadBps;
+    spreadDelta.textContent = "较前日 " + formatBps(changeBps);
+    spreadDelta.dataset.direction = changeBps > 0 ? "up" : changeBps < 0 ? "down" : "flat";
+  } else {
+    spreadDelta.textContent = "较前日 —";
+    delete spreadDelta.dataset.direction;
+  }
+}
+
+function drawYieldChart(points) {
+  const chartLabel = activeYield + " 年期美债收益率，单位为百分比";
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 600 265");
+  svg.setAttribute("class", "yield-plot");
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", chartLabel);
+
+  function draw(tag, attributes, text, parent = svg) {
+    const node = document.createElementNS(svg.namespaceURI, tag);
+    for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+    if (text !== undefined) node.textContent = text;
+    parent.append(node);
+    return node;
+  }
+
+  const defs = draw("defs", {});
+  const gradient = draw("linearGradient", { id: "yield-gradient", x1: "0", y1: "0", x2: "0", y2: "1" }, undefined, defs);
+  draw("stop", { offset: "0%", "stop-color": "#58a6ff", "stop-opacity": "0.18" }, undefined, gradient);
+  draw("stop", { offset: "100%", "stop-color": "#58a6ff", "stop-opacity": "0" }, undefined, gradient);
+
+  const rates = points.map(([, rate]) => rate);
+  const low = Math.min(...rates);
+  const high = Math.max(...rates);
+  const step = Math.max(0.1, Math.ceil((high - low) / 0.4) / 10);
+  const minimum = Math.floor(low / step) * step;
+  const maximum = Math.max(minimum + step, Math.ceil(high / step) * step);
+  const start = Date.parse(points[0][0]);
+  const end = Date.parse(points.at(-1)[0]);
+  const x = (timestamp) => 52 + 526 * (timestamp - start) / Math.max(1, end - start);
+  const y = (rate) => 226 - 204 * (rate - minimum) / (maximum - minimum);
+
+  for (let value = minimum; value <= maximum + step / 2; value += step) {
+    const position = y(value);
+    draw("line", { x1: 52, x2: 578, y1: position, y2: position, class: "yield-grid" });
+    draw("text", { x: 45, y: position + 4, "text-anchor": "end" }, value.toFixed(1) + "%");
+  }
+
+  const dates = [points[0][0], points[Math.floor(points.length / 2)][0], points.at(-1)[0]];
+  for (const [index, date] of [...new Set(dates)].entries()) {
+    draw("text", { x: x(Date.parse(date)), y: 251, "text-anchor": ["start", "middle", "end"][index] }, date);
+  }
+
+  const coords = points.map(([date, rate]) => [x(Date.parse(date)), y(rate)]);
+  const linePoints = coords.map(([px, py]) => px + "," + py).join(" ");
+  const areaPath = "M" + coords[0][0] + ",226 L" + coords.map(([px, py]) => px + "," + py).join(" L") +
+    " L" + coords.at(-1)[0] + ",226 Z";
+  draw("path", { d: areaPath, class: "yield-area" });
+  draw("polyline", { points: linePoints, class: "yield-line" });
+
+  const [lastX, lastY] = coords.at(-1);
+  draw("circle", { cx: lastX, cy: lastY, r: 7, class: "yield-end-halo" });
+  draw("circle", { cx: lastX, cy: lastY, r: 3.2, class: "yield-end" });
+  return svg;
+}
+
+function showYields(term, data, status) {
+  renderYieldKpis(data);
+  const column = treasuryTerms.indexOf(term) + 1;
+  const points = data.rows.filter((row) => Number.isFinite(row[column]))
+    .map((row) => [row[0], row[column]]);
+  if (points.length < 2) return;
+
+  const [date, rate] = points.at(-1);
+  const summary = element("div", "yield-summary");
+  summary.append(element("strong", "", rate.toFixed(2) + "%"),
+    element("span", "", "观测日 " + date + " · " + data.source + status));
+  yieldChart.replaceChildren(summary, drawYieldChart(points));
+}
+
+let yieldView = 0;
+
+async function renderYield(refresh = false) {
+  const view = ++yieldView;
+  const term = activeYield;
+  const series = "DGS" + term;
+  document.querySelector("#yield-ticker").textContent = series;
+  document.querySelector("#yield-name").textContent = term + " 年期美债收益率";
+  document.querySelector("#yield-source").href = "https://fred.stlouisfed.org/series/" + series;
+  showYields(term, yieldData || savedYields, " · 正在检查更新");
+
+  try {
+    const data = await loadYields(refresh);
+    if (view !== yieldView) return;
+    if (data.rows.at(-1)?.[0] >= savedYields.rows.at(-1)[0]) {
+      showYields(term, data, data.partial ? " · 部分历史数据暂不可用" : "");
+      return;
+    }
+    yieldData = undefined;
+  } catch {
+    if (view !== yieldView) return;
+  }
+  const backup = yieldData || savedYields;
+  showYields(term, backup, " · 数据源暂不可用，显示备份");
+}
+
+const btcUsd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+const sgtDate = new Intl.DateTimeFormat("zh-CN", {
+  timeZone: "Asia/Singapore", month: "numeric", day: "numeric",
+});
+let bitcoinView = 0;
+
+async function updateBitcoinChange() {
+  const view = ++bitcoinView;
+  const value = document.querySelector("#bitcoin-change");
+  const detail = document.querySelector("#bitcoin-comparison");
+  value.textContent = "—";
+  value.removeAttribute("data-direction");
+  detail.textContent = "正在读取 Coinbase 报价…";
+
+  const dayLength = 24 * 60 * 60 * 1000;
+  const sgtOffset = 8 * 60 * 60 * 1000;
+  const midnight = Math.floor((Date.now() + sgtOffset) / dayLength) * dayLength - sgtOffset;
+  const start = midnight - 10 * 60 * 1000;
+  const baseUrl = "https://api.exchange.coinbase.com/products/BTC-USD/";
+  const query = new URLSearchParams({
+    start: new Date(start).toISOString(),
+    end: new Date(midnight).toISOString(),
+    granularity: "60",
+  });
+
+  try {
+    const [quote, candles] = await Promise.all([
+      fetchJson(baseUrl + "ticker", 8000),
+      fetchJson(baseUrl + "candles?" + query, 8000),
+    ]);
+    if (view !== bitcoinView) return;
+
+    const current = Number(quote.price);
+    const tradeTime = new Date(quote.time);
+    // A candle stamped at midnight belongs to today, even when the API includes the end boundary.
+    const lastBeforeMidnight = candles.filter(([timestamp, , , , close]) =>
+      timestamp * 1000 >= start && timestamp * 1000 < midnight && close > 0)
+      .sort(([first], [second]) => second - first)[0];
+    const yesterday = lastBeforeMidnight?.[4];
+    if (!(current > 0 && yesterday > 0 && tradeTime.getTime() >= midnight &&
+      tradeTime.getTime() < midnight + dayLength && Date.now() - tradeTime.getTime() < 10 * 60 * 1000 &&
+      Date.now() < midnight + dayLength)) throw new Error("Quote or comparison unavailable");
+
+    const change = (current - yesterday) / yesterday * 100;
+    value.textContent = (change > 0 ? "+" : "") + change.toFixed(2) + "%";
+    value.dataset.direction = change > 0 ? "up" : change < 0 ? "down" : "flat";
+    detail.textContent = "最新 " + btcUsd.format(current) + " · " + sgtDate.format(tradeTime) + " " +
+      singaporeRequestTime.format(tradeTime) + " · 昨收 " + btcUsd.format(yesterday);
+  } catch {
+    if (view === bitcoinView) detail.textContent = "暂时无法核算，请点击右上角刷新行情。";
+  }
+}
+
+function renderBitcoin() {
+  mountWidget(bitcoinChart, bitcoinSymbol, { interval: "5", timezone: "Asia/Singapore" });
+  updateBitcoinChange();
+}
+
+for (const button of yieldButtons) {
+  button.addEventListener("click", () => {
+    if (button.dataset.yield === activeYield) return;
+    activeYield = button.dataset.yield;
+    for (const choice of yieldButtons) {
+      choice.setAttribute("aria-pressed", String(choice === button));
+    }
+    renderYield();
+  });
+}
+
+const markets = {
+  "stocks-tab": { panel: document.querySelector("#stocks-panel"), chart, refresh: refreshStocks, status: requestTime },
+  "treasuries-tab": { panel: document.querySelector("#treasuries-panel"), chart: yieldChart, refresh: renderYield, status: document.querySelector("#yield-request-time") },
+  "bitcoin-tab": { panel: document.querySelector("#bitcoin-panel"), chart: bitcoinChart, refresh: renderBitcoin, status: document.querySelector("#bitcoin-request-time") },
+};
+
+function selectMarket(tab) {
+  if (tab === activeTab) return;
+  activeTab.setAttribute("aria-selected", "false");
+  activeTab.tabIndex = -1;
+  markets[activeTab.id].panel.hidden = true;
+  activeTab = tab;
+  tab.setAttribute("aria-selected", "true");
+  tab.tabIndex = 0;
+  const market = markets[tab.id];
+  market.panel.hidden = false;
+  if (!market.chart.hasChildNodes()) market.refresh();
+  else if (tab.id === "bitcoin-tab") updateBitcoinChange();
+}
+
+for (const [index, tab] of marketTabs.entries()) {
+  tab.addEventListener("click", () => selectMarket(tab));
+  tab.addEventListener("keydown", (event) => {
+    const destinations = {
+      ArrowLeft: (index + marketTabs.length - 1) % marketTabs.length,
+      ArrowRight: (index + 1) % marketTabs.length,
+      Home: 0,
+      End: marketTabs.length - 1,
+    };
+    if (!Object.hasOwn(destinations, event.key)) return;
+    event.preventDefault();
+    const next = marketTabs[destinations[event.key]];
+    selectMarket(next);
+    next.focus();
+  });
+}
+
+document.querySelector("#refresh").addEventListener("click", () => {
+  const market = markets[activeTab.id];
+  market.refresh(true);
+  market.status.textContent = "请求刷新 " + singaporeRequestTime.format(new Date()) + " SGT";
+});
+
+updateClocks();
+window.setInterval(updateClocks, 1000);
+renderCards();
+renderWatch();
+renderChart();

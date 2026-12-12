@@ -35,6 +35,8 @@ jobs:
           mkdir -p site/python-handbook
           cp python-handbook/index.html python-handbook/offline-training.zip site/python-handbook/
           unzip -p site/python-handbook/offline-training.zip offline-training.html > site/python-handbook/offline-training.html
+          mkdir -p site/markets
+          cp -R markets/. site/markets/
           test -f site/index.html
           test -f site/markets/treasury-yields.json
           node scripts/refresh-treasury.mjs
