@@ -6,9 +6,9 @@
 <meta name="theme-color" content="#0d1117">
 <title>AI 美股看板</title>
 <meta name="description" content="查看美股七巨头、Anthropic、Palantir、美债收益率与比特币的日内和历史走势。">
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 <script src="https://s3.tradingview.com/tv.js" defer></script>
-<script src="app.js?v=9" defer></script>
+<script src="app.js?v=10" defer></script>
 </head>
 <body>
 <header class="top">
@@ -68,6 +68,20 @@
         <div id="watchlist" class="watchlist"></div>
       </aside>
     </div>
+    <section class="panel news-panel" aria-labelledby="news-heading">
+      <div class="news-head">
+        <div class="news-title-wrap">
+          <h2 id="news-heading">关注动态</h2>
+          <span id="news-group-label" class="news-badge">重点关注</span>
+          <span id="news-updated" class="news-updated">正在读取动态…</span>
+        </div>
+        <div class="news-controls" role="group" aria-label="动态筛选">
+          <button type="button" data-news-scope="group" aria-pressed="true">当前分组</button>
+          <button type="button" id="news-symbol-btn" data-news-scope="symbol" aria-pressed="false">仅看 NVDA</button>
+        </div>
+      </div>
+      <div id="news-list" class="news-grid" aria-live="polite"></div>
+    </section>
     <section class="overview" aria-labelledby="overview-heading">
       <div class="section-title">
         <h2 id="overview-heading">七巨头、Anthropic 与 Palantir</h2>
