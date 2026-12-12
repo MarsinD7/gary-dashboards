@@ -5,65 +5,39 @@ const OUTPUT_FILE = new URL(
   import.meta.url,
 );
 
-const MAX_ITEMS_PER_GROUP = 8;
-const FETCH_TIMEOUT_MS = 12000;
+const MAX_ITEMS_PER_SYMBOL = 5;
+const TTL_HOURS = 24;
+const TTL_MS = TTL_HOURS * 60 * 60 * 1000;
+const FETCH_TIMEOUT_MS = 10000;
+const TRANSLATE_TIMEOUT_MS = 7000;
 
-const GROUP_CONFIG = {
-  featured: {
-    yahooTickers: ["NVDA", "MSFT", "AAPL", "AMZN", "GOOGL", "META", "TSLA", "ANT", "PLTR"],
-    googleQueries: [
-      "(NVDA OR Nvidia OR Microsoft OR Apple OR Amazon OR Alphabet OR Meta OR Tesla OR Palantir) stock when:3d",
-      "(Anthropic OR Claude AI) when:5d",
-    ],
-    relevancePattern: /\b(nvda|nvidia|msft|microsoft|aapl|apple|amzn|amazon|aws|googl|alphabet|google|meta|tsla|tesla|anthropic|claude|pltr|palantir|hyperscaler|capex|ai chip|data center)\b/i,
-    tagRules: [
-      ["NVDA", /\b(nvda|nvidia)\b/i],
-      ["MSFT", /\b(msft|microsoft)\b/i],
-      ["AAPL", /\b(aapl|apple)\b/i],
-      ["AMZN", /\b(amzn|amazon|aws)\b/i],
-      ["GOOGL", /\b(googl|goog|alphabet|google)\b/i],
-      ["META", /\b(meta|facebook|instagram|whatsapp)\b/i],
-      ["TSLA", /\b(tsla|tesla)\b/i],
-      ["ANT", /\b(anthropic|claude)\b/i],
-      ["PLTR", /\b(pltr|palantir)\b/i],
-    ],
-    fallbackTag: "AI",
-  },
-  infra: {
-    yahooTickers: ["AVGO", "AMD", "TSM", "ASML", "MU", "ANET", "VRT"],
-    googleQueries: [
-      "(Broadcom OR AVGO OR AMD OR TSMC OR ASML OR Micron OR Arista OR Vertiv) (AI OR chip OR semiconductor OR data center) when:5d",
-    ],
-    relevancePattern: /\b(avgo|broadcom|amd|tsm|tsmc|asml|micron|\bmu\b|hbm|anet|arista|vrt|vertiv|semiconductor|foundry|data center|gpu|chip)\b/i,
-    tagRules: [
-      ["AVGO", /\b(avgo|broadcom)\b/i],
-      ["AMD", /\b(amd|advanced micro devices)\b/i],
-      ["TSM", /\b(tsm|tsmc|taiwan semiconductor)\b/i],
-      ["ASML", /\b(asml)\b/i],
-      ["MU", /\b(micron|\bmu\b|hbm)\b/i],
-      ["ANET", /\b(anet|arista)\b/i],
-      ["VRT", /\b(vrt|vertiv)\b/i],
-    ],
-    fallbackTag: "INFRA",
-  },
-  bench: {
-    yahooTickers: ["QQQ", "SPY", "SMH"],
-    googleQueries: [
-      "(Nasdaq OR S&P 500 OR QQQ OR SPY OR semiconductor stocks OR Fed OR Treasury yield) when:3d",
-    ],
-    relevancePattern: /\b(qqq|nasdaq|spy|s&p\s*500|wall street|dow jones|smh|semiconductor|treasury|yield|fed|federal reserve|bond|cpi|pce|inflation|stocks|market|bitcoin|btc)\b/i,
-    tagRules: [
-      ["QQQ", /\b(qqq|nasdaq)\b/i],
-      ["SPY", /\b(spy|s&p\s*500|wall street|dow jones)\b/i],
-      ["SMH", /\b(smh|semiconductor|chipmaker|chip stock)\b/i],
-      ["UST", /\b(treasury|yield|fed|federal reserve|bond|cpi|pce|inflation)\b/i],
-      ["BTC", /\b(bitcoin|btc)\b/i],
-    ],
-    fallbackTag: "MKT",
-  },
-};
+const SYMBOL_CONFIGS = [
+  // 重点关注 (featured)
+  { ticker: "NVDA", yahoo: "NVDA", query: "(NVDA OR Nvidia) stock", relevance: /\b(nvda|nvidia|jensen huang)\b/i },
+  { ticker: "MSFT", yahoo: "MSFT", query: "(MSFT OR Microsoft) stock", relevance: /\b(msft|microsoft|azure)\b/i },
+  { ticker: "AAPL", yahoo: "AAPL", query: "(AAPL OR Apple) stock", relevance: /\b(aapl|apple|iphone|tim cook)\b/i },
+  { ticker: "AMZN", yahoo: "AMZN", query: "(AMZN OR Amazon OR AWS) stock", relevance: /\b(amzn|amazon|aws)\b/i },
+  { ticker: "GOOGL", yahoo: "GOOGL", query: "(GOOGL OR Alphabet OR Google) stock", relevance: /\b(googl|goog|alphabet|google|waymo|deepmind)\b/i },
+  { ticker: "META", yahoo: "META", query: '(\"Meta Platforms\" OR \"Meta stock\" OR META)', relevance: /\b(meta|facebook|instagram|whatsapp|zuckerberg)\b/i },
+  { ticker: "TSLA", yahoo: "TSLA", query: "(TSLA OR Tesla) stock", relevance: /\b(tsla|tesla|cybertruck|robotaxi|elon musk)\b/i },
+  { ticker: "ANT", yahoo: "ANT", query: '(Anthropic OR \"Claude AI\")', relevance: /\b(anthropic|claude|dario amodei)\b/i },
+  { ticker: "PLTR", yahoo: "PLTR", query: "(PLTR OR Palantir) stock", relevance: /\b(pltr|palantir|alex karp)\b/i },
+  // AI 基建 (infra)
+  { ticker: "AVGO", yahoo: "AVGO", query: "(AVGO OR Broadcom) stock", relevance: /\b(avgo|broadcom|hock tan)\b/i },
+  { ticker: "AMD", yahoo: "AMD", query: '(AMD OR \"Advanced Micro Devices\") stock', relevance: /\b(amd|advanced micro devices|lisa su)\b/i },
+  { ticker: "TSM", yahoo: "TSM", query: '(TSMC OR \"Taiwan Semiconductor\" OR TSM) stock', relevance: /\b(tsm|tsmc|taiwan semiconductor)\b/i },
+  { ticker: "ASML", yahoo: "ASML", query: "ASML stock", relevance: /\b(asml|euv|lithography)\b/i },
+  { ticker: "MU", yahoo: "MU", query: "(Micron OR \"MU stock\" OR HBM)", relevance: /\b(micron|\bmu\b|hbm)\b/i },
+  { ticker: "ANET", yahoo: "ANET", query: '(\"Arista Networks\" OR ANET) stock', relevance: /\b(anet|arista)\b/i },
+  { ticker: "VRT", yahoo: "VRT", query: "(Vertiv OR VRT) stock", relevance: /\b(vrt|vertiv)\b/i },
+  // 市场基准 (bench)
+  { ticker: "QQQ", yahoo: "QQQ", query: '(QQQ OR \"Nasdaq 100\" OR Nasdaq) stock', relevance: /\b(qqq|nasdaq|tech stocks)\b/i },
+  { ticker: "SPY", yahoo: "SPY", query: '(SPY OR \"S&P 500\" OR \"Wall Street\")', relevance: /\b(spy|s&p\s*500|wall street|dow jones|u\.s\. stocks|us stocks|fed)\b/i },
+  { ticker: "SMH", yahoo: "SMH", query: '(SMH OR \"semiconductor ETF\" OR \"chip stocks\")', relevance: /\b(smh|semiconductor|chip stock|chipmaker|phlx|sox)\b/i },
+];
 
-const LOW_SIGNAL_PATTERN = /\b(motley fool|fool\.com|zacks|investorplace|benzinga|insider monkey|insidermonkey|simply wall st|simplywall|tipranks|24\/7 wall st|247wallst|marketbeat|stocknews|guru ?focus)\b|^(prediction:|should you buy|here are \d+ |why .+ could be a top)/i;
+const LOW_SIGNAL_PATTERN =
+  /\b(motley fool|fool\.com|zacks|investorplace|benzinga|insider monkey|insidermonkey|simply wall st|simplywall|tipranks|24\/7 wall st|247wallst|marketbeat|stocknews|guru ?focus)\b|^(prediction:|should you buy|here are \d+ |why .+ could be a top|\d+ stocks to buy)/i;
 
 function decodeEntities(text) {
   return String(text || "")
@@ -96,9 +70,8 @@ function parseRss(xml, defaultSource) {
 
     if (!title || !link || !/^https?:\/\//i.test(link)) continue;
 
-    // Google News appends " - Publisher" to titles; strip duplicate suffix cleanly.
     const dashIndex = title.lastIndexOf(" - ");
-    if (dashIndex > 20 && title.length - dashIndex < 45) {
+    if (dashIndex > 18 && title.length - dashIndex < 45) {
       const trailing = title.slice(dashIndex + 3).trim();
       if (!source || source === defaultSource || trailing.toLowerCase() === source.toLowerCase()) {
         source = trailing;
@@ -120,54 +93,96 @@ function parseRss(xml, defaultSource) {
   return items;
 }
 
-async function fetchText(url) {
+async function fetchText(url, timeoutMs = FETCH_TIMEOUT_MS) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetch(url, {
       signal: controller.signal,
       headers: {
         "user-agent": "Mozilla/5.0 (compatible; GaryDashboardsNewsBot/1.0)",
-        accept: "application/rss+xml, application/xml, text/xml, */*",
+        accept: "application/rss+xml, application/xml, text/xml, application/json, */*",
       },
     });
-    if (!response.ok) throw new Error(`HTTP ${response.status} for ${url}`);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
     return await response.text();
   } finally {
     clearTimeout(timer);
   }
 }
 
-function detectTag(title, tagRules, fallbackTag) {
-  for (const [tag, regex] of tagRules) {
-    if (regex.test(title)) return tag;
-  }
-  return fallbackTag;
-}
-
 function normalizeTitleKey(title) {
   return title.toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]+/g, "").slice(0, 64);
 }
 
-async function fetchGroupNews(groupKey, config) {
-  const urls = [
+function polishFinancialZh(text) {
+  return String(text || "")
+    .replace(/\s+/g, " ")
+    .replace(/帕兰提尔|帕兰蒂尔/g, "Palantir")
+    .replace(/安思罗皮克|人类学公司/g, "Anthropic")
+    .replace(/克劳德/g, "Claude")
+    .replace(/阿里斯塔网络|阿里斯塔/g, "Arista")
+    .replace(/维谛技术|维蒂夫|维谛/g, "Vertiv")
+    .replace(/超大规模企业|超大规模数据中心运营商/g, "云厂商")
+    .replace(/资本支出/g, "资本开支")
+    .replace(/英伟达的/g, "英伟达")
+    .replace(/标准普尔\s*500/g, "标普 500")
+    .replace(/纳斯达克\s*100/g, "纳斯达克 100")
+    .replace(/\s+([，。！？；：、》」】）])/g, "$1")
+    .replace(/([《「【（])\s+/g, "$1")
+    .trim();
+}
+
+async function translateToZh(title) {
+  // Already predominantly Chinese
+  if (/[\u4e00-\u9fff]{4,}/.test(title)) return title;
+  const url =
+    "https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=zh-CN&dt=t&q=" +
+    encodeURIComponent(title);
+  try {
+    const raw = await fetchText(url, TRANSLATE_TIMEOUT_MS);
+    const parsed = JSON.parse(raw);
+    const translated = Array.isArray(parsed?.[0])
+      ? parsed[0].map((part) => part?.[0] || "").join("")
+      : "";
+    return translated ? polishFinancialZh(translated) : "";
+  } catch {
+    return "";
+  }
+}
+
+async function mapWithConcurrency(list, limit, worker) {
+  const results = new Array(list.length);
+  let cursor = 0;
+  async function runner() {
+    while (cursor < list.length) {
+      const idx = cursor++;
+      results[idx] = await worker(list[idx], idx);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, list.length) }, runner));
+  return results;
+}
+
+async function fetchSymbolNews(cfg, now) {
+  const sources = [
     {
-      url: `https://feeds.finance.yahoo.com/rss/2.0/headline?s=${encodeURIComponent(config.yahooTickers.join(","))}&region=US&lang=en-US`,
+      url: `https://feeds.finance.yahoo.com/rss/2.0/headline?s=${encodeURIComponent(cfg.yahoo)}&region=US&lang=en-US`,
       source: "Yahoo Finance",
     },
-    ...config.googleQueries.map((q) => ({
-      url: `https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=en-US&gl=US&ceid=US:en`,
+    {
+      url: `https://news.google.com/rss/search?q=${encodeURIComponent(cfg.query + " when:1d")}&hl=en-US&gl=US&ceid=US:en`,
       source: "Google News",
-    })),
+    },
   ];
 
   const settled = await Promise.allSettled(
-    urls.map(async ({ url, source }) => parseRss(await fetchText(url), source)),
+    sources.map(async ({ url, source }) => parseRss(await fetchText(url), source)),
   );
 
   const rawItems = [];
-  for (const result of settled) {
-    if (result.status === "fulfilled") rawItems.push(...result.value);
+  for (const res of settled) {
+    if (res.status === "fulfilled") rawItems.push(...res.value);
   }
 
   rawItems.sort((a, b) => b.timestamp - a.timestamp);
@@ -178,52 +193,40 @@ async function fetchGroupNews(groupKey, config) {
   const secondary = [];
 
   for (const item of rawItems) {
-    if (config.relevancePattern && !config.relevancePattern.test(item.title)) continue;
+    const ageMs = now - item.timestamp;
+    if (ageMs > TTL_MS || ageMs < -10 * 60 * 1000) continue;
+    if (!cfg.relevance.test(item.title)) continue;
+
     const titleKey = normalizeTitleKey(item.title);
     if (!titleKey || seenUrls.has(item.url) || seenTitles.has(titleKey)) continue;
     seenUrls.add(item.url);
     seenTitles.add(titleKey);
 
-    const formatted = {
-      tag: detectTag(item.title, config.tagRules, config.fallbackTag),
+    const entry = {
+      tag: cfg.ticker,
       title: item.title,
+      titleZh: "",
       source: item.source,
       url: item.url,
       publishedAt: item.publishedAt,
     };
 
-    if (LOW_SIGNAL_PATTERN.test(item.source) || LOW_SIGNAL_PATTERN.test(item.title) || LOW_SIGNAL_PATTERN.test(item.url)) {
-      secondary.push(formatted);
+    if (
+      LOW_SIGNAL_PATTERN.test(item.source) ||
+      LOW_SIGNAL_PATTERN.test(item.title) ||
+      LOW_SIGNAL_PATTERN.test(item.url)
+    ) {
+      secondary.push(entry);
     } else {
-      primary.push(formatted);
+      primary.push(entry);
     }
   }
 
-  // Prefer higher-signal publishers while ensuring diversity across tickers (max 2 per ticker in top slice).
-  const ordered = [...primary, ...secondary];
-  const selected = [];
-  const tagCounts = new Map();
-
-  for (const item of ordered) {
-    if (selected.length >= MAX_ITEMS_PER_GROUP) break;
-    const count = tagCounts.get(item.tag) || 0;
-    if (count >= 2 && ordered.length > MAX_ITEMS_PER_GROUP) continue;
-    selected.push(item);
-    tagCounts.set(item.tag, count + 1);
-  }
-
-  if (selected.length < MAX_ITEMS_PER_GROUP) {
-    for (const item of ordered) {
-      if (selected.length >= MAX_ITEMS_PER_GROUP) break;
-      if (!selected.includes(item)) selected.push(item);
-    }
-  }
-
-  console.log(`[news] ${groupKey}: ${selected.length} items (from ${rawItems.length} raw)`);
-  return selected;
+  return [...primary, ...secondary].slice(0, MAX_ITEMS_PER_SYMBOL);
 }
 
 async function main() {
+  const now = Date.now();
   let existing = null;
   try {
     existing = JSON.parse(await readFile(OUTPUT_FILE, "utf8"));
@@ -231,33 +234,77 @@ async function main() {
     existing = null;
   }
 
-  const groups = {};
-  let totalCount = 0;
-
-  for (const [groupKey, config] of Object.entries(GROUP_CONFIG)) {
-    const items = await fetchGroupNews(groupKey, config);
-    if (items.length > 0) {
-      groups[groupKey] = items;
-      totalCount += items.length;
-    } else if (existing?.groups?.[groupKey]?.length) {
-      groups[groupKey] = existing.groups[groupKey];
-      totalCount += groups[groupKey].length;
-    } else {
-      groups[groupKey] = [];
+  // Reuse existing translations so repeated runs don't re-translate identical headlines.
+  const zhCache = new Map();
+  for (const list of Object.values(existing?.bySymbol || {})) {
+    for (const item of list || []) {
+      if (item?.title && item?.titleZh) {
+        zhCache.set(normalizeTitleKey(item.title), item.titleZh);
+      }
     }
   }
 
-  if (totalCount === 0) {
-    console.warn("[news] No fresh items fetched; keeping existing snapshot if present.");
-    return;
+  const fetched = await mapWithConcurrency(SYMBOL_CONFIGS, 5, async (cfg) => {
+    const items = await fetchSymbolNews(cfg, now);
+    return [cfg.ticker, items];
+  });
+
+  const bySymbol = {};
+  const uniqueTitlesToTranslate = new Map();
+  let freshCount = 0;
+
+  for (const [ticker, items] of fetched) {
+    if (items.length > 0) {
+      bySymbol[ticker] = items;
+      freshCount += items.length;
+    } else {
+      // Keep only non-expired items from previous snapshot if live fetch returned nothing.
+      const fallback = (existing?.bySymbol?.[ticker] || []).filter((item) => {
+        const ts = Date.parse(item?.publishedAt || "");
+        return Number.isFinite(ts) && now - ts <= TTL_MS;
+      });
+      bySymbol[ticker] = fallback.slice(0, MAX_ITEMS_PER_SYMBOL);
+    }
+
+    for (const item of bySymbol[ticker]) {
+      const key = normalizeTitleKey(item.title);
+      if (zhCache.has(key)) {
+        item.titleZh = zhCache.get(key);
+      } else if (!uniqueTitlesToTranslate.has(key)) {
+        uniqueTitlesToTranslate.set(key, item.title);
+      }
+    }
   }
 
+  const toTranslateEntries = [...uniqueTitlesToTranslate.entries()];
+  let translatedOk = 0;
+  await mapWithConcurrency(toTranslateEntries, 5, async ([key, title]) => {
+    const zh = await translateToZh(title);
+    if (zh) {
+      zhCache.set(key, zh);
+      translatedOk++;
+    }
+  });
+
+  for (const items of Object.values(bySymbol)) {
+    for (const item of items) {
+      if (!item.titleZh) {
+        item.titleZh = zhCache.get(normalizeTitleKey(item.title)) || "";
+      }
+    }
+  }
+
+  const totalCount = Object.values(bySymbol).reduce((sum, list) => sum + list.length, 0);
   const payload = {
-    updatedAt: new Date().toISOString(),
-    groups,
+    updatedAt: new Date(now).toISOString(),
+    ttlHours: TTL_HOURS,
+    bySymbol,
   };
+
   await writeFile(OUTPUT_FILE, JSON.stringify(payload, null, 2) + "\n", "utf8");
-  console.log(`[news] Saved ${totalCount} items to ${OUTPUT_FILE.pathname}`);
+  console.log(
+    `[news] Saved ${totalCount} items across ${SYMBOL_CONFIGS.length} symbols (fresh=${freshCount}, translated=${translatedOk}/${toTranslateEntries.length}, ttl=${TTL_HOURS}h)`,
+  );
 }
 
 main().catch((error) => {

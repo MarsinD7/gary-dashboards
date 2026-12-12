@@ -51,9 +51,12 @@ const bitcoinChart = document.querySelector("#bitcoin-chart");
 const cardWidgets = new Map();
 const mountedCards = new Set();
 const groupLabels = { featured: "重点关注", infra: "AI 基建", bench: "市场基准" };
+const NEWS_TTL_MS = 24 * 60 * 60 * 1000;
+const MAX_SYMBOL_NEWS = 5;
+const MAX_GROUP_NEWS = 6;
 let activeGroup = "featured";
 let activeSymbol = groups.featured[0][0];
-let activeNewsScope = "group";
+let activeNewsScope = "symbol";
 let newsData = null;
 let newsRequest = null;
 let activeYield = "10";
@@ -112,8 +115,8 @@ function mountWidget(host, symbol, { mini = false, quote = "", interval = "1", t
     theme: "dark",
     style: "3",
     locale: "zh_CN",
-    backgroundColor: "#151b23",
-    gridColor: "rgba(139, 154, 176, 0.12)",
+    backgroundColor: "#171822",
+    gridColor: "rgba(164, 165, 185, 0.12)",
     autosize: true,
     allow_symbol_change: false,
     hide_side_toolbar: true,
@@ -180,7 +183,7 @@ function renderChart() {
   focusName.textContent = item.name;
   document.querySelector("#focus-role").textContent = item.role;
   document.querySelector("#quote-link").href = "https://finance.yahoo.com/quote/" + item.ticker + "/";
-  if (newsSymbolBtn) newsSymbolBtn.textContent = "仅看 " + item.ticker;
+  if (newsSymbolBtn) newsSymbolBtn.textContent = "当前公司 · " + item.ticker;
   mountWidget(stockQuote, item.symbol, { quote: "symbol-info" });
   mountWidget(chart, item.symbol);
   renderNews();
@@ -297,12 +300,44 @@ function formatRelativeTime(iso) {
   return sgtDate.format(new Date(ts));
 }
 
+function isFreshNews(entry, now) {
+  const ts = Date.parse(entry?.publishedAt || "");
+  return Number.isFinite(ts) && now - ts <= NEWS_TTL_MS && ts <= now + 10 * 60 * 1000;
+}
+
+function getFreshGroupNews(groupKey, now) {
+  const tickers = (groups[groupKey] || []).map(([sym]) => sym.split(":")[1]);
+  const pool = [];
+  for (const ticker of tickers) {
+    const list = newsData?.bySymbol?.[ticker] || [];
+    for (const entry of list) {
+      if (isFreshNews(entry, now)) pool.push(entry);
+    }
+  }
+  pool.sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
+  const seen = new Set();
+  const tagCounts = new Map();
+  const out = [];
+  for (const entry of pool) {
+    if (out.length >= MAX_GROUP_NEWS) break;
+    const key = entry.url || entry.title;
+    if (seen.has(key)) continue;
+    const count = tagCounts.get(entry.tag) || 0;
+    if (count >= 2 && pool.length > MAX_GROUP_NEWS) continue;
+    seen.add(key);
+    tagCounts.set(entry.tag, count + 1);
+    out.push(entry);
+  }
+  return out;
+}
+
 function renderNews() {
   if (!newsList || !newsGroupLabel || !newsUpdated) return;
   const item = symbols.get(activeSymbol);
+  const now = Date.now();
   newsGroupLabel.textContent = activeNewsScope === "symbol"
-    ? item.ticker + " · " + item.name
-    : (groupLabels[activeGroup] || "关注板块");
+    ? item.ticker + " · 近 24 小时"
+    : (groupLabels[activeGroup] || "关注板块") + " · 近 24 小时汇总";
 
   if (!newsData) {
     newsList.replaceChildren(element("div", "news-empty", "正在读取最新动态…"));
@@ -311,22 +346,20 @@ function renderNews() {
 
   if (newsData.updatedAt) {
     const dt = new Date(newsData.updatedAt);
-    newsUpdated.textContent = "更新于 " + sgtDate.format(dt) + " " + singaporeTime.format(dt) + " SGT";
+    newsUpdated.textContent = "更新于 " + sgtDate.format(dt) + " " + singaporeTime.format(dt) + " SGT · 满 24h 自动清除";
   } else {
-    newsUpdated.textContent = "定时刷新 · RSS";
+    newsUpdated.textContent = "定时刷新 · 满 24h 自动清除";
   }
 
-  const groupItems = newsData.groups?.[activeGroup] || [];
-  const allItems = Object.values(newsData.groups || {}).flat();
   const visible = activeNewsScope === "symbol"
-    ? allItems.filter((entry) => entry.tag === item.ticker).slice(0, 6)
-    : groupItems.slice(0, 6);
+    ? (newsData.bySymbol?.[item.ticker] || []).filter((entry) => isFreshNews(entry, now)).slice(0, MAX_SYMBOL_NEWS)
+    : getFreshGroupNews(activeGroup, now);
 
   if (!visible.length) {
     const empty = element("div", "news-empty");
     const msg = activeNewsScope === "symbol"
-      ? "当前批次暂未收录 " + item.ticker + " 独立头条，可切回「当前分组」或直接查看外部资讯。"
-      : "当前分组暂未同步到最新动态，工作流将在下一个美股时段自动刷新。";
+      ? item.ticker + "（" + item.name + "）近 24 小时暂无新增动态，可切至「分组汇总」或直接查看外部资讯。"
+      : "当前分组近 24 小时暂无新增动态（周末或休市期间较常见），工作流将在下个时段自动刷新。";
     const fallbackLink = element("a", "", "查看 " + item.ticker + " Yahoo 新闻");
     fallbackLink.href = "https://finance.yahoo.com/quote/" + item.ticker + "/news/";
     fallbackLink.target = "_blank";
@@ -343,13 +376,20 @@ function renderNews() {
     link.rel = "noopener nofollow";
 
     const top = element("div", "news-item-top");
-    const tag = element("span", "ticker news-tag", entry.tag || "MKT");
+    const tag = element("span", "ticker news-tag", entry.tag || item.ticker);
     const rel = formatRelativeTime(entry.publishedAt);
     const meta = element("span", "news-meta", [entry.source, rel].filter(Boolean).join(" · "));
     top.append(tag, meta);
 
-    const headline = element("span", "news-headline", entry.title);
-    link.append(top, headline);
+    if (entry.titleZh && entry.titleZh !== entry.title) {
+      link.append(
+        top,
+        element("span", "news-headline", entry.titleZh),
+        element("span", "news-headline-en", entry.title),
+      );
+    } else {
+      link.append(top, element("span", "news-headline", entry.title));
+    }
     return link;
   }));
 }
@@ -370,7 +410,7 @@ async function loadNews(force = false) {
       if (newsRequest === req) {
         newsRequest = null;
         if (!newsData) {
-          newsData = { updatedAt: "", groups: {} };
+          newsData = { updatedAt: "", bySymbol: {} };
           newsUpdated.textContent = "等待数据同步";
         }
         renderNews();
@@ -496,8 +536,8 @@ function drawYieldChart(points) {
 
   const defs = draw("defs", {});
   const gradient = draw("linearGradient", { id: "yield-gradient", x1: "0", y1: "0", x2: "0", y2: "1" }, undefined, defs);
-  draw("stop", { offset: "0%", "stop-color": "#58a6ff", "stop-opacity": "0.18" }, undefined, gradient);
-  draw("stop", { offset: "100%", "stop-color": "#58a6ff", "stop-opacity": "0" }, undefined, gradient);
+  draw("stop", { offset: "0%", "stop-color": "#c3b2fd", "stop-opacity": "0.18" }, undefined, gradient);
+  draw("stop", { offset: "100%", "stop-color": "#c3b2fd", "stop-opacity": "0" }, undefined, gradient);
 
   const rates = points.map(([, rate]) => rate);
   const low = Math.min(...rates);
@@ -688,6 +728,7 @@ document.querySelector("#refresh").addEventListener("click", () => {
 
 updateClocks();
 window.setInterval(updateClocks, 1000);
+window.setInterval(() => { if (newsData) renderNews(); }, 5 * 60 * 1000);
 renderCards();
 renderWatch();
 renderChart();
