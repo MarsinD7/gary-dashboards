@@ -67,6 +67,13 @@ const hourFormat = (timeZone, seconds = false) => new Intl.DateTimeFormat("en-GB
   ...(seconds ? { second: "2-digit" } : {}),
 });
 const newYorkTime = hourFormat("America/New_York");
+const newYorkParts = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/New_York",
+  weekday: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
 const singaporeTime = hourFormat("Asia/Singapore");
 const singaporeRequestTime = hourFormat("Asia/Singapore", true);
 
@@ -262,6 +269,36 @@ function renderCards() {
   }
 }
 
+function updateMarketSession(now) {
+  const dot = document.querySelector("#pulse-session-dot");
+  const value = document.querySelector("#pulse-session-value");
+  const sub = document.querySelector("#pulse-session-sub");
+  if (!dot || !value || !sub) return;
+
+  const parts = Object.fromEntries(newYorkParts.formatToParts(now).map((p) => [p.type, p.value]));
+  const weekday = parts.weekday;
+  const minutes = Number(parts.hour) * 60 + Number(parts.minute);
+  const etClock = parts.hour + ":" + parts.minute + " ET";
+
+  let label = "美股休市";
+  let state = "closed";
+  if (weekday !== "Sat" && weekday !== "Sun") {
+    if (minutes >= 240 && minutes < 570) {
+      label = "盘前时段";
+      state = "pre";
+    } else if (minutes >= 570 && minutes < 960) {
+      label = "正式交易";
+      state = "regular";
+    } else if (minutes >= 960 && minutes < 1200) {
+      label = "盘后时段";
+      state = "post";
+    }
+  }
+  dot.dataset.state = state;
+  value.textContent = label;
+  sub.textContent = etClock;
+}
+
 function updateClocks() {
   const now = new Date();
   const clocks = [["#new-york", newYorkTime], ["#singapore", singaporeTime]];
@@ -270,6 +307,7 @@ function updateClocks() {
     time.textContent = format.format(now);
     time.dateTime = now.toISOString();
   }
+  updateMarketSession(now);
 }
 
 for (const button of groupButtons) {
@@ -298,6 +336,25 @@ function formatRelativeTime(iso) {
   const diffDay = Math.floor(diffHr / 24);
   if (diffDay <= 7) return diffDay + " 天前";
   return sgtDate.format(new Date(ts));
+}
+
+const CATALYST_FALLBACK = [
+  ["财报/指引", "earnings", /\b(earnings|earn\b|10-q|10-k|q[1-4]\b|quarter(?:ly)?|revenue|eps\b|guidance|forecast|outlook|profits?|margins?|beat|miss|results)\b/i],
+  ["监管/政策", "policy", /\b(china|tariff|probe|antitrust|congress|senate|export|ban\b|moratorium|sec\b|doj\b|lawsuit|regulation|safety concern|sanction|scandal)\b/i],
+  ["资本开支", "capex", /\b(capex|capital expenditure|hyperscaler|spending|data center|billion|financing|funding|buildout|infrastructure)\b/i],
+  ["芯片/交付", "product", /\b(blackwell|rubin|gpu\b|chip|hbm\b|foundry|fab\b|wafer|euv\b|supply chain|shipment|delivery|launch|claude|robotaxi|memory)\b/i],
+  ["宏观/利率", "macro", /\b(fed\b|federal reserve|rate hike|rate cut|inflation|cpi\b|pce\b|treasury|yield|bond|recession|oil\b|nasdaq-?100|reshuffle)\b/i],
+  ["评级/资金", "rating", /\b(upgrade|downgrade|price target|citi\b|morgan stanley|goldman|jpmorgan|berkshire|buffett|buyback|split\b|etf\b|analyst)\b/i],
+];
+
+function resolveCatalyst(entry) {
+  if (entry.category && entry.categoryTone) {
+    return { label: entry.category, tone: entry.categoryTone };
+  }
+  for (const [label, tone, pattern] of CATALYST_FALLBACK) {
+    if (pattern.test(entry.title || "")) return { label, tone };
+  }
+  return { label: "市场动态", tone: "general" };
 }
 
 function isFreshNews(entry, now) {
@@ -376,10 +433,15 @@ function renderNews() {
     link.rel = "noopener nofollow";
 
     const top = element("div", "news-item-top");
+    const badges = element("div", "news-badges");
     const tag = element("span", "ticker news-tag", entry.tag || item.ticker);
+    const catalystInfo = resolveCatalyst(entry);
+    const catalyst = element("span", "news-catalyst", catalystInfo.label);
+    catalyst.dataset.tone = catalystInfo.tone;
+    badges.append(tag, catalyst);
     const rel = formatRelativeTime(entry.publishedAt);
     const meta = element("span", "news-meta", [entry.source, rel].filter(Boolean).join(" · "));
-    top.append(tag, meta);
+    top.append(badges, meta);
 
     if (entry.titleZh && entry.titleZh !== entry.title) {
       link.append(
@@ -516,6 +578,43 @@ function renderYieldKpis(data) {
     spreadDelta.textContent = "较前日 —";
     delete spreadDelta.dataset.direction;
   }
+
+  updateMacroPulseYields(data);
+}
+
+function updateMacroPulseYields(data) {
+  const valid10 = (data?.rows || []).filter((row) => Number.isFinite(row[3]));
+  const p10Val = document.querySelector("#pulse-10y-value");
+  const p10Delta = document.querySelector("#pulse-10y-delta");
+  const p10Date = document.querySelector("#pulse-10y-date");
+  if (valid10.length && p10Val && p10Delta && p10Date) {
+    const latest10 = valid10.at(-1);
+    p10Val.textContent = latest10[3].toFixed(2) + "%";
+    p10Date.textContent = latest10[0].slice(5);
+    if (valid10.length >= 2) {
+      const diff = Math.round((latest10[3] - valid10.at(-2)[3]) * 100);
+      p10Delta.textContent = formatBps(diff);
+      p10Delta.dataset.direction = diff > 0 ? "up" : diff < 0 ? "down" : "flat";
+    }
+  }
+
+  const spreadRows = (data?.rows || []).filter((row) => Number.isFinite(row[1]) && Number.isFinite(row[3]));
+  const pSpVal = document.querySelector("#pulse-spread-value");
+  const pSpDelta = document.querySelector("#pulse-spread-delta");
+  const pSpRegime = document.querySelector("#pulse-spread-regime");
+  if (spreadRows.length && pSpVal && pSpDelta && pSpRegime) {
+    const cur = Math.round((spreadRows.at(-1)[3] - spreadRows.at(-1)[1]) * 100);
+    pSpVal.textContent = formatBps(cur);
+    pSpVal.dataset.direction = cur > 0 ? "up" : cur < 0 ? "down" : "flat";
+    pSpRegime.textContent = cur < 0 ? "曲线倒挂" : "曲线正常";
+    pSpRegime.dataset.regime = cur < 0 ? "inverted" : "normal";
+    if (spreadRows.length >= 2) {
+      const prv = Math.round((spreadRows.at(-2)[3] - spreadRows.at(-2)[1]) * 100);
+      const chg = cur - prv;
+      pSpDelta.textContent = "较前日 " + formatBps(chg);
+      pSpDelta.dataset.direction = chg > 0 ? "up" : chg < 0 ? "down" : "flat";
+    }
+  }
 }
 
 function drawYieldChart(points) {
@@ -615,6 +714,7 @@ async function renderYield(refresh = false) {
 }
 
 const btcUsd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+const btcUsdCompact = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 const sgtDate = new Intl.DateTimeFormat("zh-CN", {
   timeZone: "Asia/Singapore", month: "numeric", day: "numeric",
 });
@@ -624,9 +724,15 @@ async function updateBitcoinChange() {
   const view = ++bitcoinView;
   const value = document.querySelector("#bitcoin-change");
   const detail = document.querySelector("#bitcoin-comparison");
+  const pulseVal = document.querySelector("#pulse-btc-value");
+  const pulsePrice = document.querySelector("#pulse-btc-price");
+  const pulseSub = document.querySelector("#pulse-btc-sub");
   value.textContent = "—";
   value.removeAttribute("data-direction");
   detail.textContent = "正在读取 Coinbase 报价…";
+  if (pulseVal && pulseVal.textContent === "—") {
+    pulseSub.textContent = "读取中…";
+  }
 
   const dayLength = 24 * 60 * 60 * 1000;
   const sgtOffset = 8 * 60 * 60 * 1000;
@@ -658,12 +764,25 @@ async function updateBitcoinChange() {
       Date.now() < midnight + dayLength)) throw new Error("Quote or comparison unavailable");
 
     const change = (current - yesterday) / yesterday * 100;
-    value.textContent = (change > 0 ? "+" : "") + change.toFixed(2) + "%";
-    value.dataset.direction = change > 0 ? "up" : change < 0 ? "down" : "flat";
+    const changeText = (change > 0 ? "+" : "") + change.toFixed(2) + "%";
+    const direction = change > 0 ? "up" : change < 0 ? "down" : "flat";
+    value.textContent = changeText;
+    value.dataset.direction = direction;
     detail.textContent = "最新 " + btcUsd.format(current) + " · " + sgtDate.format(tradeTime) + " " +
       singaporeRequestTime.format(tradeTime) + " · 昨收 " + btcUsd.format(yesterday);
+    if (pulseVal && pulsePrice && pulseSub) {
+      pulseVal.textContent = changeText;
+      pulseVal.dataset.direction = direction;
+      pulsePrice.textContent = btcUsdCompact.format(current);
+      pulseSub.textContent = singaporeTime.format(tradeTime) + " SGT";
+    }
   } catch {
-    if (view === bitcoinView) detail.textContent = "暂时无法核算，请点击右上角刷新行情。";
+    if (view === bitcoinView) {
+      detail.textContent = "暂时无法核算，请点击右上角刷新行情。";
+      if (pulseSub && pulseVal && pulseVal.textContent === "—") {
+        pulseSub.textContent = "暂不可用";
+      }
+    }
   }
 }
 
@@ -720,9 +839,32 @@ for (const [index, tab] of marketTabs.entries()) {
   });
 }
 
+for (const jumpBtn of document.querySelectorAll("[data-jump-tab]")) {
+  jumpBtn.addEventListener("click", () => {
+    const targetTab = document.getElementById(jumpBtn.dataset.jumpTab);
+    if (targetTab) selectMarket(targetTab);
+  });
+}
+
+function hydrateMacroPulse() {
+  updateMacroPulseYields(savedYields);
+  loadYields(false).then((data) => {
+    if (data?.rows?.length && data.rows.at(-1)?.[0] >= savedYields.rows.at(-1)[0]) {
+      updateMacroPulseYields(data);
+    }
+  }).catch(() => {});
+  updateBitcoinChange();
+}
+
 document.querySelector("#refresh").addEventListener("click", () => {
   const market = markets[activeTab.id];
   market.refresh(true);
+  if (activeTab.id === "stocks-tab") {
+    loadYields(true).then((data) => {
+      if (data?.rows?.length) updateMacroPulseYields(data);
+    }).catch(() => {});
+    updateBitcoinChange();
+  }
   market.status.textContent = "请求刷新 " + singaporeRequestTime.format(new Date()) + " SGT";
 });
 
@@ -733,3 +875,4 @@ renderCards();
 renderWatch();
 renderChart();
 loadNews();
+hydrateMacroPulse();

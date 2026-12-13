@@ -6,9 +6,9 @@
 <meta name="theme-color" content="#101118">
 <title>AI 美股看板</title>
 <meta name="description" content="查看美股七巨头、Anthropic、Palantir、美债收益率与比特币的日内和历史走势。">
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=14">
 <script src="https://s3.tradingview.com/tv.js" defer></script>
-<script src="app.js?v=13" defer></script>
+<script src="app.js?v=14" defer></script>
 </head>
 <body>
 <header class="top">
@@ -29,6 +29,24 @@
     <button id="treasuries-tab" type="button" role="tab" aria-selected="false" aria-controls="treasuries-panel" tabindex="-1">美债收益率</button>
     <button id="bitcoin-tab" type="button" role="tab" aria-selected="false" aria-controls="bitcoin-panel" tabindex="-1">比特币</button>
   </nav>
+  <section class="macro-pulse" aria-label="跨市场宏观脉冲">
+    <button type="button" class="pulse-item" data-jump-tab="stocks-tab">
+      <span class="pulse-head"><span id="pulse-session-dot" class="pulse-dot" aria-hidden="true"></span><span class="pulse-label">美股时段</span></span>
+      <span class="pulse-body"><strong id="pulse-session-value">—</strong><span id="pulse-session-sub" class="pulse-sub">美东时间</span></span>
+    </button>
+    <button type="button" class="pulse-item" data-jump-tab="treasuries-tab">
+      <span class="pulse-head"><span class="pulse-label">10Y 美债</span><span id="pulse-10y-date" class="pulse-sub"></span></span>
+      <span class="pulse-body"><strong id="pulse-10y-value">—</strong><span id="pulse-10y-delta" class="pulse-sub"></span></span>
+    </button>
+    <button type="button" class="pulse-item" data-jump-tab="treasuries-tab">
+      <span class="pulse-head"><span class="pulse-label">10Y − 2Y 利差</span><span id="pulse-spread-regime" class="pulse-sub"></span></span>
+      <span class="pulse-body"><strong id="pulse-spread-value">—</strong><span id="pulse-spread-delta" class="pulse-sub"></span></span>
+    </button>
+    <button type="button" class="pulse-item" data-jump-tab="bitcoin-tab">
+      <span class="pulse-head"><span class="pulse-label">BTC 新加坡日变</span><span id="pulse-btc-price" class="pulse-sub"></span></span>
+      <span class="pulse-body"><strong id="pulse-btc-value">—</strong><span id="pulse-btc-sub" class="pulse-sub">Coinbase</span></span>
+    </button>
+  </section>
   <div id="stocks-panel" role="tabpanel" aria-labelledby="stocks-tab">
     <div class="intro">
       <div>
