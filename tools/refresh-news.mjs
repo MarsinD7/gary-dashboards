@@ -39,6 +39,26 @@ const SYMBOL_CONFIGS = [
 const LOW_SIGNAL_PATTERN =
   /\b(motley fool|fool\.com|zacks|investorplace|benzinga|insider monkey|insidermonkey|simply wall st|simplywall|tipranks|24\/7 wall st|247wallst|marketbeat|stocknews|guru ?focus)\b|^(prediction:|should you buy|here are \d+ |why .+ could be a top|\d+ stocks to buy)/i;
 
+const JUNK_PAGE_PATTERN = /stock price, news, quote & history/i;
+
+const CATALYST_RULES = [
+  { label: "财报/指引", tone: "earnings", pattern: /\b(earnings|earn\b|10-q|10-k|q[1-4]\b|quarter(?:ly)?|revenue|eps\b|guidance|forecast|outlook|profits?|margins?|beat|miss|results|fiscal)\b/i },
+  { label: "监管/政策", tone: "policy", pattern: /\b(china|tariff|probe|antitrust|congress|senate|export|ban\b|moratorium|sec\b|doj\b|ftc\b|lawsuit|regulation|safety concern|sanction|scandal|reputation)\b/i },
+  { label: "资本开支", tone: "capex", pattern: /\b(capex|capital expenditure|hyperscaler|spending|data center|billion|financing|funding|buildout|infrastructure|acqui(?:re|sition)|paid \$)\b/i },
+  { label: "芯片/交付", tone: "product", pattern: /\b(blackwell|rubin|gpu\b|chip|hbm\b|foundry|fab\b|wafer|euv\b|lithography|supply chain|shipment|delivery|launch|next .+ model|claude|robotaxi|autonomous|memory|cluster)\b/i },
+  { label: "宏观/利率", tone: "macro", pattern: /\b(fed\b|federal reserve|rate hike|rate cut|inflation|cpi\b|pce\b|treasury|yield|bond|recession|payroll|oil\b|nasdaq-?100|index reshuffle|rebalance)\b/i },
+  { label: "评级/资金", tone: "rating", pattern: /\b(upgrade|downgrade|price target|citi\b|morgan stanley|goldman|jpmorgan|berkshire|buffett|buyback|split\b|etf\b|analyst|investor)\b/i },
+];
+
+function detectCatalyst(title) {
+  for (const rule of CATALYST_RULES) {
+    if (rule.pattern.test(title)) {
+      return { category: rule.label, categoryTone: rule.tone };
+    }
+  }
+  return { category: "市场动态", categoryTone: "general" };
+}
+
 function decodeEntities(text) {
   return String(text || "")
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
@@ -195,6 +215,7 @@ async function fetchSymbolNews(cfg, now) {
   for (const item of rawItems) {
     const ageMs = now - item.timestamp;
     if (ageMs > TTL_MS || ageMs < -10 * 60 * 1000) continue;
+    if (JUNK_PAGE_PATTERN.test(item.title)) continue;
     if (!cfg.relevance.test(item.title)) continue;
 
     const titleKey = normalizeTitleKey(item.title);
@@ -202,8 +223,11 @@ async function fetchSymbolNews(cfg, now) {
     seenUrls.add(item.url);
     seenTitles.add(titleKey);
 
+    const { category, categoryTone } = detectCatalyst(item.title);
     const entry = {
       tag: cfg.ticker,
+      category,
+      categoryTone,
       title: item.title,
       titleZh: "",
       source: item.source,
@@ -267,6 +291,11 @@ async function main() {
     }
 
     for (const item of bySymbol[ticker]) {
+      if (!item.category || !item.categoryTone) {
+        const detected = detectCatalyst(item.title);
+        item.category = detected.category;
+        item.categoryTone = detected.categoryTone;
+      }
       const key = normalizeTitleKey(item.title);
       if (zhCache.has(key)) {
         item.titleZh = zhCache.get(key);

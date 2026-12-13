@@ -1,10 +1,12 @@
 {
-  "updatedAt": "2026-12-13T01:08:34.778Z",
+  "updatedAt": "2026-12-13T01:25:11.601Z",
   "ttlHours": 24,
   "bySymbol": {
     "NVDA": [
       {
         "tag": "NVDA",
+        "category": "财报/指引",
+        "categoryTone": "earnings",
         "title": "Opinion: Nvidia “Might Only Earn $1.25 a Share,” per George Noble. Wall Street Disagrees. Who’s Right?",
         "titleZh": "观点：George Noble 表示，Nvidia“每股可能只能赚取 1.25 美元”。华尔街不同意。谁是对的？",
         "source": "TIKR.com",
@@ -13,14 +15,18 @@
       },
       {
         "tag": "NVDA",
-        "title": "Will DePue reports evidence of Nvidia Blackwell GPU clusters inside China",
-        "titleZh": "Will DePue 报告了中国境​​内存在 Nvidia Blackwell GPU 集群的证据",
-        "source": "Crypto Briefing",
-        "url": "https://news.google.com/rss/articles/CBMidEFVX3lxTE03b01Mdmh0OS02S1pyZ3pudGRfeGIyY1JPMjk5ZmhCcDJVTE1LTm1qZjdZX1VrVXlxN1ZRcnZHMEZvekdpR0stMC1lVkdwWWRxamhXb0YweVl2Vjh6M0hIdlAwUW93YTd2anNqcEpETVktanhs?oc=5",
-        "publishedAt": "2026-12-12T23:32:24.000Z"
+        "category": "资本开支",
+        "categoryTone": "capex",
+        "title": "Musk: AI Has Been in “Recursive Self-Improvement for a While.” That Keeps Nvidia’s Biggest Customers Spending",
+        "titleZh": "马斯克：人工智能已经“递归自我完善了一段时间”。这让英伟达最大的客户保持支出",
+        "source": "Yahoo Finance",
+        "url": "https://www.tikr.com/blog/musk-ai-has-been-in-recursive-self-improvement-for-a-while-that-keeps-nvidias-biggest-customers-spending?ref=yahoofinance&tlnk=yf-261212-jm4cwcvj&.tsrc=rss",
+        "publishedAt": "2026-12-13T00:50:30.000Z"
       },
       {
         "tag": "NVDA",
+        "category": "财报/指引",
+        "categoryTone": "earnings",
         "title": "Nvidia Went From $9.75 Billion in Profits Four Years Ago to About $120 Billion. Can Its Margins Hold?",
         "titleZh": "Nvidia 的利润从四年前的 97.5 亿美元增至约 1200 亿美元。其利润率能否维持？",
         "source": "Yahoo Finance",
@@ -29,32 +35,40 @@
       },
       {
         "tag": "NVDA",
-        "title": "NVDA Dec 2026 148.000 put (NVDA261214P00148000) Stock Price, News, Quote & History",
-        "titleZh": "NVDA Dec 2026 148.000 put (NVDA261214P00148000) 股票价格、新闻、报价和历史",
-        "source": "Yahoo! Finance Canada",
-        "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE1KWFk3WXBmYjJ3VXg3eDNzekdyVlMzYjlNZ0M1RER6Nnl4ZTZ2cXJrbmJHUVg4aFhLNmRBbjRyZ0dDMEhlU0tqUXBzeE90QkpZNVp1N25JU09oZlBldkg5ZDJreS1fQQ?oc=5",
-        "publishedAt": "2026-12-12T21:29:05.000Z"
-      },
-      {
-        "tag": "NVDA",
+        "category": "市场动态",
+        "categoryTone": "general",
         "title": "What is Jensen Huang’s net worth after Nvidia cut his salary to $1?",
         "titleZh": "Nvidia 将工资削减至 1 美元后，黄仁勋的净资产是多少？",
         "source": "NewsNation",
         "url": "https://news.google.com/rss/articles/CBMikAFBVV95cUxOeHp5QXI5VEtvbTgtcmNtV2FvVTlzOWpQdk9CNTQxSk0wUVZaeFVNWHVkLVZmNGEwUi1udU5xNGlkb2pncW9jRnpNSlU1TXFNVkQ2LURCVHFYREN1aFNtVVJtWmdXTV9UM21qODVnRTRMMXBMY2VfWi10b2NPT0xwYThsblQzdlI1b3JCNGVRLTnSAZYBQVVfeXFMUG9xQThLN0IwWjhESWxXUnVRYU1IVmdJdDlaTUozZ0RHNi1wVVpPR2ROcmo1UEhoTG5OSEJtNDdkNjNNSExvOHFSLUdWbGN1Ykk2MzdsLVdNOXFKZnBUN2pnblQ0ZjFiRFNKUWdWWmZmMDQ5a0lWbTJzeW85a3J6MlNBU3FFSzI5UUtRa3ozZDJyYnh3RGtR?oc=5",
         "publishedAt": "2026-12-12T21:27:36.000Z"
+      },
+      {
+        "tag": "NVDA",
+        "category": "评级/资金",
+        "categoryTone": "rating",
+        "title": "Broadcom Is “a Net Beneficiary” of Any Nvidia Trouble, per an Analyst. Nvidia’s Mess Is Broadcom’s Opening",
+        "titleZh": "一位分析师表示，博通是 Nvidia 任何麻烦的“净受益者”。英伟达混乱是博通的开局",
+        "source": "TIKR.com",
+        "url": "https://news.google.com/rss/articles/CBMifEFVX3lxTE5iRDVVbDlMWUs3eXc3d29yMDVKUmRzUC12UHFKQXJwYTB0VFR5Qi1QNlRyQ3NtbWx0SVgwWms2TC1nSk1sYmFrWXkxNWp2U0hyX1RwOXZjVG12OElMdC1hWUpaYWdLQ3piR21EaVdwR3hGeGFnWVdYanVodHU?oc=5",
+        "publishedAt": "2026-12-12T21:26:19.000Z"
       }
     ],
     "MSFT": [
       {
         "tag": "MSFT",
+        "category": "市场动态",
+        "categoryTone": "general",
         "title": "OpenAI and Anthropic “Are IBM and Oracle,” per an AI Startup Founder. So Who Becomes the Microsoft of AI?",
         "titleZh": "据一位 AI 初创公司创始人介绍，OpenAI 和 Anthropic “是 IBM 和 Oracle”。那么谁会成为人工智能领域的微软呢？",
         "source": "TIKR.com",
-        "url": "https://news.google.com/rss/articles/CBMiiAJBVV95cUxPbndNSXVpaml3bi1uRGxtcEhzaF90aERySHhqX3dTS0tZamRQSnUtdkRsUkMwTUxhemp0OGotd0FXNnpWMUNxcjBraTgySFpCMDZTd1M1dDhGOEF4SWdyTTZ1SklxcERzdXprSENueC1NdjJuaFhWVDAtR3FhQ0ZaTzU0THplV1RpaXQyaWloZ3M3WjdHa0N6UUhwX2ZvaTlVZEsySmRRWEJzMWRlM3ViRklXaHMta2NtVzdnWDNkeWhzZ08yZmg0SHBVNkN6eUFPR19oTEhUUEFySFprWFpZWVJubHZxQTMwbEI1UEpRQjRtd19tTzVRU21FSmRxUWpEOGdxLXNxR2Y?oc=5",
-        "publishedAt": "2026-12-13T00:43:33.000Z"
+        "url": "https://news.google.com/rss/articles/CBMi-wFBVV95cUxOb2I3d2RLQVlGblR6ZHRZSVFyS1pGMVQ4ZU1yZl9mN0RBNloyZWxyUzJWc2hGUy1pNVEyNTZGeXN3RktHRkZIRVNnUjJjWU5OdHNRN2dfcVF2ZVJRWEQxTEE1MXNLVUNTT3VVQjRFXzM1Y1NObktyODdRdURROENjUUpWTmRvT1NheS1GcmdBa1Y0NzM2SWQ0djhhOFEzb1BwVHFEWHI0V2xqalRnRTNSckhZMTZPLS1YRTBFVDFLRVJUcG9yRkNZUVJlN2otZmNHVTNqY1FJZ0s0VGdkbEp4emZ0TFNiVko0ekhpUHc4SXJNaHZPbnd3RC1fbw?oc=5",
+        "publishedAt": "2026-12-13T00:45:00.000Z"
       },
       {
         "tag": "MSFT",
+        "category": "市场动态",
+        "categoryTone": "general",
         "title": "Losing Control of AI Is “No Longer a Theoretical Risk,” Says Microsoft’s Brad Smith. Rules Are Coming for Microsoft Too",
         "titleZh": "微软的布拉德·史密斯表示，失去对人工智能的控制“不再是理论上的风险”。微软的规则也即将出台",
         "source": "TIKR.com",
@@ -63,6 +77,8 @@
       },
       {
         "tag": "MSFT",
+        "category": "市场动态",
+        "categoryTone": "general",
         "title": "OpenAI Looks “More and More Like the WeWork of AI,” Says Gary Marcus. That’s a Big Problem for Microsoft",
         "titleZh": "加里·马库斯 (Gary Marcus) 表示，OpenAI 看起来“越来越像人工智能领域的 WeWork”。这对微软来说是个大问题",
         "source": "TIKR.com",
@@ -71,6 +87,8 @@
       },
       {
         "tag": "MSFT",
+        "category": "资本开支",
+        "categoryTone": "capex",
         "title": "Investors Were Asked to “Suspend Our Collective Disbelief” on Hyperscaler Spending, per a Halftime Panelist. Now Microsoft Must Show Returns",
         "titleZh": "一位半场小组成员表示，投资者被要求“暂时停止对超大规模支出的集体怀疑”。现在微软必须展示回报",
         "source": "TIKR.com",
@@ -79,6 +97,8 @@
       },
       {
         "tag": "MSFT",
+        "category": "市场动态",
+        "categoryTone": "general",
         "title": "Microsoft Issues Emergency Patches for 2 Exploited IIS Bugs",
         "titleZh": "Microsoft 针对 2 个被利用的 IIS 漏洞发布紧急补丁",
         "source": "JournalArta",
@@ -89,6 +109,8 @@
     "AAPL": [
       {
         "tag": "AAPL",
+        "category": "市场动态",
+        "categoryTone": "general",
         "title": "How to get up to $95 from Apple’s Siri AI settlement – if you file by Dec 21",
         "titleZh": "如果您在 12 月 21 日之前提交申请，如何从 Apple Siri AI 和解中获得高达 95 美元的赔偿",
         "source": "ZDNET",
@@ -97,6 +119,18 @@
       },
       {
         "tag": "AAPL",
+        "category": "市场动态",
+        "categoryTone": "general",
+        "title": "iPhone Duo In Stock: How to Get One Before Christmas",
+        "titleZh": "iPhone Duo 有货：如何在圣诞节前购买一部",
+        "source": "WiFi Planet",
+        "url": "https://news.google.com/rss/articles/CBMidEFVX3lxTE1rUGduUkFSdnRDbk5rcC1oc29TZ1ItTUM1ckxNWkFWREtzbUNRODhGTzhic0RnZy1MOWRfbExtNVcwWllualk4UXJnQVZZYlEzaUt0Vlo5dHBNUTE2RTJHUm1STHljSkY2WFc4U0dtTWZUajdn?oc=5",
+        "publishedAt": "2026-12-12T22:00:00.000Z"
+      },
+      {
+        "tag": "AAPL",
+        "category": "评级/资金",
+        "categoryTone": "rating",
         "title": "Warren Buffett Called Apple ‘a Better Business Than Any We Own,’ Then Sold 75% of It. Here’s What That Sale Cost Berkshire as AAPL Stock Hits $5 Trillion.",
         "titleZh": "沃伦·巴菲特称苹果公司是“比我们拥有的任何公司都更好的企业”，然后卖掉了 75% 的股份。以下是当 AAPL 股价达到 5 万亿美元时，伯克希尔哈撒韦公司的出售成本。",
         "source": "Barchart.com",
@@ -105,6 +139,8 @@
       },
       {
         "tag": "AAPL",
+        "category": "市场动态",
+        "categoryTone": "general",
         "title": "iPhone Duo at $1,999 – Hands-On, Apps and Stock",
         "titleZh": "iPhone Duo 售价 1,999 美元 – 上手体验、应用程序和库存",
         "source": "Meteora Web",
@@ -113,24 +149,20 @@
       },
       {
         "tag": "AAPL",
+        "category": "市场动态",
+        "categoryTone": "general",
         "title": "Apple (AAPL) Deepens Its Ireland Footprint",
         "titleZh": "苹果 (AAPL) 深化在爱尔兰的足迹",
         "source": "Yahoo Finance",
         "url": "https://finance.yahoo.com/technology/articles/apple-aapl-deepens-ireland-footprint-171702889.html?.tsrc=rss",
         "publishedAt": "2026-12-12T17:17:02.000Z"
-      },
-      {
-        "tag": "AAPL",
-        "title": "Apple Futures - CME Group",
-        "titleZh": "苹果期货 - CME 集团",
-        "source": "CME Group",
-        "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE8xODBqZ2ZKZ0E3ajZRd1h6T2lvSkxZWHBGQkdMZGNTXzVkRlFidDlwdXg0dkpkb3FZYzU3bGRILXpPbUFLNW9wVThUYzhhX0hZZTBZMnZaTkh6UTRYUVE4WXdpb2VlcjBMcVZNVA?oc=5",
-        "publishedAt": "2026-12-12T17:13:26.000Z"
       }
     ],
     "AMZN": [
       {
         "tag": "AMZN",
+        "category": "芯片/交付",
+        "categoryTone": "product",
         "title": "Amazon Rewrites Java Code in Rust as Memory Runs Short",
         "titleZh": "由于内存不足，亚马逊用 Rust 重写了 Java 代码",
         "source": "FourWeekMBA",
@@ -139,6 +171,8 @@
       },
       {
         "tag": "AMZN",
+        "category": "市场动态",
+        "categoryTone": "general",
         "title": "Baby, It’s Cold Outside! Stock Up on Cozy Flannel Sheet Sets While They’re Up to 51% Off at Amazon",
         "titleZh": "宝贝，外面很冷！亚马逊可享受高达 51% 折扣的舒适法兰绒床单套装",
         "source": "People.com",
@@ -147,6 +181,8 @@
       },
       {
         "tag": "AMZN",
+        "category": "市场动态",
+        "categoryTone": "general",
         "title": "The Pokémon TCG 30th Celebration Ultra-Premium Collection is back in stock at Amazon: Shop for $454.99",
         "titleZh": "Pokémon TCG 30th Celebration Ultra-Premium 系列在亚马逊重新有货：售价 454.99 美元",
         "source": "Mashable",
@@ -155,6 +191,8 @@
       },
       {
         "tag": "AMZN",
+        "category": "芯片/交付",
+        "categoryTone": "product",
         "title": "Dollar General takes on Walmart, Amazon with new delivery service",
         "titleZh": "Dollar General 推出新送货服务挑战沃尔玛和亚马逊",
         "source": "Yahoo Finance",
@@ -163,6 +201,8 @@
       },
       {
         "tag": "AMZN",
+        "category": "资本开支",
+        "categoryTone": "capex",
         "title": "Amazon Paid $3.5B for One Medical; in AMZN Stock, $9.22B Now",
         "titleZh": "亚马逊为 One Medical 支付了 3.5B 美元； AMZN 股票，现在 $9.22B",
         "source": "FourWeekMBA",
@@ -173,6 +213,8 @@
     "GOOGL": [
       {
         "tag": "GOOGL",
+        "category": "市场动态",
+        "categoryTone": "general",
         "title": "Alphabet (GOOGL) Draws Call For Federal Inquiry Over School AI",
         "titleZh": "Alphabet (GOOGL) 呼吁联邦政府对学校人工智能进行调查",
         "source": "Yahoo Finance",
@@ -181,6 +223,8 @@
       },
       {
         "tag": "GOOGL",
+        "category": "市场动态",
+        "categoryTone": "general",
         "title": "Google Reached 34% of Frontier AI Spend; OpenAI Fell to 22%",
         "titleZh": "谷歌占 Frontier AI 支出的 34%； OpenAI 跌至 22%",
         "source": "FourWeekMBA",
@@ -189,6 +233,8 @@
       },
       {
         "tag": "GOOGL",
+        "category": "资本开支",
+        "categoryTone": "capex",
         "title": "Google Paid $2.6B for Nest; in Alphabet Stock, $23.0B Now",
         "titleZh": "谷歌斥资 2.6B 美元收购 Nest；在 Alphabet 股票，现在 $23.0B",
         "source": "FourWeekMBA",
@@ -197,6 +243,8 @@
       },
       {
         "tag": "GOOGL",
+        "category": "市场动态",
+        "categoryTone": "general",
         "title": "Gemini “Has Reached More Retail Consumers” Than Any Other Model, per Sebastian Mallaby. OpenAI Can’t Match Alphabet’s Reach",
         "titleZh": "Sebastian Mallaby 表示，Gemini 比任何其他车型“吸引了更多的零售消费者”。 OpenAI 无法与 Alphabet 匹敌",
         "source": "TIKR.com",
@@ -205,6 +253,8 @@
       },
       {
         "tag": "GOOGL",
+        "category": "评级/资金",
+        "categoryTone": "rating",
         "title": "Alphabet shares test $270 support as an analyst...",
         "titleZh": "作为分析师，Alphabet 股价测试 270 美元支撑位",
         "source": "Pluang",
@@ -215,6 +265,28 @@
     "META": [
       {
         "tag": "META",
+        "category": "监管/政策",
+        "categoryTone": "policy",
+        "title": "Ray-Ban Meta AI Glasses Distribution and Training in Columbus, OH",
+        "titleZh": "雷朋 Meta AI 眼镜在俄亥俄州哥伦布市的分销和培训",
+        "source": "Times Argus",
+        "url": "https://news.google.com/rss/articles/CBMi6AFBVV95cUxQVlJCZXBaSWZHY1N0NkljSFZaV3Vjdm1hWUFZMFVwVGxacnNwdHIxc2tmclVubmI3UlpzalVkQVF3N2hfcnRPLWdxMkZsTEQ3ajlwYU9iRkZGelJiSno1S29PQ3l3MFFxZjRfZWRSendIYmFuYXhfZW5oUklfWjZWdVduemhxcHJEQjBZX01yVmpZWXNTUTdpRWJDUzZKQW14ZkNuSUw4M0R2bVdzbjNwQ2I1V2pUQXljSzZOYWVxNlhvbDllcktBODJ2UmFpajdzV3hyUFVNX3BDTG1CRTFuUnM1aGlPenRz?oc=5",
+        "publishedAt": "2026-12-13T01:19:22.000Z"
+      },
+      {
+        "tag": "META",
+        "category": "市场动态",
+        "categoryTone": "general",
+        "title": "Comparative efficacy of lenvatinib-based combination therapies in patients with BCLC stage C hepatocellular carcinoma: a network meta-analysis",
+        "titleZh": "基于乐伐替尼的联合疗法对 BCLC C 期肝细胞癌患者的疗效比较：网络荟萃分析",
+        "source": "Bioengineer.org",
+        "url": "https://news.google.com/rss/articles/CBMi-gFBVV95cUxPMmdoZ2dpZ3BzOGpXZlFUSzhzTkUzeFdEemJ2MGZpeGxIV1dObzNDU0cxQUwxUU1FdkxYcDdYeXBfQ2g0TEYwUXpHOE1LVEJDSXZuTVYtcExsdGJlOWRIOGxqT1JQWFZQM1pDLWdVTmU0UFVjcDdoX0ZKMkRsR3Z5SGlJNGs3RmYxQ0ItWlB0UTgzaGtXTkp4TUdqVFVpMXBkNHJzNEhvbDRoaXBzT0dlR0hzdDI4Vk0tNDdyUFRPb3RMQnlYdHNGLUYxZ2s4VFNUVUxmRFdRU2h5TDAzZ29TdGk2ano4RklRSG5pWTVHUnlLUXlnOTRNVF93?oc=5",
+        "publishedAt": "2026-12-13T01:18:11.000Z"
+      },
+      {
+        "tag": "META",
+        "category": "市场动态",
+        "categoryTone": "general",
         "title": "SEE YOU SOON, INAANAK! Facebook CEO Mark Zuckerberg shared a selfie with his wife Priscilla Chan, as they announced that they are expecting their fourth child. \"Pregnant Priscilla is the cutest,\" he said in his post.",
         "titleZh": "很快再见，伊纳纳克！ Facebook 首席执行官马克·扎克伯格与妻子普里西拉·陈 (Priscilla Chan) 分享了一张自拍照，宣布他们即将迎来第四个孩子。 “怀孕的普里西拉是最可爱的，”他在帖子中说。",
         "source": "Facebook",
@@ -223,6 +295,8 @@
       },
       {
         "tag": "META",
+        "category": "市场动态",
+        "categoryTone": "general",
         "title": "Meta-analysis Links Lower Grip Strength to Higher Atrial Fibrillation Risk",
         "titleZh": "荟萃分析将较低的握力与较高的心房颤动风险联系起来",
         "source": "Bioengineer.org",
@@ -231,32 +305,20 @@
       },
       {
         "tag": "META",
+        "category": "市场动态",
+        "categoryTone": "general",
         "title": "El Pasoans at food pantry receive $100 gift card from Meta",
         "titleZh": "埃尔帕索人在食品储藏室收到 Meta 提供的 100 美元礼品卡",
         "source": "KVIA",
         "url": "https://news.google.com/rss/articles/CBMilgFBVV95cUxQUDQ3RldhaVRyZlJhaV9nM252Nl9IeFRtVS1MUEJ5QkxZSGd4V2tSbUNMUFdESzRreThHUGZuWVZpalN0cXphN0NFaTRGT1dyOU9wVlRzY0pyaDVpMFloTzhqd18yVWtZeVo2NjlkVFIwN21Sa3lUdWNkanZ5bGVpM2RHLXBNOW9ZcFlQTWw1a0QzVDUxRGc?oc=5",
         "publishedAt": "2026-12-13T00:03:11.000Z"
-      },
-      {
-        "tag": "META",
-        "title": "Meta provides free AI glasses to blind veterans in El Paso",
-        "titleZh": "Meta 为埃尔帕索的盲人退伍军人提供免费人工智能眼镜",
-        "source": "KDBC",
-        "url": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxNSjI1d3k2SW1oOGpYbVlURENWZnJ3Q01pZ1BDbktUQ3VLak5sbXNkUGRLb3N5Z3JLaTF6R2xtbGNfS2E1aGltUHlCU1ZSSnQ0YWEyblE1YnJudjNNQ2cxMkVzUmdOZ0FaLXdrUVdhelVyaEppTWoybnJnbkFlQ25hTkxNQ1k2RXlPaHZwbk9teFRNUEczSFVRdWM1bWotMUdFZFVmTUE4blU?oc=5",
-        "publishedAt": "2026-12-13T00:01:17.000Z"
-      },
-      {
-        "tag": "META",
-        "title": "Meta Loses Fight in EU Data Dispute, Court Confirms EU Regulatory Power",
-        "titleZh": "Meta 在欧盟数据纠纷中败诉，法院确认欧盟监管权",
-        "source": "ASHARQ AL-AWSAT English",
-        "url": "https://news.google.com/rss/articles/CBMiswFBVV95cUxPN21vZC1GcHNfODI2WXRVUWZWTC1rYUJaSmExN2piUDE1V2ZXWHRreDR4V1ZVWmhKTG9XNWFoalF0T1dDNE9nS3h0cHlxd0hlM0R1cjEtMWNfemZPWU1IcEpxN2lCU0lzT2x4VVAzNEl4V2FFZ0h3UnVuaUFPOGt2WlNKRm1yMGJBcW0yeExUTzF5ZlpDejhFZ1FITEpUQVM3UUFUNWdxam9LV1o0TWdRdlcxTQ?oc=5",
-        "publishedAt": "2026-12-12T23:23:12.000Z"
       }
     ],
     "TSLA": [
       {
         "tag": "TSLA",
+        "category": "市场动态",
+        "categoryTone": "general",
         "title": "Tesla Was “Going to Make $8” in 2025, per George Noble, and Made $1.66. Why Trust Today’s Estimates?",
         "titleZh": "根据 George Noble 的说法，特斯拉到 2025 年“将赚到 8 美元”，但最终却赚到了 1.66 美元。为什么相信今天的估计？",
         "source": "TIKR.com",
@@ -265,14 +327,8 @@
       },
       {
         "tag": "TSLA",
-        "title": "Is SpaceX Stock a Buy Now That a Merger With Tesla Is Off the Table?",
-        "titleZh": "既然与特斯拉的合并已不可能，那么 SpaceX 的股票是否值得买入？",
-        "source": "The Globe and Mail",
-        "url": "https://news.google.com/rss/articles/CBMi5wFBVV95cUxOWWNrOVZkMXNyRlZ6Yjh3S1V5WE5wejhobmRoejdXUzZ3R3JIN21SRVNDdFMzcVpxVnNGLWxwWDUtMEQwVjhMR2pkMjlGZGE0Q3B6ZllPQzl2LVVlVUwyYzhhUHFNQXVVUmJ4Qk9ucVY5ZDRUMTdrS1kyYkR2WENPNWRPbWpLZ1JtckRhYXRRbnpRVE5DcFV5dkFVVG1QVEQ0X05OVXVURXRnR1BPdVFhdXV4Z1h3b2JDT1NueVpNMWoxMFRNV0RScHJVQ29rZWRkNWxlRWVYMXpFZU1CcUYxM1Nja0Zha1E?oc=5",
-        "publishedAt": "2026-12-12T20:03:18.000Z"
-      },
-      {
-        "tag": "TSLA",
+        "category": "市场动态",
+        "categoryTone": "general",
         "title": "SA Asks: What should Tesla investors be watching for near term? (TSLA:NASDAQ)",
         "titleZh": "SA 问：特斯拉投资者近期应该关注什么？ （特斯拉：纳斯达克）",
         "source": "Seeking Alpha",
@@ -281,6 +337,8 @@
       },
       {
         "tag": "TSLA",
+        "category": "市场动态",
+        "categoryTone": "general",
         "title": "“The Bid That Carried This Stock for Six Weeks Is Gone”: Tesla Sinks 11% in a Month as SpaceX Talks End",
         "titleZh": "“支撑这只股票六周的出价已经消失”：随着 SpaceX 谈判结束，特斯拉一个月内股价下跌 11%",
         "source": "TIKR.com",
@@ -289,16 +347,30 @@
       },
       {
         "tag": "TSLA",
+        "category": "市场动态",
+        "categoryTone": "general",
         "title": "SpaceX Stock Rises 3.98% to $144.76 After Tesla Merger Talks End",
         "titleZh": "特斯拉合并谈判结束后 SpaceX 股价上涨 3.98% 至 144.76 美元",
         "source": "Wisevoter",
         "url": "https://news.google.com/rss/articles/CBMikwFBVV95cUxPTEJrb0VEU0xoLVNPOTYyQWUxLUhMUzB5aFJTQklqbVhZN1lFZkNlNlBTNzlvWGc1QW1VWGlDSmdnWE1mZ2RaSVFQZV9HaDltbk1OTjJJbUlBUFNDOTU0bWU2NGNJSmlxMTFJeWtYdmQwZWVaNl93R3JTZ3hPbVJBWERQOEJxclYzUGZ4YkFEMW54LWM?oc=5",
         "publishedAt": "2026-12-12T19:29:00.000Z"
+      },
+      {
+        "tag": "TSLA",
+        "category": "资本开支",
+        "categoryTone": "capex",
+        "title": "Is Tesla (TSLA) Building A $10 Billion Texas Solar And AI Hub?",
+        "titleZh": "特斯拉 (TSLA) 正在斥资 100 亿美元在德克萨斯州建设太阳能和人工智能中心吗？",
+        "source": "Yahoo Finance",
+        "url": "https://finance.yahoo.com/energy/articles/tesla-tsla-building-10-billion-171702154.html?.tsrc=rss",
+        "publishedAt": "2026-12-12T17:17:02.000Z"
       }
     ],
     "ANT": [
       {
         "tag": "ANT",
+        "category": "市场动态",
+        "categoryTone": "general",
         "title": "OpenAI and Anthropic “Are IBM and Oracle,” per an AI Startup Founder. So Who Becomes the Microsoft of AI?",
         "titleZh": "据一位 AI 初创公司创始人介绍，OpenAI 和 Anthropic “是 IBM 和 Oracle”。那么谁会成为人工智能领域的微软呢？",
         "source": "TIKR.com",
@@ -307,6 +379,8 @@
       },
       {
         "tag": "ANT",
+        "category": "市场动态",
+        "categoryTone": "general",
         "title": "Anthropic raises a red flag weeks before training its next model",
         "titleZh": "Anthropic 在训练下一个模型前几周发出了危险信号",
         "source": "Yahoo Finance",
@@ -315,6 +389,8 @@
       },
       {
         "tag": "ANT",
+        "category": "市场动态",
+        "categoryTone": "general",
         "title": "Anthropic Model 7: 186.32 Score, R&D Risk Uncertain",
         "titleZh": "人择模型7：186.32分，研发风险不确定",
         "source": "shattered.io",
@@ -323,6 +399,8 @@
       },
       {
         "tag": "ANT",
+        "category": "市场动态",
+        "categoryTone": "general",
         "title": "Math war erupts as OpenAI undercuts Anthropic proof claims",
         "titleZh": "OpenAI 削弱人择证明主张，数学战争爆发",
         "source": "Scientific American",
@@ -331,6 +409,8 @@
       },
       {
         "tag": "ANT",
+        "category": "市场动态",
+        "categoryTone": "general",
         "title": "Experts criticize Anthropic for imposing restrictive limits on cryptography research",
         "titleZh": "专家批评 Anthropic 对密码学研究施加限制",
         "source": "FlipItMoney",
@@ -341,6 +421,8 @@
     "PLTR": [
       {
         "tag": "PLTR",
+        "category": "财报/指引",
+        "categoryTone": "earnings",
         "title": "Palantir (NASDAQ: PLTR) Stock Trades At 79x Earnings As February Guidance Looms Large For Investors",
         "titleZh": "Palantir（纳斯达克股票代码：PLTR）股票交易价格为 79 倍，二月份指引对投资者而言意义重大",
         "source": "Foreign Policy Journal",
@@ -349,6 +431,8 @@
       },
       {
         "tag": "PLTR",
+        "category": "市场动态",
+        "categoryTone": "general",
         "title": "Palantir Has “the Best Financials” of Any Company in the Market, Says CEO Alex Karp. Is He Right?",
         "titleZh": "Palantir 首席执行官亚历克斯·卡普 (Alex Karp) 表示，其财务状况是市场上“最好的”。他是对的吗？",
         "source": "TIKR.com",
@@ -357,14 +441,8 @@
       },
       {
         "tag": "PLTR",
-        "title": "PLTR Jun 2028 30.000 call (PLTR280616C00030000) stock price, news, quote and history",
-        "titleZh": "PLTR Jun 2028 30.000 call (PLTR280616C00030000) 股票价格、新闻、报价和历史",
-        "source": "Yahoo Finance Australia",
-        "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE9nTFBIbVQtdGFNTzhvVnl0bmtDcjVYTmZRNXgxZ2M1dEk4cnpzOGU1amNUdklkQzZqUDJZYkNaQVQwcERYM3A2SVZ5YVY5UTZNa0Q2RlQzcFQ5MThaNmFxV1g1cy03UQ?oc=5",
-        "publishedAt": "2026-12-12T14:13:01.000Z"
-      },
-      {
-        "tag": "PLTR",
+        "category": "市场动态",
+        "categoryTone": "general",
         "title": "“It’s Crazy Important That Nvidia Works,” Says Palantir’s Alex Karp. Nvidia’s Open Models Are a Big Reason Why",
         "titleZh": "Palantir 的 Alex Karp 表示：“Nvidia 的运行非常重要。” Nvidia 的开放模型是一个重要原因",
         "source": "TIKR.com",
@@ -373,24 +451,30 @@
       },
       {
         "tag": "PLTR",
-        "title": "PLTR Jan 2027 155.000 put (PLTR270122P00155000) stock price, news, quote and history",
-        "titleZh": "PLTR Jan 2027 155.000 put (PLTR270122P00155000) 股票价格、新闻、报价和历史",
+        "category": "市场动态",
+        "categoryTone": "general",
+        "title": "PLTR Dec 2026 125.000 put (PLTR261231P00125000) stock price, news, quote and history",
+        "titleZh": "PLTR Dec 2026 125.000 put (PLTR261231P00125000) 股票价格、新闻、报价和历史",
         "source": "Yahoo Finance Australia",
-        "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTFBHR1ZsZ1cxMDAtWG5YVkR6NDA1QUFzU3hhT2QyRUJIX25EWk11dU1PQTFZNHIwOWxVTGtTSDdvZnA2ZkRrblNHUXhBQjdhY0toVk9zSTVxTUlDUnZJcUZZbkpDRGU1UQ?oc=5",
-        "publishedAt": "2026-12-12T12:38:09.000Z"
+        "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE1oVS14ZzdUWTIxVVI5ZWgxQjdGWWdhNWc3YVFiRF94Z1NVMG1xaEhwQzJNQnBucl82NHM2dkJOVGRqckNVcjVBcTlUN2NNVlpMTU95S3NrWC1UWE8zQ2Q3cVZhWUhZdw?oc=5",
+        "publishedAt": "2026-12-12T12:58:36.000Z"
+      },
+      {
+        "tag": "PLTR",
+        "category": "市场动态",
+        "categoryTone": "general",
+        "title": "PLTR Jan 2027 100.000 put (PLTR270122P00100000) stock price, news, quote and history",
+        "titleZh": "PLTR Jan 2027 100.000 put (PLTR270122P00100000) 股票价格、新闻、报价和历史",
+        "source": "Yahoo Finance Australia",
+        "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE9pTHl4YzU2b3llTlNZN3dyUGozajhpamNFVVdDRHZsUzRONnJJS05yMDU2SUVhNHRVU1hDUEF3OVNjMFQxV3R2empFSXZlNGZOckM1WHJqS3o4emZmZzNYWlJUbVdXdw?oc=5",
+        "publishedAt": "2026-12-12T10:28:12.000Z"
       }
     ],
     "AVGO": [
       {
         "tag": "AVGO",
-        "title": "AVGO Dec 2026 392.500 call (AVGO261216C00392500) stock price, news, quote and history",
-        "titleZh": "AVGO Dec 2026 392.500 call (AVGO261216C00392500) 股票价格、新闻、报价和历史",
-        "source": "Yahoo Finance UK",
-        "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTFBWV19OR2RQcVdMM25iMmprRXhnaXRxZ2VYQ25ETkxnaUoyNEZmSWlUcTZ2bnVxRmhfUzRheGJMbXB0QUtPOGhoNHZOTnJmdkdqOGRFcmJCeDh2b0JPRWs0ZWNJYV9QZw?oc=5",
-        "publishedAt": "2026-12-12T21:34:05.000Z"
-      },
-      {
-        "tag": "AVGO",
+        "category": "评级/资金",
+        "categoryTone": "rating",
         "title": "Broadcom Is “a Net Beneficiary” of Any Nvidia Trouble, per an Analyst. Nvidia’s Mess Is Broadcom’s Opening",
         "titleZh": "一位分析师表示，博通是 Nvidia 任何麻烦的“净受益者”。英伟达混乱是博通的开局",
         "source": "TIKR.com",
@@ -399,6 +483,8 @@
       },
       {
         "tag": "AVGO",
+        "category": "财报/指引",
+        "categoryTone": "earnings",
         "title": "AVGO Stock Jumps 8.7% to $350.80 After $35.4B Q4 Revenue",
         "titleZh": "第四季度营收 35.4B 美元后，AVGO 股价上涨 8.7% 至 350.80 美元",
         "source": "FinanceFeeds",
@@ -407,6 +493,8 @@
       },
       {
         "tag": "AVGO",
+        "category": "市场动态",
+        "categoryTone": "general",
         "title": "Broadcom CEO Hock Tan Is Only Counting on 60% of AI Data Centers Coming Online in 2028: Here's Why AI Demand Will Get a 'Haircut'",
         "titleZh": "Broadcom 首席执行官 Hock Tan 仅指望 2028 年 60% 的人工智能数据中心上线：这就是人工智能需求将“削减”的原因",
         "source": "Yahoo Finance",
@@ -415,24 +503,30 @@
       },
       {
         "tag": "AVGO",
+        "category": "财报/指引",
+        "categoryTone": "earnings",
         "title": "Broadcom Shares Rise 8.7% to $350.80 After Strong AI Chip Results, Lifting Samueli Stake $2.3 Billion",
         "titleZh": "人工智能芯片业绩强劲，博通股价上涨 8.7% 至 350.80 美元，Samueli 股份增加 23 亿美元",
         "source": "Wisevoter",
         "url": "https://news.google.com/rss/articles/CBMihAFBVV95cUxNbllnSFBNeDY0Y1JscWxtRXVVcFJwVkFNZXVUSEF4bTROZVE1alhKY1pPVVNYLWRTMXhxdDBBek1VaEZKTDU3eVBZUDh2LVdPM2VENDhFU19BbW1jRWw5cTl5a09qRXhLWVhjcDBmLTgwN1N2WEZhU2tVQmNac1loTGQzcW0?oc=5",
         "publishedAt": "2026-12-12T18:57:00.000Z"
+      },
+      {
+        "tag": "AVGO",
+        "category": "资本开支",
+        "categoryTone": "capex",
+        "title": "Broadcom billionaire Henry Samueli gains $2.3 billion as chipmaker's shares jump 8.7%",
+        "titleZh": "博通亿万富翁 Henry Samueli 获利 23 亿美元，芯片制造商股价上涨 8.7%",
+        "source": "Billionaires.Africa",
+        "url": "https://news.google.com/rss/articles/CBMixAFBVV95cUxPYU9hbEhhX2ZPd2x6WkVSZGZrU1BOZnhEbm1helUxbENYNFBfNWItLUh2WGZwdnlzejFsM290SFFGLURrM1RodnQ2eXUwQV9nbHQ0ZzE4QTNxbC1PbU0tTkJlc2s4UjcteXJ2M1NfS1BJaWhRMUtWWGlSbEVBV1Roc1JwRzNZWjUydGpjVHp6VEV4V3pTSHlCUkJVQTJFd3dwTmtoRDVMZ0R5Z1haNmtMdnY4TTNMX255TU5Kd2xXckkySE9X?oc=5",
+        "publishedAt": "2026-12-12T18:39:53.000Z"
       }
     ],
     "AMD": [
       {
         "tag": "AMD",
-        "title": "AMD Dec 2026 402.500 call (AMD261223C00402500) stock price, news, quote and history",
-        "titleZh": "AMD Dec 2026 402.500 call (AMD261223C00402500) 股票价格、新闻、报价和历史",
-        "source": "Yahoo Finance Australia",
-        "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE5oU3dGeFJlREZlcjRGMTNzekFCSkpVLU81Y0VmcWY3dlV5c1h3cFhwRDk4bko4V0E1NFBoS1h2WjZxTlkzQUgtd0lLTk0xSzhqMXJpNmo4Y3RtTkhXVlNFVE5Xd2Y?oc=5",
-        "publishedAt": "2026-12-12T20:50:36.000Z"
-      },
-      {
-        "tag": "AMD",
+        "category": "市场动态",
+        "categoryTone": "general",
         "title": "Musk Touts “Grok Build” as AMD Cuts a Month of Work to a Week. That’s Good News for SpaceX",
         "titleZh": "AMD 将一个月的工作缩减为一周，马斯克大力宣传“Grok Build”。这对 SpaceX 来说是个好消息",
         "source": "Yahoo Finance",
@@ -441,14 +535,8 @@
       },
       {
         "tag": "AMD",
-        "title": "AMD Dec 2026 267.500 call (AMD261211C00267500) stock price, news, quote and history",
-        "titleZh": "AMD Dec 2026 267.500 call (AMD261211C00267500) 股票价格、新闻、报价和历史",
-        "source": "Yahoo Finance Australia",
-        "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE1fckZFTzhFVUs0STA5MnB6eGZUT2NyQXRVSU5TS1k4bUdHamx5QUg5bk53TkMzXzAtN243bENsbVV5S1VCZDJiVXZiV3JUcnBwQjVXUDF2S244dkdMN1oxbVlTcks?oc=5",
-        "publishedAt": "2026-12-12T19:09:09.000Z"
-      },
-      {
-        "tag": "AMD",
+        "category": "市场动态",
+        "categoryTone": "general",
         "title": "Fidelity Ranks Nvidia 1st of 3,835 Stocks; AMD Stake 2.1x",
         "titleZh": "富达将 Nvidia 在 3,835 只股票中排名第一； AMD 股份 2.1 倍",
         "source": "FourWeekMBA",
@@ -457,16 +545,40 @@
       },
       {
         "tag": "AMD",
+        "category": "市场动态",
+        "categoryTone": "general",
         "title": "Forget Microsoft: AMD Has More to Lose if OpenAI Is “the WeWork of AI”",
         "titleZh": "忘掉微软吧：如果 OpenAI 是“人工智能领域的 WeWork”，AMD 会损失更多",
         "source": "TIKR.com",
         "url": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxOV1BwM09PRV9LV1QxV2VLQk8yX0pxcUZnOXhYT2lBVUNFNEp0Q1haeXI5NjZDVThHclQtQ3VRdVA0SDFSSUQxQW5tSXM0NnRWME81S2pHVFpaMFR4aWtCZ2NGSTg2Y3FPaWhrUW5lZnl5dUpoeV9WNktjeDViZktqY3dBQ0lJeEdPekRmWmNkMzZreVlRUlpKSERVcHBGX3o2dG9BQWxVdHRGQQ?oc=5",
         "publishedAt": "2026-12-12T18:25:42.000Z"
+      },
+      {
+        "tag": "AMD",
+        "category": "市场动态",
+        "categoryTone": "general",
+        "title": "AMD Dec 2026 385.000 put (AMD261207P00385000) stock price, news, quote and history",
+        "titleZh": "AMD Dec 2026 385.000 put (AMD261207P00385000) 股票价格、新闻、报价和历史",
+        "source": "Yahoo Finance UK",
+        "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE1WTDBNVDBTdjZPQlAzc1ZvOHFRelV2c3g5LXVRamRuM1k4WkRVVFppR1Zja0pZR2FZSXNzN3Y3czc5cGdxMW40X1gzSkMzZzlLTnZHZXVncXlRTlEycC14M25fY3E?oc=5",
+        "publishedAt": "2026-12-12T17:00:54.000Z"
+      },
+      {
+        "tag": "AMD",
+        "category": "市场动态",
+        "categoryTone": "general",
+        "title": "AMD Dec 2027 1120.000 call (AMD271217C01120000) interactive stock chart",
+        "titleZh": "AMD Dec 2027 1120.000 call (AMD271217C01120000) 互动股票图表",
+        "source": "Yahoo Finance UK",
+        "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTFBNVGNPRkNJMDJfTjJNWVd0V1NoaEtYX2RjN20wV3ptOXA2UExWN3ZDdnRhZExmdVE3YkRXT0Z6YkNTbHZaNHo1RTdpb2RrMjZmTlJPclN6RHU0NzVOSEgyMWVLTTdGMlZhSllqMg?oc=5",
+        "publishedAt": "2026-12-12T16:02:27.000Z"
       }
     ],
     "TSM": [
       {
         "tag": "TSM",
+        "category": "市场动态",
+        "categoryTone": "general",
         "title": "NVIDIA vs. Taiwan Semiconductor Manufacturing: Which Arti... - London School of Business and Research (LSBR)",
         "titleZh": "NVIDIA 与台湾积体电路制造公司：哪个技术... - 伦敦商业与研究学院 (LSBR)",
         "source": "London School of Business and Research (LSBR)",
@@ -475,6 +587,8 @@
       },
       {
         "tag": "TSM",
+        "category": "市场动态",
+        "categoryTone": "general",
         "title": "The author says TSMC's pullback reflects an ind...",
         "titleZh": "作者表示，台积电的回调反映了...",
         "source": "Pluang",
@@ -483,6 +597,8 @@
       },
       {
         "tag": "TSM",
+        "category": "市场动态",
+        "categoryTone": "general",
         "title": "A Taiwan Crisis Means “a $10 Trillion GDP Loss,” per a Hard Fork Guest. TSMC Holders Own That Risk",
         "titleZh": "一位硬分叉嘉宾表示，台湾危机意味着“10 万亿美元的 GD​​P 损失”。台积电持有者承担这一风险",
         "source": "TIKR.com",
@@ -491,6 +607,8 @@
       },
       {
         "tag": "TSM",
+        "category": "市场动态",
+        "categoryTone": "general",
         "title": "TSM270521P00195000 interactive stock chart | TSM May 2027 195.000 put stock",
         "titleZh": "TSM270521P00195000 交互式股票图表 | TSM 2027 年 5 月 195.000 认沽股票",
         "source": "Yahoo Finance Australia",
@@ -499,6 +617,8 @@
       },
       {
         "tag": "TSM",
+        "category": "市场动态",
+        "categoryTone": "general",
         "title": "TSM May 2027 450.000 put (TSM270521P00450000) stock price, news, quote and history",
         "titleZh": "TSM 2027 年 5 月 450.000 看跌期权 (TSM270521P00450000) 股票价格、新闻、报价和历史",
         "source": "Yahoo Finance Australia",
@@ -509,30 +629,18 @@
     "ASML": [
       {
         "tag": "ASML",
-        "title": "ASML Dec 2026 1495.000 call (ASML261218C01495000) stock price, news, quote and history",
-        "titleZh": "ASML Dec 2026 1495.000 call (ASML261218C01495000) 股票价格、新闻、报价和历史",
+        "category": "市场动态",
+        "categoryTone": "general",
+        "title": "ASML Jul 2027 1340.000 put (ASML270716P01340000) stock price, news, quote and history",
+        "titleZh": "ASML 2027 年 7 月 1340.000 看跌期权 (ASML270716P01340000) 股票价格、新闻、报价和历史",
         "source": "Yahoo Finance UK",
-        "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTFBJQXJ1aGFiaTM0T21BSUo1WEo3c1RUUTB4N3pOT1lGX0h0MXZoSXJQTTVUUWN0SVc3clRMRk5GdE1BQ2NNZk1icHlyRWhEQVBWLUdRc3g1ekozWjAxMFMxMEJ1dFc4Zw?oc=5",
-        "publishedAt": "2026-12-12T22:29:42.000Z"
+        "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTFBmd1A0MnhCSE9SRnA3MDVwQkF3MVVhX3dNTW04VlJwUy0xbl9XN3JrWVJ1OGo1aVd4RFV2blhfUEU2b1ZOVk1FQ0hKcWRNVksySUkyWEMzNEFMVEJUQ0FWdGxVMUJsdw?oc=5",
+        "publishedAt": "2026-12-12T15:11:07.000Z"
       },
       {
         "tag": "ASML",
-        "title": "TT,BLK,TRGP,AMAT,GOOGL,ANET,AAPL,TXG,JPM,ADI,URI,DASH,ASML,COST,V,LLY,UBER,GD,DELL,DXCM,PANW,NVDA,META,CEG,SNOW,PWR,INCY,FCX,HOOD,AMZN | Stock Prices | Quote Comparison - Yahoo Finance",
-        "titleZh": "TT、BLK、TRGP、AMAT、GOOGL、ANET、AAPL、TXG、JPM、ADI、URI、DASH、ASML、COST、V、LLY、UBER、GD、戴尔、DXCM、PANW、NVDA、META、CEG、SNOW、PWR、INCY、FCX、HOOD、AMZN |股票价格|报价比较 - 雅虎财经",
-        "source": "Yahoo! Finance Canada",
-        "url": "https://news.google.com/rss/articles/CBMigAJBVV95cUxQM1Y4Nll4bWhoTUJ4WVhaaDVxd3BpYUQ5OEhIc2ZXNkVWNS1raDlWZXNXZVV0aklKV3FrY2JhbXVZM3hIQW1uTERxY1dxdU80UEJtWTc2V0lkT21iRnIzTHFpZmZVN3BIOTFWMHZUZ1BrTjltNXpFWHFPM1RlQVVCd3JGanQ2cVRENEVUSkJUTjVjclRRNGdtdHh1WlU4bnhtMlFaaHNINE9wUWQ1M1RCV3lWdlFZSlJYeG5qcmpXdEt4QnNKTXZkODlXV3V2dl92V3U2czlYSjVvcjBVSHV0ZmI5bTJPUWxOckNtRnhpWDdhMm50LUJPTVBmN2RFN1Zi?oc=5",
-        "publishedAt": "2026-12-12T19:38:00.000Z"
-      },
-      {
-        "tag": "ASML",
-        "title": "ASML Jan 2027 560.000 put (ASML270115P00560000) Stock Forum & Discussion - Yahoo Finance",
-        "titleZh": "ASML 2027年1月 560.000 看跌期权 (ASML270115P00560000) 股票论坛和讨论 - 雅虎财经",
-        "source": "Yahoo! Finance Canada",
-        "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTFBvbExpa0N3cm90RlloSGhya2FZbGJZczN1aEhJOUQwcFRMbzZVaVdOSWU2a0VobGk3YXRmSDhhMmJkZ1RGZDNRMEQ2YmNRcFBpVmdJZ2V1c2NFaWZnRVBnUjdDc1hLNmN3Sm9Jb2NNNi1vYkE?oc=5",
-        "publishedAt": "2026-12-12T18:45:59.000Z"
-      },
-      {
-        "tag": "ASML",
+        "category": "市场动态",
+        "categoryTone": "general",
         "title": "ASML Dec 2026 840.000 put (ASML261211P00840000) interactive stock chart",
         "titleZh": "ASML Dec 2026 840.000 put (ASML261211P00840000) 交互式股票图表",
         "source": "Yahoo Finance Australia",
@@ -541,16 +649,50 @@
       },
       {
         "tag": "ASML",
-        "title": "ASML Dec 2026 1337.500 put (ASML261218P01337500) interactive stock chart",
-        "titleZh": "ASML Dec 2026 1337.500 put (ASML261218P01337500) 互动股票图表",
+        "category": "市场动态",
+        "categoryTone": "general",
+        "title": "ASML Dec 2026 800.000 call (ASML261231C00800000) stock price, news, quote and history",
+        "titleZh": "ASML Dec 2026 800.000 call (ASML261231C00800000) 股票价格、新闻、报价和历史",
         "source": "Yahoo Finance Australia",
-        "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE5COUJQY0VZd2xfUk1uTlhFbHhzMHA2UWp6ZEw2SkhMLWpRWmVDMEJna3VpSXVWMzkzRnhGRjZBdlRFNDFnOTd2cGktQm85Zk1fcTRQMnFJX3Y0ZmE5WllSWnJwRU11SEV6dTBhdFJB?oc=5",
-        "publishedAt": "2026-12-12T11:21:50.000Z"
+        "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE44dERzeFBCQWVzQkRRQUpNN0RyOUhBdHV2Ujc3a0ZGRWl3YWRTOVJMTVRlMG4xdGY4UTVKNF8tN2lMTXhoTXdkOHo2Uldyc2JoYnBQZnB2Q2N5dmlaTjcxUHB2UjNfZw?oc=5",
+        "publishedAt": "2026-12-12T12:53:21.000Z"
+      },
+      {
+        "tag": "ASML",
+        "category": "市场动态",
+        "categoryTone": "general",
+        "title": "ASML Dec 2027 2900.000 call (ASML271217C02900000) interactive stock chart",
+        "titleZh": "ASML Dec 2027 2900.000 call (ASML271217C02900000) 互动股票图表",
+        "source": "Yahoo Finance Australia",
+        "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTFBMa2M1b1hzTFV2NnRIaTBmSzUtMDFiUGkwTTByYy1lX29pYWltNVhzZmVDSmNaOEU0X1pDbXh5SHpRaDZTNzhDcFFDYmVPcEoyV2tuU2w2SEtFMVRrQ2w0NWJzUVA2d2I0QU41Z29B?oc=5",
+        "publishedAt": "2026-12-12T09:26:14.000Z"
+      },
+      {
+        "tag": "ASML",
+        "category": "市场动态",
+        "categoryTone": "general",
+        "title": "ASML Dec 2026 880.000 call (ASML261211C00880000) interactive stock chart",
+        "titleZh": "ASML Dec 2026 880.000 call (ASML261211C00880000) 互动股票图表",
+        "source": "Yahoo Finance Australia",
+        "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE9mVTJabVA2VF8wQWpGZ044SkRQb290UWxqRlZORWtUaEZ0MmJqZUphMnhhamdVblBuZXV6aG9ETVBTdTZHSWhyd3BtZ1E2T3FwVDJic1MwXzM4OERGZzdKVzZrWnF1cko3Y2lZVE9n?oc=5",
+        "publishedAt": "2026-12-12T05:42:35.000Z"
       }
     ],
     "MU": [
       {
         "tag": "MU",
+        "category": "芯片/交付",
+        "categoryTone": "product",
+        "title": "Sandisk Stock $85.59: Sat Out Chip Rally, Micron Next",
+        "titleZh": "Sandisk 股票 85.59 美元：芯片反弹，美光下一个",
+        "source": "FinanceFeeds",
+        "url": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxNb3hlQXJDSEZTam1CTUFFT2hrSTJtTGpmZXBNeV9IdXdxTlEtdG1VX05zM29BOWtUQksxNVM0UjNtV2dESFY4UHBTZXV6THNLMUpWQ1B1dUl6M3k5RmZMcDlJdzh4X2ExUHk3VmJhMUtPX2RGbG84bjg4TUpCMjhwSXg2RGJzZXkzc1lzZ0JrT0tkYlo5R2Q4RjlKdFg0aEUxUnVxdnFVdmg?oc=5",
+        "publishedAt": "2026-12-13T01:17:13.000Z"
+      },
+      {
+        "tag": "MU",
+        "category": "芯片/交付",
+        "categoryTone": "product",
         "title": "Samsung narrows HBM market share gap with SK hynix to 9 points",
         "titleZh": "三星将 HBM​​ 市场份额与 SK 海力士的差距缩小至 9 个百分点",
         "source": "Chosunbiz",
@@ -559,6 +701,8 @@
       },
       {
         "tag": "MU",
+        "category": "评级/资金",
+        "categoryTone": "rating",
         "title": "Micron could split its stock in 2027, but the a...",
         "titleZh": "美光可能会在 2027 年分割其股票，但...",
         "source": "Pluang",
@@ -567,6 +711,8 @@
       },
       {
         "tag": "MU",
+        "category": "芯片/交付",
+        "categoryTone": "product",
         "title": "(HBM) Investment Analysis and Advice (HBM:CA)",
         "titleZh": "(HBM) 投资分析和建议 (HBM:CA)",
         "source": "Stock Traders Daily",
@@ -575,14 +721,8 @@
       },
       {
         "tag": "MU",
-        "title": "Weekly Equities Outlook: Oracle, Micron Technology & Nike",
-        "titleZh": "每周股票展望：甲骨文、美光科技和耐克",
-        "source": "FOREX.com",
-        "url": "https://news.google.com/rss/articles/CBMipwFBVV95cUxPQ0xzMmdFcGZJSENqREJudFAxNnlxTVY1RDBSTFdZV1BMS3lfS0VyMjcxR18zNmFvWmZNUGpFS3d3QXdoQmN0d0t5X3FVRGI2TnhFbnpFTnhEWFF0V1cwdllWZjNQOVhmLWpmX2hVZ2NONjhtSktrWXRVWFpzR0dyZVBLZ0ZzMVowaHRBU1QzZWI5YjdyM3d2Y1BnU2hIN01aVFNGSVhnWQ?oc=5",
-        "publishedAt": "2026-12-12T23:05:05.000Z"
-      },
-      {
-        "tag": "MU",
+        "category": "市场动态",
+        "categoryTone": "general",
         "title": "Futures: Market Battered With Oracle, Micron Due",
         "titleZh": "期货：市场因甲骨文、美光到期而遭受重创",
         "source": "Investor's Business Daily",
@@ -593,6 +733,8 @@
     "ANET": [
       {
         "tag": "ANET",
+        "category": "市场动态",
+        "categoryTone": "general",
         "title": "Primer: Arista Networks (ANET US) - Dec 2026",
         "titleZh": "入门读物：Arista Networks (ANET US) - 2026 年 12 月",
         "source": "Smartkarma",
@@ -601,40 +743,40 @@
       },
       {
         "tag": "ANET",
-        "title": "TT,BLK,TRGP,AMAT,GOOGL,ANET,AAPL,TXG,JPM,ADI,URI,DASH,ASML,COST,V,LLY,UBER,GD,DELL,DXCM,PANW,NVDA,META,CEG,SNOW,PWR,INCY,FCX,HOOD,AMZN | Stock Prices | Quote Comparison - Yahoo Finance",
-        "titleZh": "TT、BLK、TRGP、AMAT、GOOGL、ANET、AAPL、TXG、JPM、ADI、URI、DASH、ASML、COST、V、LLY、UBER、GD、戴尔、DXCM、PANW、NVDA、META、CEG、SNOW、PWR、INCY、FCX、HOOD、AMZN |股票价格|报价比较 - 雅虎财经",
-        "source": "Yahoo! Finance Canada",
-        "url": "https://news.google.com/rss/articles/CBMigAJBVV95cUxQM1Y4Nll4bWhoTUJ4WVhaaDVxd3BpYUQ5OEhIc2ZXNkVWNS1raDlWZXNXZVV0aklKV3FrY2JhbXVZM3hIQW1uTERxY1dxdU80UEJtWTc2V0lkT21iRnIzTHFpZmZVN3BIOTFWMHZUZ1BrTjltNXpFWHFPM1RlQVVCd3JGanQ2cVRENEVUSkJUTjVjclRRNGdtdHh1WlU4bnhtMlFaaHNINE9wUWQ1M1RCV3lWdlFZSlJYeG5qcmpXdEt4QnNKTXZkODlXV3V2dl92V3U2czlYSjVvcjBVSHV0ZmI5bTJPUWxOckNtRnhpWDdhMm50LUJPTVBmN2RFN1Zi?oc=5",
-        "publishedAt": "2026-12-12T19:38:00.000Z"
-      },
-      {
-        "tag": "ANET",
-        "title": "ANET Dec 2026 129.000 call (ANET261211C00129000) stock price, news, quote and history",
-        "titleZh": "ANET Dec 2026 129.000 call (ANET261211C00129000) 股票价格、新闻、报价和历史",
-        "source": "Yahoo Finance Australia",
-        "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE5IbS1RYWxVeDJCWUVoTy00VU5vSXp1NDdHVEVLVERzWkNDVUtQUjFlcjQwQjViTGF6OFVxeDBndXA5ckhvX3pLVjVUa1FBSFNHWVQxNzdvNkFGanZlYXhTaDBYVWxBQQ?oc=5",
-        "publishedAt": "2026-12-12T12:45:39.000Z"
-      },
-      {
-        "tag": "ANET",
-        "title": "ANET Dec 2026 250.000 put (ANET261211P00250000) interactive stock chart",
-        "titleZh": "ANET 2026 年 12 月 250.000 看跌期权 (ANET261211P00250000) 交互式股票图表",
-        "source": "Yahoo Finance Australia",
-        "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTFBmWk1xQ2xLY05DLWpZZHUxSWRJaUJmMlBKeEJYVy14MVd4bTA2aTVqa3JqUDdWX1hSUEtKUTdDTmpTY0M4OU5jUDNEclRUaGVWdDNZaTNRWTlGWE90aEt2bmNZWGsyVHhfZ1hWZkpR?oc=5",
-        "publishedAt": "2026-12-12T10:34:52.000Z"
-      },
-      {
-        "tag": "ANET",
+        "category": "市场动态",
+        "categoryTone": "general",
         "title": "Arista Networks (ANET): New Buy Recommendation for This Technology Giant",
         "titleZh": "Arista Networks (ANET)：对这家科技巨头的新买入建议",
         "source": "The Globe and Mail",
         "url": "https://news.google.com/rss/articles/CBMi7AFBVV95cUxNS08tZk81MUh4WmtKOWdwazhNNGduSmgzYXlzZ1NlVUhnaUJwc0F5QmRUUmIzVzUzSjBpVjBVY0xVbG5CMkhhZEY2aVp2Y2hwZWZEZGtwLUJoUmRZb0ZtaXNBVEVyVUpRYUdwUnF6em16QS1sOG5oTGVkMVoxcGNQVVpHQWo5a1h4a2dnaTJITGE3OXJuMU9IbWxQc3NJTTh2dGdqR3JDWjEyZGdUSzhOZkxZc3ljRmlIdkNQM1p6d3ZyNEdDRmg2dnB1M01WWjlZd0lVc3VMem54MHN0OXFQTmpiaGNRa084dkxDOQ?oc=5",
         "publishedAt": "2026-12-12T10:16:36.000Z"
+      },
+      {
+        "tag": "ANET",
+        "category": "市场动态",
+        "categoryTone": "general",
+        "title": "Form 144 Arista Networks For: 12 December By Investing.com",
+        "titleZh": "144 表 Arista Networks 日期：12 月 12 日 作者：Investing.com",
+        "source": "Investing.com India",
+        "url": "https://news.google.com/rss/articles/CBMiowFBVV95cUxNUmpMbHB6M05zbUpoR012UHotVzhjWkJaWnAxTUl2X0NSRTQtV1RLYWhpWkNQblg4RVdkeGpwVGZfMkFIN1o1M3Z2aVFVSjN6RUVhVXpBU0licG9sV3B1NnVXc2RRVzgya3RER1ZhUHBldEtBc0dmR1I4TlJFV1NyTDIyT1RyQzRyT3RabmJLWXZBd3ZmRTNaSWdHa2tkdnh3QXp3?oc=5",
+        "publishedAt": "2026-12-12T10:09:41.000Z"
+      },
+      {
+        "tag": "ANET",
+        "category": "市场动态",
+        "categoryTone": "general",
+        "title": "ANET Dec 2026 100.000 put (ANET261211P00100000) stock price, news, quote and history",
+        "titleZh": "ANET 2026 年 12 月 100.000 看跌期权 (ANET261211P00100000) 股票价格、新闻、报价和历史",
+        "source": "Yahoo Finance UK",
+        "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE1Ld1I1V1h2Z1FZM0owZzVXZlo0V09oSGprVnA0S1hSc2o1UURGalF5ZE5rQTV4QlkyTnA3VHhYUkdVZFpqc05hMjBOQlM5bmk3RGZ1VmNmMlYwVzRsRGxOVkRPYXpnZw?oc=5",
+        "publishedAt": "2026-12-12T03:21:10.000Z"
       }
     ],
     "VRT": [
       {
         "tag": "VRT",
+        "category": "监管/政策",
+        "categoryTone": "policy",
         "title": "Hawley Wants a One-Year Data Center Moratorium. So Far, Local Bans Have Stalled Just 2.3 GW. Good News for Vertiv",
         "titleZh": "霍利希望暂停数据中心一年。到目前为止，地方禁令仅停滞了 2.3 吉瓦。Vertiv (Vertiv) 的好消息",
         "source": "TIKR.com",
@@ -643,6 +785,8 @@
       },
       {
         "tag": "VRT",
+        "category": "市场动态",
+        "categoryTone": "general",
         "title": "Vertiv stock: Company backs Karman's AI cooling round",
         "titleZh": "Vertiv 股票：公司支持 Karman 的 AI 冷却轮融资",
         "source": "ad-hoc-news.de",
@@ -651,6 +795,8 @@
       },
       {
         "tag": "VRT",
+        "category": "市场动态",
+        "categoryTone": "general",
         "title": "Bank of Nova Scotia stock discloses new Vertiv-linked securities",
         "titleZh": "新斯科舍银行股票披露新的 Vertiv 相关证券",
         "source": "ad-hoc-news.de",
@@ -659,24 +805,30 @@
       },
       {
         "tag": "VRT",
-        "title": "VRT Jan 2027 170.000 put (VRT270122P00170000) Stock Price, News, Quote & History",
-        "titleZh": "VRT Jan 2027 170.000 put (VRT270122P00170000) 股票价格、新闻、报价和历史",
-        "source": "Yahoo! Finance Canada",
-        "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE0xMjYtMWZWN1ZlVzVKd1htVnUyc0ZPeWtTNmpfVzQ2WUFhVW95eGg3VnhTQmljRWZkeFlXaWItZ1dCQmZwcmNfV2hlSVdhOUhYRTR3WGl6R1pwM1hsR1RlUUR0dFg?oc=5",
-        "publishedAt": "2026-12-12T07:50:15.000Z"
-      },
-      {
-        "tag": "VRT",
+        "category": "市场动态",
+        "categoryTone": "general",
         "title": "VRT Jan 2029 350.000 put (VRT290119P00350000) Interactive Stock Chart - Yahoo Finance",
         "titleZh": "VRT Jan 2029 350.000 put (VRT290119P00350000) 互动股票图表 - 雅虎财经",
         "source": "Yahoo! Finance Canada",
         "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE4wSlRmQ09mWXVuZFhwcDZtcUUzdmFYYmRrbjZqUk5xYzdaM3F5ZEZQSFJMNHYwUHVlaFBJRk90WUNLSmVDQ1dJMHRJOEFuV0J2OWJLeEF0U1FxbFVYOEJ3XzVhbmxuTjNydHBmZg?oc=5",
         "publishedAt": "2026-12-12T06:34:12.000Z"
+      },
+      {
+        "tag": "VRT",
+        "category": "市场动态",
+        "categoryTone": "general",
+        "title": "Vertiv Holdings Co. (NYSE:VRT) Stock Rated \"Moderate Buy\" by Sell-Side Brokerages",
+        "titleZh": "Vertiv Holdings Co.（纽约证券交易所代码：VRT）股票被卖方经纪公司评为“适度买入”",
+        "source": "MarketBeat",
+        "url": "https://news.google.com/rss/articles/CBMi1wFBVV95cUxQazRsNVZ1NUZKZ0pZTlJOV0dYZWZNa3JTMURaZjI4TkR3dVA1ZEJOUUVzYWw4LXNJRllGMjc1bHNjZEZtMFM1S0RhdTdHWTBGbEhKYmpLMEpxUklmSXVKWkY0RHpkQ19pYXk3N3k4STdTUEdDRzVUdlE2WTFNemFpb1JHSF9EemR5UjFGSU9WN0ZVSUJjZWUwaXpNSzd5X1NjRTZPbVVIeHJkek9QYW5oMERlVk4xNUh4ajc5V0FoTm52RnV4U3FjSVdUSUdYQzZwNTU5WldiTQ?oc=5",
+        "publishedAt": "2026-12-12T07:42:47.000Z"
       }
     ],
     "QQQ": [
       {
         "tag": "QQQ",
+        "category": "市场动态",
+        "categoryTone": "general",
         "title": "15 Cyber Stocks Added $196B While the Nasdaq 100 Fell 2.6%",
         "titleZh": "15 只网络股票上涨 $196B，而纳斯达克 100 指数下跌 2.6%",
         "source": "FourWeekMBA",
@@ -685,6 +837,8 @@
       },
       {
         "tag": "QQQ",
+        "category": "市场动态",
+        "categoryTone": "general",
         "title": "Five Firms Join Nasdaq 100; Changes Dec. 21",
         "titleZh": "五家公司加入纳斯达克 100 指数； 12 月 21 日变更",
         "source": "Briefs Finance",
@@ -693,6 +847,8 @@
       },
       {
         "tag": "QQQ",
+        "category": "市场动态",
+        "categoryTone": "general",
         "title": "Ace Green Holdings (AGXI) Stock May Be Fully Priced Following Nasdaq Debut",
         "titleZh": "Ace Green Holdings (AGXI) 股票在纳斯达克上市后可能已完全定价",
         "source": "Yahoo Finance",
@@ -701,6 +857,8 @@
       },
       {
         "tag": "QQQ",
+        "category": "市场动态",
+        "categoryTone": "general",
         "title": "TLWR Stock Price and Chart — NASDAQ:TLWR",
         "titleZh": "TLWR 股票价格和图表 — NASDAQ:TLWR",
         "source": "TradingView",
@@ -709,6 +867,8 @@
       },
       {
         "tag": "QQQ",
+        "category": "资本开支",
+        "categoryTone": "capex",
         "title": "ANT Stock Faces a $35 Billion Test Before Joining the Nasdaq-100. Here’s Why December 15 Matters More Than December 21.",
         "titleZh": "蚂蚁金服股票在加入纳斯达克 100 指数之前面临 350 亿美元的考验。这就是为什么 12 月 15 日比 12 月 21 日更重要。",
         "source": "Yahoo Finance",
@@ -719,6 +879,8 @@
     "SPY": [
       {
         "tag": "SPY",
+        "category": "财报/指引",
+        "categoryTone": "earnings",
         "title": "Opinion: Nvidia “Might Only Earn $1.25 a Share,” per George Noble. Wall Street Disagrees. Who’s Right?",
         "titleZh": "观点：George Noble 表示，Nvidia“每股可能只能赚取 1.25 美元”。华尔街不同意。谁是对的？",
         "source": "TIKR.com",
@@ -727,6 +889,8 @@
       },
       {
         "tag": "SPY",
+        "category": "市场动态",
+        "categoryTone": "general",
         "title": "AI Fears Push Bitcoin’s Rebels Into an Unlikely Alliance With Wall Street",
         "titleZh": "对人工智能的恐惧迫使比特币的反叛者与华尔街结成不太可能的联盟",
         "source": "WSJ",
@@ -735,6 +899,18 @@
       },
       {
         "tag": "SPY",
+        "category": "市场动态",
+        "categoryTone": "general",
+        "title": "The Greek-American CIA Spy Who Helped the Afghans Defeat the Soviet Invaders",
+        "titleZh": "帮助阿富汗人击败苏联入侵者的希腊裔美国中央情报局间谍",
+        "source": "GreekReporter.com",
+        "url": "https://news.google.com/rss/articles/CBMid0FVX3lxTE5TNGhTM1doSlRmRllZOEszRW03NXNmZ1d0VHZYcXpaazFtUkI3R1J0UlRDaHBxdy1ja1BWWkVPT1NuaWRQR1F1Xzl4NWxvZC04Q3JzY1Q2SS03MzNyNUhhQnlQRXN4UENRdjBSVm5nQU9CbjZyR04w?oc=5",
+        "publishedAt": "2026-12-13T00:05:53.000Z"
+      },
+      {
+        "tag": "SPY",
+        "category": "市场动态",
+        "categoryTone": "general",
         "title": "McDonald’s Uno Happy Meal brings Naruto and Spy x Family Dec. 15",
         "titleZh": "麦当劳 Uno 开心乐园餐将于 12 月 15 日推出《火影忍者》和《间谍 x 家庭》",
         "source": "IMDb",
@@ -743,32 +919,30 @@
       },
       {
         "tag": "SPY",
+        "category": "市场动态",
+        "categoryTone": "general",
         "title": "Meet Abraham George, Indian Army veteran who left a successful Wall Street career to build a school for I",
         "titleZh": "亚伯拉罕·乔治 (Abraham George) 是一位印度退伍军人，他离开了成功的华尔街职业生涯，为我建造了一所学校",
         "source": "The Times of India",
         "url": "https://news.google.com/rss/articles/CBMihgNBVV95cUxNUi1zM1FDbWIzQ25SSmYwU1pwMW1kUm9wdWt2amRqMTRGYXFZVF95bTdYXzFIRFZqbVFmS3MwS1V6TWxNS1ZJYkpYdEVEVGxEejdFeTA5U2R2Wmt2clJkUllEajRhRUZGUjlPTGRIQlh1djU2THZIWGRoTEd3ZmxNckhrTlcyVzBZLTQ4VE81dUktMDZSTEEzMlJ1MWJjdWtYc0I1ZUw2REpRYkZONllZLWNnV0UwVkxfTXRNZkl3SHhNMzNjenlGZTZmdnVGU0Y4TnRMNFAwYnhreHM3dXNveU9kSG5vQmZIWjVTaWZjTzV4Vk9ibE5EdTk2TnY5cWxqT3NndEpCZXpUQlhIOVpEZGVPdUVYYVZrcEQxLXI2ZkVzX0MtZUhtbURXb2hZMTN5Tnd2dTlKbGJWRUFiR0VuZ0N1Vm9fVlV2SDZLNGhfbGZxYXVBUEZIOXpsdUJBSW03YmEzYmZFaUJGS05KTHhlanBva01oN1lKM2tlMXhMZkVDck53dGfSAYsDQVVfeXFMTmFzZUNta0pOYWR3cC1DeTZjYjlRdmtyOE5oS2xkREJxWTcwVkFrZmdKeFJKMTRtaDFhc2lTMVRWQlE4TXNKN1F1X1puZ0E3SnBMZE1LOHEtbG03RU5OQzllZkh1OUJEd2x5S2VBa2hvNHdGMGhrU1VScndjdGg2cjBmZG9qV2l3aTlEc0gxdk9pLWtBOUJQZjVfLUdiemJuLW5oM19yVjFEclNfMk9ldG53TEdUVEsxNDcwc1FQNTVVZzZfZ3NleFNicEgwVERLVkl0c0hfandJbEQwcU4zZFZJbTlvRnRpZlQwWEp2WGJiTEJFZGVHWF9ON19xdWZfOW5IWUc0a19jTWFTRGs2S0ExXzdWZVZ0dlg4NFZsUEJPOEZxYnhFeUJIcDFGMDFYLVRaal9oaS0wTnRzM3pxeW44LXpVREdCQUVOZE9Ha3FTZFk0WDg0T2tDOTZQTzFaY00wT19TdzE3eDVWeThNXzBaZjNpMGtKU2dTRW5fTDBkbFhDMnhoRWU2bGM?oc=5",
         "publishedAt": "2026-12-12T23:27:00.000Z"
-      },
-      {
-        "tag": "SPY",
-        "title": "‘I Spy a Fly!’ Board Book Recall: Detachable Wings Pose Choking Risk",
-        "titleZh": "“我监视一只苍蝇！”纸板书召回：可拆卸的翅膀存在窒息风险",
-        "source": "Around Prague",
-        "url": "https://news.google.com/rss/articles/CBMioAFBVV95cUxNWnR3MC1pLVJ5U1VkSndYaG9Va3M0S3ZxMTlBeWJIWXBuaVF2UFNkRjBmME9oS3d3RmZjMzZfUnVxWVJyZXdwVnEzQk01OU9DZVl0UkFqUHlYZFJ5NDdpQUU3Yy1ZVC11dTRvU1EwYVQyWjVkOTRlckdJNElRaE9HRDJMSy0tcjlDRHhhUVo5dTZpd2k0dWZmUE5xWXlvaERH?oc=5",
-        "publishedAt": "2026-12-12T23:11:49.000Z"
       }
     ],
     "SMH": [
       {
         "tag": "SMH",
-        "title": "SMH Dec 2026 507.500 call (SMH261231C00507500) interactive stock chart",
-        "titleZh": "SMH Dec 2026 507.500 call (SMH261231C00507500) 互动股票图表",
+        "category": "市场动态",
+        "categoryTone": "general",
+        "title": "SMH Dec 2026 320.000 call (SMH261231C00320000) interactive stock chart",
+        "titleZh": "SMH Dec 2026 320.000 call (SMH261231C00320000) 互动股票图表",
         "source": "Yahoo Finance Australia",
-        "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE8wZ0U3eVdieVZUZUpSMV9Mb2Nzb3ZIOVZfZW1ELTJaa1pxbzFhWXRNMlQ4Y1NIWnhZUGwzRVVBalVPN0ZPQXNLSjVFOUNvb04wRi1jZ3NkZnRIa2M2bHF2aVRGZ1hKUTJrcmtqTQ?oc=5",
-        "publishedAt": "2026-12-12T17:50:21.000Z"
+        "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE1HeUVnV3hUOWhZVVVxSXRoNWM0cmcyYmk1ZE9wYTJIUFVSU0VWNHAyTlV1X0d4WTIyVVlkNjFRRU9Da09tdXZFXzJ2dUd0Q0lMZjdHZFVCTnBBMGVZZjBCWjRCbGNlc08wVUVMcg?oc=5",
+        "publishedAt": "2026-12-12T16:56:35.000Z"
       },
       {
         "tag": "SMH",
+        "category": "市场动态",
+        "categoryTone": "general",
         "title": "The Neocloud Panic Has Chips Oversold (NASDAQ:SMH)",
         "titleZh": "Neocloud 恐慌导致芯片超卖（纳斯达克股票代码：SMH）",
         "source": "Seeking Alpha",
@@ -777,27 +951,33 @@
       },
       {
         "tag": "SMH",
-        "title": "SMH Dec 2026 347.500 put (SMH261207P00347500) stock price, news, quote and history",
-        "titleZh": "SMH Dec 2026 347.500 put (SMH261207P00347500) 股票价格，新闻，报价和历史",
-        "source": "Yahoo Finance UK",
-        "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE9sT1dvUmg3TEM1MjlIZ1NPX05Gc3k0dVAtWWZtdEhUbDBxMHdjX0ZMa3FzUHNQdFBUeXdtUUR2aThLWTM5ei1sSjhuVGcwUnl6cmlIaklXaVZuRkE4clAtYS1aSXM?oc=5",
-        "publishedAt": "2026-12-12T14:21:59.000Z"
+        "category": "评级/资金",
+        "categoryTone": "rating",
+        "title": "iShares Semiconductor ETF (SOXX) Latest Stock News & Headlines - Yahoo Finance",
+        "titleZh": "iShares Semiconductor ETF (SOXX) 最新股票新闻和头条 - 雅虎财经",
+        "source": "Yahoo! Finance Canada",
+        "url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE96Mk1XZU5zSncwVUJWalZpamk1cXFXeTFFRWM1ZFY2YzJrbW5FV1NyaFd6TGg3c1lJOFdIVjFfSTV6RUUyYnkxWWVySDFQREJVMkpXUm96bjA?oc=5",
+        "publishedAt": "2026-12-12T15:23:33.000Z"
       },
       {
         "tag": "SMH",
+        "category": "市场动态",
+        "categoryTone": "general",
+        "title": "SMH Jun 2028 815.000 call (SMH280616C00815000) interactive stock chart",
+        "titleZh": "SMH Jun 2028 815.000 call (SMH280616C00815000) 互动股票图表",
+        "source": "Yahoo Finance UK",
+        "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE1kaDZJbU16RlNpbmVCTlE4azlSTkdnM0htSUhDVkstYmlRVUtYYUhKLWF0QnRqNXByOW9PNjRSMmhjR1Q2UXBEdC1aLUE2TGZXd1R1bExIQTRlUDJhY192QVpZZU1iR1Q2RjNPVQ?oc=5",
+        "publishedAt": "2026-12-12T14:25:57.000Z"
+      },
+      {
+        "tag": "SMH",
+        "category": "资本开支",
+        "categoryTone": "capex",
         "title": "Investors Pull More Than $3 Billion From Semiconductor ETF SOXX Amid Chip Stock Sell-Off",
         "titleZh": "由于芯片股抛售，投资者从半导体 ETF SOXX 撤资超过 30 亿美元",
         "source": "Wisevoter",
         "url": "https://news.google.com/rss/articles/CBMikgFBVV95cUxNd3djNHBEUGwwZGtyM2Nsb1hqY2Z1aG1vQV9OM0N2aVJlTXlzcklROUpVV3N2U2dCNDJsMnZiVFRVV1hSX3JhUXJZc2dUZllkZjFtOGFzalpESmlqOUZRN192eVNYT2RhWHZ3RUlBRm9rV2ZKYm5vMHZoZ0dKWW05cUcwd0V6VWFEWG9vUUNKcWhiUQ?oc=5",
         "publishedAt": "2026-12-12T14:11:00.000Z"
-      },
-      {
-        "tag": "SMH",
-        "title": "iShares Semiconductor ETF falls 38% from its peak as AI spending worries grow",
-        "titleZh": "随着人工智能支出担忧加剧，iShares Semiconductor ETF 从峰值下跌 38%",
-        "source": "PrimeXBT",
-        "url": "https://news.google.com/rss/articles/CBMipgFBVV95cUxPU1FKak1vUHhfUXRERUJ0Rks0THloaUQ0MGlmZ3BrQWIyZTFwWUE1Ry1hVkhjZkdXQXMySDBBQWROR3F5cUFsUFMxSG83MXd3S2RPak1WZG00eEdLS2d1VmNjN2FvMDBtMU9WNE92MG5Xcm9HRUJBaTNhamNFaklQeDZ6ajBlekQwVDdmdlhKcHZjWG5YYV9WcXl0em1FVWRVclBsdnVR?oc=5",
-        "publishedAt": "2026-12-12T14:02:11.000Z"
       }
     ]
   }
