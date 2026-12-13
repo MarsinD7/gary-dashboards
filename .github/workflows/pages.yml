@@ -4,8 +4,7 @@ on:
     branches: [main]
   workflow_dispatch:
   schedule:
-    - cron: "17 12,16,22 * * 1-5"
-    - cron: "17 1 * * 2-6"
+    - cron: "17 * * * *"
 permissions:
   contents: read
   pages: write
