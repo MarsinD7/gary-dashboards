@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta name="robots" content="noindex">
+<meta name="robots" content="nofollow, noarchive">
+<meta name="googlebot" content="noindex, nofollow, noarchive">
+<meta name="bingbot" content="noindex, nofollow, noarchive">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5efe3">
+<meta name="description" content="毛裤的金点子、成长履历与方块图片创作手账。">
+<title>毛裤的手账 · 金点子、成长履历与方块画</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect x='4' y='5' width='28' height='26' rx='5' fill='%23fdfaf2' stroke='%23345b49' stroke-width='2.2'/%3E%3Cpath d='M11 5v26' stroke='%23345b49' stroke-width='2'/%3E%3Cpath d='M16 14l4-2.4 4 2.4v4.8L20 21.2l-4-2.4V14z' fill='%23b45334' fill-opacity='.22' stroke='%23b45334' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script defer src="data.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+  <div class="paper-grain" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <div class="brand-block">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 36 36" width="34" height="34" fill="none">
+            <rect x="4" y="5" width="28" height="26" rx="5" fill="#fdfaf2" stroke="#345b49" stroke-width="2"/>
+            <path d="M11 5v26" stroke="#345b49" stroke-width="1.8"/>
+            <path d="M16 14l4-2.4 4 2.4v4.8L20 21.2l-4-2.4V14z" fill="#b45334" fill-opacity=".18" stroke="#b45334" stroke-width="1.6" stroke-linejoin="round"/>
+            <path d="M16 14l4 2.4 4-2.4M20 16.4v4.8" stroke="#b45334" stroke-width="1.4" stroke-linejoin="round"/>
+            <circle cx="7.5" cy="12" r="1.1" fill="#345b49"/>
+            <circle cx="7.5" cy="18" r="1.1" fill="#345b49"/>
+            <circle cx="7.5" cy="24" r="1.1" fill="#345b49"/>
+          </svg>
+        </div>
+        <div class="brand-copy">
+          <div class="brand-title-row">
+            <h1 id="pageTitle">毛裤的手账</h1>
+            <span class="meta-pill" id="ageBadge" hidden></span>
+          </div>
+          <p class="subtitle" id="pageSubtitle">金点子、成长记录和他的方块画，随 Notion 一起更新。</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" class="btn-subtle" id="openLocalBtn" aria-haspopup="dialog">
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
+            <path d="M4.5 3.5h8.2L16 6.8v9.7a1 1 0 0 1-1 1H4.5a1 1 0 0 1-1-1v-12a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+            <path d="M6.8 3.5v4.2h5.2V3.5M6.8 12.2h6.4M6.8 14.8h4.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          <span>本机记录</span>
+          <span class="local-count-dot" id="localCountBadge" hidden>0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tab-bar" aria-label="板块切换">
+    <div class="wrap tab-bar-inner">
+      <div class="tabs-track" role="tablist" aria-label="毛裤手账板块">
+        <button type="button" role="tab" id="tab-ideas" aria-controls="panel-ideas" aria-selected="true" tabindex="0" data-tab="ideas">
+          <span>金点子</span>
+          <span class="tab-count" id="count-ideas">0</span>
+        </button>
+        <button type="button" role="tab" id="tab-stories" aria-controls="panel-stories" aria-selected="false" tabindex="-1" data-tab="stories">
+          <span>成长履历</span>
+          <span class="tab-count" id="count-stories">0</span>
+        </button>
+        <button type="button" role="tab" id="tab-gallery" aria-controls="panel-gallery" aria-selected="false" tabindex="-1" data-tab="gallery">
+          <span>方块画廊</span>
+          <span class="tab-count" id="count-gallery">0</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="wrap main-content">
+    <!-- 板块一：金点子 -->
+    <section id="panel-ideas" class="tab-panel" role="tabpanel" aria-labelledby="tab-ideas">
+      <div class="section-intro">
+        <div>
+          <h2>下次一起玩什么</h2>
+          <p class="section-desc">从毛裤问过的问题和画过的东西里长出的小点子，开场一句照着念就能聊起来。</p>
+        </div>
+        <button type="button" class="btn-draw" id="drawIdeaBtn">
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="13" height="13" rx="3" stroke="currentColor" stroke-width="1.6"/>
+            <circle cx="7.4" cy="7.4" r="1.15" fill="currentColor"/>
+            <circle cx="12.6" cy="12.6" r="1.15" fill="currentColor"/>
+            <circle cx="12.6" cy="7.4" r="1.15" fill="currentColor"/>
+            <circle cx="7.4" cy="12.6" r="1.15" fill="currentColor"/>
+          </svg>
+          <span>今天抽一个</span>
+        </button>
+      </div>
+
+      <div id="drawnSpot" class="drawn-spot" hidden aria-live="polite"></div>
+
+      <div class="filter-bar" aria-label="筛选金点子">
+        <div class="filter-group" id="stageFilters" role="group" aria-label="按阶段筛选"></div>
+        <div class="filter-group" id="typeFilters" role="group" aria-label="按类型筛选"></div>
+      </div>
+
+      <div class="ideas-meta-bar">
+        <p class="result-line" id="ideasStatus" role="status"></p>
+        <p class="local-hint-inline">「玩过了」、星标和随记只存在当前浏览器，不会写回 Notion</p>
+      </div>
+      <div class="ideas-grid" id="ideasGrid"></div>
+    </section>
+
+    <!-- 板块二：成长履历 -->
+    <section id="panel-stories" class="tab-panel" role="tabpanel" aria-labelledby="tab-stories" hidden>
+      <div class="section-intro">
+        <div>
+          <h2>成长履历</h2>
+          <p class="section-desc">孩子真实说过、想过的内容按时间收在这里，虚构设定与现实科学分开标注。</p>
+        </div>
+      </div>
+
+      <div class="timeline" id="storiesList"></div>
+
+      <div class="plan-divider" id="plansSection" hidden>
+        <div class="plan-header">
+          <h3>还没开始的小计划</h3>
+          <p>与真实发生的经历分开摆放，等真的玩过后再补进上面的时间线。</p>
+        </div>
+        <div class="plans-list" id="plansList"></div>
+      </div>
+    </section>
+
+    <!-- 板块三：方块画廊 -->
+    <section id="panel-gallery" class="tab-panel" role="tabpanel" aria-labelledby="tab-gallery" hidden>
+      <div class="section-intro">
+        <div>
+          <h2>方块画廊</h2>
+          <p class="section-desc">毛裤口述设定、一起画出来的体素设计图。点开任意一张可全屏双指缩放看标注细节。</p>
+        </div>
+      </div>
+
+      <div class="filter-bar" aria-label="按系列筛选画作">
+        <div class="filter-group" id="seriesFilters" role="group" aria-label="按系列筛选"></div>
+      </div>
+
+      <div class="gallery-grid" id="galleryGrid"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span id="footerSync">数据同步自 Notion · 2026-12-16</span>
+      <span id="footerNote">不含学习资料库 · 本机标记仅保存在当前浏览器</span>
+    </div>
+  </footer>
+
+  <!-- 全屏画廊灯箱 -->
+  <dialog id="lightbox" class="lightbox" aria-label="查看创作大图">
+    <div class="lightbox-shell">
+      <div class="lightbox-top">
+        <div class="lightbox-counter" id="lbCounter">1 / 7</div>
+        <div class="lightbox-tools">
+          <button type="button" class="lb-btn" id="lbZoomBtn" aria-pressed="false">放大看标注</button>
+          <button type="button" class="lb-btn lb-close" id="lbCloseBtn" aria-label="关闭大图">关闭</button>
+        </div>
+      </div>
+
+      <div class="lightbox-stage" id="lbStage">
+        <button type="button" class="lb-nav lb-prev" id="lbPrevBtn" aria-label="上一张">‹</button>
+        <div class="lb-img-wrap" id="lbImgWrap">
+          <img id="lbImg" src="" alt="" draggable="false">
+        </div>
+        <button type="button" class="lb-nav lb-next" id="lbNextBtn" aria-label="下一张">›</button>
+      </div>
+
+      <div class="lightbox-caption">
+        <div class="lb-caption-head">
+          <div>
+            <h3 id="lbTitle"></h3>
+            <span class="lb-date" id="lbDate"></span>
+          </div>
+          <button type="button" class="btn-link-light" id="lbJumpStoryBtn">看这一幕的故事 →</button>
+        </div>
+        <p id="lbText"></p>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 本机记录与备份弹窗 -->
+  <dialog id="localModal" class="sheet-modal" aria-labelledby="localModalTitle">
+    <div class="sheet-head">
+      <h2 id="localModalTitle">本机记录与备份</h2>
+      <button type="button" class="btn-icon-close" id="closeLocalBtn" aria-label="关闭">✕</button>
+    </div>
+    <p class="sheet-desc">
+      你在页面里点的「玩过了」、星标和随手记下的一句话，只保存在当前浏览器本地，不会自动同步回 Notion。换手机时可导出 JSON，再到另一台设备导入合并。
+    </p>
+    <div class="local-summary" id="localSummary"></div>
+    <div class="sheet-actions">
+      <button type="button" class="btn-primary" id="exportLocalBtn">导出 JSON 备份</button>
+      <button type="button" class="btn-outline" id="importLocalBtn">导入 JSON 合并</button>
+      <input type="file" id="importFileInput" accept=".json,application/json" hidden>
+      <button type="button" class="btn-danger-text" id="clearLocalBtn">清空本机标记</button>
+    </div>
+    <p class="sheet-status" id="localNotice" role="status"></p>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+  <noscript>
+    <div class="wrap noscript-box">请开启 JavaScript 以浏览毛裤的金点子、成长履历和方块画廊。</div>
+  </noscript>
+</body>
+</html>
