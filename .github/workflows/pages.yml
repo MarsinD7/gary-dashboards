@@ -37,7 +37,11 @@ jobs:
           unzip -p site/python-handbook/offline-training.zip offline-training.html > site/python-handbook/offline-training.html
           mkdir -p site/markets
           cp -R markets/. site/markets/
+          mkdir -p site/maoku/img
+          cp maoku/index.html maoku/style.css maoku/app.js maoku/data.js maoku/data.json site/maoku/
+          cp -R maoku/img/. site/maoku/img/
           test -f site/index.html
+          test -f site/maoku/index.html
           test -f site/markets/treasury-yields.json
           node scripts/refresh-treasury.mjs
           node tools/refresh-news.mjs
