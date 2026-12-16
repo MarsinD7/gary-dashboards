@@ -40,6 +40,8 @@ jobs:
           mkdir -p site/maoku/img
           cp maoku/index.html maoku/style.css maoku/app.js maoku/data.js maoku/data.json site/maoku/
           cp -R maoku/img/. site/maoku/img/
+          mkdir -p site/legobank
+          cp legobank/index.html site/legobank/index.html
           test -f site/index.html
           test -f site/maoku/index.html
           test -f site/markets/treasury-yields.json
