@@ -1,0 +1,19 @@
+{
+  "name": "力量训练手册 · V2",
+  "short_name": "力量手册",
+  "description": "模块化一周四练力量训练手册，含腿脚足踝专项、触碰图示示范与离线打卡。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F5F3EE",
+  "theme_color": "#F5F3EE",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
