@@ -1,0 +1,205 @@
+/* 力量训练手册 V2 · 全量离线缓存 Service Worker（由 build-offline.mjs 自动生成） */
+const CACHE_NAME = 'gary-strength-v2-20261217';
+const CORE_ASSETS = [
+  "./",
+  "./index.html",
+  "./style.css",
+  "./data.js",
+  "./app.js",
+  "./manifest.json",
+  "./icon.svg"
+];
+const MEDIA_ASSETS = [
+  "./media/arnold-press-1.webp",
+  "./media/arnold-press-2.webp",
+  "./media/arnold-press-3.webp",
+  "./media/banded-lateral-walk-1.webp",
+  "./media/banded-lateral-walk-2.webp",
+  "./media/banded-lateral-walk-3.webp",
+  "./media/barbell-row-1.webp",
+  "./media/barbell-row-2.webp",
+  "./media/barbell-row-3.webp",
+  "./media/bench-press-1.webp",
+  "./media/bench-press-2.webp",
+  "./media/bench-press-3.webp",
+  "./media/bulgarian-split-squat-1.webp",
+  "./media/bulgarian-split-squat-2.webp",
+  "./media/bulgarian-split-squat-3.webp",
+  "./media/cable-fly-1.webp",
+  "./media/cable-fly-2.webp",
+  "./media/cable-fly-3.webp",
+  "./media/cable-lateral-raise-1.webp",
+  "./media/cable-lateral-raise-2.webp",
+  "./media/cable-lateral-raise-3.webp",
+  "./media/chest-supported-row-1.webp",
+  "./media/chest-supported-row-2.webp",
+  "./media/chest-supported-row-3.webp",
+  "./media/dead-bug-1.webp",
+  "./media/dead-bug-2.webp",
+  "./media/dead-bug-3.webp",
+  "./media/dumbbell-bench-press-1.webp",
+  "./media/dumbbell-bench-press-2.webp",
+  "./media/dumbbell-bench-press-3.webp",
+  "./media/dumbbell-hip-thrust-1.webp",
+  "./media/dumbbell-hip-thrust-2.webp",
+  "./media/dumbbell-hip-thrust-3.webp",
+  "./media/dumbbell-romanian-deadlift-1.webp",
+  "./media/dumbbell-romanian-deadlift-2.webp",
+  "./media/dumbbell-romanian-deadlift-3.webp",
+  "./media/glute-bridge-1.webp",
+  "./media/glute-bridge-2.webp",
+  "./media/glute-bridge-3.webp",
+  "./media/goblet-squat-1.webp",
+  "./media/goblet-squat-2.webp",
+  "./media/goblet-squat-3.webp",
+  "./media/hack-squat-1.webp",
+  "./media/hack-squat-2.webp",
+  "./media/hack-squat-3.webp",
+  "./media/hanging-knee-raise-1.webp",
+  "./media/hanging-knee-raise-2.webp",
+  "./media/hanging-knee-raise-3.webp",
+  "./media/hip-airplane-1.webp",
+  "./media/hip-airplane-2.webp",
+  "./media/hip-airplane-3.webp",
+  "./media/hip-thrust-1.webp",
+  "./media/hip-thrust-2.webp",
+  "./media/hip-thrust-3.webp",
+  "./media/incline-dumbbell-press-1.webp",
+  "./media/incline-dumbbell-press-2.webp",
+  "./media/incline-dumbbell-press-3.webp",
+  "./media/lat-pulldown-1.webp",
+  "./media/lat-pulldown-2.webp",
+  "./media/lat-pulldown-3.webp",
+  "./media/lateral-raise-1.webp",
+  "./media/lateral-raise-2.webp",
+  "./media/lateral-raise-3.webp",
+  "./media/leg-extension-1.webp",
+  "./media/leg-extension-2.webp",
+  "./media/leg-extension-3.webp",
+  "./media/leg-press-1.webp",
+  "./media/leg-press-2.webp",
+  "./media/leg-press-3.webp",
+  "./media/lying-leg-curl-1.webp",
+  "./media/lying-leg-curl-2.webp",
+  "./media/lying-leg-curl-3.webp",
+  "./media/machine-chest-press-1.webp",
+  "./media/machine-chest-press-2.webp",
+  "./media/machine-chest-press-3.webp",
+  "./media/pallof-press-1.webp",
+  "./media/pallof-press-2.webp",
+  "./media/pallof-press-3.webp",
+  "./media/pec-deck-1.webp",
+  "./media/pec-deck-2.webp",
+  "./media/pec-deck-3.webp",
+  "./media/pull-up-1.webp",
+  "./media/pull-up-2.webp",
+  "./media/pull-up-3.webp",
+  "./media/rear-delt-fly-1.webp",
+  "./media/rear-delt-fly-2.webp",
+  "./media/rear-delt-fly-3.webp",
+  "./media/reverse-pec-deck-1.webp",
+  "./media/reverse-pec-deck-2.webp",
+  "./media/reverse-pec-deck-3.webp",
+  "./media/romanian-deadlift-1.webp",
+  "./media/romanian-deadlift-2.webp",
+  "./media/romanian-deadlift-3.webp",
+  "./media/seated-calf-raise-1.webp",
+  "./media/seated-calf-raise-2.webp",
+  "./media/seated-calf-raise-3.webp",
+  "./media/seated-dumbbell-press-1.webp",
+  "./media/seated-dumbbell-press-2.webp",
+  "./media/seated-dumbbell-press-3.webp",
+  "./media/seated-leg-curl-1.webp",
+  "./media/seated-leg-curl-2.webp",
+  "./media/seated-leg-curl-3.webp",
+  "./media/seated-row-1.webp",
+  "./media/seated-row-2.webp",
+  "./media/seated-row-3.webp",
+  "./media/short-foot-arch-1.webp",
+  "./media/short-foot-arch-2.webp",
+  "./media/side-plank-1.webp",
+  "./media/side-plank-2.webp",
+  "./media/side-plank-3.webp",
+  "./media/single-leg-calf-raise-1.webp",
+  "./media/single-leg-calf-raise-2.webp",
+  "./media/single-leg-calf-raise-3.webp",
+  "./media/single-leg-romanian-deadlift-1.webp",
+  "./media/single-leg-romanian-deadlift-2.webp",
+  "./media/single-leg-romanian-deadlift-3.webp",
+  "./media/split-squat-1.webp",
+  "./media/split-squat-2.webp",
+  "./media/split-squat-3.webp",
+  "./media/squat-1.webp",
+  "./media/squat-2.webp",
+  "./media/squat-3.webp",
+  "./media/standing-calf-raise-1.webp",
+  "./media/standing-calf-raise-2.webp",
+  "./media/standing-calf-raise-3.webp",
+  "./media/step-down-1.webp",
+  "./media/step-down-2.webp",
+  "./media/step-down-3.webp",
+  "./media/t-bar-row-1.webp",
+  "./media/t-bar-row-2.webp",
+  "./media/t-bar-row-3.webp",
+  "./media/tibialis-raise-1.webp",
+  "./media/tibialis-raise-2.webp",
+  "./media/wall-calf-stretch-1.webp",
+  "./media/wall-calf-stretch-2.webp",
+  "./media/wall-calf-stretch-3.webp",
+  "./media/worlds-greatest-stretch-1.webp",
+  "./media/worlds-greatest-stretch-2.webp",
+  "./media/worlds-greatest-stretch-3.webp"
+];
+
+self.addEventListener('install', event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    await cache.addAll(CORE_ASSETS);
+    // 分批预缓存全部 139 帧动作线稿，避免并发拥塞
+    const batchSize = 12;
+    for (let i = 0; i < MEDIA_ASSETS.length; i += batchSize) {
+      const slice = MEDIA_ASSETS.slice(i, i + batchSize);
+      await Promise.allSettled(slice.map(url => cache.add(url)));
+    }
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)));
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('fetch', event => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+
+  // 导航与核心资源：缓存优先并后台静默刷新，确保地库零信号秒开
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const cached = await cache.match(req, { ignoreSearch: true });
+    if (cached) {
+      event.waitUntil(
+        fetch(req).then(res => {
+          if (res && res.ok) cache.put(req, res.clone());
+        }).catch(() => {})
+      );
+      return cached;
+    }
+    try {
+      const res = await fetch(req);
+      if (res && res.ok) cache.put(req, res.clone());
+      return res;
+    } catch {
+      if (req.mode === 'navigate') {
+        return (await cache.match('./index.html')) || Response.error();
+      }
+      return Response.error();
+    }
+  })());
+});
