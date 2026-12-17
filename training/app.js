@@ -1,0 +1,1314 @@
+(function () {
+  'use strict';
+
+  const DATA = window.TRAINING_V2;
+  if (!DATA) return;
+
+  const STORAGE_KEY = 'gary-strength-v2';
+  const IS_SINGLE_FILE = Boolean(window.TRAINING_OFFLINE_SINGLEFILE);
+  const INLINE_MEDIA = window.TRAINING_INLINE_MEDIA || null;
+
+  const $ = id => document.getElementById(id);
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[ch]);
+
+  function mediaSrc(relPath) {
+    if (INLINE_MEDIA && INLINE_MEDIA[relPath]) return INLINE_MEDIA[relPath];
+    return './' + relPath;
+  }
+
+  /* ── ISO 周次工具 ── */
+  function getMonday(date) {
+    const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    const diff = (d.getDay() + 6) % 7;
+    d.setDate(d.getDate() - diff);
+    return d;
+  }
+
+  function isoWeekFromDate(date) {
+    const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+    const dayNum = d.getUTCDay() || 7;
+    d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+    const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+    const weekNo = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+    return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+  }
+
+  function mondayOfIsoWeek(weekKey) {
+    const m = /^(\d{4})-W(\d{2})$/.exec(weekKey);
+    if (!m) return getMonday(new Date());
+    const year = Number(m[1]);
+    const week = Number(m[2]);
+    const jan4 = new Date(Date.UTC(year, 0, 4));
+    const jan4Day = jan4.getUTCDay() || 7;
+    const week1Mon = new Date(jan4);
+    week1Mon.setUTCDate(jan4.getUTCDate() - jan4Day + 1);
+    const target = new Date(week1Mon);
+    target.setUTCDate(week1Mon.getUTCDate() + (week - 1) * 7);
+    return new Date(target.getUTCFullYear(), target.getUTCMonth(), target.getUTCDate());
+  }
+
+  function shiftIsoWeek(weekKey, delta) {
+    const mon = mondayOfIsoWeek(weekKey);
+    mon.setDate(mon.getDate() + delta * 7);
+    return isoWeekFromDate(mon);
+  }
+
+  function formatWeekSpan(weekKey) {
+    const mon = mondayOfIsoWeek(weekKey);
+    const sun = new Date(mon);
+    sun.setDate(mon.getDate() + 6);
+    const fmt = d => `${d.getMonth() + 1}/${d.getDate()}`;
+    return `${fmt(mon)}–${fmt(sun)}`;
+  }
+
+  const CURRENT_WEEK = isoWeekFromDate(new Date());
+
+  /* ── 状态读写 ── */
+  function defaultState() {
+    return {
+      version: 2,
+      activeView: 'workout',
+      activeSession: 'lower-a',
+      activeWeek: CURRENT_WEEK,
+      mode: 'm45',
+      autoTimer: false,
+      timerSound: true,
+      weeks: {},
+      lastWeights: {}
+    };
+  }
+
+  function loadState() {
+    const base = defaultState();
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          return {
+            ...base,
+            activeSession: DATA.sessions.some(s => s.id === parsed.activeSession) ? parsed.activeSession : base.activeSession,
+            mode: parsed.mode === 'm30' ? 'm30' : 'm45',
+            autoTimer: Boolean(parsed.autoTimer),
+            timerSound: parsed.timerSound !== false,
+            weeks: parsed.weeks && typeof parsed.weeks === 'object' ? parsed.weeks : {},
+            lastWeights: parsed.lastWeights && typeof parsed.lastWeights === 'object' ? parsed.lastWeights : {}
+          };
+        }
+      }
+    } catch {}
+    return base;
+  }
+
+  let state = loadState();
+  let openNoteSlots = new Set();
+  let libFilter = { query: '', part: '', equipment: '' };
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        version: 2,
+        activeSession: state.activeSession,
+        mode: state.mode,
+        autoTimer: state.autoTimer,
+        timerSound: state.timerSound,
+        weeks: state.weeks,
+        lastWeights: state.lastWeights
+      }));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function ensureWeek(weekKey) {
+    if (!state.weeks[weekKey]) {
+      state.weeks[weekKey] = { sets: {}, weights: {}, notes: {}, swaps: {}, extras: {}, restored: {} };
+    }
+    const w = state.weeks[weekKey];
+    w.sets = w.sets || {};
+    w.weights = w.weights || {};
+    w.notes = w.notes || {};
+    w.swaps = w.swaps || {};
+    w.extras = w.extras || {};
+    w.restored = w.restored || {};
+    return w;
+  }
+
+  function getSession(id) {
+    return DATA.sessions.find(s => s.id === id) || DATA.sessions[0];
+  }
+
+  function getEffectiveMoveId(weekData, slot) {
+    const swapped = weekData.swaps && weekData.swaps[slot.slotId];
+    if (swapped && DATA.moveMap[swapped]) return swapped;
+    return slot.moveId;
+  }
+
+  function getSessionSlots(session, weekKey, mode) {
+    const w = state.weeks[weekKey] || { sets: {}, weights: {}, notes: {}, swaps: {}, extras: {}, restored: {} };
+    const active = [];
+    const omitted = [];
+
+    for (const slot of session.slots) {
+      const rx = slot[mode];
+      const forceRestored = Boolean(w.restored && w.restored[slot.slotId]);
+      if (!rx && !forceRestored) {
+        omitted.push({ ...slot, effectiveMoveId: getEffectiveMoveId(w, slot), fallbackRx: slot.m45 });
+        continue;
+      }
+      const useRx = rx || slot.m45;
+      active.push({
+        ...slot,
+        rx: useRx,
+        effectiveMoveId: getEffectiveMoveId(w, slot),
+        isSwapped: Boolean(w.swaps && w.swaps[slot.slotId] && w.swaps[slot.slotId] !== slot.moveId),
+        isExtra: false,
+        wasOmitted: !rx && forceRestored
+      });
+    }
+
+    const extras = (w.extras && w.extras[session.id]) || [];
+    for (const ex of extras) {
+      if (!DATA.moveMap[ex.moveId]) continue;
+      active.push({
+        slotId: ex.slotId,
+        block: ex.block || 'accessory',
+        moveId: ex.moveId,
+        effectiveMoveId: ex.moveId,
+        alts: DATA.moveMap[ex.moveId].alts || [],
+        rx: { sets: ex.sets || 3, reps: ex.reps || '8–12 次', rest: ex.rest || 90, rir: ex.rir || '2' },
+        note: '本课临时加菜动作。',
+        isSwapped: false,
+        isExtra: true
+      });
+    }
+
+    return { active, omitted };
+  }
+
+  function getSetChecks(weekKey, slotId, count) {
+    const arr = (state.weeks[weekKey]?.sets?.[slotId]) || [];
+    const out = [];
+    for (let i = 0; i < count; i++) out.push(Boolean(arr[i]));
+    return out;
+  }
+
+  function sessionStats(session, weekKey, mode) {
+    const { active } = getSessionSlots(session, weekKey, mode);
+    let workingTotal = 0;
+    let workingDone = 0;
+    let totalSlots = 0;
+    let doneSlots = 0;
+    for (const item of active) {
+      const checks = getSetChecks(weekKey, item.slotId, item.rx.sets);
+      const doneCount = checks.filter(Boolean).length;
+      if (item.block !== 'warmup') {
+        workingTotal += item.rx.sets;
+        workingDone += doneCount;
+        totalSlots += 1;
+        if (doneCount === item.rx.sets && item.rx.sets > 0) doneSlots += 1;
+      }
+    }
+    return {
+      workingTotal,
+      workingDone,
+      totalSlots,
+      doneSlots,
+      isComplete: totalSlots > 0 && doneSlots === totalSlots,
+      hasProgress: workingDone > 0
+    };
+  }
+
+  function recomputeLastWeight(moveId) {
+    const weekKeys = Object.keys(state.weeks).sort();
+    let latest = null;
+    let sameWeightCompletedStreak = 0;
+    let prevWeight = null;
+
+    for (const wk of weekKeys) {
+      const w = state.weeks[wk];
+      for (const session of DATA.sessions) {
+        const { active } = getSessionSlots(session, wk, 'm45');
+        for (const slot of active) {
+          if (slot.effectiveMoveId !== moveId) continue;
+          const weightVal = (w.weights?.[slot.slotId] || '').trim();
+          const checks = getSetChecks(wk, slot.slotId, slot.rx.sets);
+          const allDone = slot.rx.sets > 0 && checks.every(Boolean);
+          if (weightVal) {
+            latest = { weight: weightVal, week: wk, allDone };
+            if (allDone) {
+              if (prevWeight === weightVal) sameWeightCompletedStreak += 1;
+              else sameWeightCompletedStreak = 1;
+              prevWeight = weightVal;
+            }
+          }
+        }
+      }
+    }
+
+    if (latest) {
+      state.lastWeights[moveId] = {
+        weight: latest.weight,
+        week: latest.week,
+        streak: sameWeightCompletedStreak
+      };
+    } else {
+      delete state.lastWeights[moveId];
+    }
+  }
+
+  /* ── 轻提示 Toast ── */
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.hidden = true; }, 2200);
+  }
+
+  /* ── 组间倒计时（含离线 Web Audio 提示音） ── */
+  let timerInterval = null;
+  let timerEndAt = 0;
+  let timerName = '';
+
+  function playChime() {
+    if (!state.timerSound) return;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      const ctx = new Ctx();
+      [587.33, 880].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        const start = ctx.currentTime + idx * 0.16;
+        gain.gain.setValueAtTime(0.001, start);
+        gain.gain.exponentialRampToValueAtTime(0.14, start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.34);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + 0.36);
+      });
+    } catch {}
+  }
+
+  function updateTimerDisplay() {
+    const remaining = Math.max(0, Math.ceil((timerEndAt - Date.now()) / 1000));
+    const mm = String(Math.floor(remaining / 60)).padStart(2, '0');
+    const ss = String(remaining % 60).padStart(2, '0');
+    $('timer-readout').textContent = `${mm}:${ss}`;
+    if (remaining === 0) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      $('timer-bar').dataset.done = 'yes';
+      $('timer-label').textContent = `${timerName} · 休息结束`;
+      playChime();
+    }
+  }
+
+  function startRestTimer(seconds, label) {
+    clearInterval(timerInterval);
+    timerName = label || '组间休息';
+    timerEndAt = Date.now() + Math.max(5, seconds) * 1000;
+    const bar = $('timer-bar');
+    bar.hidden = false;
+    bar.dataset.done = 'no';
+    $('timer-label').textContent = timerName;
+    $('timer-sound').setAttribute('aria-pressed', String(state.timerSound));
+    $('timer-sound').textContent = state.timerSound ? '有声' : '静音';
+    updateTimerDisplay();
+    timerInterval = setInterval(updateTimerDisplay, 250);
+  }
+
+  function adjustTimer(delta) {
+    if ($('timer-bar').hidden) return;
+    const now = Date.now();
+    const base = Math.max(now, timerEndAt);
+    timerEndAt = Math.max(now + 1000, base + delta * 1000);
+    $('timer-bar').dataset.done = 'no';
+    $('timer-label').textContent = timerName;
+    updateTimerDisplay();
+    if (!timerInterval) timerInterval = setInterval(updateTimerDisplay, 250);
+  }
+
+  function stopRestTimer() {
+    clearInterval(timerInterval);
+    timerInterval = null;
+    $('timer-bar').hidden = true;
+  }
+
+  /* ── 视图切换 ── */
+  function setView(viewName) {
+    state.activeView = viewName;
+    document.querySelectorAll('.nav-tab').forEach(btn => {
+      btn.setAttribute('aria-selected', String(btn.dataset.view === viewName));
+    });
+    ['workout', 'library', 'log'].forEach(v => {
+      $('view-' + v).hidden = v !== viewName;
+    });
+    if (viewName === 'workout') renderWorkout();
+    if (viewName === 'library') renderLibrary();
+    if (viewName === 'log') renderLogView();
+  }
+
+  /* ── 渲染课表视图 ── */
+  function renderWorkout() {
+    const session = getSession(state.activeSession);
+    const weekKey = state.activeWeek;
+    const mode = state.mode;
+    const weekData = state.weeks[weekKey] || { sets: {}, weights: {}, notes: {}, swaps: {}, extras: {}, restored: {} };
+
+    // 1. 顶部 5 槽位标签
+    $('session-tabs').innerHTML = DATA.sessions.map(s => {
+      const st = sessionStats(s, weekKey, mode);
+      const selected = s.id === session.id;
+      const progText = st.isComplete ? '已完成' : `${st.workingDone}/${st.workingTotal}组`;
+      return `<button type="button" role="tab" class="session-tab${s.isMicro ? ' is-micro' : ''}" data-session="${s.id}" aria-selected="${selected}">
+        <span class="session-tab-top">
+          <span class="session-code">${esc(s.code)}</span>
+          <span class="session-progress${st.isComplete ? ' is-complete' : ''}">${progText}</span>
+        </span>
+        <span class="session-name">${esc(s.title)}</span>
+        <span class="session-sub">${esc(s.subtitle.split(' · ')[0])}</span>
+      </button>`;
+    }).join('');
+
+    // 2. 30 / 45 分钟速切标签
+    const m30Btn = $('mode-30');
+    const m45Btn = $('mode-45');
+    m30Btn.setAttribute('aria-pressed', String(mode === 'm30'));
+    m45Btn.setAttribute('aria-pressed', String(mode === 'm45'));
+    if (session.isMicro) {
+      m30Btn.innerHTML = '<strong>10 分钟</strong><span>跑前精简</span>';
+      m45Btn.innerHTML = '<strong>20 分钟</strong><span>完整专项</span>';
+    } else {
+      m30Btn.innerHTML = '<strong>30 分钟</strong><span>精简</span>';
+      m45Btn.innerHTML = '<strong>45 分钟</strong><span>标准</span>';
+    }
+
+    // 3. 周次标签
+    const isCurrent = weekKey === CURRENT_WEEK;
+    $('week-current').textContent = `${isCurrent ? '本周 · ' : ''}${weekKey} (${formatWeekSpan(weekKey)})`;
+
+    // 4. 课表标题与摘要指标
+    const { active, omitted } = getSessionSlots(session, weekKey, mode);
+    const st = sessionStats(session, weekKey, mode);
+    const mainDoneWeeks = DATA.sessions.filter(s => !s.isMicro && sessionStats(s, weekKey, mode).isComplete).length;
+    const estMinutes = session.minutes[mode];
+
+    $('session-header').innerHTML = `
+      <div class="session-header-main">
+        <h2>
+          <span class="session-header-code">${esc(session.code)}</span>
+          <span>${esc(session.title)} · ${esc(session.subtitle)}</span>
+        </h2>
+        <p class="session-focus">${esc(session.focus)}</p>
+        <p class="session-shoe">${esc(session.shoeNote)}</p>
+      </div>
+      <div class="session-kpis">
+        <div class="kpi-cell">
+          <span class="kpi-val">${st.workingDone}/${st.workingTotal}</span>
+          <span class="kpi-lbl">正式组进度</span>
+        </div>
+        <div class="kpi-cell">
+          <span class="kpi-val">约 ${estMinutes}′</span>
+          <span class="kpi-lbl">${mode === 'm30' ? '精简档' : '标准档'}</span>
+        </div>
+        <div class="kpi-cell">
+          <span class="kpi-val">${mainDoneWeeks}/4</span>
+          <span class="kpi-lbl">本周主练</span>
+        </div>
+      </div>`;
+
+    // 5. 四段积木模块账本
+    const blockHtml = DATA.blocks.map(block => {
+      const items = active.filter(item => item.block === block.id);
+      if (!items.length) return '';
+      const blockSets = items.reduce((sum, it) => sum + it.rx.sets, 0);
+
+      const rowsHtml = items.map(item => {
+        const move = DATA.moveMap[item.effectiveMoveId];
+        if (!move) return '';
+        const checks = getSetChecks(weekKey, item.slotId, item.rx.sets);
+        const allDone = item.rx.sets > 0 && checks.every(Boolean);
+        const weightVal = weekData.weights?.[item.slotId] || '';
+        const lastW = state.lastWeights[move.id];
+        const placeholder = lastW ? `上次 ${lastW.weight}` : '参考';
+        const showOverload = Boolean(lastW && lastW.streak >= 2 && (!weightVal || weightVal === lastW.weight) && item.block !== 'warmup');
+        const userNote = weekData.notes?.[item.slotId] || '';
+        const noteExpanded = openNoteSlots.has(item.slotId) || Boolean(userNote);
+
+        const dotsHtml = checks.map((checked, idx) =>
+          `<button type="button" class="set-dot" data-slot="${item.slotId}" data-set="${idx}" data-rest="${item.rx.rest}" data-move-name="${esc(move.name)}" aria-pressed="${checked}" aria-label="${esc(move.name)} 第 ${idx + 1} 组${checked ? '已完成' : ''}">${checked ? '✓' : idx + 1}</button>`
+        ).join('');
+
+        return `<article class="ex-row" data-slot="${item.slotId}" data-complete="${allDone ? 'yes' : 'no'}">
+          <div class="ex-main">
+            <button type="button" class="thumb-trigger" data-open-demo="${move.id}" data-demo-slot="${item.slotId}" aria-label="查看 ${esc(move.name)} 标准图示">
+              <img src="${mediaSrc(move.frames[0])}" alt="${esc(move.name)}" loading="lazy" decoding="async">
+            </button>
+            <div class="ex-info">
+              <div class="ex-title-line">
+                <button type="button" class="name-trigger" data-open-demo="${move.id}" data-demo-slot="${item.slotId}">${esc(move.name)}</button>
+                <button type="button" class="tag tag-demo" data-open-demo="${move.id}" data-demo-slot="${item.slotId}">图示 ${move.frames.length}帧</button>
+                <span class="tag">${esc(move.equipment)}</span>
+                ${item.isSwapped ? '<span class="tag tag-swapped">已替换</span>' : ''}
+                ${showOverload ? '<span class="tag tag-overload" title="同重量连续完成，可试最小幅加重">可试加片</span>' : ''}
+              </div>
+              <div class="ex-rx">
+                <strong>${item.rx.sets} 组 × ${esc(item.rx.reps)}</strong>
+                <span>·</span>
+                <span>${/^\d/.test(item.rx.rir) ? `RIR ${esc(item.rx.rir)}` : esc(item.rx.rir)}</span>
+                <span>·</span>
+                <span>休 ${item.rx.rest}s</span>
+              </div>
+              ${item.note ? `<p class="ex-note">${esc(item.note)}</p>` : ''}
+              <div class="ex-sub-actions">
+                <button type="button" class="link-btn" data-open-swap="${move.id}" data-demo-slot="${item.slotId}">换动作</button>
+                ${item.isSwapped ? `<button type="button" class="link-btn" data-restore-default="${item.slotId}">恢复默认</button>` : ''}
+                ${item.isExtra ? `<button type="button" class="link-btn link-btn-danger" data-remove-extra="${item.slotId}">移出加菜</button>` : ''}
+                ${item.wasOmitted ? `<button type="button" class="link-btn" data-reomit="${item.slotId}">重新精简</button>` : ''}
+              </div>
+            </div>
+          </div>
+
+          <div class="ex-controls">
+            <div class="set-dots" role="group" aria-label="${esc(move.name)} 按组打卡">${dotsHtml}</div>
+            <div class="ex-tools-row">
+              ${item.block !== 'warmup' ? `<label class="weight-field" title="选填当前工作重量（kg）">
+                <input type="text" inputmode="decimal" data-weight-slot="${item.slotId}" data-move-id="${move.id}" value="${esc(weightVal)}" placeholder="${esc(placeholder)}" aria-label="${esc(move.name)} 参考重量">
+                <span>kg</span>
+              </label>` : ''}
+              <button type="button" class="rest-btn" data-start-rest="${item.rx.rest}" data-rest-name="${esc(move.name)}">休 ${item.rx.rest}s</button>
+              <button type="button" class="note-toggle-btn${userNote ? ' has-note' : ''}" data-toggle-note="${item.slotId}" aria-expanded="${noteExpanded}">备注</button>
+            </div>
+          </div>
+
+          ${noteExpanded ? `<div class="user-note-row">
+            <input type="text" data-note-slot="${item.slotId}" value="${esc(userNote)}" placeholder="记录安全杆孔位、体感或左右侧差异（自动保存）" aria-label="${esc(move.name)} 个人备注">
+          </div>` : ''}
+        </article>`;
+      }).join('');
+
+      return `<section class="module-block">
+        <div class="module-head">
+          <div class="module-title-group">
+            <span class="module-code">${block.code}</span>
+            <h3>${esc(block.name)}</h3>
+            <span class="module-hint">${esc(block.hint)}</span>
+          </div>
+          <span class="module-sets">${blockSets} 组</span>
+        </div>
+        ${rowsHtml}
+      </section>`;
+    }).join('');
+
+    $('workout-ledger').innerHTML = blockHtml;
+
+    // 6. 30 分钟精简省略栏
+    const omittedBar = $('omitted-bar');
+    if (omitted.length > 0) {
+      omittedBar.hidden = false;
+      const names = omitted.map(o => {
+        const mv = DATA.moveMap[o.effectiveMoveId];
+        return `<button type="button" class="link-btn" data-restore-omitted="${o.slotId}" title="临时加回本课">+ ${esc(mv ? mv.name : o.moveId)}</button>`;
+      }).join('　');
+      omittedBar.innerHTML = `<span>精简档已省去 ${omitted.length} 项：${names}</span><button type="button" class="btn-ghost btn-sm" id="btn-switch-m45">切回标准档</button>`;
+    } else {
+      omittedBar.hidden = true;
+      omittedBar.innerHTML = '';
+    }
+
+    // 7. 是否有自定义替换/加菜
+    const hasCustom = session.slots.some(s => Boolean(weekData.swaps?.[s.slotId]) || Boolean(weekData.restored?.[s.slotId]))
+      || Boolean((weekData.extras?.[session.id] || []).length);
+    $('btn-reset-swaps').hidden = !hasCustom;
+    $('auto-timer-toggle').checked = state.autoTimer;
+  }
+
+  /* ── 渲染动作图鉴视图 ── */
+  function renderLibrary() {
+    const parts = ['全部', ...DATA.parts];
+    const equips = ['全部器械', '杠铃', '哑铃', '器械', '绳索', '自重', '弹力带'];
+
+    $('part-filters').innerHTML = parts.map(p => {
+      const val = p === '全部' ? '' : p;
+      const count = val ? DATA.moves.filter(m => m.part === val).length : DATA.moves.length;
+      return `<button type="button" class="filter-chip" data-part="${val}" aria-pressed="${libFilter.part === val}">${esc(p)} (${count})</button>`;
+    }).join('');
+
+    $('equip-filters').innerHTML = equips.map(eq => {
+      const val = eq === '全部器械' ? '' : eq;
+      return `<button type="button" class="filter-chip" data-equip="${val}" aria-pressed="${libFilter.equipment === val}">${esc(eq)}</button>`;
+    }).join('');
+
+    const q = libFilter.query.trim().toLowerCase();
+    const matches = DATA.moves.filter(m => {
+      if (libFilter.part && m.part !== libFilter.part) return false;
+      if (libFilter.equipment && m.equipment !== libFilter.equipment) return false;
+      if (!q) return true;
+      return [m.name, m.en, m.part, m.pattern, m.equipment, m.cue].some(f => f.toLowerCase().includes(q));
+    });
+
+    $('library-count').textContent = `${matches.length} / ${DATA.moves.length} 个动作`;
+    $('library-grid').innerHTML = matches.length ? matches.map(m => `
+      <button type="button" class="lib-card" data-open-demo="${m.id}">
+        <span class="lib-thumb">
+          <img src="${mediaSrc(m.frames[0])}" alt="${esc(m.name)}" loading="lazy" decoding="async">
+        </span>
+        <span>
+          <span class="lib-meta">${esc(m.part)} · ${esc(m.equipment)}</span>
+          <h3>${esc(m.name)}</h3>
+          <span class="lib-pattern">${esc(m.pattern)} · ${m.frames.length} 帧图示</span>
+        </span>
+      </button>
+    `).join('') : '<div class="empty-state">没有匹配的动作，换个关键词或清空筛选试试。</div>';
+  }
+
+  /* ── 渲染周记录与备份视图 ── */
+  function renderLogView() {
+    const weekSet = new Set([CURRENT_WEEK, ...Object.keys(state.weeks)]);
+    const weeksSorted = Array.from(weekSet).sort().reverse().slice(0, 12);
+
+    let totalDoneSetsAll = 0;
+    const rows = weeksSorted.map(wk => {
+      let wkSets = 0;
+      const chips = DATA.sessions.map(s => {
+        const st = sessionStats(s, wk, 'm45');
+        wkSets += st.workingDone;
+        const cls = st.isComplete ? 'is-done' : (st.hasProgress ? 'is-partial' : '');
+        const shortName = s.isMicro ? '足踝' : s.title.replace(/\s+/g, '');
+        return `<span class="day-chip ${cls}">${esc(shortName)}</span>`;
+      }).join('');
+      totalDoneSetsAll += wkSets;
+      return `<button type="button" class="week-row" data-jump-week="${wk}">
+        <span class="week-row-key">${wk}${wk === CURRENT_WEEK ? ' · 本周' : ''}</span>
+        <span class="week-row-days">${chips}</span>
+        <span class="week-row-sets">${wkSets} 组</span>
+      </button>`;
+    }).join('');
+
+    $('week-history').innerHTML = rows;
+    $('log-summary-stat').textContent = `累计记录 ${totalDoneSetsAll} 个正式组`;
+
+    const weightEntries = Object.entries(state.lastWeights)
+      .filter(([id]) => DATA.moveMap[id])
+      .sort((a, b) => (b[1].week || '').localeCompare(a[1].week || ''));
+
+    $('weight-board').innerHTML = weightEntries.length ? weightEntries.map(([id, info]) => {
+      const mv = DATA.moveMap[id];
+      return `<div class="weight-row">
+        <span>${esc(mv.name)} <small style="color:var(--ink-muted)">(${info.week})</small></span>
+        <span class="weight-row-val">${esc(info.weight)} kg</span>
+      </div>`;
+    }).join('') : '<p style="margin:6px 0;color:var(--ink-muted);font-size:0.86rem;">尚未记录重量。在课表中顺手填一次参考重量，这里会自动汇总。</p>';
+
+    $('rules-grid').innerHTML = DATA.rules.map(r => `
+      <article class="rule-card">
+        <span class="rule-num">RULE ${r.code}</span>
+        <h4>${esc(r.title)}</h4>
+        <p>${esc(r.body)}</p>
+      </article>
+    `).join('');
+
+    if (IS_SINGLE_FILE) {
+      $('btn-offline-download').hidden = true;
+      $('cache-detail').textContent = '单文件离线版 · 139 帧已内嵌';
+    }
+  }
+
+  /* ── 原地弹出示范抽屉（支持点图/滑图/循环播/原地换动作） ── */
+  const drawer = {
+    open: false,
+    moveId: null,
+    slotId: null,
+    frameIdx: 0,
+    playTimer: null,
+    touchStartX: 0
+  };
+
+  function stopDrawerPlay() {
+    if (drawer.playTimer) {
+      clearInterval(drawer.playTimer);
+      drawer.playTimer = null;
+    }
+    const btn = $('btn-play-frames');
+    if (btn) btn.textContent = '循环演示';
+  }
+
+  function renderDrawerFrame() {
+    const move = DATA.moveMap[drawer.moveId];
+    if (!move) return;
+    const total = move.frames.length;
+    const idx = ((drawer.frameIdx % total) + total) % total;
+    drawer.frameIdx = idx;
+
+    const img = $('plate-img');
+    img.src = mediaSrc(move.frames[idx]);
+    img.alt = `${move.name} · ${move.frameLabels[idx] || `第 ${idx + 1} 帧`}`;
+    $('plate-badge').textContent = `${String(idx + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')} · ${move.frameLabels[idx] || ''}`;
+
+    $('frame-pills').innerHTML = move.frames.map((_, i) =>
+      `<button type="button" class="frame-pill" data-frame-idx="${i}" aria-pressed="${i === idx}">${String(i + 1).padStart(2, '0')} ${esc(move.frameLabels[i] || `帧 ${i + 1}`)}</button>`
+    ).join('');
+  }
+
+  function openDemoDrawer(moveId, slotId = null, scrollToSwap = false) {
+    const move = DATA.moveMap[moveId];
+    if (!move) return;
+
+    stopDrawerPlay();
+    drawer.open = true;
+    drawer.moveId = moveId;
+    drawer.slotId = slotId;
+    drawer.frameIdx = 0;
+
+    $('drawer-meta').textContent = `${move.part} · ${move.pattern} · ${move.equipment}`;
+    $('drawer-title').textContent = move.name;
+    $('drawer-en').textContent = move.en;
+    $('drawer-cue').textContent = move.cue;
+    $('drawer-steps').innerHTML = move.steps.map(s => `<li>${esc(s)}</li>`).join('');
+    $('drawer-tempo').textContent = `节奏：${move.tempo}`;
+    $('drawer-mistake').innerHTML = `<strong>常见错误：</strong>${esc(move.mistake)}`;
+
+    const noteEl = $('drawer-note');
+    if (move.note) {
+      noteEl.hidden = false;
+      noteEl.textContent = move.note;
+    } else {
+      noteEl.hidden = true;
+    }
+
+    // 替换动作区（仅当从课表槽位打开时显示）
+    const swapBox = $('drawer-swap');
+    const addWrap = $('drawer-add-wrap');
+    if (slotId) {
+      const session = getSession(state.activeSession);
+      const slot = session.slots.find(s => s.slotId === slotId);
+      const weekData = state.weeks[state.activeWeek] || {};
+      const isSwapped = Boolean(slot && weekData.swaps?.[slotId] && weekData.swaps[slotId] !== slot.moveId);
+
+      swapBox.hidden = false;
+      addWrap.hidden = true;
+      $('btn-restore-slot').hidden = !isSwapped;
+
+      // 优先展示该槽位的 alts + 当前动作的 alts（去重并排除当前）
+      const candIds = [];
+      const addCand = id => {
+        if (id && id !== moveId && DATA.moveMap[id] && !candIds.includes(id)) candIds.push(id);
+      };
+      if (slot) {
+        addCand(slot.moveId);
+        (slot.alts || []).forEach(addCand);
+      }
+      (move.alts || []).forEach(addCand);
+
+      $('swap-chips').innerHTML = candIds.map(cid => {
+        const cm = DATA.moveMap[cid];
+        const isOrig = slot && cid === slot.moveId;
+        return `<button type="button" class="swap-option" data-apply-swap="${cid}">
+          <img src="${mediaSrc(cm.frames[0])}" alt="${esc(cm.name)}" decoding="async">
+          <span>
+            <strong>${esc(cm.name)}${isOrig ? '（原默认）' : ''}</strong>
+            <small>${esc(cm.equipment)} · ${esc(cm.pattern)}</small>
+          </span>
+          <span class="swap-go">替换 →</span>
+        </button>`;
+      }).join('');
+
+      // 全部 47 个动作下拉指定
+      const opts = ['<option value="">选择任意动作替换此槽位…</option>'];
+      for (const part of DATA.parts) {
+        const list = DATA.moves.filter(m => m.part === part && m.id !== moveId);
+        if (!list.length) continue;
+        opts.push(`<optgroup label="${esc(part)}">${list.map(m => `<option value="${m.id}">${esc(m.name)}（${esc(m.equipment)}）</option>`).join('')}</optgroup>`);
+      }
+      $('swap-any-select').innerHTML = opts.join('');
+    } else {
+      swapBox.hidden = true;
+      addWrap.hidden = false;
+      const curSession = getSession(state.activeSession);
+      $('btn-drawer-add-to-session').textContent = `加入当前课表（${curSession.title}）`;
+    }
+
+    $('drawer-credit').innerHTML = move.source === 'wg'
+      ? `图示来源：<a href="${esc(move.sourceUrl)}" target="_blank" rel="noopener">Workout Guide / Everkinetic</a> · CC BY-SA 4.0（纸底炭墨线适配）`
+      : '图示来源：本手册足踝专项配套线稿';
+
+    renderDrawerFrame();
+
+    $('drawer-backdrop').hidden = false;
+    $('demo-drawer').hidden = false;
+    document.body.classList.add('drawer-open');
+    $('drawer-body').scrollTop = 0;
+
+    if (scrollToSwap && !swapBox.hidden) {
+      requestAnimationFrame(() => swapBox.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    }
+  }
+
+  function closeDemoDrawer() {
+    if (!drawer.open) return;
+    stopDrawerPlay();
+    drawer.open = false;
+    $('drawer-backdrop').hidden = true;
+    $('demo-drawer').hidden = true;
+    document.body.classList.remove('drawer-open');
+  }
+
+  function applySwap(slotId, targetMoveId) {
+    if (!DATA.moveMap[targetMoveId]) return;
+    const w = ensureWeek(state.activeWeek);
+    const session = getSession(state.activeSession);
+    const baseSlot = session.slots.find(s => s.slotId === slotId);
+    if (baseSlot && baseSlot.moveId === targetMoveId) {
+      delete w.swaps[slotId];
+    } else {
+      w.swaps[slotId] = targetMoveId;
+    }
+    // 也允许替换临时加菜
+    const extras = w.extras[session.id] || [];
+    const extraMatch = extras.find(e => e.slotId === slotId);
+    if (extraMatch) extraMatch.moveId = targetMoveId;
+
+    saveState();
+    renderWorkout();
+    showToast(`已替换为：${DATA.moveMap[targetMoveId].name}`);
+    if (drawer.open && drawer.slotId === slotId) {
+      openDemoDrawer(targetMoveId, slotId, false);
+    }
+  }
+
+  /* ── 临时加动作弹窗 ── */
+  function openPickerModal() {
+    $('picker-search').value = '';
+    renderPickerList();
+    $('picker-backdrop').hidden = false;
+    $('picker-modal').hidden = false;
+    $('picker-search').focus();
+  }
+
+  function closePickerModal() {
+    $('picker-backdrop').hidden = true;
+    $('picker-modal').hidden = true;
+  }
+
+  function renderPickerList() {
+    const q = $('picker-search').value.trim().toLowerCase();
+    const list = DATA.moves.filter(m => !q || [m.name, m.en, m.part, m.pattern, m.equipment].some(f => f.toLowerCase().includes(q)));
+    $('picker-list').innerHTML = list.map(m => `
+      <button type="button" class="swap-option" data-pick-move="${m.id}">
+        <img src="${mediaSrc(m.frames[0])}" alt="${esc(m.name)}" decoding="async">
+        <span>
+          <strong>${esc(m.name)}</strong>
+          <small>${esc(m.part)} · ${esc(m.equipment)} · ${esc(m.pattern)}</small>
+        </span>
+        <span class="swap-go">+ 加入</span>
+      </button>
+    `).join('') || '<p style="color:var(--ink-muted);padding:12px;">没有匹配的动作。</p>';
+  }
+
+  function addExtraToSession(moveId, blockId) {
+    const move = DATA.moveMap[moveId];
+    if (!move) return;
+    const w = ensureWeek(state.activeWeek);
+    const sid = state.activeSession;
+    w.extras[sid] = w.extras[sid] || [];
+    const isFootOrCore = move.part === '足踝' || move.part === '核心';
+    w.extras[sid].push({
+      slotId: `ex-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+      block: blockId || (isFootOrCore ? 'finisher' : 'accessory'),
+      moveId,
+      sets: isFootOrCore ? 2 : 3,
+      reps: isFootOrCore ? '12–15 次' : '8–12 次',
+      rest: isFootOrCore ? 60 : 90,
+      rir: '2'
+    });
+    saveState();
+    renderWorkout();
+    showToast(`已将「${move.name}」加入${getSession(sid).title}`);
+  }
+
+  /* ── JSON 导出与导入（兼容 V2 完整备份 + V1 旧版当周勾选） ── */
+  function exportBackup() {
+    const payload = {
+      schema: 'gary-strength-v2',
+      exportedAt: new Date().toISOString(),
+      mode: state.mode,
+      autoTimer: state.autoTimer,
+      timerSound: state.timerSound,
+      weeks: state.weeks,
+      lastWeights: state.lastWeights
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `gary-strength-v2-backup-${CURRENT_WEEK}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setBackupStatus('已导出 V2 完整备份（含全部历史周次、重量与换动作）。', false);
+  }
+
+  function setBackupStatus(msg, isError) {
+    const el = $('backup-status');
+    el.textContent = msg;
+    el.className = isError ? 'status-msg is-error' : 'status-msg';
+  }
+
+  function importV1Checklist(data) {
+    const parts = String(data.week).split('-').map(Number);
+    const targetWeek = parts.length === 3 ? isoWeekFromDate(new Date(parts[0], parts[1] - 1, parts[2])) : CURRENT_WEEK;
+    const w = ensureWeek(targetWeek);
+    // V1 映射：0=lower-a, 1=upper-a, 2=lower-b, 3=upper-b；按 V1 顺序对应到 V2 主正式槽位
+    const v1Map = {
+      '0-1': 'la-p1', '0-2': 'la-p2', '0-3': 'la-a1', '0-4': 'la-a2', '0-5': 'la-f1',
+      '1-1': 'ua-p1', '1-2': 'ua-p2', '1-3': 'ua-a1', '1-4': 'ua-a2', '1-5': 'ua-a3', '1-6': 'ua-f1',
+      '2-1': 'lb-p1', '2-2': 'lb-p2', '2-3': 'lb-a1', '2-4': 'lb-a2', '2-5': 'lb-f1',
+      '3-1': 'ub-p1', '3-2': 'ub-p2', '3-3': 'ub-a1', '3-4': 'ub-a2', '3-5': 'ub-a3', '3-6': 'ub-f1'
+    };
+    let count = 0;
+    for (const [k, done] of Object.entries(data.completion || {})) {
+      if (!done || !v1Map[k]) continue;
+      const slotId = v1Map[k];
+      const session = DATA.sessions.find(s => s.slots.some(sl => sl.slotId === slotId));
+      const slot = session?.slots.find(sl => sl.slotId === slotId);
+      if (slot) {
+        w.sets[slotId] = Array(slot.m45.sets).fill(true);
+        count += 1;
+      }
+    }
+    state.activeWeek = targetWeek;
+    saveState();
+    renderWorkout();
+    renderLogView();
+    setBackupStatus(`已兼容导入 V1 勾选备份（${targetWeek}，共迁入 ${count} 项已完成动作）。`, false);
+  }
+
+  async function handleImportFile(file) {
+    try {
+      if (file.size > 2 * 1024 * 1024) throw Error('文件过大，请选择本看板导出的 JSON 备份。');
+      const data = JSON.parse(await file.text());
+      if (data && data.schema === 'gary-strength-v2' && data.weeks && typeof data.weeks === 'object') {
+        state.weeks = { ...state.weeks, ...data.weeks };
+        if (data.lastWeights && typeof data.lastWeights === 'object') {
+          state.lastWeights = { ...state.lastWeights, ...data.lastWeights };
+        }
+        if (data.mode === 'm30' || data.mode === 'm45') state.mode = data.mode;
+        saveState();
+        renderWorkout();
+        renderLogView();
+        setBackupStatus(`已导入 V2 备份，合并 ${Object.keys(data.weeks).length} 周记录。`, false);
+        return;
+      }
+      if (data && typeof data.week === 'string' && data.completion && typeof data.completion === 'object') {
+        importV1Checklist(data);
+        return;
+      }
+      throw Error('未识别的备份格式，请确认是力量训练看板导出的 JSON。');
+    } catch (err) {
+      setBackupStatus(err instanceof SyntaxError ? 'JSON 格式无效，无法读取。' : err.message, true);
+    }
+  }
+
+  /* ── 离线状态与 Service Worker 注册 ── */
+  function updateOfflineBadge(mode, text) {
+    const pill = $('offline-pill');
+    const lbl = $('offline-label');
+    const detail = $('cache-detail');
+    pill.dataset.state = mode;
+    lbl.textContent = text;
+    if (detail) detail.textContent = text;
+  }
+
+  function initOfflineLayer() {
+    if (IS_SINGLE_FILE) {
+      updateOfflineBadge('ready', '单文件离线版');
+      return;
+    }
+    if (location.protocol === 'file:') {
+      updateOfflineBadge('ready', '本地离线直开');
+      return;
+    }
+    if (!navigator.onLine) {
+      updateOfflineBadge('offline', '断网离线运行中');
+    }
+
+    window.addEventListener('online', () => updateOfflineBadge('ready', '离线缓存已就绪'));
+    window.addEventListener('offline', () => updateOfflineBadge('offline', '断网离线运行中'));
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').then(reg => {
+        const refreshBtn = $('btn-refresh-cache');
+        if (refreshBtn) {
+          refreshBtn.hidden = false;
+          refreshBtn.addEventListener('click', async () => {
+            try {
+              await reg.update();
+              showToast('已检查并刷新离线缓存');
+            } catch {
+              showToast('当前离线，继续使用本地缓存');
+            }
+          });
+        }
+        if (navigator.serviceWorker.controller || reg.active) {
+          updateOfflineBadge(navigator.onLine ? 'ready' : 'offline', navigator.onLine ? '离线缓存已就绪' : '断网离线运行中');
+        } else {
+          updateOfflineBadge('syncing', '正在缓存动作图…');
+          navigator.serviceWorker.ready.then(() => {
+            updateOfflineBadge(navigator.onLine ? 'ready' : 'offline', navigator.onLine ? '离线缓存已就绪' : '断网离线运行中');
+          });
+        }
+      }).catch(() => {
+        updateOfflineBadge('ready', '在线模式');
+      });
+    } else {
+      updateOfflineBadge('ready', '在线模式');
+    }
+  }
+
+  /* ── 事件绑定 ── */
+  document.querySelectorAll('.nav-tab').forEach(btn => {
+    btn.addEventListener('click', () => setView(btn.dataset.view));
+  });
+
+  $('session-tabs').addEventListener('click', e => {
+    const tab = e.target.closest('[data-session]');
+    if (!tab) return;
+    state.activeSession = tab.dataset.session;
+    saveState();
+    renderWorkout();
+  });
+
+  document.querySelectorAll('.seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.mode = btn.dataset.mode;
+      saveState();
+      renderWorkout();
+    });
+  });
+
+  $('week-prev').addEventListener('click', () => {
+    state.activeWeek = shiftIsoWeek(state.activeWeek, -1);
+    renderWorkout();
+  });
+  $('week-next').addEventListener('click', () => {
+    state.activeWeek = shiftIsoWeek(state.activeWeek, 1);
+    renderWorkout();
+  });
+  $('week-current').addEventListener('click', () => {
+    if (state.activeWeek !== CURRENT_WEEK) {
+      state.activeWeek = CURRENT_WEEK;
+      renderWorkout();
+      showToast('已回到本周');
+    }
+  });
+
+  $('workout-ledger').addEventListener('click', e => {
+    // 1. 触碰查看示范抽屉
+    const demoBtn = e.target.closest('[data-open-demo]');
+    if (demoBtn) {
+      openDemoDrawer(demoBtn.dataset.openDemo, demoBtn.dataset.demoSlot || null, false);
+      return;
+    }
+
+    // 2. 换动作直达抽屉底部替换区
+    const swapBtn = e.target.closest('[data-open-swap]');
+    if (swapBtn) {
+      openDemoDrawer(swapBtn.dataset.openSwap, swapBtn.dataset.demoSlot || null, true);
+      return;
+    }
+
+    // 3. 恢复单槽默认动作
+    const restoreBtn = e.target.closest('[data-restore-default]');
+    if (restoreBtn) {
+      const sid = restoreBtn.dataset.restoreDefault;
+      const w = ensureWeek(state.activeWeek);
+      delete w.swaps[sid];
+      saveState();
+      renderWorkout();
+      showToast('已恢复该项默认动作');
+      return;
+    }
+
+    // 4. 移出临时加菜
+    const rmBtn = e.target.closest('[data-remove-extra]');
+    if (rmBtn) {
+      const sid = rmBtn.dataset.removeExtra;
+      const w = ensureWeek(state.activeWeek);
+      w.extras[state.activeSession] = (w.extras[state.activeSession] || []).filter(ex => ex.slotId !== sid);
+      saveState();
+      renderWorkout();
+      showToast('已移出该项加菜动作');
+      return;
+    }
+
+    // 5. 重新精简
+    const reomitBtn = e.target.closest('[data-reomit]');
+    if (reomitBtn) {
+      const w = ensureWeek(state.activeWeek);
+      delete w.restored[reomitBtn.dataset.reomit];
+      saveState();
+      renderWorkout();
+      return;
+    }
+
+    // 6. 按组圆点打卡
+    const dot = e.target.closest('.set-dot');
+    if (dot) {
+      const slotId = dot.dataset.slot;
+      const setIdx = Number(dot.dataset.set);
+      const w = ensureWeek(state.activeWeek);
+      const row = dot.closest('.ex-row');
+      const totalDots = row.querySelectorAll('.set-dot').length;
+      const arr = getSetChecks(state.activeWeek, slotId, totalDots);
+      const nextVal = !arr[setIdx];
+      arr[setIdx] = nextVal;
+      w.sets[slotId] = arr;
+
+      const weightInput = row.querySelector('[data-weight-slot]');
+      if (weightInput) recomputeLastWeight(weightInput.dataset.moveId);
+
+      saveState();
+      renderWorkout();
+
+      if (nextVal && state.autoTimer) {
+        startRestTimer(Number(dot.dataset.rest) || 90, dot.dataset.moveName);
+      }
+      return;
+    }
+
+    // 7. 休息倒计时按钮
+    const restBtn = e.target.closest('[data-start-rest]');
+    if (restBtn) {
+      startRestTimer(Number(restBtn.dataset.startRest) || 90, restBtn.dataset.restName);
+      return;
+    }
+
+    // 8. 展开/收起个人备注
+    const noteBtn = e.target.closest('[data-toggle-note]');
+    if (noteBtn) {
+      const slotId = noteBtn.dataset.toggleNote;
+      if (openNoteSlots.has(slotId)) openNoteSlots.delete(slotId);
+      else openNoteSlots.add(slotId);
+      renderWorkout();
+      const input = document.querySelector(`[data-note-slot="${slotId}"]`);
+      if (input && openNoteSlots.has(slotId)) input.focus();
+    }
+  });
+
+  function handleLedgerFieldUpdate(e) {
+    const wInput = e.target.closest('[data-weight-slot]');
+    if (wInput) {
+      const w = ensureWeek(state.activeWeek);
+      const val = wInput.value.trim();
+      if (val) w.weights[wInput.dataset.weightSlot] = val;
+      else delete w.weights[wInput.dataset.weightSlot];
+      recomputeLastWeight(wInput.dataset.moveId);
+      const lastW = state.lastWeights[wInput.dataset.moveId];
+      wInput.placeholder = lastW ? `上次 ${lastW.weight}` : '参考';
+      saveState();
+      return;
+    }
+
+    const nInput = e.target.closest('[data-note-slot]');
+    if (nInput) {
+      const w = ensureWeek(state.activeWeek);
+      const val = nInput.value.trim();
+      if (val) w.notes[nInput.dataset.noteSlot] = val;
+      else delete w.notes[nInput.dataset.noteSlot];
+      saveState();
+    }
+  }
+
+  $('workout-ledger').addEventListener('input', handleLedgerFieldUpdate);
+  $('workout-ledger').addEventListener('change', handleLedgerFieldUpdate);
+
+  $('omitted-bar').addEventListener('click', e => {
+    if (e.target.id === 'btn-switch-m45') {
+      state.mode = 'm45';
+      saveState();
+      renderWorkout();
+      return;
+    }
+    const restoreOmitted = e.target.closest('[data-restore-omitted]');
+    if (restoreOmitted) {
+      const w = ensureWeek(state.activeWeek);
+      w.restored[restoreOmitted.dataset.restoreOmitted] = true;
+      saveState();
+      renderWorkout();
+      showToast('已临时加回本课');
+    }
+  });
+
+  $('btn-add-extra').addEventListener('click', openPickerModal);
+  $('btn-reset-swaps').addEventListener('click', () => {
+    const w = ensureWeek(state.activeWeek);
+    const session = getSession(state.activeSession);
+    session.slots.forEach(s => {
+      delete w.swaps[s.slotId];
+      delete w.restored[s.slotId];
+    });
+    delete w.extras[session.id];
+    saveState();
+    renderWorkout();
+    showToast('已恢复本课默认动作组合');
+  });
+
+  $('auto-timer-toggle').addEventListener('change', e => {
+    state.autoTimer = e.target.checked;
+    saveState();
+    showToast(state.autoTimer ? '已开启：打完一组自动计时' : '已关闭自动计时');
+  });
+  $('btn-print-day').addEventListener('click', () => window.print());
+
+  /* ── 动作图鉴交互 ── */
+  $('lib-search').addEventListener('input', e => {
+    libFilter.query = e.target.value;
+    renderLibrary();
+  });
+  $('part-filters').addEventListener('click', e => {
+    const chip = e.target.closest('[data-part]');
+    if (!chip) return;
+    libFilter.part = chip.dataset.part;
+    renderLibrary();
+  });
+  $('equip-filters').addEventListener('click', e => {
+    const chip = e.target.closest('[data-equip]');
+    if (!chip) return;
+    libFilter.equipment = chip.dataset.equip;
+    renderLibrary();
+  });
+  $('library-grid').addEventListener('click', e => {
+    const card = e.target.closest('[data-open-demo]');
+    if (card) openDemoDrawer(card.dataset.openDemo, null, false);
+  });
+
+  /* ── 周记录与备份交互 ── */
+  $('week-history').addEventListener('click', e => {
+    const row = e.target.closest('[data-jump-week]');
+    if (!row) return;
+    state.activeWeek = row.dataset.jumpWeek;
+    setView('workout');
+    showToast(`已切换到 ${state.activeWeek}`);
+  });
+  $('btn-export').addEventListener('click', exportBackup);
+  $('btn-import').addEventListener('click', () => $('import-file').click());
+  $('import-file').addEventListener('change', e => {
+    const f = e.target.files[0];
+    e.target.value = '';
+    if (f) handleImportFile(f);
+  });
+
+  /* ── 示范抽屉交互 ── */
+  $('drawer-close').addEventListener('click', closeDemoDrawer);
+  $('drawer-backdrop').addEventListener('click', closeDemoDrawer);
+
+  $('plate-stage').addEventListener('click', () => {
+    stopDrawerPlay();
+    drawer.frameIdx += 1;
+    renderDrawerFrame();
+  });
+  $('plate-stage').addEventListener('touchstart', e => {
+    drawer.touchStartX = e.changedTouches[0].clientX;
+  }, { passive: true });
+  $('plate-stage').addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].clientX - drawer.touchStartX;
+    if (Math.abs(dx) > 36) {
+      stopDrawerPlay();
+      drawer.frameIdx += dx < 0 ? 1 : -1;
+      renderDrawerFrame();
+    }
+  }, { passive: true });
+
+  $('frame-pills').addEventListener('click', e => {
+    const btn = e.target.closest('[data-frame-idx]');
+    if (!btn) return;
+    stopDrawerPlay();
+    drawer.frameIdx = Number(btn.dataset.frameIdx);
+    renderDrawerFrame();
+  });
+
+  $('btn-play-frames').addEventListener('click', () => {
+    if (drawer.playTimer) {
+      stopDrawerPlay();
+      return;
+    }
+    $('btn-play-frames').textContent = '暂停演示';
+    drawer.frameIdx += 1;
+    renderDrawerFrame();
+    drawer.playTimer = setInterval(() => {
+      drawer.frameIdx += 1;
+      renderDrawerFrame();
+    }, 950);
+  });
+
+  $('swap-chips').addEventListener('click', e => {
+    const btn = e.target.closest('[data-apply-swap]');
+    if (btn && drawer.slotId) applySwap(drawer.slotId, btn.dataset.applySwap);
+  });
+  $('swap-any-select').addEventListener('change', e => {
+    if (e.target.value && drawer.slotId) applySwap(drawer.slotId, e.target.value);
+  });
+  $('btn-restore-slot').addEventListener('click', () => {
+    if (!drawer.slotId) return;
+    const session = getSession(state.activeSession);
+    const slot = session.slots.find(s => s.slotId === drawer.slotId);
+    if (slot) applySwap(drawer.slotId, slot.moveId);
+  });
+  $('btn-drawer-add-to-session').addEventListener('click', () => {
+    if (!drawer.moveId) return;
+    addExtraToSession(drawer.moveId);
+    closeDemoDrawer();
+    setView('workout');
+  });
+
+  /* ── 临时加动作弹窗交互 ── */
+  $('picker-close').addEventListener('click', closePickerModal);
+  $('picker-backdrop').addEventListener('click', closePickerModal);
+  $('picker-search').addEventListener('input', renderPickerList);
+  $('picker-list').addEventListener('click', e => {
+    const btn = e.target.closest('[data-pick-move]');
+    if (!btn) return;
+    addExtraToSession(btn.dataset.pickMove, $('picker-block').value);
+    closePickerModal();
+  });
+
+  /* ── 计时器控制 ── */
+  $('timer-minus').addEventListener('click', () => adjustTimer(-15));
+  $('timer-plus').addEventListener('click', () => adjustTimer(15));
+  $('timer-sound').addEventListener('click', () => {
+    state.timerSound = !state.timerSound;
+    saveState();
+    $('timer-sound').setAttribute('aria-pressed', String(state.timerSound));
+    $('timer-sound').textContent = state.timerSound ? '有声' : '静音';
+  });
+  $('timer-close').addEventListener('click', stopRestTimer);
+
+  /* ── 键盘快捷键与页面切后台保护 ── */
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      if (!$('picker-modal').hidden) closePickerModal();
+      else if (drawer.open) closeDemoDrawer();
+    } else if (drawer.open && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
+      if (document.activeElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+      stopDrawerPlay();
+      drawer.frameIdx += e.key === 'ArrowRight' ? 1 : -1;
+      renderDrawerFrame();
+    }
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopDrawerPlay();
+  });
+
+  /* ── 启动 ── */
+  initOfflineLayer();
+  setView('workout');
+})();

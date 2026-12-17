@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#F5F3EE">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="description" content="模块化一周四练力量训练手册，含 30/45 分钟速切、腿脚足踝专项、触碰图示示范与离线打卡。">
+  <title>力量训练手册 · V2</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="brand">
+        <a href="#top" class="brand-mark" id="top" aria-label="力量训练手册首页">
+          <span class="brand-index" aria-hidden="true">09</span>
+          <span class="brand-titles">
+            <h1>力量训练手册</h1>
+            <span class="brand-meta">V2 · 四练模块化 · 腿脚专项</span>
+          </span>
+        </a>
+      </div>
+      <nav class="primary-nav" aria-label="主视图切换" role="tablist">
+        <button type="button" role="tab" class="nav-tab" data-view="workout" aria-selected="true" id="tab-workout">课表</button>
+        <button type="button" role="tab" class="nav-tab" data-view="library" aria-selected="false" id="tab-library">动作图鉴</button>
+        <button type="button" role="tab" class="nav-tab" data-view="log" aria-selected="false" id="tab-log">记录与离线</button>
+      </nav>
+      <div class="offline-pill" id="offline-pill" title="离线状态">
+        <span class="offline-dot" aria-hidden="true"></span>
+        <span id="offline-label">离线就绪</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <!-- 视图一：模块化训练课表 -->
+    <section id="view-workout" class="view-panel" role="tabpanel" aria-labelledby="tab-workout">
+      <div class="control-strip">
+        <div class="session-tabs" id="session-tabs" role="tablist" aria-label="训练日与专项模块"></div>
+
+        <div class="session-toolbar">
+          <div class="duration-switch" role="group" aria-label="单次训练时长模式">
+            <button type="button" class="seg-btn" data-mode="m30" aria-pressed="false" id="mode-30">
+              <strong>30 分钟</strong><span>精简</span>
+            </button>
+            <button type="button" class="seg-btn" data-mode="m45" aria-pressed="true" id="mode-45">
+              <strong>45 分钟</strong><span>标准</span>
+            </button>
+          </div>
+
+          <div class="week-nav" aria-label="训练周次切换">
+            <button type="button" class="icon-btn" id="week-prev" aria-label="上一周">‹</button>
+            <button type="button" class="week-label" id="week-current" title="回到本周"></button>
+            <button type="button" class="icon-btn" id="week-next" aria-label="下一周">›</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="session-header" id="session-header"></div>
+
+      <div id="workout-ledger" class="ledger"></div>
+
+      <div class="omitted-bar" id="omitted-bar" hidden></div>
+
+      <div class="ledger-actions">
+        <div class="ledger-actions-left">
+          <button type="button" class="btn-outline" id="btn-add-extra">+ 临时加一个动作</button>
+          <button type="button" class="btn-ghost" id="btn-reset-swaps" hidden>恢复默认动作</button>
+        </div>
+        <div class="ledger-actions-right">
+          <label class="toggle-inline">
+            <input type="checkbox" id="auto-timer-toggle">
+            <span>打卡自动计时</span>
+          </label>
+          <button type="button" class="btn-ghost" id="btn-print-day">打印本课</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 视图二：47 动作标准图鉴 -->
+    <section id="view-library" class="view-panel" role="tabpanel" aria-labelledby="tab-library" hidden>
+      <div class="section-intro">
+        <div>
+          <h2>动作图鉴</h2>
+          <p>轻触任意动作卡片即可打开分帧线稿示范、执行步骤与常见错误，也可直接加入当前课表。</p>
+        </div>
+        <span class="mono-count" id="library-count"></span>
+      </div>
+
+      <div class="library-controls">
+        <div class="search-wrap">
+          <label class="sr-only" for="lib-search">搜索动作</label>
+          <input id="lib-search" type="search" placeholder="搜索动作名、英文或模式（如 提踵、深蹲、RDL、足弓）">
+        </div>
+        <div class="chip-row" id="part-filters" role="group" aria-label="按部位筛选"></div>
+        <div class="chip-row chip-row-sub" id="equip-filters" role="group" aria-label="按器械筛选"></div>
+      </div>
+
+      <div id="library-grid" class="library-grid"></div>
+    </section>
+
+    <!-- 视图三：周记录、训练原则与离线备份 -->
+    <section id="view-log" class="view-panel" role="tabpanel" aria-labelledby="tab-log" hidden>
+      <div class="section-intro">
+        <div>
+          <h2>周记录与参考重量</h2>
+          <p>所有按组打卡、参考重量与动作替换都只保存在当前浏览器，按周留存，不自动清零。</p>
+        </div>
+        <span class="mono-count" id="log-summary-stat"></span>
+      </div>
+
+      <div class="log-grid">
+        <div class="ledger-box">
+          <div class="box-head">
+            <h3>近期周打卡记录</h3>
+            <span class="mono-sub">点击周次可跳转查看</span>
+          </div>
+          <div id="week-history" class="week-history"></div>
+        </div>
+
+        <div class="ledger-box">
+          <div class="box-head">
+            <h3>最近参考重量</h3>
+            <span class="mono-sub">自动记忆每项上次输入</span>
+          </div>
+          <div id="weight-board" class="weight-board"></div>
+        </div>
+      </div>
+
+      <div class="rules-section">
+        <div class="box-head">
+          <h3>训练原则</h3>
+          <span class="mono-sub">FIELD NOTES</span>
+        </div>
+        <div id="rules-grid" class="rules-grid"></div>
+      </div>
+
+      <div class="backup-panel">
+        <div class="box-head">
+          <h3>数据备份与真离线使用</h3>
+          <span class="mono-sub" id="cache-detail">检查缓存状态中…</span>
+        </div>
+        <p class="backup-desc">可随时导出 JSON 在不同设备间同步全部历史周记录、重量与自定义换动作（同样兼容导入 V1 旧版当周勾选 JSON）。如需在无网设备本地双击打开，直接下载单文件离线版即可。</p>
+        <div class="backup-buttons">
+          <button type="button" class="btn-solid" id="btn-export">导出完整备份 JSON</button>
+          <button type="button" class="btn-outline" id="btn-import">导入备份 JSON</button>
+          <a class="btn-outline" id="btn-offline-download" href="./training-offline.html" download="gary-strength-v2-offline.html">下载单文件离线版</a>
+          <button type="button" class="btn-ghost" id="btn-refresh-cache" hidden>更新离线缓存</button>
+          <input type="file" id="import-file" accept=".json,application/json" hidden>
+        </div>
+        <p id="backup-status" class="status-msg" role="status"></p>
+      </div>
+
+      <details class="credits-box">
+        <summary>图示来源、修改说明与开源许可</summary>
+        <p>45 组常规力量、核心与跑者下肢分帧图示源自 <a href="https://github.com/bryllim/workout-guide" target="_blank" rel="noopener">Workout Guide（Bryl Lim）</a>，其中部分首帧源自 <a href="https://github.com/everkinetic/data" target="_blank" rel="noopener">Everkinetic</a>，遵循 <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a> 许可。本手册基于原图做统一纸底炭墨线透明适配与无损 WebP 压缩（原版署名为 <a href="https://github.com/bryllim/workout-guide/blob/aac599224bb9780305239607ef98540b7e0ce389/ATTRIBUTION.md" target="_blank" rel="noopener">ATTRIBUTION.md</a>）。</p>
+        <p>「靠墙胫骨前肌抬脚尖」与「短足足弓激活与单腿稳」2 组足踝专项线稿为本手册按同画风制作的配套图示。</p>
+      </details>
+    </section>
+  </main>
+
+  <!-- 原地弹出动作示范与换动作抽屉（手机底部拉起 / 桌面右侧滑出） -->
+  <div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+  <aside class="demo-drawer" id="demo-drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" hidden>
+    <div class="drawer-handle" aria-hidden="true"><span></span></div>
+    <div class="drawer-head">
+      <div>
+        <div class="drawer-meta" id="drawer-meta"></div>
+        <h2 id="drawer-title"></h2>
+        <div class="drawer-en" id="drawer-en"></div>
+      </div>
+      <button type="button" class="close-btn" id="drawer-close" aria-label="关闭动作示范">×</button>
+    </div>
+
+    <div class="drawer-body" id="drawer-body">
+      <figure class="plate-figure">
+        <div class="plate-stage" id="plate-stage" title="点击或左右滑动切换动作帧">
+          <span class="reg-tick tl" aria-hidden="true"></span>
+          <span class="reg-tick tr" aria-hidden="true"></span>
+          <span class="reg-tick bl" aria-hidden="true"></span>
+          <span class="reg-tick br" aria-hidden="true"></span>
+          <img id="plate-img" alt="" decoding="async">
+          <span class="plate-badge" id="plate-badge"></span>
+        </div>
+        <figcaption class="plate-controls">
+          <div class="frame-pills" id="frame-pills" role="group" aria-label="动作帧切换"></div>
+          <button type="button" class="btn-outline btn-sm" id="btn-play-frames">循环演示</button>
+        </figcaption>
+      </figure>
+
+      <div class="drawer-cue" id="drawer-cue"></div>
+
+      <div class="drawer-block">
+        <h3>执行步骤</h3>
+        <ol class="step-list" id="drawer-steps"></ol>
+      </div>
+
+      <div class="drawer-tempo" id="drawer-tempo"></div>
+
+      <div class="drawer-mistake" id="drawer-mistake"></div>
+
+      <div class="drawer-note" id="drawer-note" hidden></div>
+
+      <div class="drawer-swap" id="drawer-swap" hidden>
+        <div class="swap-head">
+          <h3>原地替换为同类动作</h3>
+          <button type="button" class="link-btn" id="btn-restore-slot" hidden>恢复默认</button>
+        </div>
+        <div class="swap-chips" id="swap-chips"></div>
+        <div class="swap-all-row">
+          <label for="swap-any-select">或从全部 47 个动作中指定</label>
+          <select id="swap-any-select"></select>
+        </div>
+      </div>
+
+      <div class="drawer-add-wrap" id="drawer-add-wrap" hidden>
+        <button type="button" class="btn-solid btn-full" id="btn-drawer-add-to-session">加入当前课表（临时加菜）</button>
+      </div>
+
+      <div class="drawer-credit" id="drawer-credit"></div>
+    </div>
+  </aside>
+
+  <!-- 临时加动作简易弹窗 -->
+  <div class="modal-backdrop" id="picker-backdrop" hidden></div>
+  <div class="picker-modal" id="picker-modal" role="dialog" aria-modal="true" aria-labelledby="picker-title" hidden>
+    <div class="picker-head">
+      <h2 id="picker-title">从动作库加一项到本课</h2>
+      <button type="button" class="close-btn" id="picker-close" aria-label="关闭">×</button>
+    </div>
+    <div class="picker-tools">
+      <input type="search" id="picker-search" placeholder="筛选动作名或部位（如 提踵、划船、核心）">
+      <select id="picker-block" aria-label="加入哪个模块">
+        <option value="accessory">放入 03 · 辅助肌群</option>
+        <option value="finisher">放入 04 · 足踝与核心收尾</option>
+        <option value="primary">放入 02 · 主项复合</option>
+        <option value="warmup">放入 01 · 热身与激活</option>
+      </select>
+    </div>
+    <div class="picker-list" id="picker-list"></div>
+  </div>
+
+  <!-- 悬浮组间倒计时条 -->
+  <div class="timer-bar" id="timer-bar" role="region" aria-label="组间休息计时器" hidden>
+    <div class="timer-left">
+      <span class="timer-label" id="timer-label">组间休息</span>
+      <output class="timer-readout" id="timer-readout">00:00</output>
+    </div>
+    <div class="timer-actions">
+      <button type="button" class="timer-btn" id="timer-minus" aria-label="减少 15 秒">-15s</button>
+      <button type="button" class="timer-btn" id="timer-plus" aria-label="增加 15 秒">+15s</button>
+      <button type="button" class="timer-btn" id="timer-sound" aria-pressed="true" title="计时结束提示音">有声</button>
+      <button type="button" class="timer-btn timer-stop" id="timer-close">关闭</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script defer src="./data.js"></script>
+  <script defer src="./app.js"></script>
+</body>
+</html>
