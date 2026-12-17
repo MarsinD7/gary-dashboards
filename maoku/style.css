@@ -794,6 +794,7 @@ button {
 
 .tag-kind-创作 { background: var(--clay-soft); color: var(--clay); }
 .tag-kind-提问 { background: var(--slate-soft); color: var(--slate); }
+.tag-kind-亲子时刻 { background: var(--moss-soft); color: var(--moss-deep); }
 .tag-kind-计划 { background: var(--ochre-soft); color: var(--ochre); }
 
 .story-card h3 {
