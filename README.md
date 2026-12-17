@@ -19,3 +19,8 @@
 [枪手观察站｜阿森纳赛程与伤停](https://marsind7.github.io/gary-dashboards/arsenal/)
 
 枪手观察站的静态文件在 `arsenal/` 下。赛程与伤停按来源手工核对，更新时保持 `seed.json` 和 `seed.js` 一致。个人更新只写入浏览器，可在设置中导入和导出 JSON。
+
+
+[力量训练手册 V2｜模块化四练与腿脚专项](https://marsind7.github.io/gary-dashboards/training/) · [下载单文件离线版](https://marsind7.github.io/gary-dashboards/training/training-offline.html)
+
+静态源码在 `training/` 下，含 47 个动作的统一纸底墨线图示、30/45 分钟速切、原地换动作、按组打卡与参考重量记录。线上版通过 Service Worker 预缓存离线运行，单文件版由 `node training/build-offline.mjs` 生成。
