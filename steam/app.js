@@ -211,6 +211,7 @@ function gameCard(game) {
     </div>
     <p>${escapeHtml(game.play)}</p>
     <div class="bottom"><span class="story-hours">${game.story ? `主线约 ${game.story[0]} 小时` : ''}</span>${markButtons(game)}</div>
+    <button class="gj-write" type="button" data-note="${escapeHtml(game.id)}">✎ 随手记${notionSync.records[game.id]?.reason ? ' · 已记录' : ''}</button>
   </article>`;
 }
 function renderLibrary(focus) {
@@ -257,6 +258,7 @@ function renderLarge(focus) {
         <p>${escapeHtml(item.reason)}</p>
         <p class="aaa-setting"><strong>建议起步</strong>${escapeHtml(item.settings)}</p>
         <div class="bottom">${markButtons(game)}</div>
+    <button class="gj-write" type="button" data-note="${escapeHtml(game.id)}">✎ 随手记${notionSync.records[game.id]?.reason ? ' · 已记录' : ''}</button>
       </div>
     </article>`;
   }).join('');
@@ -504,7 +506,8 @@ async function loadNotionSync() {
   try {
     const res = await fetch('./notion-state.json', {cache:'no-store'});
     if (!res.ok) return;
-    applyNotionPayload(await res.json());
+    const data = await res.json();
+    if (!window.GaryNotionSync.journalReady()) applyNotionPayload(data);
   } catch {
     // Offline or Notion snapshot not yet generated
   }
@@ -523,4 +526,7 @@ updateSyncFooter();
 renderPicks();
 applyRoute({scroll:!!window.location.hash});
 loadNotionSync();
+window.GaryJournal.mount('steam', () => games.map(g=>({
+  id:g.id,title:g.name,done:!!recordFor(g.id)?.done,rec:notionSync.records[g.id] || {}
+})));
 window.GaryNotionSync?.register('steam', { onLiveState: applyNotionPayload });
