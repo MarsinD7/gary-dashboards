@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111612">
+  <meta name="description" content="100 部高分已完结剧集，记录观看进度，发现下一部。">
+  <title>观剧档案 · 百部已完结剧集</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="catalog.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a href="#catalog" class="skip">跳至剧集目录</a>
+  <header class="top">
+    <div class="wrap top-inner">
+      <a class="brand" href="#" id="home"><span class="logo" aria-hidden="true"></span>观剧档案</a>
+      <nav aria-label="页面">
+        <button type="button" data-view="all" aria-current="page">百部剧集</button>
+        <button type="button" data-view="library">我的片单</button>
+      </nav>
+      <button class="text-btn tool-link" id="open-settings" type="button">备份与来源</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="hero" aria-labelledby="title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span></span> 已完结剧集精选</p>
+        <h1 id="title">百部剧集，<br>下一部看什么<span>？</span></h1>
+        <p class="hero-description">从《绝命毒师》到《伦敦生活》，用类型找到想看的剧，用片单记下看完的每一部。</p>
+      </div>
+      <div class="hero-visual" aria-hidden="true">
+        <div class="ring ring-outer"></div><div class="ring ring-inner"></div>
+        <div class="countdown"><span>100</span></div>
+        <div class="film-edge"></div>
+      </div>
+    </section>
+    <section class="progress" aria-label="我的观看进度">
+      <div class="progress-main">
+        <div><span id="progress-count">0 / 100</span><span class="progress-label">已看完</span></div>
+        <progress id="progress-bar" max="100" value="0" aria-label="已看完剧集数量"></progress>
+      </div>
+      <button class="progress-link" type="button" data-quick="watching"><strong id="watching-count">0</strong> 在看</button>
+      <button class="progress-link" type="button" data-quick="queue"><strong id="queue-count">0</strong> 待看</button>
+      <button class="progress-link" type="button" data-quick="favorite"><strong id="favorite-count">0</strong> 喜欢</button>
+    </section>
+    <section id="catalog" aria-labelledby="catalog-title">
+      <div class="section-head">
+        <div>
+          <h2 id="catalog-title">剧集目录</h2>
+          <p id="catalog-description">精选英美剧、国际佳作与限定剧，IMDb 评分可排序。</p>
+        </div>
+        <label class="sort"><span>排序</span>
+          <select id="sort">
+            <option value="rating">IMDb 高分优先</option>
+            <option value="end">完结时间最近</option>
+            <option value="first">首播时间最早</option>
+            <option value="short">季数最少</option>
+          </select>
+        </label>
+      </div>
+      <div class="controls">
+        <label class="search"><span class="search-icon" aria-hidden="true"></span><span class="sr-only">搜索剧集</span><input id="search" type="search" placeholder="搜索中文名、英文名、类型或主题" autocomplete="off"></label>
+        <label class="filter"><span class="sr-only">筛选类型</span><select id="genre"><option value="">全部类型</option></select></label>
+        <label class="filter"><span class="sr-only">筛选形式</span><select id="format"><option value="">全部形式</option><option value="limited">限定剧</option><option value="other">常规剧集</option></select></label>
+      </div>
+      <div class="catalog-meta">
+        <div class="status-tabs" aria-label="观看状态">
+          <button data-filter="all" type="button" aria-pressed="true">全部</button>
+          <button data-filter="unwatched" type="button" aria-pressed="false">未看完</button>
+          <button data-filter="queue" type="button" aria-pressed="false">待看</button>
+          <button data-filter="watching" type="button" aria-pressed="false">在看</button>
+          <button data-filter="watched" type="button" aria-pressed="false">已看完</button>
+          <button data-filter="favorite" type="button" aria-pressed="false">喜欢</button>
+        </div>
+        <p id="result-count" role="status"></p>
+      </div>
+      <div class="grid" id="grid"></div>
+      <div id="empty" hidden>
+        <h3>这里暂时没有剧集</h3>
+        <p id="empty-description"></p>
+        <button class="action" type="button" id="reset-filters">查看全部剧集</button>
+      </div>
+    </section>
+    <footer><span id="sync-status">观剧档案</span><button class="text-btn" type="button" id="footer-settings">榜单口径与备份</button></footer>
+  </main>
+  <dialog id="detail" aria-labelledby="detail-title">
+    <div class="dialog-head"><span id="detail-kicker">剧集档案</span><button class="close" type="button" aria-label="关闭" data-close>×</button></div>
+    <div id="detail-body" class="dialog-body"></div>
+  </dialog>
+  <dialog id="settings" aria-labelledby="settings-title">
+    <div class="dialog-head"><span>观剧档案</span><button class="close" type="button" aria-label="关闭" data-close>×</button></div>
+    <div class="dialog-body settings-body">
+      <h2 id="settings-title">备份与来源</h2>
+      <h3>我的观剧记录</h3>
+      <p id="sync-note">勾选、喜欢、个人评分和笔记保存在当前浏览器。换设备时，导出备份并在新设备导入。导入会更新备份中包含的剧集记录。</p>
+      <div class="settings-actions">
+        <button class="action primary" id="export" type="button">导出备份</button>
+        <button class="action" id="import" type="button">导入备份</button>
+        <button class="action" id="clear-local" type="button" hidden>以 Notion 为准清除本机覆盖</button>
+        <input id="backup-file" type="file" accept="application/json,.json" hidden>
+      </div>
+      <h3>榜单口径</h3>
+      <p>100 部人工精选的已完结真人剧集，包含限定剧。默认按 IMDb 评分降序，同分按英文名排序。剧集首播与最终季区间以原播出安排为准，分批上线会横跨多个日期。独立电影、衍生剧与额外特辑在各条目中按需说明。</p>
+      <p>IMDb 评分采集日期为 2026 年 11 月 28 日。每部剧的档案附 IMDb 与播出日期来源。相似推荐在百部清单内按主题、类型和评分计算，默认隐藏已看完的作品。</p>
+      <p class="links"><a href="https://www.imdb.com/chart/toptv/" target="_blank" rel="noopener">IMDb 剧集榜</a><a href="https://www.tvmaze.com/api" target="_blank" rel="noopener">TVmaze</a></p>
+    </div>
+  </dialog>
+  <div class="toast" id="toast" role="status" hidden></div>
+</body>
+</html>
