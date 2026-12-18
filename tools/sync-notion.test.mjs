@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import {
   parseExternalRatings,
   transformBooks,
+  mergeSteamCatalog,
+  transformGames,
   transformReadingLibrary,
 } from "./sync-notion.mjs";
 
@@ -163,4 +165,27 @@ test("transformBooks keeps existing /cosmic/ behavior completely backward-compat
   assert.equal(payload.records["fire-upon-deep"].favorite, true);
   assert.match(payload.records["fire-upon-deep"].review, /不错/);
   assert.match(payload.records["fire-upon-deep"].review, /很宏大/);
+});
+
+test("Steam purchase overlay deduplicates App IDs and preserves old IDs", () => {
+  const base = [{ id: "deadcells", app: 588650, score: 95 }];
+  const additions = [
+    { id: "dead-cells-duplicate", app: 588650, score: 12 },
+    { id: "astralascent", app: 1280930, score: 98 },
+    { id: "astralascent", app: 1280930, score: 98 },
+  ];
+  const merged = mergeSteamCatalog(base, additions);
+  assert.deepEqual(merged.map((g) => g.id), ["deadcells", "astralascent"]);
+  assert.deepEqual(base, [{ id: "deadcells", app: 588650, score: 95 }]);
+  assert.deepEqual(mergeSteamCatalog(merged, additions), merged);
+
+  const { payload } = transformGames([{
+    properties: {
+      游戏名: makeTitle("星界战士"),
+      "Steam App ID": makeNum(1280930),
+      游戏状态: makeSelect("未玩"),
+    },
+  }], merged, "2026-12-18T11:00:00.000Z");
+  assert.equal(payload.records.astralascent.status, "未玩");
+  assert.equal(payload.records.astralascent.played, false);
 });
