@@ -1,0 +1,9 @@
+.git/
+.gitignore
+.env
+.env.*
+*.test.mjs
+build-catalog-index.mjs
+node_modules/.cache/
+.cache/
+*.log
