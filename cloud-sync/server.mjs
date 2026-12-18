@@ -1,0 +1,497 @@
+import http from "node:http";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import admin from "firebase-admin";
+import {
+  DASHBOARD_TO_DB,
+  NOTION_DATABASES,
+  VALID_DASHBOARDS,
+  buildNotionCreateProperties,
+  buildNotionPatch,
+  getUpdated,
+  normalizeKey,
+  normalizeUuid,
+  transformDashboard,
+} from "./notion-codec.mjs";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const PORT = Number(process.env.PORT || 8080);
+const FIREBASE_PROJECT_ID = (process.env.FIREBASE_PROJECT_ID || "bright-insight-0skhn").trim();
+const ALLOWED_EMAIL = (process.env.ALLOWED_EMAIL || "garykoo29@gmail.com").trim().toLowerCase();
+const ALLOWED_ORIGINS = new Set(
+  (process.env.ALLOWED_ORIGINS || "https://marsind7.github.io,http://localhost:8080,http://localhost:4173,http://localhost:3000,http://localhost:5173")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean)
+);
+const ALLOW_LOCALHOST_ANY_PORT = process.env.ALLOW_LOCALHOST_ANY_PORT !== "false";
+
+const NOTION_API_BASE = "https://api.notion.com/v1";
+const NOTION_VERSION_NEW = "2025-09-03";
+const NOTION_VERSION_LEGACY = "2022-06-28";
+const FETCH_TIMEOUT_MS = 20000;
+const MAX_RETRIES = 3;
+const CACHE_TTL_MS = 45_000;
+const MAX_BODY_BYTES = 256 * 1024;
+
+// Initialize Firebase Admin (only projectId is required for verifying Firebase Auth ID tokens)
+if (!admin.apps.length) {
+  admin.initializeApp({ projectId: FIREBASE_PROJECT_ID });
+}
+
+const catalogIndex = JSON.parse(await readFile(path.join(HERE, "catalog-index.json"), "utf8"));
+
+// Per-DB raw pages cache
+const dbCache = new Map(); // dbKey -> { fetchedAt, pages, inFlight }
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function getNotionToken() {
+  const token = (process.env.NOTION_TOKEN || "").trim();
+  if (!token) {
+    const err = new Error("Server is missing NOTION_TOKEN secret");
+    err.status = 503;
+    throw err;
+  }
+  return token;
+}
+
+async function notionRequest(method, apiPath, version, body = undefined) {
+  const token = getNotionToken();
+  let lastErr;
+  for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+    try {
+      const response = await fetch(`${NOTION_API_BASE}${apiPath}`, {
+        method,
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Notion-Version": version,
+          "Content-Type": "application/json",
+        },
+        body: body !== undefined ? JSON.stringify(body) : undefined,
+        signal: controller.signal,
+      });
+
+      if (response.status === 429 || (response.status >= 500 && response.status <= 599)) {
+        const retryAfter = Number(response.headers.get("retry-after"));
+        const delayMs = Number.isFinite(retryAfter) && retryAfter > 0
+          ? Math.min(retryAfter * 1000, 8000)
+          : attempt * 900;
+        if (attempt < MAX_RETRIES) {
+          await sleep(delayMs);
+          continue;
+        }
+      }
+
+      const text = await response.text();
+      let data = null;
+      try {
+        data = text ? JSON.parse(text) : null;
+      } catch {
+        data = { message: text.slice(0, 300) };
+      }
+
+      if (!response.ok) {
+        const err = new Error(`Notion API ${response.status}: ${data?.message || response.statusText}`);
+        err.status = response.status === 401 || response.status === 403 ? 502 : response.status;
+        err.notionStatus = response.status;
+        err.notionCode = data?.code || "";
+        throw err;
+      }
+      return data;
+    } catch (err) {
+      lastErr = err;
+      if (err?.notionStatus && err.notionStatus >= 400 && err.notionStatus < 500 && err.notionStatus !== 429) {
+        throw err;
+      }
+      if (attempt < MAX_RETRIES) {
+        await sleep(attempt * 700);
+        continue;
+      }
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  throw lastErr;
+}
+
+async function paginateQuery(apiPath, version) {
+  const pages = [];
+  let cursor = undefined;
+  while (true) {
+    const payload = { page_size: 100 };
+    if (cursor) payload.start_cursor = cursor;
+    const data = await notionRequest("POST", apiPath, version, payload);
+    for (const page of data.results || []) {
+      if (page && page.object === "page" && !page.archived && !page.in_trash) {
+        pages.push(page);
+      }
+    }
+    if (!data.has_more || !data.next_cursor) break;
+    cursor = data.next_cursor;
+  }
+  return pages;
+}
+
+async function queryCollection(dbConfig) {
+  if (dbConfig.dataSourceId) {
+    try {
+      return await paginateQuery(`/data_sources/${dbConfig.dataSourceId}/query`, NOTION_VERSION_NEW);
+    } catch (err) {
+      if (err?.notionStatus !== 404 && err?.notionStatus !== 400) throw err;
+    }
+  }
+  if (dbConfig.databaseId) {
+    try {
+      const db = await notionRequest("GET", `/databases/${dbConfig.databaseId}`, NOTION_VERSION_NEW);
+      const discovered = db?.data_sources?.[0]?.id;
+      if (discovered && discovered !== dbConfig.dataSourceId) {
+        return await paginateQuery(`/data_sources/${discovered}/query`, NOTION_VERSION_NEW);
+      }
+    } catch (err) {
+      if (err?.notionStatus !== 404 && err?.notionStatus !== 400) throw err;
+    }
+    return await paginateQuery(`/databases/${dbConfig.databaseId}/query`, NOTION_VERSION_LEGACY);
+  }
+  throw new Error("Missing databaseId and dataSourceId");
+}
+
+async function getDbPages(dbKey, { forceFresh = false } = {}) {
+  const entry = dbCache.get(dbKey);
+  const nowMs = Date.now();
+  if (!forceFresh && entry?.pages && nowMs - entry.fetchedAt < CACHE_TTL_MS) {
+    return entry.pages;
+  }
+  if (entry?.inFlight) {
+    return entry.inFlight;
+  }
+  const dbConfig = NOTION_DATABASES[dbKey];
+  const promise = queryCollection(dbConfig)
+    .then((pages) => {
+      dbCache.set(dbKey, { fetchedAt: Date.now(), pages, inFlight: null });
+      return pages;
+    })
+    .catch((err) => {
+      if (entry?.pages) {
+        dbCache.set(dbKey, { fetchedAt: entry.fetchedAt, pages: entry.pages, inFlight: null });
+      } else {
+        dbCache.delete(dbKey);
+      }
+      throw err;
+    });
+  dbCache.set(dbKey, { fetchedAt: entry?.fetchedAt || 0, pages: entry?.pages || null, inFlight: promise });
+  return promise;
+}
+
+function invalidateDbCache(dbKey) {
+  dbCache.delete(dbKey);
+}
+
+async function patchNotionPage(pageId, properties) {
+  return notionRequest("PATCH", `/pages/${pageId}`, NOTION_VERSION_NEW, { properties });
+}
+
+async function createNotionPage(dbConfig, properties) {
+  if (dbConfig.dataSourceId) {
+    try {
+      return await notionRequest("POST", "/pages", NOTION_VERSION_NEW, {
+        parent: { type: "data_source_id", data_source_id: dbConfig.dataSourceId },
+        properties,
+      });
+    } catch (err) {
+      if (err?.notionStatus !== 400 && err?.notionStatus !== 404) throw err;
+    }
+  }
+  return notionRequest("POST", "/pages", NOTION_VERSION_LEGACY, {
+    parent: { database_id: dbConfig.databaseId },
+    properties,
+  });
+}
+
+// ---------- CORS & HTTP Helpers ----------
+
+export function isAllowedOrigin(origin) {
+  if (!origin) return false;
+  if (ALLOWED_ORIGINS.has(origin)) return true;
+  if (ALLOW_LOCALHOST_ANY_PORT && /^http:\/\/localhost(:\d+)?$/.test(origin)) {
+    return true;
+  }
+  return false;
+}
+
+function setCorsHeaders(req, res) {
+  const origin = req.headers.origin;
+  res.setHeader("Vary", "Origin");
+  if (isAllowedOrigin(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, PATCH, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type");
+    res.setHeader("Access-Control-Max-Age", "86400");
+  }
+}
+
+function sendJson(req, res, statusCode, payload) {
+  setCorsHeaders(req, res);
+  const body = JSON.stringify(payload);
+  res.writeHead(statusCode, {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store",
+  });
+  res.end(body);
+}
+
+async function readJsonBody(req) {
+  const chunks = [];
+  let total = 0;
+  for await (const chunk of req) {
+    total += chunk.length;
+    if (total > MAX_BODY_BYTES) {
+      const err = new Error("Request body too large");
+      err.status = 413;
+      throw err;
+    }
+    chunks.push(chunk);
+  }
+  const text = Buffer.concat(chunks).toString("utf8").trim();
+  if (!text) return {};
+  try {
+    return JSON.parse(text);
+  } catch {
+    const err = new Error("Invalid JSON body");
+    err.status = 400;
+    throw err;
+  }
+}
+
+async function authenticateRequest(req) {
+  const header = String(req.headers.authorization || "");
+  if (!header.startsWith("Bearer ")) {
+    const err = new Error("Missing Bearer token");
+    err.status = 401;
+    throw err;
+  }
+  const idToken = header.slice(7).trim();
+  if (!idToken) {
+    const err = new Error("Empty Bearer token");
+    err.status = 401;
+    throw err;
+  }
+  let decoded;
+  try {
+    decoded = await admin.auth().verifyIdToken(idToken);
+  } catch {
+    const err = new Error("Invalid or expired Firebase ID token");
+    err.status = 401;
+    throw err;
+  }
+  const email = String(decoded.email || "").toLowerCase();
+  if (!decoded.email_verified || email !== ALLOWED_EMAIL) {
+    const err = new Error("Account is not authorized for this dashboard");
+    err.status = 403;
+    throw err;
+  }
+  return { uid: decoded.uid, email };
+}
+
+// ---------- Page Resolution Helper ----------
+
+function resolveExistingMeta(dashboard, transformed, item) {
+  const { pageIndex, pageByTitle } = transformed;
+  const id = String(item?.id || "").trim();
+  const pageIdHint = String(item?.pageId || "").trim();
+
+  if (id && pageIndex.has(id)) return pageIndex.get(id);
+  if (pageIdHint) {
+    const normHint = normalizeUuid(pageIdHint);
+    for (const meta of pageIndex.values()) {
+      if (normalizeUuid(meta.pageId) === normHint) return meta;
+    }
+    for (const meta of pageByTitle.values()) {
+      if (normalizeUuid(meta.pageId) === normHint) return meta;
+    }
+  }
+  if (dashboard === "business-english" && item?.collection && item?.term) {
+    const key = `${item.collection}:${normalizeKey(item.term)}`;
+    if (pageIndex.has(key)) return pageIndex.get(key);
+  }
+  if (dashboard === "spire" && item?.role && item?.name) {
+    const key = `${item.role}:${normalizeKey(item.name)}`;
+    if (pageByTitle.has(key)) return pageByTitle.get(key);
+  }
+  const candidates = [item?.title, item?.zh, item?.name, item?.en, item?.term].filter(Boolean);
+  for (const title of candidates) {
+    const found = pageByTitle.get(normalizeKey(title));
+    if (found) return found;
+  }
+  return null;
+}
+
+async function applySingleSync(dashboard, body) {
+  const dbKey = DASHBOARD_TO_DB[dashboard];
+  const dbConfig = NOTION_DATABASES[dbKey];
+  const pages = await getDbPages(dbKey);
+  const transformed = transformDashboard(dashboard, pages, catalogIndex, new Date().toISOString());
+
+  const existing = resolveExistingMeta(dashboard, transformed, body);
+  if (existing?.pageId) {
+    const properties = buildNotionPatch(dashboard, body.patch || body, existing);
+    if (Object.keys(properties).length === 0) {
+      return { ok: true, skipped: true, pageId: existing.pageId, updated: new Date().toISOString() };
+    }
+    const updatedPage = await patchNotionPage(existing.pageId, properties);
+    invalidateDbCache(dbKey);
+    return {
+      ok: true,
+      created: false,
+      pageId: updatedPage.id || existing.pageId,
+      updated: getUpdated(updatedPage) || new Date().toISOString(),
+    };
+  }
+
+  // Not found in Notion yet: allow create for books, cosmic, steam, series when metadata is provided
+  if (["books", "cosmic", "steam", "series"].includes(dashboard) && (body.createIfMissing || body.item)) {
+    const createInput = { ...(body.item || {}), ...(body.patch || {}), id: body.id || body.item?.id };
+    const properties = buildNotionCreateProperties(dashboard, createInput);
+    const createdPage = await createNotionPage(dbConfig, properties);
+    invalidateDbCache(dbKey);
+    return {
+      ok: true,
+      created: true,
+      pageId: createdPage.id,
+      updated: getUpdated(createdPage) || new Date().toISOString(),
+    };
+  }
+
+  const err = new Error(`Matching Notion page not found for ${dashboard}:${body?.id || body?.title || body?.term || "unknown"}`);
+  err.status = 404;
+  throw err;
+}
+
+// ---------- HTTP Router ----------
+
+const server = http.createServer(async (req, res) => {
+  try {
+    const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
+    const pathname = url.pathname.replace(/\/+$/, "") || "/";
+
+    if (req.method === "OPTIONS") {
+      setCorsHeaders(req, res);
+      res.writeHead(204);
+      res.end();
+      return;
+    }
+
+    if (req.method === "GET" && pathname === "/health") {
+      sendJson(req, res, 200, {
+        ok: true,
+        service: "gary-dashboards-sync",
+        dashboards: VALID_DASHBOARDS,
+      });
+      return;
+    }
+
+    if (!pathname.startsWith("/api/")) {
+      sendJson(req, res, 404, { error: "Not found" });
+      return;
+    }
+
+    const user = await authenticateRequest(req);
+
+    if (req.method === "GET" && pathname === "/api/me") {
+      sendJson(req, res, 200, {
+        ok: true,
+        email: user.email,
+        dashboards: VALID_DASHBOARDS,
+      });
+      return;
+    }
+
+    // GET /api/state/:dashboard
+    const stateMatch = pathname.match(/^\/api\/state\/([a-z-]+)$/);
+    if (req.method === "GET" && stateMatch) {
+      const dashboard = stateMatch[1];
+      if (!Object.hasOwn(DASHBOARD_TO_DB, dashboard)) {
+        sendJson(req, res, 404, { error: `Unknown dashboard: ${dashboard}` });
+        return;
+      }
+      const forceFresh = url.searchParams.get("fresh") === "1";
+      const dbKey = DASHBOARD_TO_DB[dashboard];
+      const pages = await getDbPages(dbKey, { forceFresh });
+      const syncedAt = new Date().toISOString();
+      const { payload } = transformDashboard(dashboard, pages, catalogIndex, syncedAt);
+      sendJson(req, res, 200, payload);
+      return;
+    }
+
+    // PATCH /api/sync/:dashboard
+    const syncMatch = pathname.match(/^\/api\/sync\/([a-z-]+)$/);
+    if (req.method === "PATCH" && syncMatch) {
+      const dashboard = syncMatch[1];
+      if (!Object.hasOwn(DASHBOARD_TO_DB, dashboard)) {
+        sendJson(req, res, 404, { error: `Unknown dashboard: ${dashboard}` });
+        return;
+      }
+      const body = await readJsonBody(req);
+      const result = await applySingleSync(dashboard, body);
+      sendJson(req, res, 200, result);
+      return;
+    }
+
+    // POST /api/sync/:dashboard/create
+    const createMatch = pathname.match(/^\/api\/sync\/([a-z-]+)\/create$/);
+    if (req.method === "POST" && createMatch) {
+      const dashboard = createMatch[1];
+      if (!["books", "cosmic", "steam", "series"].includes(dashboard)) {
+        sendJson(req, res, 400, { error: `Create not supported for ${dashboard}` });
+        return;
+      }
+      const body = await readJsonBody(req);
+      const result = await applySingleSync(dashboard, { ...body, createIfMissing: true });
+      sendJson(req, res, result.created ? 201 : 200, result);
+      return;
+    }
+
+    // POST /api/sync/:dashboard/batch
+    const batchMatch = pathname.match(/^\/api\/sync\/([a-z-]+)\/batch$/);
+    if (req.method === "POST" && batchMatch) {
+      const dashboard = batchMatch[1];
+      if (!Object.hasOwn(DASHBOARD_TO_DB, dashboard)) {
+        sendJson(req, res, 404, { error: `Unknown dashboard: ${dashboard}` });
+        return;
+      }
+      const body = await readJsonBody(req);
+      const items = Array.isArray(body.items) ? body.items.slice(0, 50) : [];
+      const results = [];
+      for (let i = 0; i < items.length; i++) {
+        try {
+          const r = await applySingleSync(dashboard, items[i]);
+          results.push({ index: i, id: items[i]?.id || "", ...r });
+        } catch (err) {
+          results.push({ index: i, id: items[i]?.id || "", ok: false, error: err.message });
+        }
+        if (i < items.length - 1) await sleep(350);
+      }
+      sendJson(req, res, 200, { ok: true, results });
+      return;
+    }
+
+    sendJson(req, res, 404, { error: "Not found" });
+  } catch (err) {
+    const status = Number.isInteger(err?.status) ? err.status : 500;
+    if (status >= 500) {
+      console.error("[sync-api]", err?.message || err);
+    }
+    sendJson(req, res, status, {
+      error: status >= 500 ? (err?.message || "Internal server error") : err.message,
+    });
+  }
+});
+
+server.listen(PORT, "0.0.0.0", () => {
+  console.log(`[gary-dashboards-sync] listening on 0.0.0.0:${PORT} (project=${FIREBASE_PROJECT_ID})`);
+});

@@ -388,6 +388,7 @@ export function transformBooks(pages, catalogBooks, syncedAt) {
     );
 
     records[id] = {
+      pageId: String(page.id || "").trim(),
       status,
       favorite,
       preference,
@@ -454,6 +455,7 @@ export function transformSeries(pages, catalogShows, syncedAt) {
     );
 
     records[id] = {
+      pageId: String(page.id || "").trim(),
       status,
       favorite,
       preference,
@@ -515,6 +517,7 @@ export function transformGames(pages, steamGames, syncedAt) {
     const reason = getText(props["喜好理由"]).slice(0, 4000);
 
     records[id] = {
+      pageId: String(page.id || "").trim(),
       played,
       done,
       liked: isLiked,
@@ -558,7 +561,18 @@ export function transformEnglish(pages, syncedAt) {
     const mastery = VALID_MASTERY.has(rawMastery) ? rawMastery : "待学";
     counts[mastery]++;
 
-    const item = { term, meaning, group, collection, ref, usage, example, mastery };
+    const item = {
+      pageId: String(page.id || "").trim(),
+      term,
+      meaning,
+      group,
+      collection,
+      ref,
+      usage,
+      example,
+      mastery,
+      updated: getUpdated(page) || syncedAt,
+    };
     if (source) item.source = source;
     entries.push(item);
   }
@@ -650,6 +664,7 @@ export function transformSpire(pages, spireCards, syncedAt) {
     }
 
     if (Object.keys(update).length > 0) {
+      update.pageId = String(page.id || "").trim();
       update.updated = getUpdated(page) || syncedAt;
       cards[id] = update;
       matched++;
@@ -776,6 +791,7 @@ export function transformReadingLibrary(pages, baseBooks, syncedAt) {
 
     if (id) {
       const rec = {
+        pageId,
         status,
         favorite,
         preference,

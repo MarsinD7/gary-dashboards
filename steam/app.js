@@ -357,6 +357,16 @@ function setMark(id,key,inDialog) {
   if (key === 'done' && mark.done) mark.played = true;
   if (key === 'played' && !mark.played) mark.done = false;
   saveRecords({...records,[id]:mark});
+  const game = byId.get(id);
+  window.GaryNotionSync?.push('steam', {
+    id,
+    pageId: notionSync.records[id]?.pageId || '',
+    name: game?.name || '',
+    en: game?.en || '',
+    createIfMissing: Boolean(game),
+    item: game ? { id: game.id, app: game.app, name: game.name, en: game.en } : undefined,
+    patch: { played: mark.played, done: mark.done, liked: mark.liked, changedKey: key },
+  });
   const focus = inDialog ? null : {id,key};
   renderLibrary(state.view === 'aaa' ? null : focus);
   if (state.view === 'aaa') renderLarge(focus);
@@ -465,32 +475,36 @@ document.addEventListener('click',event => {
   },true);
 });
 
+function applyNotionPayload(data) {
+  if (!data || typeof data.records !== 'object' || Array.isArray(data.records)) return;
+  const parsed = {};
+  for (const [id, rec] of Object.entries(data.records)) {
+    if (!byId.has(id) || !rec || typeof rec !== 'object') continue;
+    parsed[id] = {
+      pageId: typeof rec.pageId === 'string' ? rec.pageId : '',
+      played: rec.played === true || rec.done === true,
+      done: rec.done === true,
+      liked: rec.liked === true,
+      status: typeof rec.status === 'string' ? rec.status : '',
+      preference: typeof rec.preference === 'string' ? rec.preference : '',
+      rating: typeof rec.rating === 'number' && Number.isFinite(rec.rating) ? rec.rating : null,
+      progress: typeof rec.progress === 'string' ? rec.progress : '',
+      reason: typeof rec.reason === 'string' ? rec.reason : '',
+      updated: typeof rec.updated === 'string' ? rec.updated : (data.syncedAt || ''),
+    };
+  }
+  notionSync = {syncedAt: typeof data.syncedAt === 'string' ? data.syncedAt : '', records: parsed};
+  updateSyncFooter();
+  renderLibrary();
+  if (state.view === 'aaa') renderLarge();
+  if (by('detail').open && activeGame) openGame(activeGame,activeDevice);
+}
+
 async function loadNotionSync() {
   try {
     const res = await fetch('./notion-state.json', {cache:'no-store'});
     if (!res.ok) return;
-    const data = await res.json();
-    if (!data || typeof data.records !== 'object' || Array.isArray(data.records)) return;
-    const parsed = {};
-    for (const [id, rec] of Object.entries(data.records)) {
-      if (!byId.has(id) || !rec || typeof rec !== 'object') continue;
-      parsed[id] = {
-        played: rec.played === true || rec.done === true,
-        done: rec.done === true,
-        liked: rec.liked === true,
-        status: typeof rec.status === 'string' ? rec.status : '',
-        preference: typeof rec.preference === 'string' ? rec.preference : '',
-        rating: typeof rec.rating === 'number' && Number.isFinite(rec.rating) ? rec.rating : null,
-        progress: typeof rec.progress === 'string' ? rec.progress : '',
-        reason: typeof rec.reason === 'string' ? rec.reason : '',
-        updated: typeof rec.updated === 'string' ? rec.updated : (data.syncedAt || ''),
-      };
-    }
-    notionSync = {syncedAt: typeof data.syncedAt === 'string' ? data.syncedAt : '', records: parsed};
-    updateSyncFooter();
-    renderLibrary();
-    if (state.view === 'aaa') renderLarge();
-    if (by('detail').open && activeGame) openGame(activeGame,activeDevice);
+    applyNotionPayload(await res.json());
   } catch {
     // Offline or Notion snapshot not yet generated
   }
@@ -509,3 +523,4 @@ updateSyncFooter();
 renderPicks();
 applyRoute({scroll:!!window.location.hash});
 loadNotionSync();
+window.GaryNotionSync?.register('steam', { onLiveState: applyNotionPayload });

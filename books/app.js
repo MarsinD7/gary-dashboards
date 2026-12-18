@@ -261,6 +261,22 @@
     return getAllLibraryBooks().map(getBookEffective);
   }
 
+  function buildExternalRatingMeta(book) {
+    const parts = [];
+    let sourceUrl = '';
+    if (book?.ratings?.douban?.score != null) {
+      const cnt = book.ratings.douban.count ? `（${book.ratings.douban.count}人）` : '';
+      parts.push(`豆瓣 ${book.ratings.douban.score}${cnt}`);
+      if (book.ratings.douban.url) sourceUrl = book.ratings.douban.url;
+    }
+    if (book?.ratings?.goodreads?.score != null) {
+      const cnt = book.ratings.goodreads.count ? `（${book.ratings.goodreads.count}人）` : '';
+      parts.push(`Goodreads ${book.ratings.goodreads.score}${cnt}`);
+      if (!sourceUrl && book.ratings.goodreads.url) sourceUrl = book.ratings.goodreads.url;
+    }
+    return { externalRatingsText: parts.join(' / '), ratingSourceUrl: sourceUrl };
+  }
+
   function updateBookRecord(bookId, patch) {
     const all = getAllLibraryBooks();
     const book = all.find((b) => b.id === bookId);
@@ -282,6 +298,33 @@
     state.localStore.records[bookId] = next;
     saveLocalStore();
     renderAll();
+
+    const remotePatch = { ...patch };
+    if (patch.preference !== undefined) remotePatch.preference = next.preference;
+    else if (patch.favorite !== undefined) remotePatch.favorite = next.favorite;
+    const pageId = book.notionId || state.notionSync.records[book.id]?.pageId || '';
+    const ext = buildExternalRatingMeta(book);
+    window.GaryNotionSync?.push('books', {
+      id: book.id,
+      pageId,
+      title: book.title,
+      en: book.en || '',
+      createIfMissing: Boolean(book.isCustom),
+      item: book.isCustom
+        ? {
+            id: book.id,
+            title: book.title,
+            en: book.en || '',
+            author: book.author,
+            year: book.year,
+            partition: book.partition,
+            tags: book.tags,
+            summary: book.summary,
+            ...ext,
+          }
+        : undefined,
+      patch: remotePatch,
+    });
   }
 
   function addDiscoveryToLibrary(discoveryId) {
@@ -331,24 +374,48 @@
     state.localStore.records[newId] = { ...newBook.initialRecord };
     saveLocalStore();
     renderAll();
+
+    const ext = buildExternalRatingMeta(newBook);
+    window.GaryNotionSync?.create('books', {
+      id: newId,
+      title: newBook.title,
+      en: newBook.en,
+      item: {
+        id: newId,
+        title: newBook.title,
+        en: newBook.en,
+        author: newBook.author,
+        year: newBook.year,
+        partition: newBook.partition,
+        tags: newBook.tags,
+        summary: newBook.summary,
+        status: 'want',
+        ...ext,
+      },
+    });
+
     showToast(`已将《${item.title}》加入书库并标为「想读」`);
     return newId;
   }
 
   // ==================== Notion Live Fetch ====================
+  function applyNotionPayload(payload) {
+    if (!payload || typeof payload !== 'object') return;
+    state.notionSync = {
+      loaded: true,
+      syncedAt: payload.syncedAt || '',
+      records: payload.records || {},
+      extraBooks: Array.isArray(payload.extraBooks) ? payload.extraBooks : [],
+    };
+    renderAll();
+  }
+
   async function fetchNotionSync() {
     try {
       const resp = await fetch('./notion-library.json', { cache: 'no-cache' });
       if (!resp.ok) return;
       const payload = await resp.json();
-      if (!payload || typeof payload !== 'object') return;
-      state.notionSync = {
-        loaded: true,
-        syncedAt: payload.syncedAt || '',
-        records: payload.records || {},
-        extraBooks: Array.isArray(payload.extraBooks) ? payload.extraBooks : [],
-      };
-      renderAll();
+      applyNotionPayload(payload);
     } catch {
       // Offline or file:// preview cleanly stays on static snapshot + localStorage
     }
@@ -2234,6 +2301,28 @@
       saveLocalStore();
       addModal.close();
       renderAll();
+
+      const ext = buildExternalRatingMeta(newBook);
+      window.GaryNotionSync?.create('books', {
+        id,
+        title,
+        en: '',
+        item: {
+          id,
+          title,
+          author,
+          year,
+          partition,
+          tags: newBook.tags,
+          summary,
+          status,
+          preference: pref,
+          favorite: pref === '喜欢',
+          rating,
+          review,
+          ...ext,
+        },
+      });
       showToast(`已将《${title}》加入个人阅读书库`);
     });
 
@@ -2296,4 +2385,16 @@
   setView(initialHash || 'library', false);
   renderAll();
   fetchNotionSync();
+  window.GaryNotionSync?.register('books', {
+    onLiveState: applyNotionPayload,
+    onSynced: ({ op, result }) => {
+      if (result?.pageId && op?.id) {
+        const custom = state.localStore.customBooks.find((b) => b.id === op.id);
+        if (custom && !custom.notionId) {
+          custom.notionId = result.pageId;
+          saveLocalStore();
+        }
+      }
+    },
+  });
 })();

@@ -28,6 +28,8 @@ jobs:
           if [ ! -d site ]; then
             tar -xzf dashboards-site.tar.gz
           fi
+          mkdir -p site/shared
+          cp -R shared/. site/shared/
           mkdir -p site/cosmic site/series site/steam site/spire
           cp -R cosmic/. site/cosmic/
           cp -R series/. site/series/
@@ -60,11 +62,14 @@ jobs:
           cp training/index.html training/style.css training/app.js training/data.js training/manifest.json training/sw.js training/icon.svg training/training-offline.html site/training/
           cp -R training/media/. site/training/media/
           test -f site/index.html
+          test -f site/shared/notion-sync.js
           test -f site/books/index.html
           test -f site/maoku/index.html
           test -f site/training/index.html
           test -f site/training/training-offline.html
           test -f site/markets/treasury-yields.json
+          node --test tools/sync-notion.test.mjs cloud-sync/notion-codec.test.mjs
+          node books/build-data.mjs --check
           node scripts/refresh-treasury.mjs
           node tools/refresh-news.mjs
       - name: Sync Notion dashboards
