@@ -395,6 +395,9 @@ function transformBooksLibrary(pages, baseBooks, syncedAt) {
     const shelf = getText(props["书架位置"]).slice(0, 80);
     const tags = getMultiSelect(props["题材标签"]);
     const summary = getText(props["无剧透简介"]).slice(0, 1000);
+    const coverFiles = Array.isArray(props["封面"]?.files) ? props["封面"].files : [];
+    const rawCoverUrl = coverFiles[0]?.external?.url || coverFiles[0]?.file?.url || "";
+    const coverUrl = /^https:\/\//i.test(rawCoverUrl) ? rawCoverUrl.trim() : "";
     const extText = getText(props["外部评分原文"]);
     const extUrl = getUrl(props["评分出处"]);
     const parsedRatings = parseExternalRatings(extText, extUrl);
@@ -422,6 +425,7 @@ function transformBooksLibrary(pages, baseBooks, syncedAt) {
         summary,
         updated,
       };
+      if (coverUrl) rec.cover = coverUrl;
       if (Object.keys(parsedRatings).length > 0) rec.ratings = parsedRatings;
       if (safeExtUrl) rec.ratingSourceUrl = safeExtUrl;
       records[id] = rec;
@@ -474,7 +478,7 @@ function transformBooksLibrary(pages, baseBooks, syncedAt) {
         summary,
         ratings: parsedRatings,
         links,
-        cover: "",
+        cover: coverUrl,
         match: null,
         initialRecord: {
           pageId,
@@ -1092,7 +1096,19 @@ export function buildNotionCreateProperties(dashboard, item) {
     }
     if (item.ratingSourceUrl) {
       const u = urlProp(item.ratingSourceUrl);
-      if (u.url) properties["评分出处"] = u;
+      if (u.url) {
+        properties["评分出处"] = u;
+        properties["封面版本来源"] = u;
+      }
+    }
+    if (item.coverUrl) {
+      const u = urlProp(item.coverUrl);
+      if (u.url) {
+        const fname = u.url.split("/").pop() || "cover.webp";
+        properties["封面"] = {
+          files: [{ name: fname.slice(0, 80), type: "external", external: { url: u.url } }],
+        };
+      }
     }
     return properties;
   }

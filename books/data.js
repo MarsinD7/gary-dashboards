@@ -226,7 +226,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/gudong-juzhongju.webp",
       "match": null,
       "initialRecord": {
         "status": "read",
@@ -283,7 +283,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/fall-of-giants.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -336,7 +336,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/changan-12-shichen.webp",
       "match": null,
       "initialRecord": {
         "status": "read",
@@ -390,7 +390,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/changan-lizhi.webp",
       "match": null,
       "initialRecord": {
         "status": "read",
@@ -443,7 +443,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/fengqi-longxi.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -498,7 +498,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/shinan-zhitu.webp",
       "match": null,
       "initialRecord": {
         "status": "read",
@@ -551,7 +551,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/isaka-777.webp",
       "match": null,
       "initialRecord": {
         "status": "want",
@@ -606,7 +606,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/ship-of-theseus-s.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -662,7 +662,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/ningyoukan.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -717,7 +717,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/galileo-kunou.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -772,7 +772,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/jukkakukan.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -826,7 +826,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/meitantei-okite.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -881,7 +881,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/seijo-no-kyusai.webp",
       "match": null,
       "initialRecord": {
         "status": "read",
@@ -936,7 +936,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/dan-brown-inferno.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -991,7 +991,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/lost-symbol.webp",
       "match": null,
       "initialRecord": {
         "status": "read",
@@ -1055,7 +1055,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/suspect-x.webp",
       "match": null,
       "initialRecord": {
         "status": "read",
@@ -1108,7 +1108,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/ax-isaka.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -1161,7 +1161,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/akui-malice.webp",
       "match": null,
       "initialRecord": {
         "status": "read",
@@ -1216,7 +1216,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/solomon-dog.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -1269,7 +1269,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/houkago.webp",
       "match": null,
       "initialRecord": {
         "status": "read",
@@ -1324,7 +1324,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/shinzanmono.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -1379,7 +1379,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/dan-brown-origin.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -1432,7 +1432,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/grasshopper-isaka.webp",
       "match": null,
       "initialRecord": {
         "status": "read",
@@ -1485,7 +1485,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/accuracy-of-death.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -1540,7 +1540,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/suishakan.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -1594,7 +1594,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/silence-of-lambs.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -1649,7 +1649,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/ryusei-no-kizuna.webp",
       "match": null,
       "initialRecord": {
         "status": "read",
@@ -1702,7 +1702,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/bullet-train-isaka.webp",
       "match": null,
       "initialRecord": {
         "status": "read",
@@ -1756,7 +1756,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/shippu-rondo.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -1811,7 +1811,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/byakuyako.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -1865,7 +1865,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/inori-no-maku.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -1919,7 +1919,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/tantei-galileo.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -1974,7 +1974,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/decoded-maijia.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -2029,7 +2029,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/golden-slumber.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -2085,7 +2085,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/tokeikan.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -2138,7 +2138,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/cheerful-gang-1.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -2191,7 +2191,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/cheerful-gang-3.webp",
       "match": null,
       "initialRecord": {
         "status": "read",
@@ -2244,7 +2244,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/cheerful-gang-2.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -2300,7 +2300,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/deception-point.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -2355,7 +2355,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/gyroscope-isaka.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -2409,7 +2409,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/room-of-ones-own.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -2465,7 +2465,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/rest-is-vacation.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -2519,7 +2519,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/qu-nijia-wan.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -2573,7 +2573,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/wuthering-heights.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -2628,7 +2628,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/four-generations.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -2682,7 +2682,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/yinwei-liubuzhu.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -2736,7 +2736,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/water-for-elephants.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -2791,7 +2791,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/taibai-jinxing.webp",
       "match": null,
       "initialRecord": {
         "status": "read",
@@ -2846,7 +2846,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/flush-woolf.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -2901,7 +2901,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/higashino-youth.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -2956,7 +2956,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/common-reader.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -3009,7 +3009,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/taohuayuan-meishier.webp",
       "match": null,
       "initialRecord": {
         "status": "read",
@@ -3063,7 +3063,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/yuleyuan-watanabe.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -3119,7 +3119,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/thousand-splendid-suns.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -3173,7 +3173,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/lion-snack-day.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -3229,7 +3229,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/one-hundred-years.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -3284,7 +3284,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/buried-giant.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -3339,7 +3339,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/miracles-of-namiya.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -3853,7 +3853,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/foundation-and-earth.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -3909,7 +3909,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/foundation-and-empire.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -3964,7 +3964,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/prelude-to-foundation.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -4019,7 +4019,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/foundations-edge.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -4340,7 +4340,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/i-robot.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -4599,7 +4599,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/currents-of-space.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -4654,7 +4654,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/robots-of-dawn.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -4773,7 +4773,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/robots-and-empire.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -5569,7 +5569,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/second-foundation.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -5690,7 +5690,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/stars-like-dust.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -5809,7 +5809,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/pebble-in-the-sky.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -5864,7 +5864,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/naked-sun.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -5920,7 +5920,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/forward-the-foundation.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -6040,7 +6040,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/caves-of-steel.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -6289,7 +6289,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/avoid-falling.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -6343,7 +6343,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/intimate-relationships.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -6398,7 +6398,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/what-is-mathematics.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -6452,7 +6452,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/zero-to-one.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -6507,7 +6507,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/principles-dalio.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -6573,7 +6573,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/changing-world-order.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -6628,7 +6628,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/power-to-innovate.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -6681,7 +6681,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/malice-psychology.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -6735,7 +6735,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/richer-wiser-happier.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -6789,7 +6789,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/forensics-216.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -6842,7 +6842,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/shouyun-qiu.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -6896,7 +6896,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/xue-economics.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -6944,7 +6944,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/chongzi-jianghu.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -7000,7 +7000,7 @@ window.BOOKS_DATA = {
           "kind": "notion"
         }
       ],
-      "cover": "",
+      "cover": "./covers/jisuan-wuhanqing.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
@@ -7044,7 +7044,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-gravity-clown.webp"
     },
     {
       "id": "rec-lush-life",
@@ -7074,7 +7075,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-lush-life.webp"
     },
     {
       "id": "rec-coin-locker",
@@ -7104,7 +7106,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-coin-locker.webp"
     },
     {
       "id": "rec-audubon",
@@ -7133,7 +7136,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-audubon.webp"
     },
     {
       "id": "rec-davinci-code",
@@ -7163,7 +7167,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-davinci-code.webp"
     },
     {
       "id": "rec-angels-demons",
@@ -7193,7 +7198,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-angels-demons.webp"
     },
     {
       "id": "rec-swan-bat",
@@ -7222,7 +7228,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-swan-bat.webp"
     },
     {
       "id": "rec-empty-cross",
@@ -7250,7 +7257,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-empty-cross.webp"
     },
     {
       "id": "rec-himitsu",
@@ -7279,7 +7287,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-himitsu.webp"
     },
     {
       "id": "rec-and-then-none",
@@ -7310,7 +7319,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-and-then-none.webp"
     },
     {
       "id": "rec-orient-express",
@@ -7338,7 +7348,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-orient-express.webp"
     },
     {
       "id": "rec-roger-ackroyd",
@@ -7367,7 +7378,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-roger-ackroyd.webp"
     },
     {
       "id": "rec-64-yokoyama",
@@ -7396,7 +7408,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-64-yokoyama.webp"
     },
     {
       "id": "rec-copycat-miyabe",
@@ -7425,7 +7438,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-copycat-miyabe.webp"
     },
     {
       "id": "rec-kasha-miyabe",
@@ -7453,7 +7467,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-kasha-miyabe.webp"
     },
     {
       "id": "rec-sunflower-michio",
@@ -7482,7 +7497,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-sunflower-michio.webp"
     },
     {
       "id": "rec-hyouka",
@@ -7511,7 +7527,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-hyouka.webp"
     },
     {
       "id": "rec-mangan",
@@ -7540,7 +7557,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-mangan.webp"
     },
     {
       "id": "rec-ubume",
@@ -7569,7 +7587,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-ubume.webp"
     },
     {
       "id": "rec-shijinso",
@@ -7598,7 +7617,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-shijinso.webp"
     },
     {
       "id": "rec-died-seven-times",
@@ -7627,7 +7647,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-died-seven-times.webp"
     },
     {
       "id": "rec-long-night",
@@ -7656,7 +7677,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-long-night.webp"
     },
     {
       "id": "rec-ansuan",
@@ -7685,7 +7707,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-ansuan.webp"
     },
     {
       "id": "rec-red-dragon",
@@ -7713,7 +7736,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-red-dragon.webp"
     },
     {
       "id": "rec-hail-mary",
@@ -7745,7 +7769,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-hail-mary.webp"
     },
     {
       "id": "rec-martian",
@@ -7774,7 +7799,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-martian.webp"
     },
     {
       "id": "rec-ball-lightning",
@@ -7806,7 +7832,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-ball-lightning.webp"
     },
     {
       "id": "rec-wandering-earth",
@@ -7837,7 +7864,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-wandering-earth.webp"
     },
     {
       "id": "rec-hitchhiker",
@@ -7869,7 +7897,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-hitchhiker.webp"
     },
     {
       "id": "rec-neuromancer",
@@ -7898,7 +7927,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-neuromancer.webp"
     },
     {
       "id": "rec-snow-crash",
@@ -7928,7 +7958,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-snow-crash.webp"
     },
     {
       "id": "rec-enders-game",
@@ -7958,7 +7989,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-enders-game.webp"
     },
     {
       "id": "rec-speaker-dead",
@@ -7990,7 +8022,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-speaker-dead.webp"
     },
     {
       "id": "rec-algernon",
@@ -8020,7 +8053,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-algernon.webp"
     },
     {
       "id": "rec-electric-sheep",
@@ -8049,7 +8083,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-electric-sheep.webp"
     },
     {
       "id": "rec-high-castle",
@@ -8077,7 +8112,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-high-castle.webp"
     },
     {
       "id": "rec-2001-odyssey",
@@ -8108,7 +8144,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-2001-odyssey.webp"
     },
     {
       "id": "rec-fountains-paradise",
@@ -8137,7 +8174,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-fountains-paradise.webp"
     },
     {
       "id": "rec-dark-matter",
@@ -8167,7 +8205,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-dark-matter.webp"
     },
     {
       "id": "rec-logh",
@@ -8196,7 +8235,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-logh.webp"
     },
     {
       "id": "rec-windup-girl",
@@ -8226,7 +8266,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-windup-girl.webp"
     },
     {
       "id": "rec-dispossessed",
@@ -8257,7 +8298,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-dispossessed.webp"
     },
     {
       "id": "rec-stars-my-destination",
@@ -8286,7 +8328,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-stars-my-destination.webp"
     },
     {
       "id": "rec-altered-carbon",
@@ -8315,7 +8358,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-altered-carbon.webp"
     },
     {
       "id": "rec-calculating-god",
@@ -8345,7 +8389,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-calculating-god.webp"
     },
     {
       "id": "rec-lord-of-light",
@@ -8376,7 +8421,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-lord-of-light.webp"
     },
     {
       "id": "rec-ming-microscope",
@@ -8404,7 +8450,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-ming-microscope.webp"
     },
     {
       "id": "rec-liangjing-15",
@@ -8433,7 +8480,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-liangjing-15.webp"
     },
     {
       "id": "rec-dayi",
@@ -8462,7 +8510,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-dayi.webp"
     },
     {
       "id": "rec-winter-of-world",
@@ -8491,7 +8540,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-winter-of-world.webp"
     },
     {
       "id": "rec-edge-of-eternity",
@@ -8519,7 +8569,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-edge-of-eternity.webp"
     },
     {
       "id": "rec-pillars-earth",
@@ -8548,7 +8599,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-pillars-earth.webp"
     },
     {
       "id": "rec-name-of-rose",
@@ -8577,7 +8629,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-name-of-rose.webp"
     },
     {
       "id": "rec-1587-huang",
@@ -8606,7 +8659,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-1587-huang.webp"
     },
     {
       "id": "rec-ming-stories",
@@ -8636,7 +8690,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-ming-stories.webp"
     },
     {
       "id": "rec-soulstealers",
@@ -8665,7 +8720,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-soulstealers.webp"
     },
     {
       "id": "rec-jianshang",
@@ -8693,7 +8749,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-jianshang.webp"
     },
     {
       "id": "rec-fengsheng",
@@ -8723,7 +8780,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-fengsheng.webp"
     },
     {
       "id": "rec-bianjing",
@@ -8751,7 +8809,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-bianjing.webp"
     },
     {
       "id": "rec-roman-stories",
@@ -8780,7 +8839,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-roman-stories.webp"
     },
     {
       "id": "rec-kite-runner",
@@ -8810,7 +8870,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-kite-runner.webp"
     },
     {
       "id": "rec-remains-of-day",
@@ -8838,7 +8899,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-remains-of-day.webp"
     },
     {
       "id": "rec-never-let-me-go",
@@ -8867,7 +8929,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-never-let-me-go.webp"
     },
     {
       "id": "rec-cholera",
@@ -8895,7 +8958,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-cholera.webp"
     },
     {
       "id": "rec-to-live",
@@ -8926,7 +8990,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-to-live.webp"
     },
     {
       "id": "rec-xu-sanguan",
@@ -8955,7 +9020,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-xu-sanguan.webp"
     },
     {
       "id": "rec-moon-sixpence",
@@ -8985,7 +9051,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-moon-sixpence.webp"
     },
     {
       "id": "rec-razors-edge",
@@ -9014,7 +9081,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-razors-edge.webp"
     },
     {
       "id": "rec-tsubaki",
@@ -9042,7 +9110,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-tsubaki.webp"
     },
     {
       "id": "rec-convenience-woman",
@@ -9071,7 +9140,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-convenience-woman.webp"
     },
     {
       "id": "rec-mrs-dalloway",
@@ -9099,7 +9169,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-mrs-dalloway.webp"
     },
     {
       "id": "rec-ditan",
@@ -9128,7 +9199,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-ditan.webp"
     },
     {
       "id": "rec-siddhartha",
@@ -9158,7 +9230,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-siddhartha.webp"
     },
     {
       "id": "rec-vegetarian",
@@ -9188,7 +9261,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-vegetarian.webp"
     },
     {
       "id": "rec-kafka-on-shore",
@@ -9217,7 +9291,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-kafka-on-shore.webp"
     },
     {
       "id": "rec-invisible-cities",
@@ -9246,7 +9321,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-invisible-cities.webp"
     },
     {
       "id": "rec-master-margarita",
@@ -9275,7 +9351,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-master-margarita.webp"
     },
     {
       "id": "rec-thinking-fast-slow",
@@ -9305,7 +9382,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-thinking-fast-slow.webp"
     },
     {
       "id": "rec-black-swan",
@@ -9335,7 +9413,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-black-swan.webp"
     },
     {
       "id": "rec-antifragile",
@@ -9364,7 +9443,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-antifragile.webp"
     },
     {
       "id": "rec-poor-charlie",
@@ -9393,7 +9473,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-poor-charlie.webp"
     },
     {
       "id": "rec-psychology-money",
@@ -9422,7 +9503,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-psychology-money.webp"
     },
     {
       "id": "rec-sapiens",
@@ -9453,7 +9535,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-sapiens.webp"
     },
     {
       "id": "rec-guns-germs-steel",
@@ -9482,7 +9565,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-guns-germs-steel.webp"
     },
     {
       "id": "rec-zhishen-shinei",
@@ -9513,7 +9597,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-zhishen-shinei.webp"
     },
     {
       "id": "rec-top-of-tides",
@@ -9542,7 +9627,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-top-of-tides.webp"
     },
     {
       "id": "rec-code-petzold",
@@ -9570,7 +9656,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-code-petzold.webp"
     },
     {
       "id": "rec-hackers-painters",
@@ -9599,7 +9686,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-hackers-painters.webp"
     },
     {
       "id": "rec-geb",
@@ -9629,7 +9717,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-geb.webp"
     },
     {
       "id": "rec-quantum-dice",
@@ -9658,7 +9747,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-quantum-dice.webp"
     },
     {
       "id": "rec-science-interstellar",
@@ -9688,7 +9778,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-science-interstellar.webp"
     },
     {
       "id": "rec-selfish-gene",
@@ -9716,7 +9807,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-selfish-gene.webp"
     },
     {
       "id": "rec-nvc",
@@ -9744,7 +9836,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-nvc.webp"
     },
     {
       "id": "rec-shiyuzhe",
@@ -9772,7 +9865,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-shiyuzhe.webp"
     },
     {
       "id": "rec-silent-testimony",
@@ -9801,7 +9895,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-silent-testimony.webp"
     },
     {
       "id": "rec-unnatural-causes",
@@ -9831,7 +9926,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-unnatural-causes.webp"
     },
     {
       "id": "rec-mindhunter",
@@ -9860,7 +9956,8 @@ window.BOOKS_DATA = {
           "kind": "douban"
         }
       ],
-      "inLibrary": false
+      "inLibrary": false,
+      "cover": "./covers/rec-mindhunter.webp"
     }
   ]
 };
