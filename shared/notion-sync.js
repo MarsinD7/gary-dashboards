@@ -261,6 +261,11 @@
       state.auth = auth;
       state.firebaseMod = authMod;
       authMod.onAuthStateChanged(auth, async (user) => {
+        if (liveUser && liveUser !== user && ["books","steam","cosmic"].includes(state.dashboard)) {
+          liveUser = null;
+          location.reload();
+          return;
+        }
         state.user = user || null;
         state.authReady = true;
         state.lastError = "";
@@ -368,6 +373,7 @@
     return data;
   }
 
+  let liveUser = null;
   async function pullLive({ fresh = false, showFeedback = false } = {}) {
     if (!state.dashboard || !state.user) return null;
     if (String(state.user.email || "").toLowerCase() !== ALLOWED_EMAIL) return null;
@@ -378,7 +384,10 @@
     renderWidget();
     try {
       const suffix = fresh ? "?fresh=1" : "";
+      const owner = state.user;
       const payload = await apiRequest("GET", `/api/state/${state.dashboard}${suffix}`);
+      if (owner !== state.user) return null;
+      liveUser = owner;
       state.lastSyncedAt = payload.syncedAt || new Date().toISOString();
       if (typeof state.handlers?.onLiveState === "function") {
         state.handlers.onLiveState(payload);
@@ -550,6 +559,18 @@
 
   global.GaryNotionSync = {
     API_BASE,
+    journalReady: () => !!liveUser && liveUser === state.user,
+    freshJournal: async () => {
+      if (!liveUser || liveUser !== state.user) throw Error("请先登录并同步。");
+      if (readQueue(state.dashboard).length) throw Error("请先同步待写入的记录，再保存随手记。");
+      return apiRequest("GET", "/api/state/"+state.dashboard+"?fresh=1");
+    },
+    writeJournal: async body => {
+      if (!liveUser || liveUser !== state.user || !body.pageId) throw Error("请重新同步。");
+      const result = await apiRequest("PATCH", "/api/sync/"+state.dashboard, body);
+      if (!result?.ok || result.skipped) throw Error("未能写入，请刷新后再试。");
+      return result;
+    },
     register,
     push,
     create,
