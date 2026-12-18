@@ -781,6 +781,9 @@ export function transformReadingLibrary(pages, baseBooks, syncedAt) {
     const shelf = getText(props["书架位置"]).slice(0, 80);
     const tags = getMultiSelect(props["题材标签"]);
     const summary = getText(props["无剧透简介"]).slice(0, 1000);
+    const coverFiles = Array.isArray(props["封面"]?.files) ? props["封面"].files : [];
+    const rawCoverUrl = coverFiles[0]?.external?.url || coverFiles[0]?.file?.url || "";
+    const coverUrl = /^https:\/\//i.test(rawCoverUrl) ? rawCoverUrl.trim() : "";
     const extText = getText(props["外部评分原文"]);
     const extUrl = getUrl(props["评分出处"]);
     const parsedRatings = parseExternalRatings(extText, extUrl);
@@ -806,6 +809,9 @@ export function transformReadingLibrary(pages, baseBooks, syncedAt) {
         summary,
         updated,
       };
+      if (coverUrl) {
+        rec.cover = coverUrl;
+      }
       if (Object.keys(parsedRatings).length > 0) {
         rec.ratings = parsedRatings;
       }
@@ -864,7 +870,7 @@ export function transformReadingLibrary(pages, baseBooks, syncedAt) {
         summary,
         ratings: parsedRatings,
         links,
-        cover: "",
+        cover: coverUrl,
         match: null,
         initialRecord: {
           status,

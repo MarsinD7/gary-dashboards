@@ -106,12 +106,15 @@ test("books create payload sets title, partition, tags, and external rating", ()
     summary: "无剧透简介测试",
     externalRatingsText: "豆瓣 8.7（60000人）",
     ratingSourceUrl: "https://book.douban.com/subject/4881690/",
+    coverUrl: "https://marsind7.github.io/gary-dashboards/books/covers/custom-new-book.webp",
   });
   assert.equal(props["中文名"].title[0].text.content, "金色梦乡");
   assert.equal(props["阅读分区"].select.name, "悬疑与推理");
   assert.equal(props["阅读状态"].select.name, "想读");
   assert.equal(props["题材标签"].multi_select.length, 2);
   assert.equal(props["评分出处"].url, "https://book.douban.com/subject/4881690/");
+  assert.equal(props["封面"].files[0].external.url, "https://marsind7.github.io/gary-dashboards/books/covers/custom-new-book.webp");
+  assert.equal(props["封面版本来源"].url, "https://book.douban.com/subject/4881690/");
 });
 
 test("transformDashboard returns pageId and indexes for all 6 dashboards", () => {
@@ -133,12 +136,14 @@ test("transformDashboard returns pageId and indexes for all 6 dashboards", () =>
         "快捷喜好": { select: { name: "喜欢" } },
         "个人评分（10分）": { number: 9.5 },
         "读后感": { rich_text: [{ plain_text: "震撼" }] },
+        "封面": { files: [{ name: "santi.webp", type: "external", external: { url: "https://marsind7.github.io/gary-dashboards/books/covers/santi.webp" } }] },
       },
     },
   ];
   const booksRes = transformDashboard("books", bookPages, catalogIndex, "2026-12-18T12:00:00.000Z");
   assert.equal(booksRes.payload.records.b1.pageId, "11111111-1111-1111-1111-111111111111");
   assert.equal(booksRes.payload.records.b1.status, "read");
+  assert.equal(booksRes.payload.records.b1.cover, "https://marsind7.github.io/gary-dashboards/books/covers/santi.webp");
 
   const cosmicRes = transformDashboard("cosmic", bookPages, catalogIndex, "2026-12-18T12:00:00.000Z");
   assert.equal(cosmicRes.payload.records["three-body"].pageId, "11111111-1111-1111-1111-111111111111");
