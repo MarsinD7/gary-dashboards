@@ -1,0 +1,21 @@
+#gj-bar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 18px}
+#gj-bar button,button.gj-write,.gj-panel button{background:transparent;border:1px solid color-mix(in srgb,currentColor 25%,transparent);border-radius:12px;padding:9px 14px;font:inherit;font-size:14px;color:inherit;cursor:pointer;min-height:40px}
+button.gj-write{margin:8px 0 0;width:100%;font-weight:600}
+#gj-bar button:hover,button.gj-write:hover,.gj-panel button:hover{background:#819d9122}
+dialog.gj-panel{box-sizing:border-box;width:min(92vw,510px);max-height:85dvh;margin:auto;padding:22px;background:#fffdf7;color:#253b35;border:0;border-radius:20px;box-shadow:0 20px 90px #0004;font:15px/1.6 system-ui;overflow:auto;overscroll-behavior:contain;color-scheme:light;position:fixed;inset:0}
+dialog.gj-panel:not([open]){display:none}
+dialog.gj-panel[open]{display:block}
+.gj-panel::backdrop{background:#0a1928a8;backdrop-filter:blur(4px)}
+.gj-panel header,.gj-panel footer{display:flex;align-items:center;justify-content:space-between;gap:12px;position:static;margin:0 0 14px;padding:0;background:none;color:inherit;border:none}
+.gj-panel header strong{font-size:19px;overflow-wrap:anywhere}
+.gj-panel header button{flex:none}
+.gj-panel label,.gj-panel small,.gj-panel output{display:block;margin:10px 0;color:inherit}
+.gj-panel textarea,.gj-panel input{display:block;width:100%;border-radius:10px;padding:10px;background:#87948e12;color:inherit;border:1px solid #82948a77;font:16px/1.5 system-ui;box-sizing:border-box;margin-top:4px;resize:vertical;height:auto}
+.gj-panel button.gj-save{background:#236351;color:white;font-weight:600;margin-left:auto}
+.gj-panel button.gj-row{display:block;width:100%;margin:10px 0;text-align:left;overflow-wrap:anywhere}
+.gj-panel .gj-row span,.gj-panel details p{white-space:pre-wrap;overflow-wrap:anywhere}
+.gj-panel .gj-row small{margin:2px 0;opacity:.75}
+.gj-panel output{font-size:14px;font-weight:600}
+.gj-panel button:disabled{opacity:.55}
+body:has(#library-title) dialog.gj-panel{background:#162132;color:#ecf4ff;color-scheme:dark}
+body:has(#library-title) .gj-panel button.gj-save{background:#98e6d0;color:#092b35}

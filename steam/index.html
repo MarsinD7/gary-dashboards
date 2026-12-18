@@ -8,8 +8,10 @@
   <title>我的 Steam 掌机游戏库</title>
   <link rel="stylesheet" href="styles.css">
   <script src="games.js" defer></script>
-  <script src="../shared/notion-sync.js" defer></script>
-  <script src="app.js" defer></script>
+  <script src="../shared/notion-sync.js?v=journal1" defer></script>
+  <script src="../shared/journal.js" defer></script>
+  <script src="app.js?v=journal1" defer></script>
+  <link rel="stylesheet" href="../shared/journal.css">
 </head>
 <body>
   <header class="top">
@@ -71,6 +73,7 @@
         <h2 id="library-title">我的游戏库</h2>
         <span id="result-count" role="status" aria-live="polite"></span>
       </div>
+      <div id="gj-bar" aria-label="随手记"></div>
       <div class="filters" aria-label="筛选游戏">
         <div class="filter-row">
           <label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" aria-label="搜索游戏" placeholder="搜游戏名、类型、玩法"></label>

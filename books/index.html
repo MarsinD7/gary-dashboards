@@ -11,6 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="../shared/journal.css">
 </head>
 <body>
   <header class="site-header" id="topHeader">
@@ -169,6 +170,7 @@
         </div>
       </div>
 
+      <div id="gj-bar" aria-label="随手记"></div>
       <div class="book-grid" id="libraryGrid" aria-live="polite"></div>
 
       <div class="load-more-bar" id="libraryPagination" hidden>
@@ -488,7 +490,8 @@
   <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
 
   <script src="./data.js"></script>
-  <script src="../shared/notion-sync.js"></script>
-  <script src="./app.js"></script>
+  <script src="../shared/notion-sync.js?v=journal1"></script>
+  <script src="../shared/journal.js"></script>
+  <script src="./app.js?v=journal1"></script>
 </body>
 </html>
