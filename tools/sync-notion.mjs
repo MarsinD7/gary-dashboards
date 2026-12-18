@@ -1,0 +1,695 @@
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const DEFAULT_SITE_DIR = path.join(REPO_ROOT, "site");
+
+const NOTION_API_BASE = "https://api.notion.com/v1";
+const NOTION_VERSION_NEW = "2025-09-03";
+const NOTION_VERSION_LEGACY = "2022-06-28";
+const FETCH_TIMEOUT_MS = 20000;
+const MAX_RETRIES = 3;
+
+export const DATABASES = {
+  cosmic: {
+    label: "Books｜阅读书库",
+    databaseId: process.env.NOTION_DB_BOOKS || "43354584-e153-81eb-a904-f96a26de4435",
+    dataSourceId: process.env.NOTION_DS_BOOKS || "43354584-e153-810f-96d5-000bc438af79",
+  },
+  series: {
+    label: "Series Watchlist｜剧集库",
+    databaseId: process.env.NOTION_DB_SERIES || "43354584-e153-817e-9ba5-d1c4d12f3a71",
+    dataSourceId: process.env.NOTION_DS_SERIES || "43354584-e153-816c-9b41-000b4818a1c7",
+  },
+  steam: {
+    label: "Games｜个人游戏库",
+    databaseId: process.env.NOTION_DB_GAMES || "43354584-e153-818e-b7b6-e39653ed6363",
+    dataSourceId: process.env.NOTION_DS_GAMES || "43354584-e153-814c-99f9-000b5989be91",
+  },
+  businessEnglish: {
+    label: "Financial English｜商业财务英语",
+    databaseId: process.env.NOTION_DB_ENGLISH || "43354584-e153-815f-85da-f76cb2d92a66",
+    dataSourceId: process.env.NOTION_DS_ENGLISH || "43354584-e153-8155-82f1-000b98382a53",
+  },
+  spire: {
+    label: "A10｜卡牌历史档案",
+    databaseId: process.env.NOTION_DB_SPIRE || "43354584-e153-811b-9664-f0ed149f2a21",
+    dataSourceId: process.env.NOTION_DS_SPIRE || "43354584-e153-81d0-b853-000bfab821f1",
+  },
+};
+
+// ---------- Notion property extractors ----------
+
+export function getText(prop) {
+  if (!prop || typeof prop !== "object") return "";
+  if (prop.type === "title" && Array.isArray(prop.title)) {
+    return prop.title.map((t) => t?.plain_text || "").join("").trim();
+  }
+  if (prop.type === "rich_text" && Array.isArray(prop.rich_text)) {
+    return prop.rich_text.map((t) => t?.plain_text || "").join("").trim();
+  }
+  if (Array.isArray(prop.title)) {
+    return prop.title.map((t) => t?.plain_text || "").join("").trim();
+  }
+  if (Array.isArray(prop.rich_text)) {
+    return prop.rich_text.map((t) => t?.plain_text || "").join("").trim();
+  }
+  return "";
+}
+
+export function getSelect(prop) {
+  if (!prop || typeof prop !== "object") return "";
+  return String(prop.select?.name || prop.status?.name || "").trim();
+}
+
+export function getNumber(prop) {
+  if (!prop || typeof prop !== "object") return null;
+  return typeof prop.number === "number" && Number.isFinite(prop.number) ? prop.number : null;
+}
+
+export function getCheckbox(prop) {
+  return Boolean(prop && typeof prop === "object" && prop.checkbox === true);
+}
+
+export function getUrl(prop) {
+  if (!prop || typeof prop !== "object" || typeof prop.url !== "string") return "";
+  return prop.url.trim();
+}
+
+export function getUpdated(page) {
+  const props = page?.properties || {};
+  const propTime =
+    props["最近更新"]?.last_edited_time ||
+    props["最后编辑时间"]?.last_edited_time ||
+    "";
+  const candidate = String(page?.last_edited_time || propTime || "").trim();
+  return /^\d{4}-\d{2}-\d{2}T/.test(candidate) ? candidate : "";
+}
+
+export function normalizeKey(str) {
+  return String(str || "")
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[\s·•:：\-—–_'"`’‘“”《》【】()（）!?！？,，.。]/g, "")
+    .trim();
+}
+
+function clampRating10(value) {
+  if (typeof value !== "number" || !Number.isFinite(value)) return null;
+  if (value < 0 || value > 10) return null;
+  return Math.round(value * 100) / 100;
+}
+
+function joinUniqueNotes(parts, maxLen = 10000) {
+  const seen = new Set();
+  const out = [];
+  for (const raw of parts) {
+    const text = String(raw || "").trim();
+    if (!text || seen.has(text)) continue;
+    seen.add(text);
+    out.push(text);
+  }
+  return out.join("\n\n").slice(0, maxLen);
+}
+
+function parsePercent(text) {
+  const m = String(text || "").match(/(\d{1,3})\s*%/);
+  if (!m) return 0;
+  return Math.max(0, Math.min(99, Number(m[1])));
+}
+
+function isSafePublicReferenceUrl(url) {
+  if (!url) return false;
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return false;
+    const host = parsed.hostname.toLowerCase();
+    if (
+      host === "chatgpt.com" ||
+      host.endsWith(".chatgpt.com") ||
+      host === "notion.so" ||
+      host.endsWith(".notion.so") ||
+      host.endsWith(".notion.site") ||
+      host === "app.notion.com"
+    ) {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// ---------- Notion HTTP client ----------
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function notionRequest(token, method, apiPath, version, body = undefined) {
+  let lastErr;
+  for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+    try {
+      const response = await fetch(`${NOTION_API_BASE}${apiPath}`, {
+        method,
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Notion-Version": version,
+          "Content-Type": "application/json",
+        },
+        body: body !== undefined ? JSON.stringify(body) : undefined,
+        signal: controller.signal,
+      });
+
+      if (response.status === 429 || (response.status >= 500 && response.status <= 599)) {
+        const retryAfterSec = Number(response.headers.get("retry-after"));
+        const delayMs = Number.isFinite(retryAfterSec) && retryAfterSec > 0
+          ? Math.min(retryAfterSec * 1000, 10000)
+          : attempt * 1000;
+        if (attempt < MAX_RETRIES) {
+          await sleep(delayMs);
+          continue;
+        }
+      }
+
+      const text = await response.text();
+      let data = null;
+      try {
+        data = text ? JSON.parse(text) : null;
+      } catch {
+        data = { message: text.slice(0, 300) };
+      }
+
+      if (!response.ok) {
+        const err = new Error(
+          `Notion API ${response.status} on ${method} ${apiPath} (${version}): ${data?.message || response.statusText}`
+        );
+        err.status = response.status;
+        err.code = data?.code || "";
+        throw err;
+      }
+      return data;
+    } catch (err) {
+      lastErr = err;
+      if (err?.status && err.status >= 400 && err.status < 500 && err.status !== 429) {
+        throw err;
+      }
+      if (attempt < MAX_RETRIES) {
+        await sleep(attempt * 800);
+        continue;
+      }
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  throw lastErr;
+}
+
+async function paginateQuery(token, apiPath, version) {
+  const pages = [];
+  let cursor = undefined;
+  while (true) {
+    const payload = { page_size: 100 };
+    if (cursor) payload.start_cursor = cursor;
+    const data = await notionRequest(token, "POST", apiPath, version, payload);
+    for (const page of data.results || []) {
+      if (page && page.object === "page" && !page.archived && !page.in_trash) {
+        pages.push(page);
+      }
+    }
+    if (!data.has_more || !data.next_cursor) break;
+    cursor = data.next_cursor;
+  }
+  return pages;
+}
+
+export async function queryNotionCollection(token, { databaseId, dataSourceId }) {
+  // 1. Prefer Notion API 2025-09-03 data_sources endpoint
+  if (dataSourceId) {
+    try {
+      return await paginateQuery(token, `/data_sources/${dataSourceId}/query`, NOTION_VERSION_NEW);
+    } catch (err) {
+      if (err?.status !== 404 && err?.status !== 400) throw err;
+    }
+  }
+
+  // 2. Discover data_source_id via Retrieve Database (2025-09-03)
+  if (databaseId) {
+    try {
+      const db = await notionRequest(token, "GET", `/databases/${databaseId}`, NOTION_VERSION_NEW);
+      const discovered = db?.data_sources?.[0]?.id;
+      if (discovered && discovered !== dataSourceId) {
+        return await paginateQuery(token, `/data_sources/${discovered}/query`, NOTION_VERSION_NEW);
+      }
+    } catch (err) {
+      if (err?.status !== 404 && err?.status !== 400) throw err;
+    }
+
+    // 3. Fallback to legacy 2022-06-28 databases query endpoint
+    return await paginateQuery(token, `/databases/${databaseId}/query`, NOTION_VERSION_LEGACY);
+  }
+
+  throw new Error("Missing both databaseId and dataSourceId");
+}
+
+// ---------- Local catalog loaders (for fallback ID matching) ----------
+
+async function loadJsonFromJsAssignment(filePath, assignRegex) {
+  const raw = await readFile(filePath, "utf8");
+  const match = raw.match(assignRegex);
+  if (!match) throw new Error(`Could not extract JSON from ${filePath}`);
+  return JSON.parse(match[1]);
+}
+
+async function loadCatalogs(siteDir) {
+  const cosmicCatalog = await loadJsonFromJsAssignment(
+    path.join(siteDir, "cosmic", "data.js"),
+    /const\s+catalog\s*=\s*(\{[\s\S]*\})\s*;?\s*$/
+  );
+  const seriesCatalog = await loadJsonFromJsAssignment(
+    path.join(siteDir, "series", "catalog.js"),
+    /const\s+CATALOG\s*=\s*(\[[\s\S]*\])\s*;?\s*$/
+  );
+  const steamGames = await loadJsonFromJsAssignment(
+    path.join(siteDir, "steam", "games.js"),
+    /window\.GAMES\s*=\s*(\[[\s\S]*\])\s*;?\s*$/
+  );
+  const spireCards = JSON.parse(await readFile(path.join(siteDir, "spire", "cards.json"), "utf8"));
+  return {
+    cosmicBooks: cosmicCatalog.books || [],
+    seriesShows: seriesCatalog || [],
+    steamGames: steamGames || [],
+    spireCards: spireCards || [],
+  };
+}
+
+// ---------- Per-dashboard transformers ----------
+
+const COSMIC_STATUS_MAP = {
+  已读: "read",
+  阅读中: "reading",
+  想读: "unread",
+  搁置: "unread",
+  未确认: "unknown",
+};
+
+export function transformBooks(pages, catalogBooks, syncedAt) {
+  const knownIds = new Set(catalogBooks.map((b) => b.id));
+  const byTitle = new Map();
+  for (const book of catalogBooks) {
+    if (book.title) byTitle.set(normalizeKey(book.title), book.id);
+    if (book.en) byTitle.set(normalizeKey(book.en), book.id);
+  }
+
+  const records = {};
+  let matched = 0;
+  let liked = 0;
+
+  for (const page of pages) {
+    const props = page.properties || {};
+    const rawId = getText(props["历史站点书目 ID"]);
+    const zh = getText(props["中文名"]);
+    const en = getText(props["英文名"]);
+
+    let id = knownIds.has(rawId) ? rawId : "";
+    if (!id && zh) id = byTitle.get(normalizeKey(zh)) || "";
+    if (!id && en) id = byTitle.get(normalizeKey(en)) || "";
+    if (!id) continue;
+
+    const rawStatus = getSelect(props["阅读状态"]);
+    const status = COSMIC_STATUS_MAP[rawStatus] || "unknown";
+    const preference = getSelect(props["快捷喜好"]);
+    const favorite = preference === "喜欢";
+    const rating = clampRating10(getNumber(props["个人评分（10分）"])) ?? 0;
+    const progressText = getText(props["当前进度"]);
+    const progress = status === "read" ? 100 : status === "reading" ? parsePercent(progressText) : 0;
+    const review = joinUniqueNotes(
+      [
+        getText(props["读后感"]),
+        getText(props["喜好理由"]),
+        status === "reading" && progressText ? `当前进度：${progressText}` : "",
+      ],
+      12000
+    );
+
+    records[id] = {
+      status,
+      favorite,
+      preference,
+      rating,
+      progress,
+      review,
+      updated: getUpdated(page) || syncedAt,
+    };
+    matched++;
+    if (favorite) liked++;
+  }
+
+  return {
+    payload: { version: 1, source: "notion", syncedAt, records },
+    stats: { totalPages: pages.length, matched, liked },
+  };
+}
+
+const SERIES_STATUS_MAP = {
+  已看完: "watched",
+  观看中: "watching",
+  待看: "queue",
+  未确认: "none",
+  弃剧: "none",
+};
+
+export function transformSeries(pages, catalogShows, syncedAt) {
+  const knownIds = new Set(catalogShows.map((s) => s.imdbId));
+  const byTitle = new Map();
+  for (const show of catalogShows) {
+    if (show.zh) byTitle.set(normalizeKey(show.zh), show.imdbId);
+    if (show.en) byTitle.set(normalizeKey(show.en), show.imdbId);
+  }
+
+  const records = {};
+  let matched = 0;
+  let liked = 0;
+
+  for (const page of pages) {
+    const props = page.properties || {};
+    const imdbId = getText(props["IMDb ID"]);
+    const zh = getText(props["中文名"]);
+    const en = getText(props["英文名"]);
+
+    let id = knownIds.has(imdbId) ? imdbId : "";
+    if (!id && zh) id = byTitle.get(normalizeKey(zh)) || "";
+    if (!id && en) id = byTitle.get(normalizeKey(en)) || "";
+    if (!id) continue;
+
+    const rawStatus = getSelect(props["观看状态"]);
+    const status = SERIES_STATUS_MAP[rawStatus] || "none";
+    const preference = getSelect(props["快捷喜好"]);
+    const favorite = preference === "喜欢";
+    const rating = clampRating10(getNumber(props["个人评分（10分）"]));
+    const progressText = getText(props["当前进度"]);
+    const reasonText = getText(props["喜好理由"]);
+    const note = joinUniqueNotes(
+      [
+        rawStatus === "弃剧" ? "状态：弃剧" : "",
+        progressText ? `进度：${progressText}` : "",
+        reasonText,
+      ],
+      10000
+    );
+
+    records[id] = {
+      status,
+      favorite,
+      preference,
+      rating,
+      note,
+      updated: getUpdated(page) || syncedAt,
+    };
+    matched++;
+    if (favorite) liked++;
+  }
+
+  return {
+    payload: { version: 1, source: "notion", syncedAt, records },
+    stats: { totalPages: pages.length, matched, liked },
+  };
+}
+
+const PLAYED_GAME_STATUSES = new Set(["已玩", "游玩中", "已通关", "搁置"]);
+
+export function transformGames(pages, steamGames, syncedAt) {
+  const knownIds = new Map(steamGames.map((g) => [g.id.toLowerCase(), g.id]));
+  const byApp = new Map();
+  const byTitle = new Map();
+  for (const game of steamGames) {
+    if (game.app) byApp.set(Number(game.app), game.id);
+    if (game.name) byTitle.set(normalizeKey(game.name), game.id);
+    if (game.en) byTitle.set(normalizeKey(game.en), game.id);
+    if (game.appName) byTitle.set(normalizeKey(game.appName), game.id);
+  }
+
+  const records = {};
+  let matched = 0;
+  let liked = 0;
+
+  for (const page of pages) {
+    const props = page.properties || {};
+    const rawId = getText(props["历史条目 ID"]);
+    const appId = getNumber(props["Steam App ID"]);
+    const title = getText(props["游戏名"]);
+    const zh = getText(props["中文名"]);
+    const en = getText(props["英文名"]);
+
+    let id = rawId ? knownIds.get(rawId.toLowerCase()) || "" : "";
+    if (!id && appId != null) id = byApp.get(Number(appId)) || "";
+    if (!id && title) id = byTitle.get(normalizeKey(title)) || "";
+    if (!id && zh) id = byTitle.get(normalizeKey(zh)) || "";
+    if (!id && en) id = byTitle.get(normalizeKey(en)) || "";
+    if (!id) continue;
+
+    const rawStatus = getSelect(props["游戏状态"]);
+    const done = rawStatus === "已通关";
+    const played = done || PLAYED_GAME_STATUSES.has(rawStatus);
+    const preference = getSelect(props["快捷喜好"]);
+    const legacyLike = getCheckbox(props["喜欢"]);
+    // Explicit 快捷喜好 takes precedence; legacy 喜欢 checkbox only applies when 快捷喜好 is blank
+    const isLiked = preference ? preference === "喜欢" : legacyLike;
+    const rating = clampRating10(getNumber(props["个人评分（10分）"]));
+    const progress = getText(props["当前进度"]).slice(0, 2000);
+    const reason = getText(props["喜好理由"]).slice(0, 4000);
+
+    records[id] = {
+      played,
+      done,
+      liked: isLiked,
+      status: rawStatus,
+      preference,
+      rating,
+      progress,
+      reason,
+      updated: getUpdated(page) || syncedAt,
+    };
+    matched++;
+    if (isLiked) liked++;
+  }
+
+  return {
+    payload: { version: 1, source: "notion", syncedAt, records },
+    stats: { totalPages: pages.length, matched, liked },
+  };
+}
+
+const VALID_MASTERY = new Set(["待学", "复习中", "已掌握"]);
+
+export function transformEnglish(pages, syncedAt) {
+  const entries = [];
+  const counts = { 待学: 0, 复习中: 0, 已掌握: 0 };
+
+  for (const page of pages) {
+    const props = page.properties || {};
+    const term = getText(props["英文词汇／短语"]);
+    const meaning = getText(props["中文释义"]);
+    const collection = getSelect(props["词集"]);
+    if (!term || !collection) continue;
+
+    const group = getSelect(props["主题分类"]) || getText(props["主题"]) || "其他";
+    const ref = getText(props["章节／集数"]);
+    const usage = getText(props["使用场景"]);
+    const example = getText(props["例句"]);
+    const rawSource = getUrl(props["来源"]);
+    const source = isSafePublicReferenceUrl(rawSource) ? rawSource : "";
+    const rawMastery = getSelect(props["掌握状态"]);
+    const mastery = VALID_MASTERY.has(rawMastery) ? rawMastery : "待学";
+    counts[mastery]++;
+
+    const item = { term, meaning, group, collection, ref, usage, example, mastery };
+    if (source) item.source = source;
+    entries.push(item);
+  }
+
+  return {
+    payload: { version: 1, source: "notion", syncedAt, entries },
+    stats: { totalPages: pages.length, matched: entries.length, ...counts },
+  };
+}
+
+const SPIRE_KIND_MAP = {
+  核心卡: 0,
+  共用卡: 1,
+  条件卡: 2,
+  稀缺卡: 3,
+  基础牌: 4,
+};
+
+const SPIRE_ROLE_PATHS = {
+  defect: ["球组集中", "状态转化", "零费回收"],
+  necrobinder: ["奥斯提", "灾厄", "灵魂循环", "虚无"],
+};
+
+const SPIRE_RANKS = new Set(["S", "A", "B", "C", "—"]);
+
+function parseSpireCost(raw) {
+  const text = String(raw || "").trim().toUpperCase();
+  if (!text) return undefined;
+  if (text === "X") return "X";
+  if (/^\d{1,2}$/.test(text)) return Number(text);
+  return undefined;
+}
+
+export function transformSpire(pages, spireCards, syncedAt) {
+  const byId = new Map(spireCards.map((c) => [c.id, c]));
+  const byTitle = new Map();
+  for (const card of spireCards) {
+    if (card.name) byTitle.set(`${card.role}:${normalizeKey(card.name)}`, card.id);
+    if (card.en) byTitle.set(`${card.role}:${normalizeKey(card.en)}`, card.id);
+  }
+
+  const cards = {};
+  let matched = 0;
+
+  for (const page of pages) {
+    const props = page.properties || {};
+    const rawId = getText(props["卡牌 ID"]);
+    const roleLabel = getSelect(props["角色"]);
+    const role = roleLabel === "机堡" ? "defect" : roleLabel === "亡灵契约师" ? "necrobinder" : "";
+    const name = getText(props["卡牌"]);
+    const en = getText(props["英文名"]);
+
+    let id = byId.has(rawId) ? rawId : "";
+    if (!id && role && name) id = byTitle.get(`${role}:${normalizeKey(name)}`) || "";
+    if (!id && role && en) id = byTitle.get(`${role}:${normalizeKey(en)}`) || "";
+    if (!id) continue;
+
+    const baseCard = byId.get(id);
+    const update = {};
+    const rank = getText(props["抓取等级"]);
+    if (SPIRE_RANKS.has(rank)) update.rank = rank;
+
+    const kindLabel = getSelect(props["抓取分类"]);
+    if (Object.hasOwn(SPIRE_KIND_MAP, kindLabel)) update.kind = SPIRE_KIND_MAP[kindLabel];
+
+    const cost = parseSpireCost(getText(props["费用"]));
+    if (cost !== undefined) update.cost = cost;
+
+    const costUp = parseSpireCost(getText(props["升级费用"]));
+    if (costUp !== undefined) update.costUp = costUp;
+
+    const effect = getText(props["效果"]);
+    if (effect) update.effect = effect;
+
+    const upgraded = getText(props["升级效果"]);
+    if (upgraded) update.upgraded = upgraded;
+
+    const version = getText(props["历史版本"]);
+    if (version) update.version = version;
+
+    const pathText = getText(props["流派"]);
+    const rolePaths = SPIRE_ROLE_PATHS[baseCard.role] || [];
+    if (pathText && rolePaths.length) {
+      const parsedPaths = pathText
+        .split(/[、,，/]/)
+        .map((s) => rolePaths.indexOf(s.trim()))
+        .filter((idx) => idx >= 0);
+      if (parsedPaths.length) update.paths = [...new Set(parsedPaths)];
+    }
+
+    if (Object.keys(update).length > 0) {
+      update.updated = getUpdated(page) || syncedAt;
+      cards[id] = update;
+      matched++;
+    }
+  }
+
+  return {
+    payload: { version: 1, source: "notion", syncedAt, cards },
+    stats: { totalPages: pages.length, matched },
+  };
+}
+
+// ---------- Main CLI runner ----------
+
+async function writeJson(filePath, data) {
+  await mkdir(path.dirname(filePath), { recursive: true });
+  await writeFile(filePath, JSON.stringify(data, null, 2) + "\n", "utf8");
+}
+
+async function runSync(siteDir = DEFAULT_SITE_DIR) {
+  const token = (process.env.NOTION_TOKEN || "").trim();
+  if (!token) {
+    console.log("[sync-notion] NOTION_TOKEN is not set; skipping Notion sync (existing static dashboards remain unchanged).");
+    return;
+  }
+
+  const syncedAt = new Date().toISOString();
+  const catalogs = await loadCatalogs(siteDir);
+  let successCount = 0;
+  let errorCount = 0;
+
+  const jobs = [
+    {
+      name: "cosmic",
+      db: DATABASES.cosmic,
+      out: path.join(siteDir, "cosmic", "notion-state.json"),
+      transform: (pages) => transformBooks(pages, catalogs.cosmicBooks, syncedAt),
+    },
+    {
+      name: "series",
+      db: DATABASES.series,
+      out: path.join(siteDir, "series", "notion-state.json"),
+      transform: (pages) => transformSeries(pages, catalogs.seriesShows, syncedAt),
+    },
+    {
+      name: "steam",
+      db: DATABASES.steam,
+      out: path.join(siteDir, "steam", "notion-state.json"),
+      transform: (pages) => transformGames(pages, catalogs.steamGames, syncedAt),
+    },
+    {
+      name: "business-english",
+      db: DATABASES.businessEnglish,
+      out: path.join(siteDir, "business-english", "notion-entries.json"),
+      transform: (pages) => transformEnglish(pages, syncedAt),
+    },
+    {
+      name: "spire",
+      db: DATABASES.spire,
+      out: path.join(siteDir, "spire", "notion-cards.json"),
+      transform: (pages) => transformSpire(pages, catalogs.spireCards, syncedAt),
+    },
+  ];
+
+  for (const job of jobs) {
+    try {
+      const pages = await queryNotionCollection(token, job.db);
+      const { payload, stats } = job.transform(pages);
+      await writeJson(job.out, payload);
+      console.log(`[sync-notion] ${job.name} (${job.db.label}): synced`, stats);
+      successCount++;
+    } catch (err) {
+      errorCount++;
+      const hint =
+        err?.status === 404 || err?.status === 403
+          ? ` — make sure "${job.db.label}" is shared with your Notion integration (Add connections).`
+          : "";
+      console.warn(`[sync-notion] WARN ${job.name} (${job.db.label}) failed: ${err.message}${hint}`);
+    }
+  }
+
+  console.log(`[sync-notion] Done: ${successCount} succeeded, ${errorCount} failed (syncedAt=${syncedAt}).`);
+  if (successCount === 0 && errorCount > 0) {
+    console.warn("[sync-notion] All Notion sync jobs failed; continuing Pages deployment with static fallbacks.");
+  }
+}
+
+const isCli = process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
+if (isCli) {
+  const siteDir = process.argv[2] ? path.resolve(process.argv[2]) : DEFAULT_SITE_DIR;
+  runSync(siteDir).catch((err) => {
+    console.warn("[sync-notion] Unexpected error:", err);
+    process.exitCode = 0; // Never break Pages deployment on transient Notion API outage
+  });
+}
