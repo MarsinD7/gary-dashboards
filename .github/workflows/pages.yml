@@ -33,6 +33,11 @@ jobs:
           cp -R series/. site/series/
           cp -R steam/. site/steam/
           cp -R spire/. site/spire/
+          mkdir -p site/books
+          cp books/index.html books/style.css books/app.js books/data.js books/data.json site/books/
+          if ! grep -q 'href="./books/"' site/index.html; then
+            sed -i '/<\/ul>/i\    <li><a href="./books/">个人阅读书库</a></li>' site/index.html
+          fi
           mkdir -p site/arsenal
           cp -R arsenal/. site/arsenal/
           if ! grep -q 'href="./arsenal/"' site/index.html; then
@@ -55,6 +60,7 @@ jobs:
           cp training/index.html training/style.css training/app.js training/data.js training/manifest.json training/sw.js training/icon.svg training/training-offline.html site/training/
           cp -R training/media/. site/training/media/
           test -f site/index.html
+          test -f site/books/index.html
           test -f site/maoku/index.html
           test -f site/training/index.html
           test -f site/training/training-offline.html

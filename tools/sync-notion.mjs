@@ -77,6 +77,11 @@ export function getUrl(prop) {
   return prop.url.trim();
 }
 
+export function getMultiSelect(prop) {
+  if (!prop || typeof prop !== "object" || !Array.isArray(prop.multi_select)) return [];
+  return prop.multi_select.map((o) => String(o?.name || "").trim()).filter(Boolean);
+}
+
 export function getUpdated(page) {
   const props = page?.properties || {};
   const propTime =
@@ -278,8 +283,16 @@ async function loadCatalogs(siteDir) {
     /window\.GAMES\s*=\s*(\[[\s\S]*\])\s*;?\s*$/
   );
   const spireCards = JSON.parse(await readFile(path.join(siteDir, "spire", "cards.json"), "utf8"));
+  let readingBooks = [];
+  try {
+    const booksData = JSON.parse(await readFile(path.join(siteDir, "books", "data.json"), "utf8"));
+    readingBooks = Array.isArray(booksData?.books) ? booksData.books : [];
+  } catch {
+    readingBooks = [];
+  }
   return {
     cosmicBooks: cosmicCatalog.books || [],
+    readingBooks,
     seriesShows: seriesCatalog || [],
     steamGames: steamGames || [],
     spireCards: spireCards || [],
@@ -610,6 +623,216 @@ export function transformSpire(pages, spireCards, syncedAt) {
   };
 }
 
+const BOOK_LIBRARY_STATUS_MAP = {
+  已读: "read",
+  阅读中: "reading",
+  想读: "want",
+  搁置: "paused",
+  未确认: "unknown",
+};
+
+const VALID_BOOK_PARTITIONS = new Set([
+  "科幻",
+  "悬疑与推理",
+  "历史与历史小说",
+  "文学与人文",
+  "非虚构",
+]);
+
+function normalizeUuid(id) {
+  return String(id || "").replace(/-/g, "").toLowerCase().trim();
+}
+
+export function parseExternalRatings(text, sourceUrl = "") {
+  const raw = String(text || "").trim();
+  const safeUrl = isSafePublicReferenceUrl(sourceUrl) ? sourceUrl : "";
+  const ratings = {};
+
+  const dbMatch = raw.match(/豆瓣\s*([0-9]+(?:\.[0-9]+)?)(?:\s*[（(]\s*([\d,]+)\s*人?\s*[)）])?/i);
+  if (dbMatch) {
+    const score = Number(dbMatch[1]);
+    if (Number.isFinite(score) && score >= 0 && score <= 10) {
+      const entry = { score: Math.round(score * 10) / 10 };
+      if (dbMatch[2]) {
+        const cnt = Number(dbMatch[2].replace(/,/g, ""));
+        if (Number.isFinite(cnt) && cnt > 0) entry.count = cnt;
+      }
+      if (safeUrl && /douban\.com/i.test(safeUrl)) {
+        entry.url = safeUrl;
+      }
+      ratings.douban = entry;
+    }
+  }
+
+  const grMatch = raw.match(/Goodreads\s*([0-9]+(?:\.[0-9]+)?)(?:\s*[（(]\s*([\d,]+)\s*人?\s*[)）])?/i);
+  if (grMatch) {
+    const score = Number(grMatch[1]);
+    if (Number.isFinite(score) && score >= 0 && score <= 5) {
+      const entry = { score: Math.round(score * 100) / 100 };
+      if (grMatch[2]) {
+        const cnt = Number(grMatch[2].replace(/,/g, ""));
+        if (Number.isFinite(cnt) && cnt > 0) entry.count = cnt;
+      }
+      if (safeUrl && /goodreads\.com/i.test(safeUrl)) {
+        entry.url = safeUrl;
+      }
+      ratings.goodreads = entry;
+    }
+  }
+
+  return ratings;
+}
+
+export function transformReadingLibrary(pages, baseBooks, syncedAt) {
+  const byNotionId = new Map();
+  const byId = new Set();
+  const byTitle = new Map();
+
+  for (const book of baseBooks || []) {
+    if (book.id) byId.add(book.id);
+    if (book.notionId) byNotionId.set(normalizeUuid(book.notionId), book.id);
+    if (book.title) byTitle.set(normalizeKey(book.title), book.id);
+    if (book.en) byTitle.set(normalizeKey(book.en), book.id);
+  }
+
+  const records = {};
+  const extraBooks = [];
+  let matched = 0;
+  let liked = 0;
+
+  for (const page of pages || []) {
+    const props = page.properties || {};
+    const pageId = String(page.id || "").trim();
+    const normPageId = normalizeUuid(pageId);
+    const rawSiteId = getText(props["历史站点书目 ID"]);
+    const zh = getText(props["中文名"]);
+    const en = getText(props["英文名"]);
+    if (!zh && !en) continue;
+
+    let id = normPageId ? byNotionId.get(normPageId) || "" : "";
+    if (!id && rawSiteId && byId.has(rawSiteId)) id = rawSiteId;
+    if (!id && zh) id = byTitle.get(normalizeKey(zh)) || "";
+    if (!id && en) id = byTitle.get(normalizeKey(en)) || "";
+
+    const rawStatus = getSelect(props["阅读状态"]);
+    const status = BOOK_LIBRARY_STATUS_MAP[rawStatus] || "unknown";
+    const preference = getSelect(props["快捷喜好"]);
+    const favorite = preference === "喜欢";
+    const rating = clampRating10(getNumber(props["个人评分（10分）"]));
+    const progressText = getText(props["当前进度"]).slice(0, 2000);
+    const progress = status === "read" ? 100 : status === "reading" ? parsePercent(progressText) : 0;
+    const review = getText(props["读后感"]).slice(0, 12000);
+    const reason = getText(props["喜好理由"]).slice(0, 4000);
+    const nextStep = getText(props["下一步"]).slice(0, 1000);
+    const shelf = getText(props["书架位置"]).slice(0, 80);
+    const tags = getMultiSelect(props["题材标签"]);
+    const summary = getText(props["无剧透简介"]).slice(0, 1000);
+    const extText = getText(props["外部评分原文"]);
+    const extUrl = getUrl(props["评分出处"]);
+    const parsedRatings = parseExternalRatings(extText, extUrl);
+    const safeExtUrl = isSafePublicReferenceUrl(extUrl) ? extUrl : "";
+    const updated = getUpdated(page) || syncedAt;
+
+    if (favorite) liked++;
+
+    if (id) {
+      const rec = {
+        status,
+        favorite,
+        preference,
+        rating,
+        progress,
+        progressText,
+        review,
+        reason,
+        nextStep,
+        shelf,
+        tags,
+        summary,
+        updated,
+      };
+      if (Object.keys(parsedRatings).length > 0) {
+        rec.ratings = parsedRatings;
+      }
+      if (safeExtUrl) {
+        rec.ratingSourceUrl = safeExtUrl;
+      }
+      records[id] = rec;
+      matched++;
+    } else {
+      const title = zh || en;
+      const extraId = normPageId ? `notion-${normPageId.slice(0, 12)}` : `notion-${normalizeKey(title).slice(0, 20)}`;
+      const rawPartition = getSelect(props["阅读分区"]);
+      const partition = VALID_BOOK_PARTITIONS.has(rawPartition) ? rawPartition : "文学与人文";
+      const author = getText(props["作者"]) || "作者待补充";
+      const yearVal = getNumber(props["首次出版年份"]);
+      const year = typeof yearVal === "number" && yearVal >= 1000 && yearVal <= 2100 ? Math.round(yearVal) : null;
+      const series = getText(props["系列"]);
+      const collectionSources = getMultiSelect(props["收藏来源"]);
+      const versionScope = getText(props["版本与范围"]);
+
+      const links = [];
+      if (parsedRatings.douban?.url) {
+        links.push({ label: "豆瓣读书", url: parsedRatings.douban.url, kind: "douban" });
+      } else if (safeExtUrl && /douban\.com/i.test(safeExtUrl)) {
+        links.push({ label: "豆瓣读书", url: safeExtUrl, kind: "douban" });
+      } else {
+        const fallbackDouban = `https://search.douban.com/book/subject_search?search_text=${encodeURIComponent(title)}`;
+        if (parsedRatings.douban && !parsedRatings.douban.url) {
+          parsedRatings.douban.url = fallbackDouban;
+        }
+        links.push({ label: "豆瓣搜索", url: fallbackDouban, kind: "douban" });
+      }
+      if (parsedRatings.goodreads?.url) {
+        links.push({ label: "Goodreads", url: parsedRatings.goodreads.url, kind: "goodreads" });
+      } else if (safeExtUrl && /goodreads\.com/i.test(safeExtUrl)) {
+        links.push({ label: "Goodreads", url: safeExtUrl, kind: "goodreads" });
+      }
+      if (normPageId) {
+        links.push({ label: "Notion 原页", url: `https://app.notion.com/p/${normPageId}`, kind: "notion" });
+      }
+
+      extraBooks.push({
+        id: extraId,
+        notionId: pageId,
+        title,
+        en: zh ? en : "",
+        author,
+        year,
+        partition,
+        tags,
+        series,
+        volume: null,
+        shelf,
+        collectionSources,
+        versionScope,
+        summary,
+        ratings: parsedRatings,
+        links,
+        cover: "",
+        match: null,
+        initialRecord: {
+          status,
+          preference,
+          favorite,
+          rating,
+          progress,
+          progressText,
+          review,
+          reason,
+          nextStep,
+          updated,
+        },
+      });
+    }
+  }
+
+  return {
+    payload: { version: 1, source: "notion", syncedAt, records, extraBooks },
+    stats: { totalPages: (pages || []).length, matched, added: extraBooks.length, liked },
+  };
+}
+
 // ---------- Main CLI runner ----------
 
 async function writeJson(filePath, data) {
@@ -631,43 +854,75 @@ async function runSync(siteDir = DEFAULT_SITE_DIR) {
 
   const jobs = [
     {
-      name: "cosmic",
+      name: "cosmic+books",
       db: DATABASES.cosmic,
-      out: path.join(siteDir, "cosmic", "notion-state.json"),
-      transform: (pages) => transformBooks(pages, catalogs.cosmicBooks, syncedAt),
+      outputs: [
+        {
+          label: "cosmic",
+          out: path.join(siteDir, "cosmic", "notion-state.json"),
+          transform: (pages) => transformBooks(pages, catalogs.cosmicBooks, syncedAt),
+        },
+        {
+          label: "books",
+          out: path.join(siteDir, "books", "notion-library.json"),
+          transform: (pages) => transformReadingLibrary(pages, catalogs.readingBooks, syncedAt),
+        },
+      ],
     },
     {
       name: "series",
       db: DATABASES.series,
-      out: path.join(siteDir, "series", "notion-state.json"),
-      transform: (pages) => transformSeries(pages, catalogs.seriesShows, syncedAt),
+      outputs: [
+        {
+          label: "series",
+          out: path.join(siteDir, "series", "notion-state.json"),
+          transform: (pages) => transformSeries(pages, catalogs.seriesShows, syncedAt),
+        },
+      ],
     },
     {
       name: "steam",
       db: DATABASES.steam,
-      out: path.join(siteDir, "steam", "notion-state.json"),
-      transform: (pages) => transformGames(pages, catalogs.steamGames, syncedAt),
+      outputs: [
+        {
+          label: "steam",
+          out: path.join(siteDir, "steam", "notion-state.json"),
+          transform: (pages) => transformGames(pages, catalogs.steamGames, syncedAt),
+        },
+      ],
     },
     {
       name: "business-english",
       db: DATABASES.businessEnglish,
-      out: path.join(siteDir, "business-english", "notion-entries.json"),
-      transform: (pages) => transformEnglish(pages, syncedAt),
+      outputs: [
+        {
+          label: "business-english",
+          out: path.join(siteDir, "business-english", "notion-entries.json"),
+          transform: (pages) => transformEnglish(pages, syncedAt),
+        },
+      ],
     },
     {
       name: "spire",
       db: DATABASES.spire,
-      out: path.join(siteDir, "spire", "notion-cards.json"),
-      transform: (pages) => transformSpire(pages, catalogs.spireCards, syncedAt),
+      outputs: [
+        {
+          label: "spire",
+          out: path.join(siteDir, "spire", "notion-cards.json"),
+          transform: (pages) => transformSpire(pages, catalogs.spireCards, syncedAt),
+        },
+      ],
     },
   ];
 
   for (const job of jobs) {
     try {
       const pages = await queryNotionCollection(token, job.db);
-      const { payload, stats } = job.transform(pages);
-      await writeJson(job.out, payload);
-      console.log(`[sync-notion] ${job.name} (${job.db.label}): synced`, stats);
+      for (const target of job.outputs) {
+        const { payload, stats } = target.transform(pages);
+        await writeJson(target.out, payload);
+        console.log(`[sync-notion] ${target.label} (${job.db.label}): synced`, stats);
+      }
       successCount++;
     } catch (err) {
       errorCount++;
