@@ -976,7 +976,12 @@ async function runSync(siteDir = DEFAULT_SITE_DIR) {
       const pages = await queryNotionCollection(token, job.db);
       for (const target of job.outputs) {
         const { payload, stats } = target.transform(pages);
-        await writeJson(target.out, payload);
+        // Strip private journals before publishing, including nested initial records and cosmic.
+        const snapshot = ["books", "cosmic", "steam"].includes(path.basename(path.dirname(target.out)))
+          ? JSON.parse(JSON.stringify(payload, (key, value) =>
+              ["review", "reason", "rawReason", "reasonText"].includes(key) ? "" : value))
+          : payload;
+        await writeJson(target.out, snapshot);
         console.log(`[sync-notion] ${target.label} (${job.db.label}): synced`, stats);
       }
       successCount++;
