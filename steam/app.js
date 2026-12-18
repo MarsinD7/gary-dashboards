@@ -317,7 +317,7 @@ function openGame(id, device) {
   const storyLabel = story?.[1] ?? (game.storyUnavailable ? '主线时长暂无可靠估计' : '');
   const sample = story?.[3] ? ` · ${story[3]} 份记录` : '';
   const controller = { 'Full controller support':'Steam 标记完整手柄支持','Partial Controller Support':'Steam 标记部分手柄支持' }[game.controller];
-  const notes = [method,playerNote,storyLabel ? storyLabel + sample : '',controller,game.versionNote,`截图 IMG_${game.photo}`].filter(Boolean);
+  const notes = [method,playerNote,storyLabel ? storyLabel + sample : '',controller,game.versionNote,game.photo ? `截图 IMG_${game.photo}` : ''].filter(Boolean);
   const notionMeta = notionSync.records[id];
   const notionParts = [];
   if (notionMeta?.status && notionMeta.status !== '未确认') notionParts.push('状态：' + notionMeta.status);
