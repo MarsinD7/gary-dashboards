@@ -244,6 +244,12 @@
       }
     }
 
+    if (!window.GaryNotionSync.journalReady()) {
+      rec.reason = rec.review = '';
+    } else if (notionRec) {
+      rec.reason = notionRec.reason || '';
+      rec.review = notionRec.review || '';
+    }
     return {
       ...book,
       tags,
@@ -295,7 +301,13 @@
     if (next.status === 'read' && !next.progress) {
       next.progress = 100;
     }
-    state.localStore.records[bookId] = next;
+    const {review: privateReview, reason: privateReason, ...publicRecord} = next;
+    state.localStore.records[bookId] = publicRecord;
+    const live = state.notionSync.records[bookId];
+    if (live && window.GaryNotionSync.journalReady()) {
+      if ('review' in patch) live.review = privateReview;
+      if ('reason' in patch) live.reason = privateReason;
+    }
     saveLocalStore();
     renderAll();
 
@@ -415,7 +427,7 @@
       const resp = await fetch('./notion-library.json', { cache: 'no-cache' });
       if (!resp.ok) return;
       const payload = await resp.json();
-      applyNotionPayload(payload);
+      if (!window.GaryNotionSync.journalReady()) applyNotionPayload(payload);
     } catch {
       // Offline or file:// preview cleanly stays on static snapshot + localStorage
     }
@@ -799,6 +811,7 @@
             </button>
           </div>
         </div>
+        <button class="gj-write" type="button" data-note="${esc(book.id)}">✎ 随手记</button>
       </article>
     `;
   }
@@ -1521,6 +1534,7 @@
     const db = book.ratings?.douban;
     const gr = book.ratings?.goodreads;
     const rec = book.record || {};
+    const canJournal = window.GaryNotionSync.journalReady();
 
     // Compute 3 similar books
     const profile = buildTasteProfile(mergedLibrary);
@@ -1634,8 +1648,8 @@
           </div>
 
           <label class="field">
-            <span class="field-label">喜好理由（一句话概括为什么喜欢或不喜欢）</span>
-            <input type="text" name="reason" placeholder="例如：多线伏笔收束极爽，合上书后劲很足" value="${esc(rec.reason || '')}">
+            <span class="field-label">评论 · 喜好理由${canJournal ? '' : '（登录同步后可编辑）'}</span>
+            <input type="text" name="reason" maxlength="4000" ${canJournal ? '' : 'disabled'} placeholder="例如：多线伏笔收束极爽，合上书后劲很足" value="${esc(rec.reason || '')}">
           </label>
 
           <label class="field">
@@ -1643,7 +1657,7 @@
               <span>读后感 / 书评手记</span>
               <span id="reviewCharCount">${(rec.review || '').length} / ${REVIEW_MAX}</span>
             </span>
-            <textarea name="review" id="modalReviewTextarea" rows="5" maxlength="${REVIEW_MAX}" placeholder="写下触动你的桥段、思考、摘录或槽点…">${esc(rec.review || '')}</textarea>
+            <textarea name="review" ${canJournal ? '' : 'disabled'} id="modalReviewTextarea" rows="5" maxlength="${REVIEW_MAX}" placeholder="写下触动你的桥段、思考、摘录或槽点…">${esc(rec.review || '')}</textarea>
           </label>
 
           <label class="field">
@@ -1764,8 +1778,8 @@
           rating: Number.isNaN(parsedRating) ? null : parsedRating,
           progress: Math.max(0, Math.min(100, Number(form.elements.progress.value) || 0)),
           progressText: form.elements.progressText.value.trim(),
-          reason: form.elements.reason.value.trim(),
-          review: form.elements.review.value.trim(),
+          ...(canJournal && form.elements.reason.value !== form.elements.reason.defaultValue ? {reason: form.elements.reason.value.trim()} : {}),
+          ...(canJournal && form.elements.review.value !== form.elements.review.defaultValue ? {review: form.elements.review.value.trim()} : {}),
           nextStep: form.elements.nextStep.value.trim(),
         });
         dlg.close();
@@ -2248,6 +2262,7 @@
       const rating = ratingRaw !== '' ? Math.max(0, Math.min(10, Math.round(Number(ratingRaw) * 2) / 2)) : null;
       const pref = addForm.elements.preference.value;
       const review = addForm.elements.review.value.trim();
+      if (review && !window.GaryNotionSync.journalReady()) return showToast('请先登录并同步，再填写感受');
 
       const ratings = {};
       const links = [];
@@ -2378,6 +2393,10 @@
   }
 
   // ==================== Boot ====================
+  window.GaryJournal.mount('books', () => getMergedLibrary().map(b => ({
+    id:b.id,title:b.title,pageId:b.notionId,done:b.record.status==='read',
+    rec:state.notionSync.records[b.id] || state.notionSync.records[b.notionId] || b.record
+  })));
   initTheme();
   populateSelectControls();
   bindEvents();
