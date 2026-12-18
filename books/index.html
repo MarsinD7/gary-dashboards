@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="个人全题材阅读书库看板：汇聚豆瓣与 Goodreads 权威评分、直达书页、个人读后感与喜欢打分，并支持多选题材双池自动推书。">
+  <title>个人阅读书库 · 全题材藏书与推书看板</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23b6462e'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-size='34' font-family='serif' font-weight='700' fill='%23fff8f3'%3E书%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="site-header" id="topHeader">
+    <div class="header-inner">
+      <div class="brand-group">
+        <a href="#library" class="brand-link" id="brandHomeLink" aria-label="回到个人阅读书库">
+          <span class="brand-seal" aria-hidden="true">书</span>
+          <span class="brand-text">
+            <span class="brand-title">个人阅读书库</span>
+            <span class="brand-sub" id="brandSub">118 本藏书 · 豆瓣口碑与双池推书</span>
+          </span>
+        </a>
+      </div>
+
+      <nav class="primary-nav" role="tablist" aria-label="书库主视图">
+        <button type="button" class="nav-tab is-active" role="tab" aria-selected="true" data-view="library" id="tabLibrary">
+          全部书库 <span class="tab-count" id="tabCountLibrary">118</span>
+        </button>
+        <button type="button" class="nav-tab" role="tab" aria-selected="false" data-view="recommend" id="tabRecommend">
+          选题材推书 <span class="tab-count" id="tabCountRecommend">190</span>
+        </button>
+        <button type="button" class="nav-tab" role="tab" aria-selected="false" data-view="notes" id="tabNotes">
+          我的感想 <span class="tab-count" id="tabCountNotes">0</span>
+        </button>
+        <button type="button" class="nav-tab" role="tab" aria-selected="false" data-view="shelf" id="tabShelf">
+          实体书架 <span class="tab-count" id="tabCountShelf">0</span>
+        </button>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" class="btn btn-ghost btn-sm" id="btnAddBook" title="手动添加一本新书">
+          + 添书
+        </button>
+        <button type="button" class="btn btn-ghost btn-sm" id="btnBackup" title="备份导出与 Notion 同步状态">
+          <span class="sync-dot" id="syncDot" aria-hidden="true"></span>
+          备份与同步
+        </button>
+        <button type="button" class="btn btn-icon" id="btnThemeToggle" aria-label="切换浅色或暗色阅读模式" title="切换纸感浅色 / 深夜暗色模式">
+          <span id="themeIcon" aria-hidden="true">☾</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-shell">
+    <!-- ==================== VIEW 1: 全部书库 ==================== -->
+    <section class="view-section is-active" id="view-library" data-view-panel="library" aria-labelledby="libraryHeading">
+      <div class="study-hero">
+        <div class="hero-main">
+          <div class="hero-eyebrow">
+            <a href="../" class="crumb-link">看板索引</a>
+            <span aria-hidden="true">/</span>
+            <span>全题材阅读档案</span>
+            <span class="hero-sync-tag" id="heroSyncTag">静态快照 · 2026-12</span>
+          </div>
+          <h1 id="libraryHeading" class="hero-title">把读过的、在读的和书架上的书，都摆在眼前。</h1>
+          <p class="hero-desc">
+            每一本书都挂着核验过的豆瓣与 Goodreads 评分及直达页；卡片上直接标状态、点喜欢、打十分制评分，写过的感想与选书口味会实时反哺「选题材推书」。
+          </p>
+        </div>
+
+        <div class="hero-shortcuts">
+          <button type="button" class="shortcut-card shortcut-reading" id="btnContinueReading">
+            <span class="shortcut-kicker">正在读</span>
+            <strong class="shortcut-title" id="readingShortcutTitle">《深渊上的火》</strong>
+            <span class="shortcut-meta" id="readingShortcutMeta">点击打开详情与进度记录 →</span>
+          </button>
+          <div class="shortcut-row">
+            <button type="button" class="btn btn-primary" id="btnGoRecommend">去选题材推书 →</button>
+            <button type="button" class="btn btn-secondary" id="btnQuickTriage">10 分钟快速表态</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="stats-ledger" role="region" aria-label="书库统计快捷筛选">
+        <button type="button" class="stat-cell is-selected" data-stat-filter="all" id="statAll">
+          <span class="stat-label">全部藏书</span>
+          <strong class="stat-value" id="statValAll">118</strong>
+          <span class="stat-sub">5 个阅读分区</span>
+        </button>
+        <button type="button" class="stat-cell" data-stat-filter="read" id="statRead">
+          <span class="stat-label">已读完</span>
+          <strong class="stat-value" id="statValRead">0</strong>
+          <span class="stat-sub" id="statSubRead">0%</span>
+        </button>
+        <button type="button" class="stat-cell" data-stat-filter="reading" id="statReading">
+          <span class="stat-label">阅读中</span>
+          <strong class="stat-value" id="statValReading">0</strong>
+          <span class="stat-sub">当前书签</span>
+        </button>
+        <button type="button" class="stat-cell" data-stat-filter="favorite" id="statFavorite">
+          <span class="stat-label">标记喜欢</span>
+          <strong class="stat-value stat-value-accent" id="statValFavorite">0</strong>
+          <span class="stat-sub">推书口味锚点</span>
+        </button>
+        <button type="button" class="stat-cell" data-stat-filter="shelf" id="statShelf">
+          <span class="stat-label">实体书架</span>
+          <strong class="stat-value" id="statValShelf">0</strong>
+          <span class="stat-sub">A / B 排编号</span>
+        </button>
+        <button type="button" class="stat-cell" data-stat-filter="noted" id="statNoted">
+          <span class="stat-label">已写感想</span>
+          <strong class="stat-value" id="statValNoted">0</strong>
+          <span class="stat-sub">读后感或理由</span>
+        </button>
+      </div>
+
+      <div class="filter-panel" aria-label="书库筛选工具栏">
+        <div class="filter-row-top">
+          <div class="search-box">
+            <span class="search-icon" aria-hidden="true">⌕</span>
+            <input type="search" id="searchInput" class="search-input" placeholder="搜书名、英文名、作者、系列、题材标签或读后感…" autocomplete="off">
+            <button type="button" class="search-clear" id="btnClearSearch" hidden aria-label="清空搜索">×</button>
+          </div>
+
+          <div class="filter-selects">
+            <label class="select-wrap">
+              <span class="select-label">题材</span>
+              <select id="tagSelect" class="control-select">
+                <option value="">全部题材</option>
+              </select>
+            </label>
+            <label class="select-wrap">
+              <span class="select-label">排序</span>
+              <select id="sortSelect" class="control-select">
+                <option value="default">默认排序（在读/口碑）</option>
+                <option value="douban_desc">豆瓣评分高 → 低</option>
+                <option value="personal_desc">我的评分高 → 低</option>
+                <option value="year_desc">首版年份新 → 旧</option>
+                <option value="shelf_asc">实体书架 A00 → B32</option>
+                <option value="title_asc">书名 A → Z</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div class="filter-row-pills">
+          <div class="pill-strip" id="partitionPills" role="group" aria-label="按阅读分区筛选"></div>
+          <div class="pill-strip pill-strip-status" id="statusPills" role="group" aria-label="按阅读状态筛选">
+            <button type="button" class="filter-pill is-active" data-status="all">全部状态</button>
+            <button type="button" class="filter-pill" data-status="read">已读</button>
+            <button type="button" class="filter-pill" data-status="reading">在读</button>
+            <button type="button" class="filter-pill" data-status="want">想读</button>
+            <button type="button" class="filter-pill" data-status="unknown">待表态</button>
+            <button type="button" class="filter-pill" data-status="favorite">♥ 喜欢</button>
+            <button type="button" class="filter-pill" data-status="shelf">实体书架</button>
+            <button type="button" class="filter-pill" data-status="noted">有感想</button>
+            <button type="button" class="filter-pill" data-status="paused">搁置</button>
+          </div>
+        </div>
+
+        <div class="filter-summary-bar">
+          <div class="filter-result-meta" id="libraryResultMeta">共 118 本书</div>
+          <div class="active-filter-chips" id="activeFilterChips"></div>
+          <button type="button" class="link-btn" id="btnResetFilters" hidden>重置全部筛选</button>
+        </div>
+      </div>
+
+      <div class="book-grid" id="libraryGrid" aria-live="polite"></div>
+
+      <div class="load-more-bar" id="libraryPagination" hidden>
+        <button type="button" class="btn btn-secondary" id="btnLoadMore">加载更多书目</button>
+        <button type="button" class="btn btn-ghost" id="btnShowAll">展开全部剩余</button>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: 选题材推书 ==================== -->
+    <section class="view-section" id="view-recommend" data-view-panel="recommend" aria-labelledby="recommendHeading">
+      <div class="section-intro">
+        <div>
+          <h2 id="recommendHeading" class="section-title">选题材自动推书</h2>
+          <p class="section-desc">
+            任选一个或多个跨分区题材，系统会结合所选题材、你标过的喜欢与高分书、偏好作者以及豆瓣/Goodreads 口碑实时排序，自动避开已读、在读与不喜欢。
+          </p>
+        </div>
+        <div class="section-intro-actions">
+          <button type="button" class="btn btn-primary" id="btnCopyAiPrompt">
+            复制 AI 深度推书 Prompt
+          </button>
+        </div>
+      </div>
+
+      <div class="rec-workspace">
+        <div class="rec-panel">
+          <div class="rec-presets-wrap">
+            <div class="rec-subhead">
+              <span class="rec-label">快捷口味组合</span>
+              <button type="button" class="link-btn" id="btnClearRecTags" hidden>清空已选题材</button>
+            </div>
+            <div class="preset-chips" id="presetChips"></div>
+          </div>
+
+          <div class="rec-matrix-wrap">
+            <div class="rec-subhead">
+              <span class="rec-label">自由多选题材标签 <span class="muted-inline" id="recSelectedSummary">（未选时按你的口味综合推荐）</span></span>
+              <span class="muted-inline">括号内为当前可推荐候选数</span>
+            </div>
+            <div class="tag-matrix" id="tagMatrix"></div>
+          </div>
+
+          <div class="rec-controls">
+            <div class="control-group">
+              <span class="control-group-label">推荐范围</span>
+              <div class="segmented" id="recPoolControl" role="group" aria-label="推荐范围">
+                <button type="button" class="seg-btn is-active" data-pool="all">全部双池</button>
+                <button type="button" class="seg-btn" data-pool="library">库内未读与书架</button>
+                <button type="button" class="seg-btn" data-pool="discovery">精选库外新书</button>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <span class="control-group-label">多选匹配</span>
+              <div class="segmented" id="recModeControl" role="group" aria-label="多选题材匹配方式">
+                <button type="button" class="seg-btn is-active" data-mode="any">任一命中（发散）</button>
+                <button type="button" class="seg-btn" data-mode="all">全部命中（交集）</button>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <span class="control-group-label">豆瓣门槛</span>
+              <div class="segmented" id="recScoreControl" role="group" aria-label="豆瓣最低分门槛">
+                <button type="button" class="seg-btn is-active" data-min-score="0">不限</button>
+                <button type="button" class="seg-btn" data-min-score="8">≥ 8.0</button>
+                <button type="button" class="seg-btn" data-min-score="8.5">≥ 8.5</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="taste-signal-bar" id="tasteSignalBar"></div>
+        </div>
+
+        <div class="rec-results-header">
+          <div class="rec-results-count" id="recResultsCount">正在计算推荐…</div>
+          <div class="rec-formula-note">排序依据：题材命中 + 喜欢/高分口味共振 + 偏好作者 + 豆瓣口碑置信度</div>
+        </div>
+
+        <div class="rec-grid" id="recGrid" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: 我的感想 ==================== -->
+    <section class="view-section" id="view-notes" data-view-panel="notes" aria-labelledby="notesHeading">
+      <div class="section-intro">
+        <div>
+          <h2 id="notesHeading" class="section-title">我的感想与书评手账</h2>
+          <p class="section-desc">
+            集中整理所有写过读后感、喜好理由或打过个人评分的书目，随时检索回看或补充新的想法。
+          </p>
+        </div>
+        <div class="section-intro-actions">
+          <button type="button" class="btn btn-secondary" id="btnExportMdFromNotes">导出 Markdown 手账</button>
+        </div>
+      </div>
+
+      <div class="notes-toolbar">
+        <div class="search-box">
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input type="search" id="notesSearchInput" class="search-input" placeholder="搜感想正文、喜好理由、书名或作者…" autocomplete="off">
+        </div>
+        <div class="notes-filters">
+          <select id="notesPartitionSelect" class="control-select" aria-label="按分区筛选感想">
+            <option value="">全部分区</option>
+          </select>
+          <button type="button" class="filter-pill" id="btnNotesLikedOnly" aria-pressed="false">只看喜欢 ♥</button>
+          <select id="notesSortSelect" class="control-select" aria-label="排序方式">
+            <option value="updated_desc">最近更新优先</option>
+            <option value="personal_desc">个人评分高 → 低</option>
+            <option value="douban_desc">豆瓣评分高 → 低</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="notes-list" id="notesList" aria-live="polite"></div>
+
+      <details class="taste-reference-box" id="tasteReferenceBox">
+        <summary class="taste-reference-summary">
+          <span>我的选书线索与作者注脚（源自 Notion 阅读档案）</span>
+          <span class="taste-reference-hint">展开参考</span>
+        </summary>
+        <div class="taste-reference-body" id="tasteReferenceBody"></div>
+      </details>
+    </section>
+
+    <!-- ==================== VIEW 4: 实体书架 ==================== -->
+    <section class="view-section" id="view-shelf" data-view-panel="shelf" aria-labelledby="shelfHeading">
+      <div class="section-intro">
+        <div>
+          <h2 id="shelfHeading" class="section-title">实体书架 · 按书脊编号巡检</h2>
+          <p class="section-desc">
+            按家中 A 排（A00–A38）与 B 排（B01–B32）书脊顺序排布，方便对着书架顺手标「已读」「喜欢」或直接打分。
+          </p>
+        </div>
+        <div class="shelf-progress-box">
+          <div class="shelf-progress-label" id="shelfProgressLabel">已表态 0 / 0</div>
+          <div class="shelf-progress-track">
+            <div class="shelf-progress-fill" id="shelfProgressFill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="shelf-toolbar">
+        <div class="segmented" id="shelfFilterControl" role="group" aria-label="筛选实体书架">
+          <button type="button" class="seg-btn is-active" data-shelf-filter="all">全部实体书</button>
+          <button type="button" class="seg-btn" data-shelf-filter="unknown">仅看未确认</button>
+          <button type="button" class="seg-btn" data-shelf-filter="read">已读</button>
+          <button type="button" class="seg-btn" data-shelf-filter="favorite">♥ 喜欢</button>
+        </div>
+        <div class="shelf-meta-note">上方横放《计算》记为 A00；《银河帝国》15 册位于 A16–A30</div>
+      </div>
+
+      <div class="shelf-rows" id="shelfRows"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-links">
+        <a href="../">← 返回全部看板</a>
+        <span aria-hidden="true">·</span>
+        <a href="../cosmic/">科幻专题 · 宇宙书房</a>
+        <span aria-hidden="true">·</span>
+        <a href="https://app.notion.com/p/43354584e1538108b3b2d098f5209d68" target="_blank" rel="noopener noreferrer">Notion 04 阅读与思想 ↗</a>
+      </div>
+      <div class="footer-note" id="footerSyncNote">
+        本机修改即时存于浏览器 localStorage，并与 Notion 每小时同步数据按时间戳智能合并。
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== INLINE QUICK RATING POPOVER ==================== -->
+  <div class="rating-popover" id="ratingPopover" hidden role="dialog" aria-label="快捷个人评分">
+    <div class="rating-popover-head">
+      <span class="rating-popover-title" id="ratingPopoverTitle">快捷打分（满分 10）</span>
+      <button type="button" class="icon-close" id="btnCloseRatingPopover" aria-label="关闭打分">×</button>
+    </div>
+    <div class="rating-presets" id="ratingPresets"></div>
+    <div class="rating-custom-row">
+      <input type="number" id="ratingCustomInput" class="rating-custom-input" min="0" max="10" step="0.5" placeholder="0–10">
+      <button type="button" class="btn btn-primary btn-xs" id="btnApplyCustomRating">确定</button>
+      <button type="button" class="btn btn-ghost btn-xs" id="btnClearRating">清除</button>
+    </div>
+  </div>
+
+  <!-- ==================== BOOK DETAIL MODAL ==================== -->
+  <dialog class="modal-dialog modal-book" id="bookModal" aria-labelledby="modalBookTitle">
+    <div class="modal-shell">
+      <button type="button" class="modal-close" id="btnCloseBookModal" aria-label="关闭书籍详情">×</button>
+      <div class="modal-body" id="bookModalBody"></div>
+    </div>
+  </dialog>
+
+  <!-- ==================== ADD CUSTOM BOOK MODAL ==================== -->
+  <dialog class="modal-dialog modal-form" id="addBookModal" aria-labelledby="addBookTitle">
+    <div class="modal-shell">
+      <div class="modal-header-bar">
+        <h3 id="addBookTitle" class="modal-heading">添加一本新书到个人书库</h3>
+        <button type="button" class="modal-close-inline" id="btnCloseAddBook" aria-label="关闭添书弹窗">×</button>
+      </div>
+      <form id="addBookForm" class="form-grid">
+        <div class="field-row field-row-2">
+          <label class="field">
+            <span class="field-label">书名 *</span>
+            <input type="text" name="title" required placeholder="例如：显微镜下的大明">
+          </label>
+          <label class="field">
+            <span class="field-label">作者 *</span>
+            <input type="text" name="author" required placeholder="例如：马伯庸">
+          </label>
+        </div>
+        <div class="field-row field-row-3">
+          <label class="field">
+            <span class="field-label">阅读分区</span>
+            <select name="partition" id="addBookPartition"></select>
+          </label>
+          <label class="field">
+            <span class="field-label">出版年份</span>
+            <input type="number" name="year" min="1000" max="2100" placeholder="2019">
+          </label>
+          <label class="field">
+            <span class="field-label">阅读状态</span>
+            <select name="status">
+              <option value="want">想读</option>
+              <option value="reading">阅读中</option>
+              <option value="read">已读</option>
+              <option value="unknown">未确认</option>
+              <option value="paused">搁置</option>
+            </select>
+          </label>
+        </div>
+        <div class="field-row field-row-3">
+          <label class="field">
+            <span class="field-label">豆瓣评分（选填）</span>
+            <input type="number" name="doubanScore" min="0" max="10" step="0.1" placeholder="8.7">
+          </label>
+          <label class="field field-span-2">
+            <span class="field-label">豆瓣详情页链接（选填）</span>
+            <input type="url" name="doubanUrl" placeholder="https://book.douban.com/subject/...">
+          </label>
+        </div>
+        <label class="field">
+          <span class="field-label">题材标签（逗号或空格分隔）</span>
+          <input type="text" name="tags" placeholder="例如：历史考据, 权力与职场">
+        </label>
+        <label class="field">
+          <span class="field-label">无剧透简介（选填）</span>
+          <textarea name="summary" rows="2" placeholder="简述背景与看点，不剧透结局"></textarea>
+        </label>
+        <div class="field-row field-row-2">
+          <label class="field">
+            <span class="field-label">个人评分（0–10）</span>
+            <input type="number" name="rating" min="0" max="10" step="0.5" placeholder="选填">
+          </label>
+          <label class="field">
+            <span class="field-label">快捷喜好</span>
+            <select name="preference">
+              <option value="">暂未表态</option>
+              <option value="喜欢">喜欢 ♥</option>
+              <option value="一般">一般</option>
+              <option value="不喜欢">不喜欢</option>
+            </select>
+          </label>
+        </div>
+        <label class="field">
+          <span class="field-label">我的感想 / 为什么想读</span>
+          <textarea name="review" rows="3" placeholder="记录你的读后感或入手理由"></textarea>
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" id="btnCancelAddBook">取消</button>
+          <button type="submit" class="btn btn-primary">加入书库</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- ==================== BACKUP & SYNC MODAL ==================== -->
+  <dialog class="modal-dialog modal-form" id="backupModal" aria-labelledby="backupTitle">
+    <div class="modal-shell">
+      <div class="modal-header-bar">
+        <h3 id="backupTitle" class="modal-heading">数据备份与 Notion 同步状态</h3>
+        <button type="button" class="modal-close-inline" id="btnCloseBackup" aria-label="关闭备份弹窗">×</button>
+      </div>
+      <div class="backup-status-box" id="backupStatusBox"></div>
+      <div class="backup-actions-grid">
+        <button type="button" class="btn btn-primary" id="btnExportJson">导出 JSON 完整备份</button>
+        <button type="button" class="btn btn-secondary" id="btnExportMd">导出 Markdown 感想手账</button>
+        <label class="btn btn-secondary file-btn">
+          导入 JSON 备份（智能合并）
+          <input type="file" id="importJsonInput" accept="application/json,.json" hidden>
+        </label>
+        <button type="button" class="btn btn-danger-ghost" id="btnResetLocal">以 Notion 为准清除本机覆盖</button>
+      </div>
+      <div class="backup-footnote">
+        <p><strong>同步合并机制：</strong>页面启动时会优先拉取 GitHub Actions 每小时同步的 <code>notion-library.json</code>（包含你在 Notion 中新增的书与修改的状态），再与当前浏览器 <code>localStorage</code> 中较新的本机改动合并。</p>
+        <p><strong>评分口径说明：</strong>豆瓣评分取主流简体中文版条目快照（2026-12），部分外文与科幻作品附 Goodreads 评分与人数；无单一评分条目的图书如实标为「暂无评分」并保留豆瓣搜索直链。</p>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ==================== AI PROMPT PREVIEW MODAL ==================== -->
+  <dialog class="modal-dialog modal-form" id="promptModal" aria-labelledby="promptModalTitle">
+    <div class="modal-shell">
+      <div class="modal-header-bar">
+        <h3 id="promptModalTitle" class="modal-heading">AI 深度推书 Prompt</h3>
+        <button type="button" class="modal-close-inline" id="btnClosePromptModal" aria-label="关闭 Prompt 预览">×</button>
+      </div>
+      <p class="muted-text">已自动结合你当前勾选的题材、标过喜欢/高分的书单感想以及已读书目排重清单，可直接粘贴给任意大模型深度选书。</p>
+      <textarea id="aiPromptTextarea" class="prompt-textarea" rows="12" readonly></textarea>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="btnClosePromptModal2">关闭</button>
+        <button type="button" class="btn btn-primary" id="btnCopyPromptAgain">再次复制</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="./data.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
