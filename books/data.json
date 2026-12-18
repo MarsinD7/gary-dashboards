@@ -234,7 +234,7 @@
         "rating": null,
         "progress": 100,
         "progressText": "",
-        "review": "佛头的画面印象特别深，结局已经有些模糊了。《清明上河图》的真伪之争也有印象。",
+        "review": "",
         "reason": "",
         "nextStep": "",
         "updated": "2026-12-16 10:12:54Z"
@@ -560,7 +560,7 @@
         "progress": 0,
         "progressText": "尚未开读。最近阅读时间零碎，想先回顾杀手系列前作，再读《777》。",
         "review": "",
-        "reason": "系列偏好：喜欢多角色视角和非线性叙事。前面看似独立的事件，最后汇成同一条主线。",
+        "reason": "",
         "nextStep": "",
         "updated": "2026-12-16 10:23:35Z"
       }
@@ -753,7 +753,7 @@
       "summary": "大学推理社七名成员登上孤岛「十角馆」合宿，岛上连环命案与本土寄出的死者来信同步推进，开启日本新本格浪潮。",
       "ratings": {
         "douban": {
-          "score": 7.0,
+          "score": 7,
           "count": 16535,
           "url": "https://book.douban.com/subject/26771717/",
           "date": "2026-12"
@@ -889,7 +889,7 @@
         "rating": null,
         "progress": 100,
         "progressText": "",
-        "review": "印象里，这场谋杀跨越了很长一段时间。读完心里很不是滋味。",
+        "review": "",
         "reason": "",
         "nextStep": "",
         "updated": "2026-12-16 10:17:03Z"
@@ -1000,7 +1000,7 @@
         "progress": 100,
         "progressText": "",
         "review": "",
-        "reason": "读的时候对符号学很感兴趣。一路解码的过程吸引我，也让我对现实中的共济会及其历史产生了好奇。",
+        "reason": "",
         "nextStep": "",
         "updated": "2026-12-16 00:09:01Z"
       }
@@ -1117,7 +1117,7 @@
         "progress": 0,
         "progressText": "可能尚未读完，完成状态待确认。",
         "review": "",
-        "reason": "系列偏好：喜欢多角色视角和非线性叙事。前面看似独立的事件，最后汇成同一条主线。",
+        "reason": "",
         "nextStep": "",
         "updated": "2026-12-16 00:01:49Z"
       }
@@ -1169,7 +1169,7 @@
         "rating": null,
         "progress": 100,
         "progressText": "",
-        "review": "读完心里很不是滋味。",
+        "review": "",
         "reason": "",
         "nextStep": "",
         "updated": "2026-12-16 10:17:04Z"
@@ -1278,7 +1278,7 @@
         "progress": 100,
         "progressText": "",
         "review": "",
-        "reason": "东野圭吾的作品里最喜欢这本，结局的转折给我的冲击很强。",
+        "reason": "",
         "nextStep": "",
         "updated": "2026-12-16 10:17:04Z"
       }
@@ -1441,7 +1441,7 @@
         "progress": 100,
         "progressText": "",
         "review": "",
-        "reason": "系列偏好：喜欢多角色视角和非线性叙事。前面看似独立的事件，最后汇成同一条主线。",
+        "reason": "",
         "nextStep": "",
         "updated": "2026-12-16 00:01:49Z"
       }
@@ -1494,7 +1494,7 @@
         "progress": 0,
         "progressText": "",
         "review": "",
-        "reason": "Gary 说「特别喜欢死神的精确度」。",
+        "reason": "",
         "nextStep": "",
         "updated": "2026-12-15 13:38:04Z"
       }
@@ -1521,7 +1521,7 @@
       "summary": "每年风暴之夜都会聚首水车馆观赏名画的宾客，在封闭的古宅里接连遭遇坠楼与消失，过去与现在的两场雨夜彼此呼应。",
       "ratings": {
         "douban": {
-          "score": 7.0,
+          "score": 7,
           "count": 2635,
           "url": "https://book.douban.com/subject/24723004/",
           "date": "2026-12"
@@ -1711,7 +1711,7 @@
         "progress": 100,
         "progressText": "",
         "review": "",
-        "reason": "系列偏好：喜欢多角色视角和非线性叙事。前面看似独立的事件，最后汇成同一条主线。",
+        "reason": "",
         "nextStep": "",
         "updated": "2026-12-16 00:01:49Z"
       }
@@ -1901,7 +1901,7 @@
       "summary": "汤川学系列首部短篇集，涵盖人体自燃、湖面死亡面具等五起看似怪力乱神的案件，全部归结为冷静的物理与化学原理解谜。",
       "ratings": {
         "douban": {
-          "score": 7.0,
+          "score": 7,
           "url": "https://book.douban.com/subject/19951185/",
           "date": "2026-12"
         }
@@ -2009,7 +2009,7 @@
       "summary": "普通快递员青柳雅春在仙台街头被栽赃成暗杀首相的凶手，在庞大监控与媒体围剿下，凭旧友零散的默契一路逃亡。",
       "ratings": {
         "douban": {
-          "score": 9.0,
+          "score": 9,
           "count": 35424,
           "url": "https://book.douban.com/subject/5038409/",
           "badge": "豆瓣图书 Top250 #149",
@@ -2038,7 +2038,7 @@
         "progress": 0,
         "progressText": "",
         "review": "",
-        "reason": "Gary 说「金色梦乡很喜欢」，还记得「这个逃亡不浪漫，但我记得结局最后是逃出了那个闹剧」。",
+        "reason": "",
         "nextStep": "",
         "updated": "2026-12-15 13:38:04Z"
       }
@@ -2147,7 +2147,7 @@
         "progress": 0,
         "progressText": "",
         "review": "",
-        "reason": "系列偏好：对话看起来无厘头，像是随口开的玩笑，读完却会让人静下来，回想话里说的道理。",
+        "reason": "",
         "nextStep": "",
         "updated": "2026-12-16 00:02:47Z"
       }
@@ -2200,7 +2200,7 @@
         "progress": 100,
         "progressText": "",
         "review": "",
-        "reason": "系列偏好：对话看起来无厘头，像是随口开的玩笑，读完却会让人静下来，回想话里说的道理。",
+        "reason": "",
         "nextStep": "",
         "updated": "2026-12-16 00:02:47Z"
       }
@@ -2253,7 +2253,7 @@
         "progress": 0,
         "progressText": "",
         "review": "",
-        "reason": "系列偏好：对话看起来无厘头，像是随口开的玩笑，读完却会让人静下来，回想话里说的道理。",
+        "reason": "",
         "nextStep": "",
         "updated": "2026-12-16 00:02:47Z"
       }
@@ -2337,7 +2337,7 @@
       "summary": "伊坂幸太郎中短篇集，七个看似互不相关的日常奇遇，保留了他一贯轻巧跳脱的对话与暗藏伏笔的回旋结构。",
       "ratings": {
         "douban": {
-          "score": 7.0,
+          "score": 7,
           "url": "https://book.douban.com/subject/34857929/",
           "date": "2026-12"
         }
@@ -2664,7 +2664,7 @@
       "summary": "五月天吉他手石头的巡演随笔与图文记录，在百余场演出的间隙里写下旅途、家庭与稍纵即逝的生活片段。",
       "ratings": {
         "douban": {
-          "score": 8.0,
+          "score": 8,
           "url": "https://book.douban.com/subject/30407052/",
           "date": "2026-12"
         }
@@ -2771,7 +2771,7 @@
       "summary": "从太白金星的差事回看取经故事，神仙也有难办的协调工作。",
       "ratings": {
         "douban": {
-          "score": 9.0,
+          "score": 9,
           "count": 156858,
           "url": "https://book.douban.com/subject/36328704/",
           "badge": "豆瓣图书 Top250 #64",
@@ -2799,7 +2799,7 @@
         "rating": null,
         "progress": 100,
         "progressText": "",
-        "review": "喜欢马伯庸顺着《西游记》里的情节往下推演，把职场里那些事刻画得特别清楚。",
+        "review": "",
         "reason": "",
         "nextStep": "",
         "updated": "2026-12-16 10:12:55Z"
@@ -3375,12 +3375,12 @@
       "summary": "月球碎裂后的人类文明延续",
       "ratings": {
         "douban": {
-          "score": 8.0,
+          "score": 8,
           "url": "https://book.douban.com/subject/30271887/",
           "date": "2026-12"
         },
         "goodreads": {
-          "score": 4.0,
+          "score": 4,
           "count": 128954,
           "url": "https://www.goodreads.com/book/show/28864592.Seveneves",
           "date": "2026-11"
@@ -3478,7 +3478,7 @@
         "status": "read",
         "preference": "喜欢",
         "favorite": true,
-        "rating": 10.0,
+        "rating": 10,
         "progress": 100,
         "progressText": "",
         "review": "",
@@ -3803,7 +3803,7 @@
         "status": "read",
         "preference": "喜欢",
         "favorite": true,
-        "rating": 9.0,
+        "rating": 9,
         "progress": 100,
         "progressText": "",
         "review": "",
@@ -3890,7 +3890,7 @@
       "summary": "基地先后迎战残存帝国名将与谢顿计划从未预料到的异变角色「骡」，心理史学第一次遭遇失灵危机。",
       "ratings": {
         "douban": {
-          "score": 9.0,
+          "score": 9,
           "count": 9577,
           "url": "https://book.douban.com/subject/7065529/",
           "date": "2026-12"
@@ -4001,7 +4001,7 @@
       "summary": "基地纪元 498 年，第一基地、第二基地与未知力量在银河边缘三方角力，迫使人类在个体自由与整体意识之间做选择。",
       "ratings": {
         "douban": {
-          "score": 9.0,
+          "score": 9,
           "url": "https://book.douban.com/subject/11528307/",
           "date": "2026-12"
         }
@@ -4256,7 +4256,7 @@
       "summary": "意识、爱与生命的超越",
       "ratings": {
         "douban": {
-          "score": 8.0,
+          "score": 8,
           "url": "https://book.douban.com/subject/25941893/",
           "date": "2026-12"
         },
@@ -4636,7 +4636,7 @@
       "summary": "地球刑警贝莱赴外世界奥罗拉调查一起前所未见的「机器人被杀案」，案情直接左右人类能否重返银河殖民舞台。",
       "ratings": {
         "douban": {
-          "score": 9.0,
+          "score": 9,
           "url": "https://book.douban.com/subject/24531360/",
           "date": "2026-12"
         }
@@ -4852,7 +4852,7 @@
         "status": "read",
         "preference": "喜欢",
         "favorite": true,
-        "rating": 10.0,
+        "rating": 10,
         "progress": 100,
         "progressText": "",
         "review": "",
@@ -5052,7 +5052,7 @@
         "status": "read",
         "preference": "喜欢",
         "favorite": true,
-        "rating": 9.0,
+        "rating": 9,
         "progress": 100,
         "progressText": "",
         "review": "",
@@ -5122,7 +5122,7 @@
         "status": "read",
         "preference": "",
         "favorite": false,
-        "rating": 8.0,
+        "rating": 8,
         "progress": 100,
         "progressText": "",
         "review": "",
@@ -5390,7 +5390,7 @@
         "status": "read",
         "preference": "",
         "favorite": false,
-        "rating": 9.0,
+        "rating": 9,
         "progress": 100,
         "progressText": "",
         "review": "",
@@ -6110,7 +6110,7 @@
         "status": "read",
         "preference": "喜欢",
         "favorite": true,
-        "rating": 10.0,
+        "rating": 10,
         "progress": 100,
         "progressText": "",
         "review": "",
@@ -6824,7 +6824,7 @@
       "summary": "围绕备孕、孕期到产后的日常饮食搭配与作息调理，提供以「择食」为核心的食谱与体态管理参考。",
       "ratings": {
         "douban": {
-          "score": 6.0,
+          "score": 6,
           "url": "https://book.douban.com/subject/27180156/",
           "date": "2026-12"
         }
@@ -7208,7 +7208,7 @@
       "summary": "一桩横跨三十余年的两代命案，被害人之女与自首嫌疑人之子分别在阳光与阴影中追查，试图弄清当年认罪背后的真实。",
       "ratings": {
         "douban": {
-          "score": 7.0,
+          "score": 7,
           "count": 12164,
           "url": "https://book.douban.com/subject/36074757/",
           "date": "2026-12"
@@ -7295,7 +7295,7 @@
       "summary": "十名互不相识的宾客应神秘主人之邀登上孤岛，唱片当众宣读各自隐秘罪行后，众人按童谣顺序接连遇害。",
       "ratings": {
         "douban": {
-          "score": 9.0,
+          "score": 9,
           "count": 172553,
           "url": "https://book.douban.com/subject/3006581/",
           "badge": "豆瓣图书 Top250 #55",
@@ -7468,7 +7468,7 @@
       "summary": "小学四年级男孩暑假第一天发现同班同学上吊身亡，尸体却离奇消失；几天后，自称转世成蜘蛛的死去同学找上了门。",
       "ratings": {
         "douban": {
-          "score": 7.0,
+          "score": 7,
           "count": 8127,
           "url": "https://book.douban.com/subject/26873412/",
           "date": "2026-12"
@@ -8420,7 +8420,7 @@
       "summary": "据《明史》一句记载展开：太子朱瞻基在南京遇刺后，必须携小捕快与女医沿京杭大运河在十五天内奔回北京。",
       "ratings": {
         "douban": {
-          "score": 8.0,
+          "score": 8,
           "url": "https://book.douban.com/subject/35080870/",
           "date": "2026-12"
         }
@@ -8592,7 +8592,7 @@
       "summary": "切开看似平淡的公元 1587 年，透过万历帝、张居正、海瑞、戚继光与李贽五人困境，剖析明代文官体制的结构性僵局。",
       "ratings": {
         "douban": {
-          "score": 9.0,
+          "score": 9,
           "count": 221523,
           "url": "https://book.douban.com/subject/1041482/",
           "date": "2026-12"
@@ -8882,7 +8882,7 @@
       "summary": "跨越半个多世纪的等待与错身，借一段漫长而荒诞的痴恋，把青春、婚姻、衰老与拉美海港的湿热岁月细细写透。",
       "ratings": {
         "douban": {
-          "score": 9.0,
+          "score": 9,
           "url": "https://book.douban.com/subject/10594787/",
           "date": "2026-12"
         }
@@ -8942,7 +8942,7 @@
       "summary": "丝厂送茧工许三观一生靠卖血度过成家、饥荒与救子等一道道难关，用反复幽默的口语写出苦难里的体温。",
       "ratings": {
         "douban": {
-          "score": 9.0,
+          "score": 9,
           "url": "https://book.douban.com/subject/6018916/",
           "date": "2026-12"
         }
@@ -9001,7 +9001,7 @@
       "summary": "一战归来的美国青年拉里拒绝华尔街优渥前程，游历欧洲与印度追寻精神安顿，与其他沉浮于名利场的友人形成鲜明对照。",
       "ratings": {
         "douban": {
-          "score": 9.0,
+          "score": 9,
           "url": "https://book.douban.com/subject/2035162/",
           "date": "2026-12"
         }
@@ -9233,7 +9233,7 @@
       "summary": "马可·波罗向忽必烈汗讲述五十五座虚构之城，在记忆、欲望、符号与镜面的轻盈寓言中映出人类文明的倒影。",
       "ratings": {
         "douban": {
-          "score": 9.0,
+          "score": 9,
           "url": "https://book.douban.com/subject/10555509/",
           "date": "2026-12"
         }
@@ -9291,7 +9291,7 @@
       "summary": "诺贝尔经济学奖得主卡尼曼系统梳理直觉「系统 1」与理性「系统 2」，剖析锚定效应、损失厌恶等常见判断偏差。",
       "ratings": {
         "douban": {
-          "score": 8.0,
+          "score": 8,
           "count": 25607,
           "url": "https://book.douban.com/subject/10785583/",
           "date": "2026-12"
@@ -9321,7 +9321,7 @@
       "summary": "质疑金融与社会预测中滥用的正态分布假设，讨论极罕见、影响巨大且事后看似可解释的「黑天鹅」事件如何改写历史。",
       "ratings": {
         "douban": {
-          "score": 8.0,
+          "score": 8,
           "count": 1102,
           "url": "https://book.douban.com/subject/3837280/",
           "date": "2026-12"
@@ -9529,7 +9529,7 @@
       "summary": "梳理 AT&T、IBM、微软、苹果与谷歌等科技巨头在技术代际切换中的兴衰规律，兼具商业史与工程视角。",
       "ratings": {
         "douban": {
-          "score": 9.0,
+          "score": 9,
           "url": "https://book.douban.com/subject/6709783/",
           "date": "2026-12"
         }

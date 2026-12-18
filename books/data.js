@@ -235,7 +235,7 @@ window.BOOKS_DATA = {
         "rating": null,
         "progress": 100,
         "progressText": "",
-        "review": "佛头的画面印象特别深，结局已经有些模糊了。《清明上河图》的真伪之争也有印象。",
+        "review": "",
         "reason": "",
         "nextStep": "",
         "updated": "2026-12-16 10:12:54Z"
@@ -561,7 +561,7 @@ window.BOOKS_DATA = {
         "progress": 0,
         "progressText": "尚未开读。最近阅读时间零碎，想先回顾杀手系列前作，再读《777》。",
         "review": "",
-        "reason": "系列偏好：喜欢多角色视角和非线性叙事。前面看似独立的事件，最后汇成同一条主线。",
+        "reason": "",
         "nextStep": "",
         "updated": "2026-12-16 10:23:35Z"
       }
@@ -890,7 +890,7 @@ window.BOOKS_DATA = {
         "rating": null,
         "progress": 100,
         "progressText": "",
-        "review": "印象里，这场谋杀跨越了很长一段时间。读完心里很不是滋味。",
+        "review": "",
         "reason": "",
         "nextStep": "",
         "updated": "2026-12-16 10:17:03Z"
@@ -1001,7 +1001,7 @@ window.BOOKS_DATA = {
         "progress": 100,
         "progressText": "",
         "review": "",
-        "reason": "读的时候对符号学很感兴趣。一路解码的过程吸引我，也让我对现实中的共济会及其历史产生了好奇。",
+        "reason": "",
         "nextStep": "",
         "updated": "2026-12-16 00:09:01Z"
       }
@@ -1118,7 +1118,7 @@ window.BOOKS_DATA = {
         "progress": 0,
         "progressText": "可能尚未读完，完成状态待确认。",
         "review": "",
-        "reason": "系列偏好：喜欢多角色视角和非线性叙事。前面看似独立的事件，最后汇成同一条主线。",
+        "reason": "",
         "nextStep": "",
         "updated": "2026-12-16 00:01:49Z"
       }
@@ -1170,7 +1170,7 @@ window.BOOKS_DATA = {
         "rating": null,
         "progress": 100,
         "progressText": "",
-        "review": "读完心里很不是滋味。",
+        "review": "",
         "reason": "",
         "nextStep": "",
         "updated": "2026-12-16 10:17:04Z"
@@ -1279,7 +1279,7 @@ window.BOOKS_DATA = {
         "progress": 100,
         "progressText": "",
         "review": "",
-        "reason": "东野圭吾的作品里最喜欢这本，结局的转折给我的冲击很强。",
+        "reason": "",
         "nextStep": "",
         "updated": "2026-12-16 10:17:04Z"
       }
@@ -1442,7 +1442,7 @@ window.BOOKS_DATA = {
         "progress": 100,
         "progressText": "",
         "review": "",
-        "reason": "系列偏好：喜欢多角色视角和非线性叙事。前面看似独立的事件，最后汇成同一条主线。",
+        "reason": "",
         "nextStep": "",
         "updated": "2026-12-16 00:01:49Z"
       }
@@ -1495,7 +1495,7 @@ window.BOOKS_DATA = {
         "progress": 0,
         "progressText": "",
         "review": "",
-        "reason": "Gary 说「特别喜欢死神的精确度」。",
+        "reason": "",
         "nextStep": "",
         "updated": "2026-12-15 13:38:04Z"
       }
@@ -1712,7 +1712,7 @@ window.BOOKS_DATA = {
         "progress": 100,
         "progressText": "",
         "review": "",
-        "reason": "系列偏好：喜欢多角色视角和非线性叙事。前面看似独立的事件，最后汇成同一条主线。",
+        "reason": "",
         "nextStep": "",
         "updated": "2026-12-16 00:01:49Z"
       }
@@ -2039,7 +2039,7 @@ window.BOOKS_DATA = {
         "progress": 0,
         "progressText": "",
         "review": "",
-        "reason": "Gary 说「金色梦乡很喜欢」，还记得「这个逃亡不浪漫，但我记得结局最后是逃出了那个闹剧」。",
+        "reason": "",
         "nextStep": "",
         "updated": "2026-12-15 13:38:04Z"
       }
@@ -2148,7 +2148,7 @@ window.BOOKS_DATA = {
         "progress": 0,
         "progressText": "",
         "review": "",
-        "reason": "系列偏好：对话看起来无厘头，像是随口开的玩笑，读完却会让人静下来，回想话里说的道理。",
+        "reason": "",
         "nextStep": "",
         "updated": "2026-12-16 00:02:47Z"
       }
@@ -2201,7 +2201,7 @@ window.BOOKS_DATA = {
         "progress": 100,
         "progressText": "",
         "review": "",
-        "reason": "系列偏好：对话看起来无厘头，像是随口开的玩笑，读完却会让人静下来，回想话里说的道理。",
+        "reason": "",
         "nextStep": "",
         "updated": "2026-12-16 00:02:47Z"
       }
@@ -2254,7 +2254,7 @@ window.BOOKS_DATA = {
         "progress": 0,
         "progressText": "",
         "review": "",
-        "reason": "系列偏好：对话看起来无厘头，像是随口开的玩笑，读完却会让人静下来，回想话里说的道理。",
+        "reason": "",
         "nextStep": "",
         "updated": "2026-12-16 00:02:47Z"
       }
@@ -2800,7 +2800,7 @@ window.BOOKS_DATA = {
         "rating": null,
         "progress": 100,
         "progressText": "",
-        "review": "喜欢马伯庸顺着《西游记》里的情节往下推演，把职场里那些事刻画得特别清楚。",
+        "review": "",
         "reason": "",
         "nextStep": "",
         "updated": "2026-12-16 10:12:55Z"
