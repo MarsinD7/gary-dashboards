@@ -101,6 +101,20 @@ function notify(message) {
 function updateRecord(id, changes) {
   state.records[id] = { ...recordFor(id), ...changes, updated: now() };
   save("阅读记录已更新");
+  const book = bookById(id);
+  const remotePatch = {};
+  for (const key of ["status", "favorite", "rating", "progress", "review"]) {
+    if (Object.hasOwn(changes, key)) remotePatch[key] = changes[key];
+  }
+  if (Object.keys(remotePatch).length > 0) {
+    window.GaryNotionSync?.push("cosmic", {
+      id,
+      pageId: notionSync.records[id]?.pageId || "",
+      title: book?.title || "",
+      en: book?.en || "",
+      patch: remotePatch,
+    });
+  }
 }
 
 function titleBlock(title, primary = "", isLibrary = false) {
@@ -642,6 +656,23 @@ document.addEventListener("submit", async event => {
     };
     state.books = [...state.books.filter(entry => entry.id !== book.id), book];
     save("书籍已保存");
+    window.GaryNotionSync?.create("cosmic", {
+      id: book.id,
+      title: book.title,
+      en: book.en,
+      item: {
+        id: book.id,
+        title: book.title,
+        en: book.en,
+        author: book.author,
+        year: book.year || null,
+        series: book.series,
+        partition: "科幻",
+        status: "want",
+        summary: book.description,
+        tags: book.tags,
+      },
+    });
     if (!id && getPage() === "library") {
       clearBookFilters();
       filters.q = book.title;
@@ -674,36 +705,40 @@ document.addEventListener("submit", async event => {
   render();
 });
 
+function applyNotionPayload(data) {
+  if (!data || typeof data.records !== "object" || Array.isArray(data.records)) return;
+  const known = new Set(catalog.books.map(book => book.id));
+  const parsed = {};
+  for (const [id, rec] of Object.entries(data.records)) {
+    if (!known.has(id) || !rec || typeof rec !== "object") continue;
+    const status = Object.hasOwn(statuses, rec.status) ? rec.status : "unknown";
+    const rating = typeof rec.rating === "number" && Number.isFinite(rec.rating)
+      ? Math.max(0, Math.min(10, Math.round(rec.rating * 100) / 100)) : 0;
+    const progress = status === "read" ? 100
+      : typeof rec.progress === "number" && Number.isFinite(rec.progress)
+        ? Math.max(0, Math.min(99, Math.round(rec.progress))) : 0;
+    parsed[id] = {
+      pageId: typeof rec.pageId === "string" ? rec.pageId : "",
+      status,
+      previous: status,
+      favorite: rec.favorite === true,
+      rating,
+      progress,
+      undoProgress: 0,
+      review: typeof rec.review === "string" ? rec.review.slice(0, 12000) : "",
+      updated: typeof rec.updated === "string" ? rec.updated : (data.syncedAt || "")
+    };
+  }
+  notionSync = { syncedAt: typeof data.syncedAt === "string" ? data.syncedAt : "", records: parsed };
+  updateSyncFooter();
+  if (!modal.open) render();
+}
+
 async function loadNotionSync() {
   try {
     const res = await fetch("./notion-state.json", { cache: "no-store" });
     if (!res.ok) return;
-    const data = await res.json();
-    if (!data || typeof data.records !== "object" || Array.isArray(data.records)) return;
-    const known = new Set(catalog.books.map(book => book.id));
-    const parsed = {};
-    for (const [id, rec] of Object.entries(data.records)) {
-      if (!known.has(id) || !rec || typeof rec !== "object") continue;
-      const status = Object.hasOwn(statuses, rec.status) ? rec.status : "unknown";
-      const rating = typeof rec.rating === "number" && Number.isFinite(rec.rating)
-        ? Math.max(0, Math.min(10, Math.round(rec.rating * 100) / 100)) : 0;
-      const progress = status === "read" ? 100
-        : typeof rec.progress === "number" && Number.isFinite(rec.progress)
-          ? Math.max(0, Math.min(99, Math.round(rec.progress))) : 0;
-      parsed[id] = {
-        status,
-        previous: status,
-        favorite: rec.favorite === true,
-        rating,
-        progress,
-        undoProgress: 0,
-        review: typeof rec.review === "string" ? rec.review.slice(0, 12000) : "",
-        updated: typeof rec.updated === "string" ? rec.updated : (data.syncedAt || "")
-      };
-    }
-    notionSync = { syncedAt: typeof data.syncedAt === "string" ? data.syncedAt : "", records: parsed };
-    updateSyncFooter();
-    if (!modal.open) render();
+    applyNotionPayload(await res.json());
   } catch {
     // Offline or Notion snapshot not yet generated
   }
@@ -720,3 +755,4 @@ window.addEventListener("storage", event => {
 });
 render();
 loadNotionSync();
+window.GaryNotionSync?.register("cosmic", { onLiveState: applyNotionPayload });

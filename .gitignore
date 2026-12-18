@@ -1,0 +1,5 @@
+cloud-sync/node_modules/
+.env
+.env.*
+site/
+*.log

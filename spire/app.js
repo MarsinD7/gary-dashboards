@@ -329,9 +329,20 @@ document.addEventListener('submit',event=>{
   if(['version','effect','upgraded','when','skip'].some(k=>!input[k])){notify('请填写版本、牌面和评价。');return;}
   const list=state.edits[currentCard]??=[];
   if(list.length>=200){notify('该卡已达到 200 次修订上限。');return;}
-  list.push({...input,kind:Number(input.kind),cost:input.cost==='X'?'X':Number(input.cost),costUp:input.costUp==='X'?'X':Number(input.costUp),date:datestamp()});
+  const nextEdit={...input,kind:Number(input.kind),cost:input.cost==='X'?'X':Number(input.cost),costUp:input.costUp==='X'?'X':Number(input.costUp),date:datestamp()};
+  list.push(nextEdit);
   lastHand=[];editingCard=false;
-  const saved=persist();render();openCard(currentCard,false);if(saved)notify('评价与版本已保存');return;
+  const saved=persist();render();openCard(currentCard,false);if(saved)notify('评价与版本已保存');
+  const card=byId[currentCard];
+  window.GaryNotionSync?.push('spire',{
+   id:currentCard,
+   pageId:notionCards[currentCard]?.pageId||'',
+   role:card?.role||'',
+   name:card?.name||'',
+   en:card?.en||'',
+   patch:{rank:nextEdit.rank,kind:nextEdit.kind,cost:nextEdit.cost,costUp:nextEdit.costUp,effect:nextEdit.effect,upgraded:nextEdit.upgraded,version:nextEdit.version}
+  });
+  return;
  }
  if(form.id==='run-form'){
   if(!input.seed||!input.version||!input.note){notify('请填写种子或局名、版本以及复盘。');return;}
@@ -349,39 +360,42 @@ document.addEventListener('submit',event=>{
  }
 });
 document.querySelectorAll('a[href="#cards"]').forEach(link=>link.addEventListener('click',()=>{if(location.hash==='#cards')root.scrollIntoView({block:'start'});}));
+function applyNotionCards(data){
+ if(!data||typeof data.cards!=='object'||Array.isArray(data.cards))return;
+ const parsed={};
+ const validCost=v=>v==='X'||(Number.isInteger(v)&&v>=0&&v<=99);
+ for(const [id,patch] of Object.entries(data.cards)){
+  if(!own(byId,id)||!patch||typeof patch!=='object')continue;
+  const next={};
+  if(typeof patch.pageId==='string'&&patch.pageId)next.pageId=patch.pageId;
+  if(rankOrder.includes(patch.rank))next.rank=patch.rank;
+  if(Number.isInteger(patch.kind)&&kinds[patch.kind])next.kind=patch.kind;
+  if(validCost(patch.cost))next.cost=patch.cost;
+  if(validCost(patch.costUp))next.costUp=patch.costUp;
+  if(validString(patch.effect)&&patch.effect)next.effect=patch.effect;
+  if(validString(patch.upgraded)&&patch.upgraded)next.upgraded=patch.upgraded;
+  if(validString(patch.version,80)&&patch.version)next.version=patch.version;
+  if(Array.isArray(patch.paths)&&patch.paths.length&&patch.paths.every(n=>Number.isInteger(n)&&n>=0&&n<roles[byId[id].role].paths.length))next.paths=patch.paths;
+  if(Object.keys(next).length)parsed[id]=next;
+ }
+ notionCards=parsed;
+ notionSyncedAt=typeof data.syncedAt==='string'?data.syncedAt:'';
+ const el=document.querySelector('#sync-status');
+ if(el&&notionSyncedAt){
+  const d=new Date(notionSyncedAt);
+  if(!Number.isNaN(d.getTime())){
+   const stamp=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(d).replace('T',' ');
+   el.textContent=`同人资料 · 已同步 Notion（${stamp}）`;
+  }
+ }
+ render();
+ if(dialog.open&&currentCard&&!editingCard)openCard(currentCard,false);
+}
 async function loadNotionCards(){
  try {
   const res=await fetch('notion-cards.json',{cache:'no-store'});
   if(!res.ok)return;
-  const data=await res.json();
-  if(!data||typeof data.cards!=='object'||Array.isArray(data.cards))return;
-  const parsed={};
-  const validCost=v=>v==='X'||(Number.isInteger(v)&&v>=0&&v<=99);
-  for(const [id,patch] of Object.entries(data.cards)){
-   if(!own(byId,id)||!patch||typeof patch!=='object')continue;
-   const next={};
-   if(rankOrder.includes(patch.rank))next.rank=patch.rank;
-   if(Number.isInteger(patch.kind)&&kinds[patch.kind])next.kind=patch.kind;
-   if(validCost(patch.cost))next.cost=patch.cost;
-   if(validCost(patch.costUp))next.costUp=patch.costUp;
-   if(validString(patch.effect)&&patch.effect)next.effect=patch.effect;
-   if(validString(patch.upgraded)&&patch.upgraded)next.upgraded=patch.upgraded;
-   if(validString(patch.version,80)&&patch.version)next.version=patch.version;
-   if(Array.isArray(patch.paths)&&patch.paths.length&&patch.paths.every(n=>Number.isInteger(n)&&n>=0&&n<roles[byId[id].role].paths.length))next.paths=patch.paths;
-   if(Object.keys(next).length)parsed[id]=next;
-  }
-  notionCards=parsed;
-  notionSyncedAt=typeof data.syncedAt==='string'?data.syncedAt:'';
-  const el=document.querySelector('#sync-status');
-  if(el&&notionSyncedAt){
-   const d=new Date(notionSyncedAt);
-   if(!Number.isNaN(d.getTime())){
-    const stamp=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(d).replace('T',' ');
-    el.textContent=`同人资料 · 已同步 Notion（${stamp}）`;
-   }
-  }
-  render();
-  if(dialog.open&&currentCard&&!editingCard)openCard(currentCard,false);
+  applyNotionCards(await res.json());
  } catch {
   // Offline or Notion snapshot not yet generated
  }
@@ -395,6 +409,7 @@ try {
  try {const data=localStorage.getItem(storageKey);if(data)state=validate(JSON.parse(data));}catch{invalid=true;}
  route();
  loadNotionCards();
+ window.GaryNotionSync?.register('spire',{onLiveState:applyNotionCards});
  if(invalid)notify('原有个人记录无法读取。请在版本与维护页导入有效备份。');
  window.addEventListener('hashchange',route);
 } catch(err){

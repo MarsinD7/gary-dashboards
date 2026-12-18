@@ -152,6 +152,16 @@ function commit(successMessage) {
 function updateRecord(id, patch, successMessage) {
   records[id] = { ...recordFor(id), ...patch, updated: new Date().toISOString() };
   commit(successMessage);
+  const show = byId.get(id);
+  window.GaryNotionSync?.push("series", {
+    id,
+    pageId: notionSync.records[id]?.pageId || "",
+    zh: show?.zh || "",
+    en: show?.en || "",
+    createIfMissing: Boolean(show),
+    item: show ? { imdbId: show.imdbId, zh: show.zh, en: show.en } : undefined,
+    patch,
+  });
 }
 
 function score(show) {
@@ -511,20 +521,27 @@ el("backup-file").addEventListener("change", async event => {
   }
 });
 
+function applyNotionPayload(data) {
+  if (!data || typeof data.records !== "object" || Array.isArray(data.records)) return;
+  const normalized = normalizeRecords(data.records);
+  for (const [id, rec] of Object.entries(normalized)) {
+    const rawPageId = data.records[id]?.pageId;
+    if (typeof rawPageId === "string" && rawPageId) rec.pageId = rawPageId;
+  }
+  notionSync = {
+    syncedAt: typeof data.syncedAt === "string" ? data.syncedAt : "",
+    records: normalized,
+  };
+  updateSyncUI();
+  renderCatalog();
+  syncDetailControls();
+}
+
 async function loadNotionSync() {
   try {
     const res = await fetch("./notion-state.json", { cache: "no-store" });
     if (!res.ok) return;
-    const data = await res.json();
-    if (!data || typeof data.records !== "object" || Array.isArray(data.records)) return;
-    const normalized = normalizeRecords(data.records);
-    notionSync = {
-      syncedAt: typeof data.syncedAt === "string" ? data.syncedAt : "",
-      records: normalized,
-    };
-    updateSyncUI();
-    renderCatalog();
-    syncDetailControls();
+    applyNotionPayload(await res.json());
   } catch {
     // Offline or Notion snapshot not yet generated
   }
@@ -540,3 +557,4 @@ window.addEventListener("storage", event => {
 updateSyncUI();
 renderCatalog();
 loadNotionSync();
+window.GaryNotionSync?.register("series", { onLiveState: applyNotionPayload });
