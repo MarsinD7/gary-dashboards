@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="在 Steam 游戏库查游玩记录，为 APEX 388 挑碎片时间游戏，为 Alienware 挑大作。">
+  <title>我的 Steam 掌机游戏库</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="games.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="page top-inner">
+      <a href="#home" class="brand" aria-label="回到首页"><span class="brand-icon" aria-hidden="true"><i></i><i></i></span> 掌机游戏库</a>
+      <nav aria-label="看板导航">
+        <a href="#library" data-view="library" aria-current="page">全部游戏</a>
+        <a href="#played" data-view="records">游玩状态</a>
+        <a href="#aaa" data-view="aaa">大作推荐</a>
+      </nav>
+      <span class="top-device">ONEXFLY APEX <b>388</b></span>
+    </div>
+  </header>
+
+  <main class="page" id="home">
+    <section class="hero" id="handheld-hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <div class="device-note"><span></span> APEX 388 · 48 GB · 不插电</div>
+        <h1 id="hero-title">今晚，<br>玩哪一款<span>？</span></h1>
+        <p>从你的 Steam 库挑一款。按手头的时间选，玩完一段就能收工。</p>
+        <div class="hero-actions">
+          <button id="hero-short" class="cta" type="button">我有 30 分钟</button>
+          <button id="hero-story" class="cta secondary" type="button">找短篇剧情</button>
+        </div>
+      </div>
+      <button class="hero-game" id="hero-game" type="button" data-detail="devilmaycry5"><span>适合你的高速连段</span><strong>Devil May Cry 5</strong></button>
+    </section>
+
+    <section class="stats" id="handheld-stats" aria-label="游玩记录统计">
+      <button type="button" data-stat="all"><span class="stat-number" id="total-games">—</span><span>游戏</span></button>
+      <button type="button" data-stat="played"><span class="stat-number" id="total-played">0</span><span>已玩</span></button>
+      <button type="button" data-stat="done"><span class="stat-number" id="total-done">0</span><span>已通关</span></button>
+      <button type="button" data-stat="liked"><span class="stat-number" id="total-liked">0</span><span>喜欢</span></button>
+    </section>
+
+    <section class="picks" id="handheld-picks" aria-labelledby="picks-title">
+      <div class="section-head">
+        <h2 id="picks-title">从这几款开始</h2>
+        <div class="segmented" aria-label="精选主题" id="pick-tabs">
+          <button type="button" data-pick="short" aria-pressed="true">半小时</button>
+          <button type="button" data-pick="action" aria-pressed="false">动作爽游</button>
+          <button type="button" data-pick="story" aria-pressed="false">短篇剧情</button>
+        </div>
+      </div>
+      <div id="pick-grid"></div>
+    </section>
+
+    <section id="records-panel" class="records-panel" aria-labelledby="records-title" hidden>
+      <h1 id="records-title">游玩状态</h1>
+      <p>根据看板里的游玩标记分组。勾选已玩或已通关，游戏会进入「已玩」。</p>
+      <nav class="record-groups" aria-label="按游玩状态切换">
+        <a href="#played" id="pick-played" aria-current="page"><span>已玩</span><strong id="records-played">0</strong></a>
+        <a href="#unplayed" id="pick-unplayed"><span>未玩</span><strong id="records-unplayed">0</strong></a>
+      </nav>
+    </section>
+
+    <section id="library" aria-labelledby="library-title">
+      <div class="section-head library-head">
+        <h2 id="library-title">我的游戏库</h2>
+        <span id="result-count" role="status" aria-live="polite"></span>
+      </div>
+      <div class="filters" aria-label="筛选游戏">
+        <div class="filter-row">
+          <label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" aria-label="搜索游戏" placeholder="搜游戏名、类型、玩法"></label>
+          <label><span class="sr-only">类型</span><select id="genre" aria-label="类型"><option value="">全部类型</option></select></label>
+          <label><span class="sr-only">可用时长</span><select id="session" aria-label="可用时长"><option value="">可用时长</option><option value="15">15 分钟内</option><option value="30">30 分钟内</option><option value="60">60 分钟内</option></select></label>
+          <label><span class="sr-only">排序</span><select id="sort" aria-label="排序"><option value="score">掌机推荐优先</option><option value="media">媒体评分优先</option><option value="time">主线从短到长</option><option value="library">截图顺序</option><option value="name">名称顺序</option></select></label>
+        </div>
+        <div class="filter-row flags">
+          <div class="segmented" id="status" aria-label="游玩状态">
+            <button data-status="all" type="button" aria-pressed="true">全部</button>
+            <button data-status="new" type="button" aria-pressed="false">未标记已玩</button>
+            <button data-status="played" type="button" aria-pressed="false">已玩</button>
+            <button data-status="done" type="button" aria-pressed="false">已通关</button>
+            <button data-status="liked" type="button" aria-pressed="false">喜欢</button>
+          </div>
+          <label class="check"><input id="low" type="checkbox"> 低功耗优先</label>
+          <label class="check"><input id="story" type="checkbox"> 6 小时内主线</label>
+          <label class="check"><input id="extras" type="checkbox"> 显示附属条目</label>
+          <button class="text-button" id="reset" type="button">重置筛选</button>
+        </div>
+      </div>
+      <div id="cards" class="cards"></div>
+      <div id="empty" class="empty" hidden>没有符合条件的条目。</div>
+      <div class="more"><button type="button" class="cta secondary" id="more" hidden>显示更多</button></div>
+    </section>
+
+    <section id="aaa" class="aaa-page" aria-labelledby="aaa-title" hidden>
+      <div class="aaa-hero">
+        <div class="aaa-hero-copy">
+          <p class="device-note"><span></span> Alienware · RTX 3080 Laptop GPU</p>
+          <h1 id="aaa-title">大作推荐</h1>
+          <p>从你的 Steam 库里挑出值得在 Alienware 上玩的作品。插电游玩，按动作、剧情、开放世界或竞速选。</p>
+          <button id="aaa-hero-game" type="button" class="cta" data-detail="stellarblade" data-devicedetail="aaa">动作首选 · 剑星</button>
+        </div>
+      </div>
+      <div class="aaa-baseline">
+        <p><strong>起步设置</strong>　1080p · 中高画质 · 目标 60 FPS。支持 DLSS 的重负载游戏先试质量档，全程光追先关闭。</p>
+        <p>已知是约 17 英寸的 RTX 3080 笔电，具体型号与显卡功耗未确认。下方是建议起点，帧率以你上机为准。<a href="https://www.nvidia.com/en-sg/geforce/laptops/compare/30-series/" target="_blank" rel="noopener noreferrer">NVIDIA 笔电显卡规格</a></p>
+      </div>
+      <div class="section-head aaa-head">
+        <h2>你的库里值得先开</h2>
+        <span id="aaa-count" role="status" aria-live="polite"></span>
+      </div>
+      <div class="aaa-controls">
+        <div class="segmented" id="aaa-genres" aria-label="筛选大作类型">
+          <button type="button" data-aaagenre="all" aria-pressed="true">全部</button>
+          <button type="button" data-aaagenre="action" aria-pressed="false">动作</button>
+          <button type="button" data-aaagenre="story" aria-pressed="false">剧情</button>
+          <button type="button" data-aaagenre="world" aria-pressed="false">开放世界</button>
+          <button type="button" data-aaagenre="race" aria-pressed="false">竞速</button>
+        </div>
+        <label class="check"><input id="aaa-unplayed" type="checkbox"> 只看未玩</label>
+      </div>
+      <div id="aaa-cards" class="aaa-cards"></div>
+      <div id="aaa-empty" class="empty" hidden>这个筛选下没有大作。切换类型或取消「只看未玩」。</div>
+    </section>
+
+    <footer>
+      <span>来自你的 22 张 Steam 截图 · 2026 年 12 月</span>
+      <div><button id="help" type="button">评分说明</button><button id="backup" type="button">导出标记</button><button id="restore" type="button">导入标记</button><button id="clear-local" type="button" hidden>以 Notion 为准清除本机覆盖</button><input id="upload" type="file" accept=".json,application/json" hidden></div>
+      <span id="data-message" role="status" aria-live="polite">标记保存在当前浏览器</span>
+    </footer>
+  </main>
+
+  <dialog id="detail" aria-labelledby="detail-title"><div class="dialog-shell"><button type="button" class="close" aria-label="关闭详情">×</button><div id="detail-body"></div></div></dialog>
+  <dialog id="method" aria-labelledby="method-title">
+    <div class="dialog-shell method">
+      <button type="button" class="close" aria-label="关闭说明">×</button>
+      <h2 id="method-title">评分与数据说明</h2>
+      <dl class="method-list">
+        <div><dt>掌机推荐分 · 满分 100</dt><dd>按 APEX 388 风冷 48 GB、内置手柄、电池游玩约 30 分钟做判断。重点看开局和读档花多久、多久能找到存档或自然停点、小屏和摇杆体验、图形负载。95+ 优先试，85–94 适合工作日，70–84 建议挑场合，70 以下留给长时段或大屏。功耗等级是相对估计，随分辨率、帧率、画质和设备设置变化。</dd></div>
+        <div><dt>一次能玩 · 分钟</dt><dd>有明确进展所需的建议时段。可对应几间房、一场比赛或一个任务段，整轮和完整战役另算。联机或需要第三方启动器的游戏，离线可用性请查看 Steam 页面。</dd></div>
+        <div><dt>媒体评分 · 满分 100</dt><dd>优先展示对应版本的 Metacritic PC 评论家分（直接核对或由 Steam 商店引用）。采用 OpenCritic 时标为跨平台。媒体分缺失时，展示标明样本的 Steam 玩家好评率。媒体评分排序使用评论家分。Steam 比例随时间和语言筛选变化。</dd></div>
+        <div><dt>主线时长</dt><dd>只覆盖有单人主线或明确剧情战役的作品，包括支持合作的单人战役。优先用 HowLongToBeat 的 Main Story 样本，少数条目标为编辑估计。合集显示合计；同一个游戏的重制版、测试服或不同客户端入口按照截图保留。跳过支线和 DLC 为默认口径。</dd></div>
+        <div><dt>游玩记录</dt><dd>通关会同时勾选已玩，喜欢可单独标记。未玩表示看板里尚未标记已玩。记录保存在当前浏览器，导出和导入可在设备之间迁移。</dd></div>
+      </dl>
+      <div class="sources">
+        <a href="https://www.metacritic.com/game/" target="_blank" rel="noopener noreferrer">Metacritic</a>
+        <a href="https://opencritic.com/" target="_blank" rel="noopener noreferrer">OpenCritic</a>
+        <a href="https://howlongtobeat.com/" target="_blank" rel="noopener noreferrer">HowLongToBeat</a>
+        <a href="https://github.com/johagan94/hltb-dataset-plugin/tree/main/dataset" target="_blank" rel="noopener noreferrer">时长快照</a>
+        <a href="https://help.steampowered.com/en/faqs/view/0E18-319B-E34B-B2C8" target="_blank" rel="noopener noreferrer">Steam 离线模式</a>
+      </div>
+    </div>
+  </dialog>
+</body>
+</html>

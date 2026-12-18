@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101214">
+  <meta name="description" content="从三体、海伯利安和基地出发的个人科幻阅读看板。">
+  <title>宇宙书房 · 科幻阅读看板</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="data.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="wordmark" href="#library"><span class="logo" aria-hidden="true"></span><span>宇宙书房</span></a>
+      <nav aria-label="主导航">
+        <a href="#library" data-nav="library">阅读库</a>
+        <a href="#discover" data-nav="discover">找下一本</a>
+        <a href="#concepts" data-nav="concepts">概念图鉴</a>
+        <a href="#sandbox" data-nav="sandbox">文明沙盘</a>
+        <a href="#notes" data-nav="notes">思想笔记</a>
+      </nav>
+      <button class="button compact backup" data-action="backup">备份<span class="desktop">与恢复</span></button>
+    </div>
+  </header>
+  <main id="main" class="wrap">
+    <section id="hero" class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <div class="eyebrow"><span aria-hidden="true"></span> 科幻阅读看板</div>
+        <h1 id="hero-title">宇宙书房</h1>
+        <p>从《三体》《海伯利安》和《基地》出发，<br class="desktop">记录读过的世界，找到下一本书。</p>
+        <a class="button accent" href="#discover">找下一本</a>
+      </div>
+      <a class="image-credit" href="https://science.nasa.gov/asset/webb/cosmic-cliffs-in-the-carina-nebula-nircam-and-miri-composite-image/" target="_blank" rel="noopener noreferrer">NGC 3324 · NASA / ESA / CSA / STScI</a>
+    </section>
+    <section id="stats" class="stats" aria-label="阅读统计"></section>
+    <section id="view" class="view" aria-label="当前页面"></section>
+    <footer><span>宇宙书房</span><span id="sync-status">阅读记录保存在当前浏览器。跨设备可通过备份迁移。</span></footer>
+  </main>
+  <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+  <div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>
