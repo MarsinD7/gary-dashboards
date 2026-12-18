@@ -26,3 +26,9 @@ Notion 自动联动：在仓库 Actions Secrets 中配置只读 `NOTION_TOKEN` �
 [力量训练手册 V2｜模块化四练与腿脚专项](https://marsind7.github.io/gary-dashboards/training/) · [下载单文件离线版](https://marsind7.github.io/gary-dashboards/training/training-offline.html)
 
 静态源码在 `training/` 下，含 47 个动作的统一纸底墨线图示、30/45 分钟速切、原地换动作、按组打卡与参考重量记录。线上版通过 Service Worker 预缓存离线运行，单文件版由 `node training/build-offline.mjs` 生成。
+
+
+[个人阅读书库｜全题材藏书与推书看板](https://marsind7.github.io/gary-dashboards/books/)
+
+静态源码在 `books/` 下，覆盖 Notion `Books｜阅读书库` 全部五大分区藏书与库外精选推荐池，附核验过的豆瓣与 Goodreads 评分及直达页，支持卡片内快捷标状态/喜欢/十分制打分、感想手账、实体书架巡检，以及多选题材双池自动推书。数据校验与打包由 `node books/build-data.mjs` 完成，线上每小时通过 `tools/sync-notion.mjs` 自动联动 Notion 书库。
+
