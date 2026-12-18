@@ -6,7 +6,9 @@
 
 个人勾选、评分、训练记录和备份保留在浏览器或 Notion。请勿提交自己的 JSON 备份。宇宙书房、剧集、Steam 及尖塔可从旧看板导出，再在新版同类看板导入。训练看板仅迁移当周匹配的勾选。
 
-Notion 自动联动：在仓库 Actions Secrets 中配置只读 `NOTION_TOKEN` 并将对应数据库授权给该 Integration 后，`Publish dashboards` 工作流每小时（及手动/Webhook 触发时）会自动运行 `tools/sync-notion.mjs`，将 Notion 中的阅读、剧集、游戏、商务英语和尖塔 A10 记录同步到发布产物中（不写入 git 历史）；未配置 `NOTION_TOKEN` 时自动跳过并保持静态展示。
+Notion 双向联动：
+- **静态定时同步（Notion → 看板）**：仓库 Actions Secrets 中配置 `NOTION_TOKEN` 后，`Publish dashboards` 工作流每小时（及手动/Webhook 触发时）会自动运行 `tools/sync-notion.mjs`，将阅读书库、宇宙书房、剧集、游戏、商务英语和尖塔 A10 的 Notion 数据同步到发布产物中作为离线/免登录底稿（不写入 git 历史）。
+- **实时双向同步（看板 ↔ Notion）**：`cloud-sync/` 为部署在 Google Cloud Run（`us-east1`）上的双向同步后端，配合 `shared/notion-sync.js` 与 Firebase Auth（Google 登录，后端白名单校验个人账号）及 Secret Manager 托管的 Notion 读写密钥，支持上述 6 个看板实时写回 Notion 与随时拉取最新状态，并在断网或未登录时自动排队待同步。
 
 美债数据在工作日定时从美国财政部或 FRED 刷新。遇到数据源错误时，保留可核验的备份及观测日。
 
