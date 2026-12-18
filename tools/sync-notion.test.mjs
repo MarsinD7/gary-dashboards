@@ -75,6 +75,15 @@ test("transformReadingLibrary matches by notionId, historical site ID, title, an
         读后感: makeText("伊坂最好的一本"),
         喜好理由: makeText("轻松又有后劲"),
         书架位置: makeText("A38"),
+        封面: {
+          files: [
+            {
+              name: "jinse-mengxiang.webp",
+              type: "external",
+              external: { url: "https://marsind7.github.io/gary-dashboards/books/covers/jinse-mengxiang.webp" },
+            },
+          ],
+        },
       },
     },
     {
@@ -121,6 +130,7 @@ test("transformReadingLibrary matches by notionId, historical site ID, title, an
   assert.equal(golden.status, "read");
   assert.equal(golden.progress, 100);
   assert.equal(golden.shelf, "A38");
+  assert.equal(golden.cover, "https://marsind7.github.io/gary-dashboards/books/covers/jinse-mengxiang.webp");
 
   // Brand-new Notion book captured in extraBooks with parsed rating & links
   assert.equal(payload.extraBooks.length, 1);

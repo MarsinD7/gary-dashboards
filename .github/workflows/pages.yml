@@ -35,8 +35,9 @@ jobs:
           cp -R series/. site/series/
           cp -R steam/. site/steam/
           cp -R spire/. site/spire/
-          mkdir -p site/books
+          mkdir -p site/books/covers
           cp books/index.html books/style.css books/app.js books/data.js books/data.json site/books/
+          if [ -d books/covers ]; then cp -R books/covers/. site/books/covers/; fi
           if ! grep -q 'href="./books/"' site/index.html; then
             sed -i '/<\/ul>/i\    <li><a href="./books/">个人阅读书库</a></li>' site/index.html
           fi
