@@ -203,6 +203,7 @@
     let ratings = book.ratings ? { ...book.ratings } : {};
     let links = Array.isArray(book.links) ? book.links.slice() : [];
     let summary = book.summary || '';
+    let cover = book.cover || '';
 
     if (notionRec) {
       rec = {
@@ -222,6 +223,7 @@
       }
       if (notionRec.shelf) shelf = notionRec.shelf;
       if (notionRec.summary && !summary) summary = notionRec.summary;
+      if (notionRec.cover && !cover) cover = notionRec.cover;
       if (notionRec.ratings) {
         ratings = { ...ratings, ...notionRec.ratings };
       }
@@ -252,6 +254,7 @@
     }
     return {
       ...book,
+      cover,
       tags,
       shelf,
       summary,
@@ -366,7 +369,7 @@
       summary: item.summary,
       ratings: item.ratings || {},
       links: (item.links || []).slice(),
-      cover: '',
+      cover: item.cover || '',
       match: null,
       isCustom: true,
       initialRecord: {
@@ -388,6 +391,9 @@
     renderAll();
 
     const ext = buildExternalRatingMeta(newBook);
+    const coverAbs = newBook.cover && /^https?:|^(\.|\/)/i.test(newBook.cover)
+      ? (() => { try { return new URL(newBook.cover, window.location.href).href; } catch { return ''; } })()
+      : '';
     window.GaryNotionSync?.create('books', {
       id: newId,
       title: newBook.title,
@@ -402,6 +408,7 @@
         tags: newBook.tags,
         summary: newBook.summary,
         status: 'want',
+        coverUrl: coverAbs.startsWith('https://marsind7.github.io/') ? coverAbs : '',
         ...ext,
       },
     });
