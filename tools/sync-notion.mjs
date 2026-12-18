@@ -299,6 +299,45 @@ async function loadCatalogs(siteDir) {
   };
 }
 
+// ---------- Additional Steam purchases (static catalog overlay) ----------
+// Merge after unpacking the legacy site archive and before reading Notion.
+// Existing IDs and App IDs win, so imported games and local mark keys stay stable.
+export function mergeSteamCatalog(base, additions) {
+  if (!Array.isArray(base) || !Array.isArray(additions)) {
+    throw new TypeError("Steam catalogs must be arrays");
+  }
+  const result = [...base];
+  const ids = new Set(base.map((game) => String(game.id).toLowerCase()));
+  const apps = new Set(base.map((game) => Number(game.app)).filter((app) => Number.isInteger(app) && app > 0));
+  for (const game of additions) {
+    if (!game || typeof game.id !== "string" || !game.id || !Number.isInteger(game.app) || game.app <= 0) {
+      throw new Error("Invalid additional Steam game");
+    }
+    const key = game.id.toLowerCase();
+    if (ids.has(key) || apps.has(game.app)) continue;
+    result.push(game);
+    ids.add(key);
+    apps.add(game.app);
+  }
+  return result;
+}
+
+async function mergeSteamAdditions(siteDir) {
+  const additionsPath = path.join(siteDir, "steam", "catalog-additions.json");
+  let additions;
+  try {
+    additions = JSON.parse(await readFile(additionsPath, "utf8"));
+  } catch (err) {
+    if (err?.code === "ENOENT") return;
+    throw err;
+  }
+  const catalogPath = path.join(siteDir, "steam", "games.js");
+  const base = await loadJsonFromJsAssignment(catalogPath, /window\.GAMES\s*=\s*(\[[\s\S]*\])\s*;?\s*$/);
+  const merged = mergeSteamCatalog(base, additions);
+  await writeFile(catalogPath, "window.GAMES = " + JSON.stringify(merged, null, 2) + ";\n", "utf8");
+  console.log("[sync-notion] Steam catalog additions:", merged.length - base.length);
+}
+
 // ---------- Per-dashboard transformers ----------
 
 const COSMIC_STATUS_MAP = {
@@ -841,6 +880,7 @@ async function writeJson(filePath, data) {
 }
 
 async function runSync(siteDir = DEFAULT_SITE_DIR) {
+  await mergeSteamAdditions(siteDir);
   const token = (process.env.NOTION_TOKEN || "").trim();
   if (!token) {
     console.log("[sync-notion] NOTION_TOKEN is not set; skipping Notion sync (existing static dashboards remain unchanged).");
