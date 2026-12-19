@@ -26,9 +26,9 @@ Notion 双向联动与隐私边界：
 枪手观察站的静态文件在 `arsenal/` 下。赛程与伤停按来源手工核对，更新时保持 `seed.json` 和 `seed.js` 一致。个人更新只写入浏览器，可在设置中导入和导出 JSON。
 
 
-[力量训练手册 V2｜模块化四练与腿脚专项](https://marsind7.github.io/gary-dashboards/training/) · [下载单文件离线版](https://marsind7.github.io/gary-dashboards/training/training-offline.html)
+[力量训练手册 V3｜方案 C 部位单练、逐组次数与私有云同步](https://marsind7.github.io/gary-dashboards/training/) · [下载单文件离线版](https://marsind7.github.io/gary-dashboards/training/training-offline.html)
 
-静态源码在 `training/` 下，含 47 个动作的统一纸底墨线图示、30/45 分钟速切、原地换动作、按组打卡与参考重量记录。线上版通过 Service Worker 预缓存离线运行，单文件版由 `node training/build-offline.mjs` 生成。
+静态源码在 `training/` 下，默认「方案 C 按部位单练」（胸 / 背 / 肩 / 二头三头 + 下肢 A/B + 足踝稳定），并保留一键切换经典「上下肢四练」。含 59 个动作 175 帧统一纸底墨线图示、30/45 分钟速切、原地换动作、逐组实际次数与精准加重提醒（原则 03）、周部位组数与重量趋势统计，并支持地库离线优先 + 登录本人 Google 账号自动同步私有 Firestore 云端。线上版通过 Service Worker 预缓存离线运行，单文件版由 `node training/build-offline.mjs` 生成。
 
 
 [个人阅读书库｜全题材藏书与推书看板](https://marsind7.github.io/gary-dashboards/books/)

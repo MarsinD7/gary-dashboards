@@ -243,7 +243,43 @@ window.TRAINING_V2 = (function () {
       ],
       mistake: '拉起时胸口离开靠垫，或耸肩用斜方肌代偿。',
       note: '对跑者和下背容易疲劳的日子非常友好。',
-      alts: ['seated-row', 't-bar-row', 'barbell-row']
+      alts: ['seated-row', 't-bar-row', 'barbell-row', 'one-arm-dumbbell-row']
+    }),
+    move({
+      id: 'one-arm-dumbbell-row',
+      name: '单臂哑铃划船',
+      en: 'One-Arm Dumbbell Row',
+      part: '背部',
+      pattern: '单侧水平拉',
+      equipment: '哑铃',
+      cue: '一手扶凳稳住躯干，肘贴身往髋部口袋方向弧线拉起。',
+      tempo: '拉起 1 秒 · 顶峰停 0.5 秒 · 慢放 2–3 秒',
+      steps: [
+        '单手扶稳平凳或哑铃架，双脚前后站稳或同侧膝手撑凳，脊柱中立。',
+        '先沉肩，手肘沿着体侧向髋部后上方拉起哑铃，感受背阔肌收缩。',
+        '有控制地垂直下放至肩胛自然前展，做完换侧。'
+      ],
+      mistake: '靠大幅扭腰把重量甩上去，或手肘外张变成练后束。',
+      note: '单侧补齐左右背力差，器械高峰期几乎不用排队。',
+      alts: ['chest-supported-row', 'seated-row', 't-bar-row']
+    }),
+    move({
+      id: 'straight-arm-pulldown',
+      name: '绳索直臂下压',
+      en: 'Straight-Arm Pulldown',
+      part: '背部',
+      pattern: '肩伸孤立',
+      equipment: '绳索',
+      cue: '手肘微屈锁定，靠背阔肌把直杆或绳索弧线压向大腿前侧。',
+      tempo: '下压 1 秒 · 停顿 0.5 秒 · 控回 2–3 秒',
+      steps: [
+        '高位滑轮装直杆或绳索，退后一步微屈髋前倾，核心绷紧。',
+        '双臂近乎伸直（肘微弯锁死），用腋下和背阔肌发力把把手弧线下压至大腿前。',
+        '控制配重慢慢上抬至头顶前上方，充分拉长背阔肌。'
+      ],
+      mistake: '手肘反复屈伸做成三头下压，或耸肩圆背借体重压下去。',
+      note: '背部训练日极佳的收尾孤立动作，几乎不额外消耗二头和握力。',
+      alts: ['lat-pulldown', 'seated-row', 'pull-up']
     }),
 
     /* ── 肩部 ── */
@@ -348,6 +384,185 @@ window.TRAINING_V2 = (function () {
       ],
       mistake: '重量过重，曲肘角度变大做成俯身划船。',
       alts: ['reverse-pec-deck', 'cable-lateral-raise', 'lateral-raise']
+    }),
+
+    /* ── 二头 ── */
+    move({
+      id: 'ez-bar-curl',
+      name: '曲杆杠铃弯举',
+      en: 'EZ-Bar Curl',
+      part: '二头',
+      pattern: '肘屈曲',
+      equipment: '杠铃',
+      cue: '大臂稳夹体侧，腕关节顺着曲杆角度保持中立，不靠晃腰借力。',
+      tempo: '弯举 1 秒 · 顶峰停 0.5 秒 · 下放 2–3 秒',
+      steps: [
+        '与肩同宽握住曲杆内侧或外侧弯折处，双脚与肩同宽站稳，核心收紧。',
+        '大臂固定贴近体侧，发力弯曲手肘将曲杆举至胸前高度。',
+        '控制速度缓慢下放至手臂接近伸直，底端不弹起。'
+      ],
+      mistake: '上举时借腰部后仰甩杠，或手肘大幅往前顶起。',
+      note: '比直杆对手腕和前臂更友好，适合作为二头主项。',
+      alts: ['bicep-curl', 'cable-curl', 'hammer-curl']
+    }),
+    move({
+      id: 'bicep-curl',
+      name: '站姿哑铃弯举',
+      en: 'Dumbbell Bicep Curl',
+      part: '二头',
+      pattern: '肘屈曲',
+      equipment: '哑铃',
+      cue: '掌心朝上（或边举边旋后），肘部稳在体侧不前后乱晃。',
+      tempo: '弯举 1 秒 · 顶峰挤压 0.5 秒 · 慢放 2–3 秒',
+      steps: [
+        '双手持哑铃自然垂于体侧，沉肩挺胸，双脚踩稳。',
+        '保持大臂稳定，双侧同步或交替弯举至肩前高度，顶峰轻旋小指朝内。',
+        '带着张力慢慢下放回底端，全程不耸肩。'
+      ],
+      mistake: '靠惯性摆臂甩起哑铃，或下放直接自由落体。',
+      alts: ['ez-bar-curl', 'incline-dumbbell-curl', 'cable-curl']
+    }),
+    move({
+      id: 'incline-dumbbell-curl',
+      name: '上斜哑铃弯举',
+      en: 'Incline Dumbbell Curl',
+      part: '二头',
+      pattern: '长头拉伸肘屈曲',
+      equipment: '哑铃',
+      cue: '凳背调至约 45°–60°，大臂自然垂在躯干后方，充分拉长二头长头。',
+      tempo: '弯举 1 秒 · 停顿 0.5 秒 · 慢放 3 秒',
+      steps: [
+        '仰卧在 45°–60° 上斜凳上，肩背贴稳凳面，双臂自然垂于身侧略后方。',
+        '尽量保持手肘停在躯干后侧，只动小臂向上弯举至顶峰。',
+        '缓慢下放至底端充分拉伸，再进入下一次。'
+      ],
+      mistake: '弯举时手肘大幅前移，失去上斜位带来的拉伸刺激。',
+      note: '用比站姿弯举略轻 20% 的重量，泵感和拉伸感会非常明显。',
+      alts: ['bicep-curl', 'cable-curl', 'ez-bar-curl']
+    }),
+    move({
+      id: 'hammer-curl',
+      name: '哑铃锤式弯举',
+      en: 'Hammer Curl',
+      part: '二头',
+      pattern: '中立握肘屈曲',
+      equipment: '哑铃',
+      cue: '掌心全程相对（对握），兼顾肱肌与前臂，把上臂围度撑起来。',
+      tempo: '弯举 1 秒 · 顶峰停 0.5 秒 · 下放 2 秒',
+      steps: [
+        '双手对握哑铃垂于体侧，大臂贴近躯干，手腕保持中立不折腕。',
+        '保持掌心相对，将哑铃沿体前垂直举至肩前高度。',
+        '有控制地慢慢放回大腿外侧。'
+      ],
+      mistake: '重量太大靠耸肩甩身借力，或手腕往内勾。',
+      alts: ['cable-curl', 'bicep-curl', 'ez-bar-curl']
+    }),
+    move({
+      id: 'cable-curl',
+      name: '低位绳索弯举',
+      en: 'Cable Curl',
+      part: '二头',
+      pattern: '持续张力肘屈曲',
+      equipment: '绳索',
+      cue: '滑轮调至最低位，利用绳索方向让全程底部和顶部都不断张力。',
+      tempo: '弯举 1 秒 · 顶峰停 0.5 秒 · 放回 2–3 秒',
+      steps: [
+        '低位滑轮装直杆、曲杆或双头绳，退后半步站稳，双肘贴近体侧。',
+        '核心收紧不后仰，平滑向上弯举至大臂与小臂充分折叠。',
+        '慢慢放回至接近伸直，配重片轻触前进入下一次。'
+      ],
+      mistake: '离滑轮太近或靠身体后倾拉动配重。',
+      alts: ['ez-bar-curl', 'bicep-curl', 'hammer-curl']
+    }),
+
+    /* ── 三头 ── */
+    move({
+      id: 'rope-tricep-pushdown',
+      name: '绳索三头下压',
+      en: 'Rope Tricep Pushdown',
+      part: '三头',
+      pattern: '肘伸展',
+      equipment: '绳索',
+      cue: '大臂夹紧躯干不动，压到最底端顺势把双头绳微微向两侧分开。',
+      tempo: '下压 1 秒 · 底端定格 0.5 秒 · 回放 2 秒',
+      steps: [
+        '高位滑轮装双头绳，躯干微微前倾，双肘夹稳在腰肋两侧。',
+        '仅靠前臂发力向下压直手臂，在最底端把绳尾向大腿两侧略微撕开。',
+        '控制速度缓缓回放到小臂略高于水平位，大臂始终不动。'
+      ],
+      mistake: '靠含胸压体重往下怼，或上放时手肘被拉得老高。',
+      note: '三头最稳的起步与孤立动作，几乎所有健身房龙门架都能做。',
+      alts: ['overhead-tricep-extension', 'dumbbell-skull-crusher', 'bench-dip']
+    }),
+    move({
+      id: 'overhead-tricep-extension',
+      name: '绳索过顶臂屈伸',
+      en: 'Overhead Tricep Extension',
+      part: '三头',
+      pattern: '过顶长头肘伸展',
+      equipment: '绳索',
+      cue: '背对滑轮前后脚站稳，双肘指向斜前上方，专注拉伸三头长头。',
+      tempo: '伸直 1 秒 · 慢控折回 2–3 秒',
+      steps: [
+        '滑轮调至肩高或略低，装双头绳后背对龙门架，前后分脚前倾站稳。',
+        '大臂固定在耳侧斜前上方，发力向前上方伸直双肘锁定三头。',
+        '有控制地折回至头后充分拉伸，全程稳住核心不塌腰。'
+      ],
+      mistake: '腰椎反弓代偿，或双肘向外张得过宽压迫肘关节。',
+      note: '手臂过顶时三头肌长头拉伸最充分，对上臂后侧围度增益最大。',
+      alts: ['dumbbell-skull-crusher', 'rope-tricep-pushdown', 'close-grip-bench-press']
+    }),
+    move({
+      id: 'dumbbell-skull-crusher',
+      name: '哑铃仰卧臂屈伸',
+      en: 'Dumbbell Skull Crusher',
+      part: '三头',
+      pattern: '仰卧肘伸展',
+      equipment: '哑铃',
+      cue: '大臂略微向头顶方向倾斜约 15°，让底端和顶端都有张力。',
+      tempo: '下放 2–3 秒 · 稳定伸直 1 秒',
+      steps: [
+        '仰卧平凳，双脚踩实，双手对握哑铃举在胸肩上方并略向头侧倾斜。',
+        '固定大臂角度，缓慢屈肘将哑铃下放至耳侧太阳穴附近。',
+        '三头肌发力向上伸直手臂，保持肘尖稳定不乱晃。'
+      ],
+      mistake: '重量太重砸向额头，或下放时肘尖外撇过大。',
+      alts: ['overhead-tricep-extension', 'rope-tricep-pushdown', 'close-grip-bench-press']
+    }),
+    move({
+      id: 'close-grip-bench-press',
+      name: '窄距杠铃卧推',
+      en: 'Close-Grip Bench Press',
+      part: '三头',
+      pattern: '窄距水平推',
+      equipment: '杠铃',
+      cue: '握距约与肩同宽（别窄到挤手腕），手肘贴近躯干下放。',
+      tempo: '下放 2 秒 · 轻触下胸 · 有力推起',
+      steps: [
+        '设好安全杆，与肩同宽握杠（比常规卧推略窄），脚踩实肩胛稳住。',
+        '肘部贴近身体两侧缓慢下放至下胸附近，保持小臂垂直。',
+        '靠三头肌与胸肌协同垂直推回锁定。'
+      ],
+      mistake: '双手握得太近导致手腕翻折疼痛，或手肘外张。',
+      note: '能上大重量的三头复合主项，适合手臂日打头阵。',
+      alts: ['bench-dip', 'dumbbell-skull-crusher', 'rope-tricep-pushdown']
+    }),
+    move({
+      id: 'bench-dip',
+      name: '凳上臂屈伸',
+      en: 'Bench Dip',
+      part: '三头',
+      pattern: '自重垂直推',
+      equipment: '自重',
+      cue: '沉肩、背紧贴凳沿垂直下放，下到肘约 90° 即起，别探肩。',
+      tempo: '下放 2 秒 · 推起 1 秒',
+      steps: [
+        '双手撑稳平凳边缘、指尖朝前，屈膝踩地（进阶可伸直双腿）。',
+        '先下沉肩胛，手肘向正后方弯曲，背部贴着凳沿垂直下放至大臂接近水平。',
+        '三头肌发力推回顶端，全程不耸肩。'
+      ],
+      mistake: '臀部离凳太远或下放过深，把压力全顶在肩前囊上。',
+      alts: ['rope-tricep-pushdown', 'close-grip-bench-press', 'dumbbell-skull-crusher']
     }),
 
     /* ── 腿部 ── */
@@ -1205,8 +1420,268 @@ window.TRAINING_V2 = (function () {
           note: '直膝与屈膝各半程，收尾放松小腿与跟腱。'
         }
       ]
+    },
+    /* ── 方案 C：按部位独立单练（胸 / 背 / 肩 / 二头三头） ── */
+    {
+      id: 'chest',
+      code: '胸部',
+      title: '胸部训练',
+      subtitle: '中胸平板 · 上胸斜推 · 夹胸孤立',
+      focus: '胸大肌中束 / 上胸锁骨部 / 胸肌内收孤立与抗伸展核心',
+      shoeNote: '按部位单练：进健身房想练胸直接开练；与肩部训练建议错开至少 24–48 小时。',
+      minutes: { m30: 30, m45: 45 },
+      slots: [
+        {
+          slotId: 'ch-w1', block: 'warmup', moveId: 'worlds-greatest-stretch',
+          alts: ['wall-calf-stretch'],
+          m45: { sets: 1, reps: '4 次／侧', rest: 30, rir: '热身' },
+          m30: { sets: 1, reps: '4 次／侧', rest: 30, rir: '热身' },
+          note: '先打开胸椎与肩前侧，卧推前再做 2–3 组递增热身。'
+        },
+        {
+          slotId: 'ch-p1', block: 'primary', moveId: 'bench-press',
+          alts: ['dumbbell-bench-press', 'machine-chest-press'],
+          m45: { sets: 4, reps: '5–8 次', rest: 150, rir: '2' },
+          m30: { sets: 3, reps: '6–8 次', rest: 120, rir: '2' },
+          note: '胸日核心主项，设好安全杆；每组都做到 8 次且稳控再考虑加片。'
+        },
+        {
+          slotId: 'ch-p2', block: 'primary', moveId: 'incline-dumbbell-press',
+          alts: ['machine-chest-press', 'dumbbell-bench-press'],
+          m45: { sets: 3, reps: '8–12 次', rest: 120, rir: '1–2' },
+          m30: { sets: 3, reps: '8–12 次', rest: 90, rir: '1–2' },
+          note: '靠背调至 25°–30° 低角度上斜，主打上胸饱满度。'
+        },
+        {
+          slotId: 'ch-a1', block: 'accessory', moveId: 'machine-chest-press',
+          alts: ['dumbbell-bench-press', 'bench-press'],
+          m45: { sets: 3, reps: '10–12 次', rest: 90, rir: '1–2' },
+          m30: { sets: 2, reps: '10–12 次', rest: 75, rir: '1–2' },
+          note: '固定轨迹安全补容量，最后 2 次可放心接近力竭。'
+        },
+        {
+          slotId: 'ch-a2', block: 'accessory', moveId: 'pec-deck',
+          alts: ['cable-fly', 'dumbbell-bench-press'],
+          m45: { sets: 3, reps: '12–15 次', rest: 75, rir: '1–2' },
+          m30: { sets: 2, reps: '12–15 次', rest: 60, rir: '1–2' },
+          note: '肘微弯定型，感受胸肌中缝挤压，别靠含胸耸肩代偿。'
+        },
+        {
+          slotId: 'ch-a3', block: 'accessory', moveId: 'cable-fly',
+          alts: ['pec-deck', 'bench-dip'],
+          m45: { sets: 2, reps: '12–15 次', rest: 60, rir: '1–2' },
+          m30: null,
+          note: '高位或中位滑轮抱合，给胸肌补齐末端持续张力。'
+        },
+        {
+          slotId: 'ch-f1', block: 'finisher', moveId: 'dead-bug',
+          alts: ['pallof-press', 'hanging-knee-raise'],
+          m45: { sets: 2, reps: '10 次／侧', rest: 45, rir: '稳控' },
+          m30: null,
+          note: '收尾补一组抗伸展核心，把卧推起桥后的下背放平。'
+        }
+      ]
+    },
+    {
+      id: 'back',
+      code: '背部',
+      title: '背部训练',
+      subtitle: '垂直拉宽 · 水平划厚 · 背阔孤立',
+      focus: '背阔肌宽度 / 斜方中下与菱形肌厚度 / 下背友好划船组合',
+      shoeNote: '跑完长距离下背发紧时，把杠铃划船优先换成「俯身胸托划船」或「单臂哑铃划船」。',
+      minutes: { m30: 30, m45: 45 },
+      slots: [
+        {
+          slotId: 'bk-w1', block: 'warmup', moveId: 'worlds-greatest-stretch',
+          alts: ['wall-calf-stretch'],
+          m45: { sets: 1, reps: '4 次／侧', rest: 30, rir: '热身' },
+          m30: { sets: 1, reps: '4 次／侧', rest: 30, rir: '热身' },
+          note: '先活动胸椎与肩胛滑动，正式组前用轻重量高位下拉热身 2 组。'
+        },
+        {
+          slotId: 'bk-p1', block: 'primary', moveId: 'pull-up',
+          alts: ['lat-pulldown', 'seated-row'],
+          m45: { sets: 3, reps: '6–10 次', rest: 120, rir: '1–2' },
+          m30: { sets: 3, reps: '6–10 次', rest: 90, rir: '1–2' },
+          note: '垂直拉主打背宽；若单组不满 6 次，直接点「换动作」切高位下拉。'
+        },
+        {
+          slotId: 'bk-p2', block: 'primary', moveId: 'seated-row',
+          alts: ['chest-supported-row', 'barbell-row', 't-bar-row'],
+          m45: { sets: 3, reps: '8–12 次', rest: 120, rir: '1–2' },
+          m30: { sets: 3, reps: '8–12 次', rest: 90, rir: '1–2' },
+          note: '坐直稳住躯干，手肘贴身往肚脐下肋方向拉，厚实中背。'
+        },
+        {
+          slotId: 'bk-a1', block: 'accessory', moveId: 'lat-pulldown',
+          alts: ['pull-up', 'chest-supported-row'],
+          m45: { sets: 3, reps: '10–12 次', rest: 90, rir: '1–2' },
+          m30: { sets: 2, reps: '10–12 次', rest: 75, rir: '1–2' },
+          note: '可用反握或对握把切换角度，沉肩下拉到锁骨位置。'
+        },
+        {
+          slotId: 'bk-a2', block: 'accessory', moveId: 'one-arm-dumbbell-row',
+          alts: ['chest-supported-row', 't-bar-row', 'barbell-row'],
+          m45: { sets: 3, reps: '10–12 次／侧', rest: 75, rir: '1–2' },
+          m30: { sets: 2, reps: '10–12 次／侧', rest: 60, rir: '1–2' },
+          note: '单侧补齐左右背力差，手肘往髋部口袋方向弧线拉。'
+        },
+        {
+          slotId: 'bk-a3', block: 'accessory', moveId: 'straight-arm-pulldown',
+          alts: ['reverse-pec-deck', 'rear-delt-fly'],
+          m45: { sets: 3, reps: '12–15 次', rest: 60, rir: '1–2' },
+          m30: null,
+          note: '背阔肌孤立收尾，不吃前臂握力，泵感极佳。'
+        },
+        {
+          slotId: 'bk-f1', block: 'finisher', moveId: 'reverse-pec-deck',
+          alts: ['rear-delt-fly', 'hanging-knee-raise'],
+          m45: { sets: 2, reps: '15–20 次', rest: 60, rir: '1–2' },
+          m30: null,
+          note: '顺手把上背和三角肌后束扫干净，改善圆肩体态。'
+        }
+      ]
+    },
+    {
+      id: 'shoulders',
+      code: '肩部',
+      title: '肩部训练',
+      subtitle: '过头推举 · 中束雕形 · 后束平衡',
+      focus: '三角肌前中后三束均衡 / 肩袖稳定 / 抗旋转核心',
+      shoeNote: '肩日侧平举宁轻勿重、控住不耸肩；如果前一天刚大重量练完胸，推肩组数可减 1 组。',
+      minutes: { m30: 30, m45: 45 },
+      slots: [
+        {
+          slotId: 'sh-w1', block: 'warmup', moveId: 'worlds-greatest-stretch',
+          alts: ['wall-calf-stretch'],
+          m45: { sets: 1, reps: '4 次／侧', rest: 30, rir: '热身' },
+          m30: { sets: 1, reps: '4 次／侧', rest: 30, rir: '热身' },
+          note: '推肩前先做轻重量侧平举与肩外旋热身，把肩关节滑液叫醒。'
+        },
+        {
+          slotId: 'sh-p1', block: 'primary', moveId: 'seated-dumbbell-press',
+          alts: ['arnold-press', 'incline-dumbbell-press'],
+          m45: { sets: 4, reps: '6–10 次', rest: 120, rir: '2' },
+          m30: { sets: 3, reps: '8–10 次', rest: 105, rir: '2' },
+          note: '肩日主项，凳背约 80°，手肘略微在肩胛平面前收更护肩。'
+        },
+        {
+          slotId: 'sh-p2', block: 'primary', moveId: 'arnold-press',
+          alts: ['seated-dumbbell-press', 'cable-lateral-raise'],
+          m45: { sets: 3, reps: '8–12 次', rest: 90, rir: '1–2' },
+          m30: null,
+          note: '重量比常规推肩轻一档，平滑旋转兼顾前束与中束。'
+        },
+        {
+          slotId: 'sh-a1', block: 'accessory', moveId: 'cable-lateral-raise',
+          alts: ['lateral-raise'],
+          m45: { sets: 3, reps: '12–15 次／侧', rest: 60, rir: '1–2' },
+          m30: { sets: 3, reps: '12–15 次／侧', rest: 60, rir: '1–2' },
+          note: '绳索底端张力足，最适合把肩宽中束拉出来。'
+        },
+        {
+          slotId: 'sh-a2', block: 'accessory', moveId: 'lateral-raise',
+          alts: ['cable-lateral-raise'],
+          m45: { sets: 3, reps: '15–20 次', rest: 60, rir: '1–2' },
+          m30: { sets: 2, reps: '15–20 次', rest: 45, rir: '1–2' },
+          note: '轻重量高次数堆中束代谢压力，抬到齐肩即止不耸肩。'
+        },
+        {
+          slotId: 'sh-a3', block: 'accessory', moveId: 'reverse-pec-deck',
+          alts: ['rear-delt-fly'],
+          m45: { sets: 3, reps: '15–20 次', rest: 60, rir: '1–2' },
+          m30: { sets: 2, reps: '15–20 次', rest: 60, rir: '1–2' },
+          note: '沉肩向两侧画弧打开，把立体肩的后束补齐。'
+        },
+        {
+          slotId: 'sh-f1', block: 'finisher', moveId: 'pallof-press',
+          alts: ['side-plank', 'dead-bug'],
+          m45: { sets: 2, reps: '10 次／侧', rest: 45, rir: '稳控' },
+          m30: { sets: 2, reps: '10 次／侧', rest: 45, rir: '稳控' },
+          note: '抗旋转核心收尾，跑步摆臂更稳。'
+        }
+      ]
+    },
+    {
+      id: 'arms',
+      code: '手臂',
+      title: '二头三头',
+      subtitle: '二头弯举 × 三头伸展 · 拮抗超级组',
+      focus: '肱二头肌长短头与肱肌 / 肱三头肌长头与外侧头 / 上臂围度与线条',
+      shoeNote: '二头与三头是天然拮抗肌：时间紧时可以把同序号二头与三头交替做超级组，30 分钟就能打满高质量容量。',
+      minutes: { m30: 30, m45: 45 },
+      slots: [
+        {
+          slotId: 'ar-p1', block: 'primary', moveId: 'ez-bar-curl',
+          alts: ['bicep-curl', 'cable-curl'],
+          m45: { sets: 3, reps: '8–12 次', rest: 90, rir: '1–2' },
+          m30: { sets: 3, reps: '8–12 次', rest: 75, rir: '1–2' },
+          note: '二头主项：大臂稳夹体侧，慢放 2–3 秒控制离心。'
+        },
+        {
+          slotId: 'ar-p2', block: 'primary', moveId: 'close-grip-bench-press',
+          alts: ['rope-tricep-pushdown', 'bench-dip', 'dumbbell-skull-crusher'],
+          m45: { sets: 3, reps: '8–10 次', rest: 105, rir: '2' },
+          m30: { sets: 3, reps: '8–10 次', rest: 90, rir: '2' },
+          note: '三头复合主项：握距与肩同宽；若卧推架紧张直接换绳索三头下压。'
+        },
+        {
+          slotId: 'ar-a1', block: 'accessory', moveId: 'incline-dumbbell-curl',
+          alts: ['bicep-curl', 'cable-curl'],
+          m45: { sets: 3, reps: '10–12 次', rest: 75, rir: '1–2' },
+          m30: { sets: 2, reps: '10–12 次', rest: 60, rir: '1–2' },
+          note: '二头长头拉伸位刺激；可与下方「绳索过顶臂屈伸」配超级组。'
+        },
+        {
+          slotId: 'ar-a2', block: 'accessory', moveId: 'overhead-tricep-extension',
+          alts: ['dumbbell-skull-crusher', 'rope-tricep-pushdown'],
+          m45: { sets: 3, reps: '10–15 次', rest: 75, rir: '1–2' },
+          m30: { sets: 2, reps: '10–15 次', rest: 60, rir: '1–2' },
+          note: '过顶充分拉长三头长头，对上臂整体粗度收益最高。'
+        },
+        {
+          slotId: 'ar-a3', block: 'accessory', moveId: 'hammer-curl',
+          alts: ['cable-curl', 'bicep-curl'],
+          m45: { sets: 3, reps: '10–15 次', rest: 60, rir: '1–2' },
+          m30: { sets: 2, reps: '12–15 次', rest: 60, rir: '1–2' },
+          note: '对握专攻肱肌与前臂，把正面手臂厚度撑出来。'
+        },
+        {
+          slotId: 'ar-a4', block: 'accessory', moveId: 'rope-tricep-pushdown',
+          alts: ['bench-dip', 'dumbbell-skull-crusher'],
+          m45: { sets: 3, reps: '12–15 次', rest: 60, rir: '1–2' },
+          m30: { sets: 2, reps: '12–15 次', rest: 60, rir: '1–2' },
+          note: '底端把绳尾向两侧微撕定格 0.5 秒，收尾泵感拉满。'
+        },
+        {
+          slotId: 'ar-f1', block: 'finisher', moveId: 'hanging-knee-raise',
+          alts: ['dead-bug', 'pallof-press'],
+          m45: { sets: 2, reps: '10–15 次', rest: 45, rir: '稳控' },
+          m30: null,
+          note: '收尾练核心，顺便拉伸放松悬垂时的上臂与肩背。'
+        }
+      ]
     }
   ];
+
+  const splits = {
+    bodypart: {
+      id: 'bodypart',
+      name: '按部位单练',
+      badge: '方案 C',
+      desc: '胸 / 背 / 肩 / 二头三头独立菜单 + 双下肢与足踝专项',
+      sessionIds: ['chest', 'back', 'shoulders', 'arms', 'lower-a', 'lower-b', 'foot-ankle'],
+      weeklyTarget: 4
+    },
+    'upper-lower': {
+      id: 'upper-lower',
+      name: '上下肢四练',
+      badge: '经典',
+      desc: '下肢 A / 上肢 A / 下肢 B / 上肢 B + 足踝专项',
+      sessionIds: ['lower-a', 'upper-a', 'lower-b', 'upper-b', 'foot-ankle'],
+      weeklyTarget: 4
+    }
+  };
 
   const rules = [
     {
@@ -1221,14 +1696,15 @@ window.TRAINING_V2 = (function () {
     },
     {
       code: '03',
-      title: '达标后再小幅加重',
-      body: '同一重量下所有正式组都能打满目标次数上限且动作不变形，下次尝试最小片加重（+2.5 kg 或哑铃跳一档）。'
+      title: '每组打满上限再加重',
+      body: '同一重量下所有正式组都打勾且实际次数均达到目标次数上限（如 5–8 次则每组 ≥ 8 次），看板才提示「达标 · 可试加片」。'
     }
   ];
 
   return {
-    version: '2.0',
-    parts: ['腿部', '足踝', '胸部', '背部', '肩部', '核心'],
+    version: '3.0',
+    parts: ['胸部', '背部', '肩部', '二头', '三头', '腿部', '足踝', '核心'],
+    splits,
     blocks,
     sessions,
     moves,
