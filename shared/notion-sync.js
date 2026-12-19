@@ -71,6 +71,28 @@
     }
   }
 
+  const TRAINING_PENDING_KEY = "gary.training-sync.pending.v1";
+
+  function readTrainingPending() {
+    try {
+      const raw = localStorage.getItem(TRAINING_PENDING_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === "object" ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function writeTrainingPending(snapshot) {
+    try {
+      if (!snapshot) localStorage.removeItem(TRAINING_PENDING_KEY);
+      else localStorage.setItem(TRAINING_PENDING_KEY, JSON.stringify(snapshot));
+    } catch {
+      // ignore storage quota errors
+    }
+  }
+
   function formatShortTime(iso) {
     if (!iso) return "";
     const d = new Date(iso);
@@ -189,7 +211,8 @@
   function renderWidget() {
     if (!state.widget) return;
     const { dot, label, btnSignIn, linkStandalone, btnRetry, btnRefresh, btnSignOut } = state.widget;
-    const pending = readQueue(state.dashboard).length;
+    const isTraining = state.dashboard === "training";
+    const pending = isTraining ? (readTrainingPending() ? 1 : 0) : readQueue(state.dashboard).length;
     const isHttpsOrLocal = location.protocol === "https:" || location.protocol === "http:";
     const isVaultOnly = state.dashboard === "maoku";
 
@@ -198,6 +221,8 @@
     btnRetry.classList.add("hidden");
     btnRefresh.classList.add("hidden");
     btnSignOut.classList.add("hidden");
+    btnRefresh.title = isTraining ? "从云端立即拉取最新训练记录" : "从 Notion 立即拉取最新数据";
+    btnRefresh.setAttribute("aria-label", btnRefresh.title);
 
     if (!isHttpsOrLocal) {
       dot.className = "dot";
@@ -207,7 +232,11 @@
 
     if (state.syncing || state.pulling) {
       dot.className = "dot busy";
-      label.textContent = state.syncing ? "正在写入 Notion…" : "正在同步私人记录…";
+      if (isTraining) {
+        label.textContent = state.syncing ? "正在上云同步训练…" : "正在拉取云端训练…";
+      } else {
+        label.textContent = state.syncing ? "正在写入 Notion…" : "正在同步私人记录…";
+      }
       return;
     }
 
@@ -222,7 +251,7 @@
       } else if (state.authorized === false) {
         // Unauthorized account: only allow sign-out
       } else if (pending > 0) {
-        btnRetry.textContent = `重试 (${pending})`;
+        btnRetry.textContent = isTraining ? "立即上云" : `重试 (${pending})`;
         btnRetry.classList.remove("hidden");
       } else if (!isVaultOnly) {
         btnRefresh.classList.remove("hidden");
@@ -233,16 +262,20 @@
 
     if (!state.user) {
       dot.className = pending > 0 ? "dot warn" : "dot";
-      label.textContent = pending > 0
-        ? `待写回 Notion（${pending} 项）`
-        : isVaultOnly
-          ? "私密手账已锁定"
-          : "登录同步个人记录";
+      if (isTraining) {
+        label.textContent = pending > 0 ? "本地训练待上云" : "登录云同步训练记录";
+      } else {
+        label.textContent = pending > 0
+          ? `待写回 Notion（${pending} 项）`
+          : isVaultOnly
+            ? "私密手账已锁定"
+            : "登录同步个人记录";
+      }
       if (state.isEmbedded) {
         linkStandalone.href = location.href;
         linkStandalone.classList.remove("hidden");
       } else {
-        btnSignIn.textContent = pending > 0 ? "登录并写回" : "Google 登录";
+        btnSignIn.textContent = pending > 0 ? (isTraining ? "登录并上云" : "登录并写回") : "Google 登录";
         btnSignIn.classList.remove("hidden");
       }
       return;
@@ -263,8 +296,8 @@
 
     if (pending > 0 && !isVaultOnly) {
       dot.className = "dot warn";
-      label.textContent = `待写回 Notion（${pending} 项）`;
-      btnRetry.textContent = "立即同步";
+      label.textContent = isTraining ? "训练记录待上云" : `待写回 Notion（${pending} 项）`;
+      btnRetry.textContent = isTraining ? "立即上云" : "立即同步";
       btnRetry.classList.remove("hidden");
       btnSignOut.classList.remove("hidden");
       return;
@@ -275,6 +308,10 @@
       label.textContent = state.flashMessage;
     } else if (isVaultOnly) {
       label.textContent = "私密手账已解锁";
+    } else if (isTraining) {
+      label.textContent = state.lastSyncedAt
+        ? `训练已云同步 · ${formatShortTime(state.lastSyncedAt)}`
+        : "训练云同步已连通";
     } else if (state.lastSyncedAt) {
       label.textContent = `私人记录已同步 · ${formatShortTime(state.lastSyncedAt)}`;
     } else {
@@ -326,7 +363,10 @@
           renderWidget();
           notifyAuthChange();
 
-          if (state.dashboard !== "maoku") {
+          if (state.dashboard === "training") {
+            await pullLive({ fresh: false, showFeedback: false });
+            await flushQueue({ interactive: false });
+          } else if (state.dashboard !== "maoku") {
             await flushQueue({ interactive: false });
             await pullLive({ fresh: false, showFeedback: false });
           }
@@ -457,21 +497,23 @@
     if (state.authorized === false) return null;
     if (state.pulling) return null;
 
+    const isTraining = state.dashboard === "training";
     state.pulling = true;
     state.lastError = "";
     renderWidget();
     try {
       const suffix = fresh ? "?fresh=1" : "";
       const owner = state.user;
-      const payload = await apiRequest("GET", `/api/state/${state.dashboard}${suffix}`);
+      const endpoint = isTraining ? "/api/training/state" : `/api/state/${state.dashboard}${suffix}`;
+      const payload = await apiRequest("GET", endpoint);
       if (owner !== state.user) return null;
       state.authorized = true;
       liveUser = owner;
-      state.lastSyncedAt = payload.syncedAt || new Date().toISOString();
+      state.lastSyncedAt = payload.syncedAt || payload.updatedAt || new Date().toISOString();
       if (typeof state.handlers?.onLiveState === "function") {
         state.handlers.onLiveState(payload);
       }
-      if (showFeedback) setFlash("已从 Notion 刷新");
+      if (showFeedback) setFlash(isTraining ? "已从云端刷新训练记录" : "已从 Notion 刷新");
       notifyAuthChange();
       return payload;
     } catch (err) {
@@ -479,7 +521,7 @@
         state.authorized = false;
         state.lastError = "当前账号无访问权限";
       } else {
-        state.lastError = "拉取 Notion 失败，请稍后重试";
+        state.lastError = isTraining ? "拉取云端训练失败，本地记录不受影响" : "拉取 Notion 失败，请稍后重试";
       }
       notifyAuthChange();
       return null;
@@ -515,9 +557,65 @@
     renderWidget();
   }
 
+  async function flushTrainingState({ interactive = false } = {}) {
+    const snapshot = readTrainingPending();
+    if (!snapshot) return;
+
+    if (!state.user) {
+      if (!interactive) {
+        renderWidget();
+        return;
+      }
+      const u = await signIn();
+      if (!u) return;
+    }
+    if (state.authorized === false) {
+      renderWidget();
+      return;
+    }
+    if (state.syncing) return;
+
+    state.syncing = true;
+    state.lastError = "";
+    renderWidget();
+
+    const sentUpdatedAt = snapshot.updatedAt || "";
+    try {
+      const result = await apiRequest("PUT", "/api/training/state", snapshot);
+      state.authorized = true;
+      state.lastSyncedAt = result.updatedAt || new Date().toISOString();
+      const latestPending = readTrainingPending();
+      if (!latestPending || (latestPending.updatedAt || "") === sentUpdatedAt) {
+        writeTrainingPending(null);
+      }
+      if (typeof state.handlers?.onSynced === "function") {
+        state.handlers.onSynced({ result });
+      }
+      state.lastError = "";
+      setFlash("训练记录已同步到云端");
+    } catch (err) {
+      if (err?.status === 403) {
+        state.authorized = false;
+        state.lastError = "当前账号无访问权限";
+      } else {
+        state.lastError = "上云同步失败，已保存在本机";
+      }
+    } finally {
+      state.syncing = false;
+      renderWidget();
+      const stillPending = readTrainingPending();
+      if (stillPending && (stillPending.updatedAt || "") !== sentUpdatedAt && state.user && state.authorized === true) {
+        scheduleFlush(600);
+      }
+    }
+  }
+
   async function flushQueue({ interactive = false } = {}) {
     const dashboard = state.dashboard;
     if (!dashboard || dashboard === "maoku") return;
+    if (dashboard === "training") {
+      return flushTrainingState({ interactive });
+    }
     let queue = readQueue(dashboard);
     if (!queue.length) return;
 
@@ -615,6 +713,15 @@
     if (state.user && state.authorized === true) scheduleFlush(280);
   }
 
+  function pushTrainingState(snapshot) {
+    if (!snapshot || typeof snapshot !== "object") return;
+    writeTrainingPending(snapshot);
+    renderWidget();
+    if (state.user && state.authorized === true && navigator.onLine !== false) {
+      scheduleFlush(900);
+    }
+  }
+
   function create(dashboard, payload) {
     if (!dashboard || !payload) return;
     enqueue(dashboard, { ...payload, mode: "create", createIfMissing: true });
@@ -659,6 +766,7 @@
       return result;
     },
     fetchMaokuKey,
+    pushTrainingState,
     register,
     push,
     create,
@@ -668,6 +776,10 @@
     signOut,
     isSignedIn: () => Boolean(state.user && state.authorized === true),
     isEmbedded: () => state.isEmbedded,
-    pendingCount: (dashboard) => readQueue(dashboard || state.dashboard).length,
+    lastSyncedAt: () => state.lastSyncedAt,
+    pendingCount: (dashboard) => {
+      const d = dashboard || state.dashboard;
+      return d === "training" ? (readTrainingPending() ? 1 : 0) : readQueue(d).length;
+    },
   };
 })(window);

@@ -10,7 +10,7 @@ const mediaFiles = fs.readdirSync(mediaDir)
   .filter(f => f.endsWith('.webp'))
   .sort();
 
-/* 1. 生成含全量 139 帧精准清单的 PWA Service Worker (sw.js) */
+/* 1. 生成含全量帧精准清单的 PWA Service Worker (sw.js) */
 const coreAssets = [
   './',
   './index.html',
@@ -22,8 +22,8 @@ const coreAssets = [
 ];
 const mediaAssets = mediaFiles.map(f => `./media/${f}`);
 
-const swCode = `/* 力量训练手册 V2 · 全量离线缓存 Service Worker（由 build-offline.mjs 自动生成） */
-const CACHE_NAME = 'gary-strength-v2-20261217';
+const swCode = `/* 力量训练手册 V3 · 全量离线缓存 Service Worker（由 build-offline.mjs 自动生成） */
+const CACHE_NAME = 'gary-strength-v3-20261219';
 const CORE_ASSETS = ${JSON.stringify(coreAssets, null, 2)};
 const MEDIA_ASSETS = ${JSON.stringify(mediaAssets, null, 2)};
 
@@ -31,7 +31,7 @@ self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
     await cache.addAll(CORE_ASSETS);
-    // 分批预缓存全部 139 帧动作线稿，避免并发拥塞
+    // 分批预缓存全部 ${mediaAssets.length} 帧动作线稿，避免并发拥塞
     const batchSize = 12;
     for (let i = 0; i < MEDIA_ASSETS.length; i += batchSize) {
       const slice = MEDIA_ASSETS.slice(i, i + batchSize);
@@ -104,6 +104,7 @@ let offlineHtml = html
   .replace(/<link rel="manifest" href="\.\/manifest\.json">\s*/i, '')
   .replace(/<link rel="icon" type="image\/svg\+xml" href="\.\/icon\.svg">/i, `<link rel="icon" type="image/svg+xml" href="${iconDataUri}">`)
   .replace(/<link rel="stylesheet" href="\.\/style\.css">/i, `<style>\n${css}\n</style>`)
+  .replace(/<script defer src="\.\.\/shared\/notion-sync\.js(?:\?[^"]*)?"><\/script>\s*/i, '')
   .replace(
     /<script defer src="\.\/data\.js"><\/script>\s*<script defer src="\.\/app\.js"><\/script>/i,
     `<script>\nwindow.TRAINING_OFFLINE_SINGLEFILE = true;\nwindow.TRAINING_INLINE_MEDIA = ${JSON.stringify(inlineMedia)};\n</script>\n<script>\n${safeInlineScript(dataJs)}\n</script>\n<script>\n${safeInlineScript(appJs)}\n</script>`

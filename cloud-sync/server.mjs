@@ -33,7 +33,7 @@ const NOTION_VERSION_LEGACY = "2022-06-28";
 const FETCH_TIMEOUT_MS = 20000;
 const MAX_RETRIES = 3;
 const CACHE_TTL_MS = 45_000;
-const MAX_BODY_BYTES = 256 * 1024;
+const MAX_BODY_BYTES = 512 * 1024;
 
 // Initialize Firebase Admin (only projectId is required for verifying Firebase Auth ID tokens)
 if (!admin.apps.length) {
@@ -229,7 +229,7 @@ function setCorsHeaders(req, res) {
   res.setHeader("Vary", "Origin");
   if (isAllowedOrigin(origin)) {
     res.setHeader("Access-Control-Allow-Origin", origin);
-    res.setHeader("Access-Control-Allow-Methods", "GET, POST, PATCH, OPTIONS");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, OPTIONS");
     res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type");
     res.setHeader("Access-Control-Max-Age", "86400");
   }
@@ -391,6 +391,7 @@ const server = http.createServer(async (req, res) => {
         ok: true,
         service: "gary-dashboards-sync",
         dashboards: VALID_DASHBOARDS,
+        trainingSync: true,
       });
       return;
     }
@@ -424,6 +425,51 @@ const server = http.createServer(async (req, res) => {
         alg: "AES-GCM",
         ivBytes: 12,
       });
+      return;
+    }
+
+    // GET /api/training/state — owner-only Firestore-backed training log
+    if (req.method === "GET" && pathname === "/api/training/state") {
+      const snap = await admin.firestore().collection("training_state").doc("owner").get();
+      const data = snap.exists ? snap.data() : null;
+      sendJson(req, res, 200, {
+        ok: true,
+        state: data,
+        updatedAt: data?.updatedAt || null,
+      });
+      return;
+    }
+
+    // PUT /api/training/state — save owner training state snapshot to Firestore
+    if (req.method === "PUT" && pathname === "/api/training/state") {
+      const body = await readJsonBody(req);
+      if (!body || typeof body !== "object" || Array.isArray(body)) {
+        sendJson(req, res, 400, { error: "Invalid training state payload" });
+        return;
+      }
+      const weeks = body.weeks && typeof body.weeks === "object" && !Array.isArray(body.weeks)
+        ? body.weeks
+        : {};
+      const lastWeights = body.lastWeights && typeof body.lastWeights === "object" && !Array.isArray(body.lastWeights)
+        ? body.lastWeights
+        : {};
+      const updatedAt = typeof body.updatedAt === "string" && body.updatedAt
+        ? body.updatedAt
+        : new Date().toISOString();
+      const payload = {
+        version: 3,
+        split: body.split === "upper-lower" ? "upper-lower" : "bodypart",
+        activeSession: typeof body.activeSession === "string" ? body.activeSession.slice(0, 40) : "chest",
+        mode: body.mode === "m30" ? "m30" : "m45",
+        autoTimer: Boolean(body.autoTimer),
+        timerSound: body.timerSound !== false,
+        weeks,
+        lastWeights,
+        updatedAt,
+        savedBy: user.email,
+      };
+      await admin.firestore().collection("training_state").doc("owner").set(payload, { merge: false });
+      sendJson(req, res, 200, { ok: true, updatedAt });
       return;
     }
 
