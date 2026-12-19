@@ -10,14 +10,22 @@
     projectId: "bright-insight-0skhn",
     storageBucket: "bright-insight-0skhn.firebasestorage.app",
   };
-  const ALLOWED_EMAIL = "garykoo29@gmail.com";
   const QUEUE_PREFIX = "gary.notion-sync.queue.v1.";
   const FIREBASE_SDK_VER = "11.1.0";
+  const RELOAD_ON_SIGNOUT = new Set([
+    "books",
+    "steam",
+    "cosmic",
+    "series",
+    "business-english",
+    "maoku",
+  ]);
 
   const state = {
     dashboard: "",
     handlers: null,
     user: null,
+    authorized: null, // null = unchecked, true = server verified, false = 403 denied
     authReady: false,
     auth: null,
     firebaseMod: null,
@@ -76,6 +84,22 @@
     }).format(d);
   }
 
+  function notifyAuthChange() {
+    if (typeof state.handlers?.onAuthChange === "function") {
+      try {
+        state.handlers.onAuthChange({
+          ready: state.authReady,
+          signedIn: Boolean(state.user),
+          authorized: state.authorized === true,
+          denied: state.authorized === false,
+          error: state.lastError,
+        });
+      } catch (err) {
+        console.warn("[GaryNotionSync] onAuthChange error:", err);
+      }
+    }
+  }
+
   function setFlash(msg, ms = 3200) {
     state.flashMessage = msg;
     renderWidget();
@@ -89,7 +113,7 @@
   }
 
   function ensureWidget() {
-    if (state.widget || !document.body) return;
+    if (state.handlers?.hideWidget || state.widget || !document.body) return;
     const host = document.createElement("div");
     host.id = "gary-notion-sync-root";
     host.style.cssText =
@@ -132,9 +156,9 @@
           .label { max-width: 155px; }
         }
       </style>
-      <div class="pill" part="pill" role="region" aria-label="Notion 双向同步">
+      <div class="pill" part="pill" role="region" aria-label="私人数据同步">
         <span class="dot" id="dot" aria-hidden="true"></span>
-        <span class="label" id="label">Notion 同步准备中…</span>
+        <span class="label" id="label">同步准备中…</span>
         <button type="button" class="primary hidden" id="btnSignIn">Google 登录</button>
         <a class="btn primary hidden" id="linkStandalone" target="_blank" rel="noopener noreferrer">在浏览器打开登录</a>
         <button type="button" class="primary hidden" id="btnRetry">立即同步</button>
@@ -167,6 +191,7 @@
     const { dot, label, btnSignIn, linkStandalone, btnRetry, btnRefresh, btnSignOut } = state.widget;
     const pending = readQueue(state.dashboard).length;
     const isHttpsOrLocal = location.protocol === "https:" || location.protocol === "http:";
+    const isVaultOnly = state.dashboard === "maoku";
 
     btnSignIn.classList.add("hidden");
     linkStandalone.classList.add("hidden");
@@ -182,7 +207,7 @@
 
     if (state.syncing || state.pulling) {
       dot.className = "dot busy";
-      label.textContent = state.syncing ? "正在写入 Notion…" : "正在同步 Notion…";
+      label.textContent = state.syncing ? "正在写入 Notion…" : "正在同步私人记录…";
       return;
     }
 
@@ -194,10 +219,12 @@
         linkStandalone.classList.remove("hidden");
       } else if (!state.user) {
         btnSignIn.classList.remove("hidden");
+      } else if (state.authorized === false) {
+        // Unauthorized account: only allow sign-out
       } else if (pending > 0) {
         btnRetry.textContent = `重试 (${pending})`;
         btnRetry.classList.remove("hidden");
-      } else {
+      } else if (!isVaultOnly) {
         btnRefresh.classList.remove("hidden");
       }
       if (state.user) btnSignOut.classList.remove("hidden");
@@ -208,7 +235,9 @@
       dot.className = pending > 0 ? "dot warn" : "dot";
       label.textContent = pending > 0
         ? `待写回 Notion（${pending} 项）`
-        : "Notion 双向同步";
+        : isVaultOnly
+          ? "私密手账已锁定"
+          : "登录同步个人记录";
       if (state.isEmbedded) {
         linkStandalone.href = location.href;
         linkStandalone.classList.remove("hidden");
@@ -219,15 +248,20 @@
       return;
     }
 
-    const email = String(state.user.email || "").toLowerCase();
-    if (email !== ALLOWED_EMAIL) {
+    if (state.authorized === false) {
       dot.className = "dot err";
-      label.textContent = `无权限（需 ${ALLOWED_EMAIL}）`;
+      label.textContent = "当前账号无访问权限";
       btnSignOut.classList.remove("hidden");
       return;
     }
 
-    if (pending > 0) {
+    if (state.authorized === null) {
+      dot.className = "dot busy";
+      label.textContent = "正在验证身份…";
+      return;
+    }
+
+    if (pending > 0 && !isVaultOnly) {
       dot.className = "dot warn";
       label.textContent = `待写回 Notion（${pending} 项）`;
       btnRetry.textContent = "立即同步";
@@ -239,18 +273,26 @@
     dot.className = "dot ok";
     if (state.flashMessage) {
       label.textContent = state.flashMessage;
+    } else if (isVaultOnly) {
+      label.textContent = "私密手账已解锁";
     } else if (state.lastSyncedAt) {
-      label.textContent = `Notion 已双向连通 · ${formatShortTime(state.lastSyncedAt)}`;
+      label.textContent = `私人记录已同步 · ${formatShortTime(state.lastSyncedAt)}`;
     } else {
       label.textContent = "Notion 已双向连通";
     }
-    btnRefresh.classList.remove("hidden");
+    if (!isVaultOnly) btnRefresh.classList.remove("hidden");
     btnSignOut.classList.remove("hidden");
   }
 
+  let liveUser = null;
+
   async function initFirebase() {
     if (state.auth) return state.auth;
-    if (location.protocol !== "https:" && location.protocol !== "http:") return null;
+    if (location.protocol !== "https:" && location.protocol !== "http:") {
+      state.authReady = true;
+      notifyAuthChange();
+      return null;
+    }
     try {
       const [appMod, authMod] = await Promise.all([
         import(`https://www.gstatic.com/firebasejs/${FIREBASE_SDK_VER}/firebase-app.js`),
@@ -261,18 +303,44 @@
       state.auth = auth;
       state.firebaseMod = authMod;
       authMod.onAuthStateChanged(auth, async (user) => {
-        if (liveUser && liveUser !== user && ["books","steam","cosmic"].includes(state.dashboard)) {
+        if (liveUser && liveUser !== user && RELOAD_ON_SIGNOUT.has(state.dashboard)) {
           liveUser = null;
           location.reload();
           return;
         }
         state.user = user || null;
+        state.authorized = user ? null : null;
         state.authReady = true;
         state.lastError = "";
         renderWidget();
-        if (user && String(user.email || "").toLowerCase() === ALLOWED_EMAIL) {
-          await flushQueue({ interactive: false });
-          await pullLive({ fresh: false, showFeedback: false });
+        notifyAuthChange();
+
+        if (!user) return;
+
+        try {
+          const owner = user;
+          await apiRequest("GET", "/api/me");
+          if (owner !== state.user) return;
+          state.authorized = true;
+          liveUser = owner;
+          renderWidget();
+          notifyAuthChange();
+
+          if (state.dashboard !== "maoku") {
+            await flushQueue({ interactive: false });
+            await pullLive({ fresh: false, showFeedback: false });
+          }
+        } catch (err) {
+          if (user !== state.user) return;
+          if (err?.status === 403) {
+            state.authorized = false;
+            state.lastError = "当前账号无访问权限";
+          } else {
+            state.authorized = null;
+            state.lastError = "连接同步服务失败，请稍后重试";
+          }
+          renderWidget();
+          notifyAuthChange();
         }
       });
       return auth;
@@ -280,6 +348,7 @@
       console.warn("[GaryNotionSync] Firebase init skipped:", err);
       state.authReady = true;
       renderWidget();
+      notifyAuthChange();
       return null;
     }
   }
@@ -295,13 +364,13 @@
     if (!auth || !state.firebaseMod) {
       state.lastError = "当前网络无法加载登录组件";
       renderWidget();
+      notifyAuthChange();
       return null;
     }
     try {
       state.lastError = "";
       renderWidget();
       const provider = new state.firebaseMod.GoogleAuthProvider();
-      provider.setCustomParameters({ login_hint: ALLOWED_EMAIL });
       const cred = await state.firebaseMod.signInWithPopup(auth, provider);
       state.user = cred.user;
       renderWidget();
@@ -316,6 +385,7 @@
         state.lastError = "登录失败，请重试";
       }
       renderWidget();
+      notifyAuthChange();
       return null;
     }
   }
@@ -325,8 +395,10 @@
     try {
       await state.firebaseMod.signOut(state.auth);
       state.user = null;
+      state.authorized = null;
       state.lastError = "";
       renderWidget();
+      notifyAuthChange();
     } catch {
       // ignore
     }
@@ -373,10 +445,16 @@
     return data;
   }
 
-  let liveUser = null;
+  async function fetchMaokuKey() {
+    if (!state.user || state.authorized !== true) {
+      throw Object.assign(new Error("请先使用本人 Google 账号登录"), { status: 401 });
+    }
+    return apiRequest("GET", "/api/maoku/key");
+  }
+
   async function pullLive({ fresh = false, showFeedback = false } = {}) {
-    if (!state.dashboard || !state.user) return null;
-    if (String(state.user.email || "").toLowerCase() !== ALLOWED_EMAIL) return null;
+    if (!state.dashboard || state.dashboard === "maoku" || !state.user) return null;
+    if (state.authorized === false) return null;
     if (state.pulling) return null;
 
     state.pulling = true;
@@ -387,19 +465,23 @@
       const owner = state.user;
       const payload = await apiRequest("GET", `/api/state/${state.dashboard}${suffix}`);
       if (owner !== state.user) return null;
+      state.authorized = true;
       liveUser = owner;
       state.lastSyncedAt = payload.syncedAt || new Date().toISOString();
       if (typeof state.handlers?.onLiveState === "function") {
         state.handlers.onLiveState(payload);
       }
       if (showFeedback) setFlash("已从 Notion 刷新");
+      notifyAuthChange();
       return payload;
     } catch (err) {
       if (err?.status === 403) {
-        state.lastError = `无权限（需 ${ALLOWED_EMAIL}）`;
+        state.authorized = false;
+        state.lastError = "当前账号无访问权限";
       } else {
         state.lastError = "拉取 Notion 失败，请稍后重试";
       }
+      notifyAuthChange();
       return null;
     } finally {
       state.pulling = false;
@@ -423,7 +505,6 @@
         item: prev.item || entry.item ? { ...(prev.item || {}), ...(entry.item || {}) } : undefined,
         queuedAt: new Date().toISOString(),
       };
-      // If both played/done and liked were edited before flushing, drop single-key restriction
       if (prev.patch?.changedKey && entry.patch?.changedKey && prev.patch.changedKey !== entry.patch.changedKey) {
         delete list[idx].patch.changedKey;
       }
@@ -436,7 +517,7 @@
 
   async function flushQueue({ interactive = false } = {}) {
     const dashboard = state.dashboard;
-    if (!dashboard) return;
+    if (!dashboard || dashboard === "maoku") return;
     let queue = readQueue(dashboard);
     if (!queue.length) return;
 
@@ -448,7 +529,7 @@
       const u = await signIn();
       if (!u) return;
     }
-    if (String(state.user?.email || "").toLowerCase() !== ALLOWED_EMAIL) {
+    if (state.authorized === false) {
       renderWidget();
       return;
     }
@@ -462,7 +543,6 @@
     let syncedCount = 0;
 
     try {
-      // Snapshot queue and drain sequentially
       queue = readQueue(dashboard);
       for (const op of queue) {
         try {
@@ -486,6 +566,7 @@
             patch: op.patch,
           });
           syncedCount++;
+          state.authorized = true;
           state.lastSyncedAt = result.updated || new Date().toISOString();
           if (typeof state.handlers?.onSynced === "function") {
             state.handlers.onSynced({ op, result });
@@ -493,7 +574,8 @@
         } catch (err) {
           remaining.push(op);
           if (err?.status === 403) {
-            state.lastError = `无权限（需 ${ALLOWED_EMAIL}）`;
+            state.authorized = false;
+            state.lastError = "当前账号无访问权限";
             break;
           } else if (err?.status === 404) {
             state.lastError = "Notion 中未找到该条目";
@@ -503,7 +585,6 @@
         }
       }
     } finally {
-      // Merge any new ops queued while flushing
       const latest = readQueue(dashboard);
       const flushedIds = new Set(queue.map((q) => q.queuedAt + ":" + (q.id || q.title || q.term || "")));
       const newlyAdded = latest.filter((q) => !flushedIds.has(q.queuedAt + ":" + (q.id || q.title || q.term || "")));
@@ -515,7 +596,7 @@
       } else {
         renderWidget();
       }
-      if (newlyAdded.length > 0 && remaining.length === 0 && state.user) {
+      if (newlyAdded.length > 0 && remaining.length === 0 && state.user && state.authorized === true) {
         scheduleFlush(250);
       }
     }
@@ -531,13 +612,13 @@
   function push(dashboard, payload) {
     if (!dashboard || !payload) return;
     enqueue(dashboard, { ...payload, mode: "patch" });
-    if (state.user) scheduleFlush(280);
+    if (state.user && state.authorized === true) scheduleFlush(280);
   }
 
   function create(dashboard, payload) {
     if (!dashboard || !payload) return;
     enqueue(dashboard, { ...payload, mode: "create", createIfMissing: true });
-    if (state.user) scheduleFlush(150);
+    if (state.user && state.authorized === true) scheduleFlush(150);
   }
 
   function register(dashboard, handlers = {}) {
@@ -553,24 +634,31 @@
       initFirebase();
     }
     window.addEventListener("online", () => {
-      if (state.user) flushQueue({ interactive: false });
+      if (state.user && state.authorized === true) flushQueue({ interactive: false });
     });
   }
 
   global.GaryNotionSync = {
     API_BASE,
-    journalReady: () => !!liveUser && liveUser === state.user,
+    journalReady: () => Boolean(liveUser && liveUser === state.user && state.authorized === true),
     freshJournal: async () => {
-      if (!liveUser || liveUser !== state.user) throw Error("请先登录并同步。");
-      if (readQueue(state.dashboard).length) throw Error("请先同步待写入的记录，再保存随手记。");
-      return apiRequest("GET", "/api/state/"+state.dashboard+"?fresh=1");
+      if (!liveUser || liveUser !== state.user || state.authorized !== true) {
+        throw Error("请先登录并同步。");
+      }
+      if (readQueue(state.dashboard).length) {
+        throw Error("请先同步待写入的记录，再保存随手记。");
+      }
+      return apiRequest("GET", "/api/state/" + state.dashboard + "?fresh=1");
     },
-    writeJournal: async body => {
-      if (!liveUser || liveUser !== state.user || !body.pageId) throw Error("请重新同步。");
-      const result = await apiRequest("PATCH", "/api/sync/"+state.dashboard, body);
+    writeJournal: async (body) => {
+      if (!liveUser || liveUser !== state.user || state.authorized !== true || !body.pageId) {
+        throw Error("请重新同步。");
+      }
+      const result = await apiRequest("PATCH", "/api/sync/" + state.dashboard, body);
       if (!result?.ok || result.skipped) throw Error("未能写入，请刷新后再试。");
       return result;
     },
+    fetchMaokuKey,
     register,
     push,
     create,
@@ -578,7 +666,8 @@
     flushQueue,
     signIn,
     signOut,
-    isSignedIn: () => Boolean(state.user && String(state.user.email || "").toLowerCase() === ALLOWED_EMAIL),
+    isSignedIn: () => Boolean(state.user && state.authorized === true),
+    isEmbedded: () => state.isEmbedded,
     pendingCount: (dashboard) => readQueue(dashboard || state.dashboard).length,
   };
 })(window);

@@ -6,8 +6,7 @@ window.BOOKS_DATA = {
     "generatedAt": "2026-12-18",
     "ratingSnapshot": "2026-12",
     "libraryCount": 118,
-    "discoveryCount": 97,
-    "notionDatabaseId": "43354584-e153-81eb-a904-f96a26de4435"
+    "discoveryCount": 97
   },
   "partitions": [
     {
@@ -204,7 +203,7 @@ window.BOOKS_DATA = {
       "volume": null,
       "shelf": "",
       "collectionSources": [],
-      "versionScope": "按题名记录读过，具体卷次待确认，不计为全系列读完。",
+      "versionScope": "",
       "summary": "从古董鉴定入手，看真假如何牵动家族旧事。",
       "ratings": {
         "douban": {
@@ -219,26 +218,21 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/11612936/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e15381028e4beef6f3bd3b17",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/gudong-juzhongju.webp",
       "match": null,
       "initialRecord": {
-        "status": "read",
+        "status": "unknown",
         "preference": "",
         "favorite": false,
         "rating": null,
-        "progress": 100,
+        "progress": 0,
         "progressText": "",
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-16 10:12:54Z"
+        "updated": ""
       }
     },
     {
@@ -256,11 +250,9 @@ window.BOOKS_DATA = {
       ],
       "series": "世纪三部曲",
       "volume": null,
-      "shelf": "A13–15",
-      "collectionSources": [
-        "实体书架"
-      ],
-      "versionScope": "Ⅰ、Ⅱ、Ⅲ 三册齐，合记一部。",
+      "shelf": "",
+      "collectionSources": [],
+      "versionScope": "",
       "summary": "一战前夜至战后，英、德、俄、美五户不同阶层的家族命运交织，在矿井、议会与战壕间折射 20 世纪初的剧变。",
       "ratings": {
         "douban": {
@@ -276,11 +268,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/26698660/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e15381af8a0febddd1daf6ca",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/fall-of-giants.webp",
@@ -295,7 +282,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:33Z"
+        "updated": ""
       }
     },
     {
@@ -329,26 +316,21 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/26899537/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e1538192b6cbc8eeb782ac6b",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/changan-12-shichen.webp",
       "match": null,
       "initialRecord": {
-        "status": "read",
+        "status": "unknown",
         "preference": "",
         "favorite": false,
         "rating": null,
-        "progress": 100,
+        "progress": 0,
         "progressText": "",
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 11:44:53Z"
+        "updated": ""
       }
     },
     {
@@ -383,26 +365,21 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/36104107/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43854584e1538113ae3dc32486e97f8d",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/changan-lizhi.webp",
       "match": null,
       "initialRecord": {
-        "status": "read",
+        "status": "unknown",
         "preference": "",
         "favorite": false,
         "rating": null,
-        "progress": 100,
+        "progress": 0,
         "progressText": "",
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-16 10:12:47Z"
+        "updated": ""
       }
     },
     {
@@ -436,11 +413,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/1506842/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43854584e1538139ae8ef8a015e72baa",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/fengqi-longxi.webp",
@@ -455,7 +427,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-16 10:12:47Z"
+        "updated": ""
       }
     },
     {
@@ -473,10 +445,8 @@ window.BOOKS_DATA = {
       ],
       "series": "",
       "volume": null,
-      "shelf": "B16",
-      "collectionSources": [
-        "实体书架"
-      ],
+      "shelf": "",
+      "collectionSources": [],
       "versionScope": "",
       "summary": "贪嘴的汉武帝使者唐蒙出使南越，原本只为寻访一道枸酱美味，却顺着饮食与商道线索撞进汉越博弈的暗局。",
       "ratings": {
@@ -491,26 +461,21 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/36710597/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e15381b6831bcfe0ba92899f",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/shinan-zhitu.webp",
       "match": null,
       "initialRecord": {
-        "status": "read",
+        "status": "unknown",
         "preference": "",
         "favorite": false,
         "rating": null,
-        "progress": 100,
+        "progress": 0,
         "progressText": "",
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-16 10:13:41Z"
+        "updated": ""
       }
     },
     {
@@ -544,26 +509,21 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/37271274/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43854584e15381c79601f51a873d07a7",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/isaka-777.webp",
       "match": null,
       "initialRecord": {
-        "status": "want",
+        "status": "unknown",
         "preference": "",
         "favorite": false,
         "rating": null,
         "progress": 0,
-        "progressText": "尚未开读。最近阅读时间零碎，想先回顾杀手系列前作，再读《777》。",
+        "progressText": "",
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-16 10:23:35Z"
+        "updated": ""
       }
     },
     {
@@ -581,11 +541,9 @@ window.BOOKS_DATA = {
       ],
       "series": "",
       "volume": null,
-      "shelf": "B18",
-      "collectionSources": [
-        "实体书架"
-      ],
-      "versionScope": "黑色书盒，内书《忒修斯之船》。",
+      "shelf": "",
+      "collectionSources": [],
+      "versionScope": "",
       "summary": "一本图书馆旧书《忒修斯之船》夹满剪报、明信片与手写眉批，两位陌生读者在书页边缘接力追查失踪作家的秘密。",
       "ratings": {
         "douban": {
@@ -599,11 +557,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/26356515/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e15381b385fad8b177841aa1",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/ship-of-theseus-s.webp",
@@ -618,7 +571,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:36Z"
+        "updated": ""
       }
     },
     {
@@ -636,11 +589,9 @@ window.BOOKS_DATA = {
       ],
       "series": "馆系列",
       "volume": null,
-      "shelf": "B21",
-      "collectionSources": [
-        "实体书架"
-      ],
-      "versionScope": "馆系列 04",
+      "shelf": "",
+      "collectionSources": [],
+      "versionScope": "",
       "summary": "年轻画家继承了建筑师中村青司设计的京都老宅「人偶馆」，搬入后却接连收到匿名威胁信并目睹诡异事件。",
       "ratings": {
         "douban": {
@@ -655,11 +606,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/26771724/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e15381f88690db64c4ce54ff",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/ningyoukan.webp",
@@ -674,7 +620,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:36Z"
+        "updated": ""
       }
     },
     {
@@ -692,10 +638,8 @@ window.BOOKS_DATA = {
       ],
       "series": "",
       "volume": null,
-      "shelf": "A02",
-      "collectionSources": [
-        "实体书架"
-      ],
+      "shelf": "",
+      "collectionSources": [],
       "versionScope": "",
       "summary": "物理学家汤川学面对五起手法离奇的案件，用实验与逻辑拆穿看似超自然的伪装，同时直面棘手的人情困境。",
       "ratings": {
@@ -710,11 +654,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/3926665/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e15381d68c19e49f1d118618",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/galileo-kunou.webp",
@@ -729,7 +668,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:33Z"
+        "updated": ""
       }
     },
     {
@@ -746,11 +685,9 @@ window.BOOKS_DATA = {
       ],
       "series": "馆系列",
       "volume": null,
-      "shelf": "B20",
-      "collectionSources": [
-        "实体书架"
-      ],
-      "versionScope": "馆系列 01",
+      "shelf": "",
+      "collectionSources": [],
+      "versionScope": "",
       "summary": "大学推理社七名成员登上孤岛「十角馆」合宿，岛上连环命案与本土寄出的死者来信同步推进，开启日本新本格浪潮。",
       "ratings": {
         "douban": {
@@ -765,11 +702,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/26771717/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e153819b9185fd78b8825d06",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/jukkakukan.webp",
@@ -784,7 +716,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:36Z"
+        "updated": ""
       }
     },
     {
@@ -801,10 +733,8 @@ window.BOOKS_DATA = {
       ],
       "series": "",
       "volume": null,
-      "shelf": "B03",
-      "collectionSources": [
-        "实体书架"
-      ],
+      "shelf": "",
+      "collectionSources": [],
       "versionScope": "",
       "summary": "天下一大五郎和警察搭档专门吐槽密室、不在场证明与叙述性诡计等推理套路，在戏仿中完成一连串反常规破案。",
       "ratings": {
@@ -819,11 +749,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/4264003/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e153810c92dbee6990e1b705",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/meitantei-okite.webp",
@@ -838,7 +763,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:35Z"
+        "updated": ""
       }
     },
     {
@@ -856,10 +781,8 @@ window.BOOKS_DATA = {
       ],
       "series": "",
       "volume": null,
-      "shelf": "B19",
-      "collectionSources": [
-        "实体书架"
-      ],
+      "shelf": "",
+      "collectionSources": [],
       "versionScope": "",
       "summary": "丈夫在家中喝下毒咖啡身亡，身在远方的妻子拥有铁板钉钉的不在场证明，汤川学面对的是一场近乎无解的「虚数解」犯罪。",
       "ratings": {
@@ -874,26 +797,21 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/6784976/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e15381708d0aeea486ee5004",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/seijo-no-kyusai.webp",
       "match": null,
       "initialRecord": {
-        "status": "read",
+        "status": "unknown",
         "preference": "",
         "favorite": false,
         "rating": null,
-        "progress": 100,
+        "progress": 0,
         "progressText": "",
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-16 10:17:03Z"
+        "updated": ""
       }
     },
     {
@@ -911,11 +829,9 @@ window.BOOKS_DATA = {
       ],
       "series": "",
       "volume": null,
-      "shelf": "A36",
-      "collectionSources": [
-        "实体书架"
-      ],
-      "versionScope": "Inferno",
+      "shelf": "",
+      "collectionSources": [],
+      "versionScope": "",
       "summary": "符号学者罗伯特·兰登在佛罗伦萨医院失忆醒来，循着但丁《神曲》与波提切利《地狱地图》的线索，在欧洲多城展开追踪。",
       "ratings": {
         "douban": {
@@ -929,11 +845,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/25756947/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e15381329baeddc68da9ec00",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/dan-brown-inferno.webp",
@@ -948,7 +859,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:35Z"
+        "updated": ""
       }
     },
     {
@@ -966,10 +877,8 @@ window.BOOKS_DATA = {
       ],
       "series": "",
       "volume": null,
-      "shelf": "A35",
-      "collectionSources": [
-        "实体书架"
-      ],
+      "shelf": "",
+      "collectionSources": [],
       "versionScope": "",
       "summary": "罗伯特·兰登受邀来到华盛顿国会大厦，却在十二小时内卷入与共济会符号、古老密室与失踪导师相关的连环解谜。",
       "ratings": {
@@ -984,26 +893,21 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/30181694/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e15381e68964f2b03425c9c2",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/lost-symbol.webp",
       "match": null,
       "initialRecord": {
-        "status": "read",
+        "status": "unknown",
         "preference": "",
         "favorite": false,
         "rating": null,
-        "progress": 100,
+        "progress": 0,
         "progressText": "",
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-16 00:09:01Z"
+        "updated": ""
       }
     },
     {
@@ -1048,26 +952,21 @@ window.BOOKS_DATA = {
           "label": "Goodreads",
           "url": "https://www.goodreads.com/book/show/8686068",
           "kind": "goodreads"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e15381928ff0e19aa3be7f0d",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/suspect-x.webp",
       "match": null,
       "initialRecord": {
-        "status": "read",
+        "status": "unknown",
         "preference": "",
         "favorite": false,
         "rating": null,
-        "progress": 100,
+        "progress": 0,
         "progressText": "",
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 11:44:53Z"
+        "updated": ""
       }
     },
     {
@@ -1101,11 +1000,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/34778578/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43854584e1538190b00ae772e9e3af4a",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/ax-isaka.webp",
@@ -1116,11 +1010,11 @@ window.BOOKS_DATA = {
         "favorite": false,
         "rating": null,
         "progress": 0,
-        "progressText": "可能尚未读完，完成状态待确认。",
+        "progressText": "",
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-16 00:01:49Z"
+        "updated": ""
       }
     },
     {
@@ -1154,26 +1048,21 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/26877752/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e153817db5e9c0045c99c196",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/akui-malice.webp",
       "match": null,
       "initialRecord": {
-        "status": "read",
+        "status": "unknown",
         "preference": "",
         "favorite": false,
         "rating": null,
-        "progress": 100,
+        "progress": 0,
         "progressText": "",
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-16 10:17:04Z"
+        "updated": ""
       }
     },
     {
@@ -1191,10 +1080,8 @@ window.BOOKS_DATA = {
       ],
       "series": "",
       "volume": null,
-      "shelf": "A09",
-      "collectionSources": [
-        "实体书架"
-      ],
+      "shelf": "",
+      "collectionSources": [],
       "versionScope": "",
       "summary": "大学生秋内目睹好友被一只向来温顺的宠物狗突然袭击致死，他与几位同伴试图弄清「狗为何突然咬人」背后的隐情。",
       "ratings": {
@@ -1209,11 +1096,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/4821212/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e15381278406dfe4d8f784d6",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/solomon-dog.webp",
@@ -1228,7 +1110,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:33Z"
+        "updated": ""
       }
     },
     {
@@ -1262,26 +1144,21 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/4074636/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e153815681d9dea84af84796",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/houkago.webp",
       "match": null,
       "initialRecord": {
-        "status": "read",
-        "preference": "喜欢",
-        "favorite": true,
+        "status": "unknown",
+        "preference": "",
+        "favorite": false,
         "rating": null,
-        "progress": 100,
+        "progress": 0,
         "progressText": "",
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-16 10:17:04Z"
+        "updated": ""
       }
     },
     {
@@ -1299,10 +1176,8 @@ window.BOOKS_DATA = {
       ],
       "series": "",
       "volume": null,
-      "shelf": "B02",
-      "collectionSources": [
-        "实体书架"
-      ],
+      "shelf": "",
+      "collectionSources": [],
       "versionScope": "",
       "summary": "刚调任日本桥署的刑警加贺恭一郎，走访人形町的仙贝店、料亭与钟表铺，在九段邻里日常的善意谎言中拼出命案真相。",
       "ratings": {
@@ -1317,11 +1192,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/6746289/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e1538182b27bf23b74f61163",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/shinzanmono.webp",
@@ -1336,7 +1206,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:35Z"
+        "updated": ""
       }
     },
     {
@@ -1354,10 +1224,8 @@ window.BOOKS_DATA = {
       ],
       "series": "",
       "volume": null,
-      "shelf": "B07",
-      "collectionSources": [
-        "实体书架"
-      ],
+      "shelf": "",
+      "collectionSources": [],
       "versionScope": "",
       "summary": "未来学家在毕尔巴鄂古根海姆博物馆预告将公布颠覆宗教的科学发现却突遭变故，兰登借助 AI 助手在西班牙追寻那段被掩藏的演示。",
       "ratings": {
@@ -1372,11 +1240,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/30170243/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e153816d9ad9eadf5f877088",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/dan-brown-origin.webp",
@@ -1391,7 +1254,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:35Z"
+        "updated": ""
       }
     },
     {
@@ -1425,26 +1288,21 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/34786085/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43854584e15381b7b19ceb8de5ab2e4f",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/grasshopper-isaka.webp",
       "match": null,
       "initialRecord": {
-        "status": "read",
+        "status": "unknown",
         "preference": "",
         "favorite": false,
         "rating": null,
-        "progress": 100,
+        "progress": 0,
         "progressText": "",
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-16 00:01:49Z"
+        "updated": ""
       }
     },
     {
@@ -1478,26 +1336,21 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/3785741/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43754584e153818abce3f4a4d48dd8d8",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/accuracy-of-death.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
-        "preference": "喜欢",
-        "favorite": true,
+        "preference": "",
+        "favorite": false,
         "rating": null,
         "progress": 0,
         "progressText": "",
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-15 13:38:04Z"
+        "updated": ""
       }
     },
     {
@@ -1514,11 +1367,9 @@ window.BOOKS_DATA = {
       ],
       "series": "馆系列",
       "volume": null,
-      "shelf": "B22",
-      "collectionSources": [
-        "实体书架"
-      ],
-      "versionScope": "馆系列 02",
+      "shelf": "",
+      "collectionSources": [],
+      "versionScope": "",
       "summary": "每年风暴之夜都会聚首水车馆观赏名画的宾客，在封闭的古宅里接连遭遇坠楼与消失，过去与现在的两场雨夜彼此呼应。",
       "ratings": {
         "douban": {
@@ -1533,11 +1384,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/24723004/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e1538158affadd33d4d2657c",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/suishakan.webp",
@@ -1552,7 +1398,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:36Z"
+        "updated": ""
       }
     },
     {
@@ -1569,10 +1415,8 @@ window.BOOKS_DATA = {
       ],
       "series": "",
       "volume": null,
-      "shelf": "B29",
-      "collectionSources": [
-        "实体书架"
-      ],
+      "shelf": "",
+      "collectionSources": [],
       "versionScope": "",
       "summary": "FBI 实习探员史达琳为追捕连环杀手「野牛比尔」，不得不向关押在重度监禁病房的精神病学家汉尼拔·莱克特求助。",
       "ratings": {
@@ -1587,11 +1431,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/2053133/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e15381e7a5cdf6b9b61dc71a",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/silence-of-lambs.webp",
@@ -1606,7 +1445,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:36Z"
+        "updated": ""
       }
     },
     {
@@ -1624,10 +1463,8 @@ window.BOOKS_DATA = {
       ],
       "series": "",
       "volume": null,
-      "shelf": "A04",
-      "collectionSources": [
-        "实体书架"
-      ],
+      "shelf": "",
+      "collectionSources": [],
       "versionScope": "",
       "summary": "兄妹三人追索儿时的悬案，记忆、亲情和选择交织。",
       "ratings": {
@@ -1642,26 +1479,21 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/36727352/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e15381878b3bf098769ac810",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/ryusei-no-kizuna.webp",
       "match": null,
       "initialRecord": {
-        "status": "read",
+        "status": "unknown",
         "preference": "",
         "favorite": false,
         "rating": null,
-        "progress": 100,
+        "progress": 0,
         "progressText": "",
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:32Z"
+        "updated": ""
       }
     },
     {
@@ -1695,26 +1527,21 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/34856710/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43854584e153819db12bd580a9616835",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/bullet-train-isaka.webp",
       "match": null,
       "initialRecord": {
-        "status": "read",
+        "status": "unknown",
         "preference": "",
         "favorite": false,
         "rating": null,
-        "progress": 100,
+        "progress": 0,
         "progressText": "",
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-16 00:01:49Z"
+        "updated": ""
       }
     },
     {
@@ -1731,10 +1558,8 @@ window.BOOKS_DATA = {
       ],
       "series": "",
       "volume": null,
-      "shelf": "A03",
-      "collectionSources": [
-        "实体书架"
-      ],
+      "shelf": "",
+      "collectionSources": [],
       "versionScope": "",
       "summary": "研究所致命炭疽菌遭窃并被藏匿在庞大的滑雪场中，不擅长滑雪的中年研究员被迫在暴雪与时限内搜寻线索。",
       "ratings": {
@@ -1749,11 +1574,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/35374278/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e153810aabe8ee37bab6fbf2",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/shippu-rondo.webp",
@@ -1768,7 +1588,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:33Z"
+        "updated": ""
       }
     },
     {
@@ -1786,10 +1606,8 @@ window.BOOKS_DATA = {
       ],
       "series": "",
       "volume": null,
-      "shelf": "A05",
-      "collectionSources": [
-        "实体书架"
-      ],
+      "shelf": "",
+      "collectionSources": [],
       "versionScope": "",
       "summary": "横跨十九年、完全不写主角内心独白，只借旁观者与老刑警的碎片证词，拼出一男一女在阴影里彼此依附的漫长轨迹。",
       "ratings": {
@@ -1804,11 +1622,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/10554308/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e15381fdbc70ed5d2bc2ef4b",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/byakuyako.webp",
@@ -1823,7 +1636,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:33Z"
+        "updated": ""
       }
     },
     {
@@ -1840,10 +1653,8 @@ window.BOOKS_DATA = {
       ],
       "series": "",
       "volume": null,
-      "shelf": "B01",
-      "collectionSources": [
-        "实体书架"
-      ],
+      "shelf": "",
+      "collectionSources": [],
       "versionScope": "",
       "summary": "一桩公寓女尸案的遗物台历上写满日本桥的十二座桥名，追查线索意外牵出刑警加贺恭一郎母亲离家多年的往事。",
       "ratings": {
@@ -1858,11 +1669,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/26118072/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e15381e192d9ed809adf09b1",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/inori-no-maku.webp",
@@ -1877,7 +1683,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:35Z"
+        "updated": ""
       }
     },
     {
@@ -1894,10 +1700,8 @@ window.BOOKS_DATA = {
       ],
       "series": "",
       "volume": null,
-      "shelf": "B06",
-      "collectionSources": [
-        "实体书架"
-      ],
+      "shelf": "",
+      "collectionSources": [],
       "versionScope": "",
       "summary": "汤川学系列首部短篇集，涵盖人体自燃、湖面死亡面具等五起看似怪力乱神的案件，全部归结为冷静的物理与化学原理解谜。",
       "ratings": {
@@ -1912,11 +1716,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/19951185/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e1538119b9c7fe61eee79e6b",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/tantei-galileo.webp",
@@ -1931,7 +1730,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:35Z"
+        "updated": ""
       }
     },
     {
@@ -1949,10 +1748,8 @@ window.BOOKS_DATA = {
       ],
       "series": "",
       "volume": null,
-      "shelf": "B30",
-      "collectionSources": [
-        "实体书架"
-      ],
+      "shelf": "",
+      "collectionSources": [],
       "versionScope": "",
       "summary": "数学奇才容金珍被招入绝密情报单位「701」，在破译「紫密」与「黑密」的孤独消耗中走完传奇而脆弱的一生。",
       "ratings": {
@@ -1967,11 +1764,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/25862645/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e153814990ecf5412be6dba2",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/decoded-maijia.webp",
@@ -1986,7 +1778,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:36Z"
+        "updated": ""
       }
     },
     {
@@ -2022,26 +1814,21 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/5038409/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43754584e15381c990d5fb9219cb34c6",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/golden-slumber.webp",
       "match": null,
       "initialRecord": {
         "status": "unknown",
-        "preference": "喜欢",
-        "favorite": true,
+        "preference": "",
+        "favorite": false,
         "rating": null,
         "progress": 0,
         "progressText": "",
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-15 13:38:04Z"
+        "updated": ""
       }
     },
     {
@@ -2059,11 +1846,9 @@ window.BOOKS_DATA = {
       ],
       "series": "馆系列",
       "volume": null,
-      "shelf": "B23",
-      "collectionSources": [
-        "实体书架"
-      ],
-      "versionScope": "馆系列 05",
+      "shelf": "",
+      "collectionSources": [],
+      "versionScope": "",
       "summary": "镰仓深林里摆满百余座古钟的「钟表馆」举行降灵会，九名来客被困馆中，内外两条时间线在惨案频发中悄然错位。",
       "ratings": {
         "douban": {
@@ -2078,11 +1863,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/25848819/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e1538152a610d5d90d8624d2",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/tokeikan.webp",
@@ -2097,7 +1877,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:36Z"
+        "updated": ""
       }
     },
     {
@@ -2131,11 +1911,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/27609210/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43854584e15381fb9fd2ca01dbb7a0a8",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/cheerful-gang-1.webp",
@@ -2150,7 +1925,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-16 00:02:47Z"
+        "updated": ""
       }
     },
     {
@@ -2184,26 +1959,21 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/30203733/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43854584e1538190b109fd7ed4212e76",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/cheerful-gang-3.webp",
       "match": null,
       "initialRecord": {
-        "status": "read",
+        "status": "unknown",
         "preference": "",
         "favorite": false,
         "rating": null,
-        "progress": 100,
+        "progress": 0,
         "progressText": "",
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-16 00:02:47Z"
+        "updated": ""
       }
     },
     {
@@ -2237,11 +2007,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/30157645/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43854584e153810fb8c9f5a6fbb61fbf",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/cheerful-gang-2.webp",
@@ -2256,7 +2021,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-16 00:02:47Z"
+        "updated": ""
       }
     },
     {
@@ -2274,10 +2039,8 @@ window.BOOKS_DATA = {
       ],
       "series": "",
       "volume": null,
-      "shelf": "A34",
-      "collectionSources": [
-        "实体书架"
-      ],
+      "shelf": "",
+      "collectionSources": [],
       "versionScope": "",
       "summary": "NASA 宣称在北极冰层发现藏有外星化石的陨石，白宫情报分析师奉命前往极地核实真伪，却发现背后牵动美国总统大选。",
       "ratings": {
@@ -2293,11 +2056,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/1485225/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e1538183bb4ee0f9e1ab39fc",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/deception-point.webp",
@@ -2312,7 +2070,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:34Z"
+        "updated": ""
       }
     },
     {
@@ -2330,11 +2088,9 @@ window.BOOKS_DATA = {
       ],
       "series": "",
       "volume": null,
-      "shelf": "B32",
-      "collectionSources": [
-        "实体书架"
-      ],
-      "versionScope": "小岩井译",
+      "shelf": "",
+      "collectionSources": [],
+      "versionScope": "",
       "summary": "伊坂幸太郎中短篇集，七个看似互不相关的日常奇遇，保留了他一贯轻巧跳脱的对话与暗藏伏笔的回旋结构。",
       "ratings": {
         "douban": {
@@ -2348,11 +2104,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/34857929/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e153814cb5cff1f0756cf1c3",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/gyroscope-isaka.webp",
@@ -2367,7 +2118,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:36Z"
+        "updated": ""
       }
     },
     {
@@ -2384,10 +2135,8 @@ window.BOOKS_DATA = {
       ],
       "series": "",
       "volume": null,
-      "shelf": "A11",
-      "collectionSources": [
-        "实体书架"
-      ],
+      "shelf": "",
+      "collectionSources": [],
       "versionScope": "",
       "summary": "由伍尔夫在剑桥女子学院的两场演讲扩写而成，以机智犀利的散文探讨女性创作所需的独立收入与私人空间。",
       "ratings": {
@@ -2402,11 +2151,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/34835082/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e1538198bca0c0261046db2c",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/room-of-ones-own.webp",
@@ -2421,7 +2165,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:33Z"
+        "updated": ""
       }
     },
     {
@@ -2439,10 +2183,8 @@ window.BOOKS_DATA = {
       ],
       "series": "",
       "volume": null,
-      "shelf": "A38",
-      "collectionSources": [
-        "实体书架"
-      ],
+      "shelf": "",
+      "collectionSources": [],
       "versionScope": "",
       "summary": "想退出黑帮的冈田请小弟帮忙假演分家戏码，七段穿插着小聪明与人情味的连作短篇彼此呼应。",
       "ratings": {
@@ -2458,11 +2200,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/35116754/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e1538184b539f92fba711e5d",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/rest-is-vacation.webp",
@@ -2477,7 +2214,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:35Z"
+        "updated": ""
       }
     },
     {
@@ -2494,10 +2231,8 @@ window.BOOKS_DATA = {
       ],
       "series": "",
       "volume": null,
-      "shelf": "B25",
-      "collectionSources": [
-        "实体书架"
-      ],
+      "shelf": "",
+      "collectionSources": [],
       "versionScope": "",
       "summary": "韩寒「一个」工作室推出的短篇与随笔合集，收录三十余篇围绕城市日常、青春记忆与人际片刻的轻阅读文字。",
       "ratings": {
@@ -2512,11 +2247,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/25798977/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e15381b68dfbf60926d40405",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/qu-nijia-wan.webp",
@@ -2531,7 +2261,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:36Z"
+        "updated": ""
       }
     },
     {
@@ -2548,10 +2278,8 @@ window.BOOKS_DATA = {
       ],
       "series": "",
       "volume": null,
-      "shelf": "A06",
-      "collectionSources": [
-        "实体书架"
-      ],
+      "shelf": "",
+      "collectionSources": [],
       "versionScope": "",
       "summary": "约克郡荒原上，弃儿希斯克利夫与凯瑟琳之间炽烈而失控的情感酿成横跨两代人的怨恨、出走与复仇。",
       "ratings": {
@@ -2566,11 +2294,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/3173035/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e15381529f18c86f74e33066",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/wuthering-heights.webp",
@@ -2585,7 +2308,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:33Z"
+        "updated": ""
       }
     },
     {
@@ -2603,10 +2326,8 @@ window.BOOKS_DATA = {
       ],
       "series": "",
       "volume": null,
-      "shelf": "A10",
-      "collectionSources": [
-        "实体书架"
-      ],
+      "shelf": "",
+      "collectionSources": [],
       "versionScope": "",
       "summary": "以北平小羊圈胡同祁家四代人及左邻右舍为缩影，细密书写沦陷八年间普通市民的怯懦、忍耐、背叛与气节。",
       "ratings": {
@@ -2621,11 +2342,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/3183775/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e1538190ae07e44c4f453541",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/four-generations.webp",
@@ -2640,7 +2356,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:33Z"
+        "updated": ""
       }
     },
     {
@@ -2657,11 +2373,9 @@ window.BOOKS_DATA = {
       ],
       "series": "",
       "volume": null,
-      "shelf": "A31",
-      "collectionSources": [
-        "实体书架"
-      ],
-      "versionScope": "繁体书名《因為留不住》",
+      "shelf": "",
+      "collectionSources": [],
+      "versionScope": "",
       "summary": "五月天吉他手石头的巡演随笔与图文记录，在百余场演出的间隙里写下旅途、家庭与稍纵即逝的生活片段。",
       "ratings": {
         "douban": {
@@ -2675,11 +2389,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/30407052/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e15381cba224d35d6fdbaecf",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/yinwei-liubuzhu.webp",
@@ -2694,7 +2403,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:34Z"
+        "updated": ""
       }
     },
     {
@@ -2711,10 +2420,8 @@ window.BOOKS_DATA = {
       ],
       "series": "",
       "volume": null,
-      "shelf": "B26",
-      "collectionSources": [
-        "实体书架"
-      ],
+      "shelf": "",
+      "collectionSources": [],
       "versionScope": "",
       "summary": "大萧条时期失学的兽医系青年雅各跳上一列巡回马戏团火车，在驯兽、荒诞规矩与一头倔强大象的陪伴中回望一生。",
       "ratings": {
@@ -2729,11 +2436,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/2265995/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e1538171acdedc92db148983",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/water-for-elephants.webp",
@@ -2748,7 +2450,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:36Z"
+        "updated": ""
       }
     },
     {
@@ -2768,7 +2470,7 @@ window.BOOKS_DATA = {
       "volume": null,
       "shelf": "",
       "collectionSources": [],
-      "versionScope": "神话改写，取材于《西游记》。",
+      "versionScope": "",
       "summary": "从太白金星的差事回看取经故事，神仙也有难办的协调工作。",
       "ratings": {
         "douban": {
@@ -2784,26 +2486,21 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/36328704/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e1538171a0fdd11e9868df95",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/taibai-jinxing.webp",
       "match": null,
       "initialRecord": {
-        "status": "read",
+        "status": "unknown",
         "preference": "",
         "favorite": false,
         "rating": null,
-        "progress": 100,
+        "progress": 0,
         "progressText": "",
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-16 10:12:55Z"
+        "updated": ""
       }
     },
     {
@@ -2821,10 +2518,8 @@ window.BOOKS_DATA = {
       ],
       "series": "",
       "volume": null,
-      "shelf": "B12",
-      "collectionSources": [
-        "实体书架"
-      ],
+      "shelf": "",
+      "collectionSources": [],
       "versionScope": "",
       "summary": "伍尔夫以诗人伊丽莎白·巴雷特的爱犬弗勒希的嗅觉与视角写成一部轻盈传记，侧面勾勒维多利亚时代伦敦与佛罗伦萨的生活。",
       "ratings": {
@@ -2839,11 +2534,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/3403000/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e15381c88ca9d2857456f0c6",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/flush-woolf.webp",
@@ -2858,7 +2548,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:36Z"
+        "updated": ""
       }
     },
     {
@@ -2876,10 +2566,8 @@ window.BOOKS_DATA = {
       ],
       "series": "",
       "volume": null,
-      "shelf": "B05",
-      "collectionSources": [
-        "实体书架"
-      ],
+      "shelf": "",
+      "collectionSources": [],
       "versionScope": "",
       "summary": "东野圭吾自传体随笔，自嘲年少时讨厌读书、迷恋剑道与推理的「普通差生」往事，语气直白松弛。",
       "ratings": {
@@ -2894,11 +2582,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/26576518/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e1538187b32ccdfa460a76cf",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/higashino-youth.webp",
@@ -2913,7 +2596,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:35Z"
+        "updated": ""
       }
     },
     {
@@ -2930,10 +2613,8 @@ window.BOOKS_DATA = {
       ],
       "series": "",
       "volume": null,
-      "shelf": "B09",
-      "collectionSources": [
-        "实体书架"
-      ],
+      "shelf": "",
+      "collectionSources": [],
       "versionScope": "",
       "summary": "伍尔夫的文学批评随笔集，以「非学者、只为乐趣而读」的普通读者姿态，漫谈乔叟、蒙田、奥斯汀与俄罗斯小说。",
       "ratings": {
@@ -2949,11 +2630,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/26312710/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e15381b9855dfc571f951fd8",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/common-reader.webp",
@@ -2968,7 +2644,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:35Z"
+        "updated": ""
       }
     },
     {
@@ -3002,26 +2678,21 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/37339619/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43854584e153819e88dcfb841cb6805a",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/taohuayuan-meishier.webp",
       "match": null,
       "initialRecord": {
-        "status": "read",
+        "status": "unknown",
         "preference": "",
         "favorite": false,
         "rating": null,
-        "progress": 100,
+        "progress": 0,
         "progressText": "",
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-16 10:12:47Z"
+        "updated": ""
       }
     },
     {
@@ -3038,10 +2709,8 @@ window.BOOKS_DATA = {
       ],
       "series": "",
       "volume": null,
-      "shelf": "B31",
-      "collectionSources": [
-        "实体书架"
-      ],
+      "shelf": "",
+      "collectionSources": [],
       "versionScope": "",
       "summary": "渡边淳一借医疗与职场环境解剖欲望、名利与情感失控，笔法冷静克制，偏向都市人性观察。",
       "ratings": {
@@ -3056,11 +2725,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/25963163/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e1538177adb2fbe1259f4720",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/yuleyuan-watanabe.webp",
@@ -3075,7 +2739,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:36Z"
+        "updated": ""
       }
     },
     {
@@ -3093,10 +2757,8 @@ window.BOOKS_DATA = {
       ],
       "series": "",
       "volume": null,
-      "shelf": "A08",
-      "collectionSources": [
-        "实体书架"
-      ],
+      "shelf": "",
+      "collectionSources": [],
       "versionScope": "",
       "summary": "横跨阿富汗三十年战乱，原本隔阂的两位普通女性玛丽雅姆与莱拉在同一屋檐下结成生死守望的情谊。",
       "ratings": {
@@ -3112,11 +2774,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/2143732/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e153815a9a27ce40dc1cc421",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/thousand-splendid-suns.webp",
@@ -3131,7 +2788,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:33Z"
+        "updated": ""
       }
     },
     {
@@ -3148,10 +2805,8 @@ window.BOOKS_DATA = {
       ],
       "series": "",
       "volume": null,
-      "shelf": "B10",
-      "collectionSources": [
-        "实体书架"
-      ],
+      "shelf": "",
+      "collectionSources": [],
       "versionScope": "",
       "summary": "在濑户内海孤岛的临终疗养院「狮子之家」，每周日下午的「点心日」让住客点一道记忆里最想再吃的点心，温和面对告别。",
       "ratings": {
@@ -3166,11 +2821,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/35390395/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e15381c2b1dcc0e7aa11b3b1",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/lion-snack-day.webp",
@@ -3185,7 +2835,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:35Z"
+        "updated": ""
       }
     },
     {
@@ -3202,11 +2852,9 @@ window.BOOKS_DATA = {
       ],
       "series": "",
       "volume": null,
-      "shelf": "B24",
-      "collectionSources": [
-        "实体书架"
-      ],
-      "versionScope": "范晔译",
+      "shelf": "",
+      "collectionSources": [],
+      "versionScope": "",
       "summary": "布恩迪亚家族七代人在马孔多小镇的兴衰轮回，用梦境与历史交叠的拉美叙事写出孤独、循环与遗忘。",
       "ratings": {
         "douban": {
@@ -3222,11 +2870,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/6082808/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e153810f83a9f44440a3d230",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/one-hundred-years.webp",
@@ -3241,7 +2884,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:36Z"
+        "updated": ""
       }
     },
     {
@@ -3259,10 +2902,8 @@ window.BOOKS_DATA = {
       ],
       "series": "",
       "volume": null,
-      "shelf": "A33",
-      "collectionSources": [
-        "实体书架"
-      ],
+      "shelf": "",
+      "collectionSources": [],
       "versionScope": "",
       "summary": "公元六世纪被遗忘迷雾笼罩的不列颠，一对年迈夫妇启程寻找失散的儿子，逐步触碰和平表象下被刻意掩埋的旧恨。",
       "ratings": {
@@ -3277,11 +2918,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/26575658/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e15381fbbfcceab7642b9459",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/buried-giant.webp",
@@ -3296,7 +2932,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:34Z"
+        "updated": ""
       }
     },
     {
@@ -3314,10 +2950,8 @@ window.BOOKS_DATA = {
       ],
       "series": "",
       "volume": null,
-      "shelf": "B04",
-      "collectionSources": [
-        "实体书架"
-      ],
+      "shelf": "",
+      "collectionSources": [],
       "versionScope": "",
       "summary": "三个躲进废弃杂货店的年轻人意外收到来自三十多年前的烦恼咨询信，跨时空的回信把五段人生暗暗连成一条线。",
       "ratings": {
@@ -3332,11 +2966,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/25862578/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e15381e19227f945569a3354",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/miracles-of-namiya.webp",
@@ -3351,7 +2980,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:35Z"
+        "updated": ""
       }
     },
     {
@@ -3397,11 +3026,6 @@ window.BOOKS_DATA = {
           "label": "Goodreads",
           "url": "https://www.goodreads.com/book/show/28864592.Seveneves",
           "kind": "goodreads"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43354584e1538111bd17cb33eb7fd130",
-          "kind": "notion"
         }
       ],
       "cover": "../cosmic/covers/seveneves.webp",
@@ -3416,7 +3040,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 11:44:18Z"
+        "updated": ""
       }
     },
     {
@@ -3466,26 +3090,21 @@ window.BOOKS_DATA = {
           "label": "2015 年雨果奖最佳长篇",
           "url": "https://www.thehugoawards.org/hugo-history/2015-hugo-awards/",
           "kind": "award"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43354584e15381fdbe2af3621e720167",
-          "kind": "notion"
         }
       ],
       "cover": "../cosmic/covers/three-body.webp",
       "match": 5,
       "initialRecord": {
-        "status": "read",
-        "preference": "喜欢",
-        "favorite": true,
-        "rating": 10,
-        "progress": 100,
+        "status": "unknown",
+        "preference": "",
+        "favorite": false,
+        "rating": null,
+        "progress": 0,
         "progressText": "",
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 11:44:27Z"
+        "updated": ""
       }
     },
     {
@@ -3531,11 +3150,6 @@ window.BOOKS_DATA = {
           "label": "Goodreads",
           "url": "https://www.goodreads.com/book/show/1238875",
           "kind": "goodreads"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43354584e15381519307debdd57e0681",
-          "kind": "notion"
         }
       ],
       "cover": "../cosmic/covers/mote.webp",
@@ -3550,7 +3164,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 11:44:12Z"
+        "updated": ""
       }
     },
     {
@@ -3596,11 +3210,6 @@ window.BOOKS_DATA = {
           "label": "Goodreads",
           "url": "https://www.goodreads.com/book/show/22580300",
           "kind": "goodreads"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43354584e153818fb307c117fb0ce405",
-          "kind": "notion"
         }
       ],
       "cover": "../cosmic/covers/rama.webp",
@@ -3615,7 +3224,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 11:44:22Z"
+        "updated": ""
       }
     },
     {
@@ -3660,11 +3269,6 @@ window.BOOKS_DATA = {
           "label": "Goodreads",
           "url": "https://www.goodreads.com/book/show/25346098-stories-of-your-life-and-others",
           "kind": "goodreads"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43354584e15381ce92c6d5e48dec4534",
-          "kind": "notion"
         }
       ],
       "cover": "../cosmic/covers/story-of-your-life.webp",
@@ -3679,7 +3283,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 11:44:16Z"
+        "updated": ""
       }
     },
     {
@@ -3724,11 +3328,6 @@ window.BOOKS_DATA = {
           "label": "Goodreads",
           "url": "https://www.goodreads.com/book/show/50917309-exhalation",
           "kind": "goodreads"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43354584e1538123aa0dc6fbf62701ab",
-          "kind": "notion"
         }
       ],
       "cover": "../cosmic/covers/exhalation.webp",
@@ -3743,7 +3342,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 11:44:13Z"
+        "updated": ""
       }
     },
     {
@@ -3762,11 +3361,9 @@ window.BOOKS_DATA = {
       ],
       "series": "基地系列",
       "volume": 1,
-      "shelf": "A16",
-      "collectionSources": [
-        "实体书架"
-      ],
-      "versionScope": "《银河帝国》第 01 册（全套 15 册），读客版。",
+      "shelf": "",
+      "collectionSources": [],
+      "versionScope": "",
       "summary": "心理史学预测银河帝国兴衰",
       "ratings": {
         "douban": {
@@ -3791,26 +3388,21 @@ window.BOOKS_DATA = {
           "label": "Goodreads",
           "url": "https://www.goodreads.com/book/show/9042461-foundation",
           "kind": "goodreads"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43354584e153819eb511c5e5da7214aa",
-          "kind": "notion"
         }
       ],
       "cover": "../cosmic/covers/foundation.webp",
       "match": 5,
       "initialRecord": {
-        "status": "read",
-        "preference": "喜欢",
-        "favorite": true,
-        "rating": 9,
-        "progress": 100,
+        "status": "unknown",
+        "preference": "",
+        "favorite": false,
+        "rating": null,
+        "progress": 0,
         "progressText": "",
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:32Z"
+        "updated": ""
       }
     },
     {
@@ -3828,11 +3420,9 @@ window.BOOKS_DATA = {
       ],
       "series": "基地系列",
       "volume": null,
-      "shelf": "A22",
-      "collectionSources": [
-        "实体书架"
-      ],
-      "versionScope": "《银河帝国》第 07 册（全套 15 册），读客版。",
+      "shelf": "",
+      "collectionSources": [],
+      "versionScope": "",
       "summary": "崔维兹在做出关乎银河命运的抉择后，启程寻访早已被遗忘的人类母星地球，把基地、帝国与机器人三大系列串联收束。",
       "ratings": {
         "douban": {
@@ -3846,11 +3436,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/11528308/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e1538185ade4cecf54236fe5",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/foundation-and-earth.webp",
@@ -3865,7 +3450,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:34Z"
+        "updated": ""
       }
     },
     {
@@ -3883,11 +3468,9 @@ window.BOOKS_DATA = {
       ],
       "series": "基地系列",
       "volume": null,
-      "shelf": "A17",
-      "collectionSources": [
-        "实体书架"
-      ],
-      "versionScope": "《银河帝国》第 02 册（全套 15 册），读客版。",
+      "shelf": "",
+      "collectionSources": [],
+      "versionScope": "",
       "summary": "基地先后迎战残存帝国名将与谢顿计划从未预料到的异变角色「骡」，心理史学第一次遭遇失灵危机。",
       "ratings": {
         "douban": {
@@ -3902,11 +3485,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/7065529/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e153810894e0d5e7c7a188b8",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/foundation-and-empire.webp",
@@ -3921,7 +3499,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:33Z"
+        "updated": ""
       }
     },
     {
@@ -3939,11 +3517,9 @@ window.BOOKS_DATA = {
       ],
       "series": "基地系列",
       "volume": null,
-      "shelf": "A19",
-      "collectionSources": [
-        "实体书架"
-      ],
-      "versionScope": "《银河帝国》第 04 册（全套 15 册），读客版。",
+      "shelf": "",
+      "collectionSources": [],
+      "versionScope": "",
       "summary": "年轻数学家哈里·谢顿在帝国首都川陀提出心理史学设想，随即陷入政治追捕，在逃亡途中逐步摸索预测文明规律的可能。",
       "ratings": {
         "douban": {
@@ -3957,11 +3533,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/11525217/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e15381cd88e8f2ea11e5424b",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/prelude-to-foundation.webp",
@@ -3976,7 +3547,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:33Z"
+        "updated": ""
       }
     },
     {
@@ -3994,11 +3565,9 @@ window.BOOKS_DATA = {
       ],
       "series": "基地系列",
       "volume": null,
-      "shelf": "A21",
-      "collectionSources": [
-        "实体书架"
-      ],
-      "versionScope": "《银河帝国》第 06 册（全套 15 册），读客版。",
+      "shelf": "",
+      "collectionSources": [],
+      "versionScope": "",
       "summary": "基地纪元 498 年，第一基地、第二基地与未知力量在银河边缘三方角力，迫使人类在个体自由与整体意识之间做选择。",
       "ratings": {
         "douban": {
@@ -4012,11 +3581,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/11528307/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e153817bbfe6fff2f01cf4f8",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/foundations-edge.webp",
@@ -4031,7 +3595,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:34Z"
+        "updated": ""
       }
     },
     {
@@ -4076,11 +3640,6 @@ window.BOOKS_DATA = {
           "label": "Goodreads",
           "url": "https://www.goodreads.com/book/show/3071559",
           "kind": "goodreads"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43354584e1538136941ecf83e17db0b0",
-          "kind": "notion"
         }
       ],
       "cover": "../cosmic/covers/revelation-space.webp",
@@ -4095,7 +3654,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 11:44:19Z"
+        "updated": ""
       }
     },
     {
@@ -4147,11 +3706,6 @@ window.BOOKS_DATA = {
           "label": "2000 年雨果奖最佳长篇",
           "url": "https://www.thehugoawards.org/hugo-history/2000-hugo-awards/",
           "kind": "award"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43354584e153811b9434d244bf11e09c",
-          "kind": "notion"
         }
       ],
       "cover": "../cosmic/covers/deepness.webp",
@@ -4166,7 +3720,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 11:44:19Z"
+        "updated": ""
       }
     },
     {
@@ -4213,11 +3767,6 @@ window.BOOKS_DATA = {
           "label": "Goodreads",
           "url": "https://www.goodreads.com/book/show/18482475-endymion",
           "kind": "goodreads"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43354584e153810aa006dad047a33381",
-          "kind": "notion"
         }
       ],
       "cover": "../cosmic/covers/endymion.webp",
@@ -4232,7 +3781,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 11:44:18Z"
+        "updated": ""
       }
     },
     {
@@ -4278,11 +3827,6 @@ window.BOOKS_DATA = {
           "label": "Goodreads",
           "url": "https://www.goodreads.com/book/show/12375602",
           "kind": "goodreads"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43354584e153815c9d98e700dc02d8ad",
-          "kind": "notion"
         }
       ],
       "cover": "../cosmic/covers/rise-of-endymion.webp",
@@ -4297,7 +3841,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 11:44:20Z"
+        "updated": ""
       }
     },
     {
@@ -4315,11 +3859,9 @@ window.BOOKS_DATA = {
       ],
       "series": "机器人系列",
       "volume": null,
-      "shelf": "A23",
-      "collectionSources": [
-        "实体书架"
-      ],
-      "versionScope": "《银河帝国》第 08 册（全套 15 册），读客版。",
+      "shelf": "",
+      "collectionSources": [],
+      "versionScope": "",
       "summary": "九篇围绕「机器人学三大法则」展开的逻辑推演故事，借机器人心理学家之口剖析规则漏洞与人机信任边界。",
       "ratings": {
         "douban": {
@@ -4333,11 +3875,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/2143016/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e153810eb05de245fd18f6b1",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/i-robot.webp",
@@ -4352,7 +3889,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:34Z"
+        "updated": ""
       }
     },
     {
@@ -4403,11 +3940,6 @@ window.BOOKS_DATA = {
           "label": "2016 年亚瑟·C·克拉克奖",
           "url": "https://www.clarkeaward.com/",
           "kind": "award"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43354584e153815d9276e6d5326940a4",
-          "kind": "notion"
         }
       ],
       "cover": "../cosmic/covers/children-of-time.webp",
@@ -4422,7 +3954,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 11:44:21Z"
+        "updated": ""
       }
     },
     {
@@ -4469,11 +4001,6 @@ window.BOOKS_DATA = {
           "label": "Goodreads",
           "url": "https://www.goodreads.com/book/show/25878577-spin",
           "kind": "goodreads"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43354584e15381d1b8cacbf38e5f3694",
-          "kind": "notion"
         }
       ],
       "cover": "../cosmic/covers/spin.webp",
@@ -4488,7 +4015,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 11:44:25Z"
+        "updated": ""
       }
     },
     {
@@ -4536,11 +4063,6 @@ window.BOOKS_DATA = {
           "label": "Goodreads",
           "url": "https://www.goodreads.com/book/show/1406627",
           "kind": "goodreads"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43354584e15381eb890fc7f9d6e3ac8d",
-          "kind": "notion"
         }
       ],
       "cover": "../cosmic/covers/inherit-stars.webp",
@@ -4555,7 +4077,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 11:44:16Z"
+        "updated": ""
       }
     },
     {
@@ -4573,11 +4095,9 @@ window.BOOKS_DATA = {
       ],
       "series": "银河帝国三部曲",
       "volume": null,
-      "shelf": "A29",
-      "collectionSources": [
-        "实体书架"
-      ],
-      "versionScope": "《银河帝国》第 14 册（全套 15 册），读客版。",
+      "shelf": "",
+      "collectionSources": [],
+      "versionScope": "",
       "summary": "失忆的空间分析员隐约记得某颗盛产稀有纤维的行星即将毁灭，他在星际殖民统治与利益博弈间找回关键警告。",
       "ratings": {
         "douban": {
@@ -4592,11 +4112,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/22542730/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e1538167a8adcb78e162e0f4",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/currents-of-space.webp",
@@ -4611,7 +4126,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:34Z"
+        "updated": ""
       }
     },
     {
@@ -4629,11 +4144,9 @@ window.BOOKS_DATA = {
       ],
       "series": "机器人系列",
       "volume": null,
-      "shelf": "A26",
-      "collectionSources": [
-        "实体书架"
-      ],
-      "versionScope": "《银河帝国》第 11 册（全套 15 册），读客版。",
+      "shelf": "",
+      "collectionSources": [],
+      "versionScope": "",
       "summary": "地球刑警贝莱赴外世界奥罗拉调查一起前所未见的「机器人被杀案」，案情直接左右人类能否重返银河殖民舞台。",
       "ratings": {
         "douban": {
@@ -4647,11 +4160,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/24531360/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e1538161a862e468608a14d8",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/robots-of-dawn.webp",
@@ -4666,7 +4174,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:34Z"
+        "updated": ""
       }
     },
     {
@@ -4711,11 +4219,6 @@ window.BOOKS_DATA = {
           "label": "Goodreads",
           "url": "https://www.goodreads.com/book/show/564324.Last_and_First_Men",
           "kind": "goodreads"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43354584e15381ffbce6ebe14043b9ff",
-          "kind": "notion"
         }
       ],
       "cover": "../cosmic/covers/last-first-men.webp",
@@ -4730,7 +4233,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 11:44:12Z"
+        "updated": ""
       }
     },
     {
@@ -4748,11 +4251,9 @@ window.BOOKS_DATA = {
       ],
       "series": "机器人系列",
       "volume": null,
-      "shelf": "A27",
-      "collectionSources": [
-        "实体书架"
-      ],
-      "versionScope": "《银河帝国》第 12 册（全套 15 册），读客版。",
+      "shelf": "",
+      "collectionSources": [],
+      "versionScope": "",
       "summary": "在贝莱逝世两百年后，机器人丹尼尔与吉斯卡为守护人类长远未来，推导出凌驾三大法则之上的「第零法则」。",
       "ratings": {
         "douban": {
@@ -4766,11 +4267,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/25737822/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e15381f3acefec102f998c32",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/robots-and-empire.webp",
@@ -4785,7 +4281,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:34Z"
+        "updated": ""
       }
     },
     {
@@ -4840,26 +4336,21 @@ window.BOOKS_DATA = {
           "label": "2017 年轨迹奖最佳科幻长篇",
           "url": "https://www.fantasticfiction.com/awards/locus-awards/locus-award-for-best-science-fiction-novel/2017.htm",
           "kind": "award"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43354584e15381ce82b0ed15b9fc9e3f",
-          "kind": "notion"
         }
       ],
       "cover": "../cosmic/covers/deaths-end.webp",
       "match": 5,
       "initialRecord": {
-        "status": "read",
-        "preference": "喜欢",
-        "favorite": true,
-        "rating": 10,
-        "progress": 100,
+        "status": "unknown",
+        "preference": "",
+        "favorite": false,
+        "rating": null,
+        "progress": 0,
         "progressText": "",
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 11:44:24Z"
+        "updated": ""
       }
     },
     {
@@ -4904,11 +4395,6 @@ window.BOOKS_DATA = {
           "label": "Goodreads",
           "url": "https://www.goodreads.com/book/show/8263282",
           "kind": "goodreads"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43354584e1538142a451f9ccb0bcd53f",
-          "kind": "notion"
         }
       ],
       "cover": "../cosmic/covers/end-of-eternity.webp",
@@ -4923,7 +4409,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 11:44:13Z"
+        "updated": ""
       }
     },
     {
@@ -4970,11 +4456,6 @@ window.BOOKS_DATA = {
           "label": "Goodreads",
           "url": "https://www.goodreads.com/book/show/140720508-dune",
           "kind": "goodreads"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43354584e15381ed9223cf549d84ec1f",
-          "kind": "notion"
         }
       ],
       "cover": "../cosmic/covers/dune.webp",
@@ -4989,7 +4470,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 11:44:26Z"
+        "updated": ""
       }
     },
     {
@@ -5040,26 +4521,21 @@ window.BOOKS_DATA = {
           "label": "1990 年雨果奖最佳长篇",
           "url": "https://www.thehugoawards.org/hugo-history/1990-hugo-awards/",
           "kind": "award"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43354584e153818ea62adc43df2280c5",
-          "kind": "notion"
         }
       ],
       "cover": "../cosmic/covers/hyperion.webp",
       "match": 5,
       "initialRecord": {
-        "status": "read",
-        "preference": "喜欢",
-        "favorite": true,
-        "rating": 9,
-        "progress": 100,
+        "status": "unknown",
+        "preference": "",
+        "favorite": false,
+        "rating": null,
+        "progress": 0,
         "progressText": "",
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 11:44:22Z"
+        "updated": ""
       }
     },
     {
@@ -5110,26 +4586,21 @@ window.BOOKS_DATA = {
           "label": "1991 年雨果奖最佳长篇入围",
           "url": "https://www.thehugoawards.org/hugo-history/1991-hugo-awards/",
           "kind": "award"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43354584e15381a8ba0ee66c98fb94c8",
-          "kind": "notion"
         }
       ],
       "cover": "../cosmic/covers/fall-of-hyperion.webp",
       "match": 5,
       "initialRecord": {
-        "status": "read",
+        "status": "unknown",
         "preference": "",
         "favorite": false,
-        "rating": 8,
-        "progress": 100,
+        "rating": null,
+        "progress": 0,
         "progressText": "",
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 11:44:23Z"
+        "updated": ""
       }
     },
     {
@@ -5182,17 +4653,12 @@ window.BOOKS_DATA = {
           "label": "1993 年雨果奖最佳长篇（并列）",
           "url": "https://www.thehugoawards.org/hugo-history/1993-hugo-awards/",
           "kind": "award"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43354584e15381e9aa90df4d2e7457e0",
-          "kind": "notion"
         }
       ],
       "cover": "../cosmic/covers/fire-upon-deep.webp",
       "match": 5,
       "initialRecord": {
-        "status": "reading",
+        "status": "unknown",
         "preference": "",
         "favorite": false,
         "rating": null,
@@ -5200,8 +4666,8 @@ window.BOOKS_DATA = {
         "progressText": "",
         "review": "",
         "reason": "",
-        "nextStep": "从当前书签继续。先留意「智能分区」的设定，读完或弃读时再评价。",
-        "updated": "2026-12-14 11:44:25Z"
+        "nextStep": "",
+        "updated": ""
       }
     },
     {
@@ -5247,11 +4713,6 @@ window.BOOKS_DATA = {
           "label": "Goodreads",
           "url": "https://www.goodreads.com/book/show/425168.Ringworld",
           "kind": "goodreads"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43354584e15381979c51f60f39514bbf",
-          "kind": "notion"
         }
       ],
       "cover": "../cosmic/covers/ringworld.webp",
@@ -5266,7 +4727,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 11:44:14Z"
+        "updated": ""
       }
     },
     {
@@ -5313,11 +4774,6 @@ window.BOOKS_DATA = {
           "label": "Goodreads",
           "url": "https://www.goodreads.com/book/show/55132962",
           "kind": "goodreads"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43354584e1538118a22df6be225aa242",
-          "kind": "notion"
         }
       ],
       "cover": "../cosmic/covers/blindsight.webp",
@@ -5332,7 +4788,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 11:44:19Z"
+        "updated": ""
       }
     },
     {
@@ -5378,26 +4834,21 @@ window.BOOKS_DATA = {
           "label": "Goodreads",
           "url": "https://www.goodreads.com/book/show/128836419-the-gods-themselves",
           "kind": "goodreads"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43354584e15381baa305e134e5fb8f84",
-          "kind": "notion"
         }
       ],
       "cover": "../cosmic/covers/gods-themselves.webp",
       "match": 5,
       "initialRecord": {
-        "status": "read",
+        "status": "unknown",
         "preference": "",
         "favorite": false,
-        "rating": 9,
-        "progress": 100,
+        "rating": null,
+        "progress": 0,
         "progressText": "",
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 11:44:15Z"
+        "updated": ""
       }
     },
     {
@@ -5443,11 +4894,6 @@ window.BOOKS_DATA = {
           "label": "Goodreads",
           "url": "https://www.goodreads.com/book/show/1281543.Diaspora",
           "kind": "goodreads"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43354584e15381f1ac8cebf8a627dbeb",
-          "kind": "notion"
         }
       ],
       "cover": "../cosmic/covers/diaspora.webp",
@@ -5462,7 +4908,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 11:44:26Z"
+        "updated": ""
       }
     },
     {
@@ -5507,11 +4953,6 @@ window.BOOKS_DATA = {
           "label": "Goodreads",
           "url": "https://www.goodreads.com/book/show/456620",
           "kind": "goodreads"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43354584e153814aa0f4f3ba1602ad72",
-          "kind": "notion"
         }
       ],
       "cover": "../cosmic/covers/childhoods-end.webp",
@@ -5526,7 +4967,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 11:44:20Z"
+        "updated": ""
       }
     },
     {
@@ -5544,11 +4985,9 @@ window.BOOKS_DATA = {
       ],
       "series": "基地系列",
       "volume": null,
-      "shelf": "A18",
-      "collectionSources": [
-        "实体书架"
-      ],
-      "versionScope": "《银河帝国》第 03 册（全套 15 册），读客版。",
+      "shelf": "",
+      "collectionSources": [],
+      "versionScope": "",
       "summary": "「骡」与第一基地先后踏上寻找神秘「第二基地」的征途，整场猫鼠追逐把心理史学的隐秘布局推向高潮。",
       "ratings": {
         "douban": {
@@ -5562,11 +5001,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/1258489/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e153816694e3c192e9219abc",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/second-foundation.webp",
@@ -5581,7 +5015,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:33Z"
+        "updated": ""
       }
     },
     {
@@ -5628,11 +5062,6 @@ window.BOOKS_DATA = {
           "label": "Goodreads",
           "url": "https://www.goodreads.com/book/show/28770.Solaris",
           "kind": "goodreads"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43354584e15381f89c24ea7a9bb48b14",
-          "kind": "notion"
         }
       ],
       "cover": "../cosmic/covers/solaris.webp",
@@ -5647,7 +5076,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 11:44:17Z"
+        "updated": ""
       }
     },
     {
@@ -5665,11 +5094,9 @@ window.BOOKS_DATA = {
       ],
       "series": "银河帝国三部曲",
       "volume": null,
-      "shelf": "A28",
-      "collectionSources": [
-        "实体书架"
-      ],
-      "versionScope": "《银河帝国》第 13 册（全套 15 册），读客版。",
+      "shelf": "",
+      "collectionSources": [],
+      "versionScope": "",
       "summary": "银河帝国建立前夕，年轻王子拜伦在刺杀风波后流亡星海，一边躲避霸权追缉，一边寻找传说中反抗世界的坐标。",
       "ratings": {
         "douban": {
@@ -5683,11 +5110,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/1762288/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e15381429cf3f02f235db2b3",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/stars-like-dust.webp",
@@ -5702,7 +5124,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:34Z"
+        "updated": ""
       }
     },
     {
@@ -5747,11 +5169,6 @@ window.BOOKS_DATA = {
           "label": "Goodreads",
           "url": "https://www.goodreads.com/book/show/18883652-permutation-city",
           "kind": "goodreads"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43354584e15381bbb57dcb8d20034575",
-          "kind": "notion"
         }
       ],
       "cover": "../cosmic/covers/permutation-city.webp",
@@ -5766,7 +5183,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 11:44:24Z"
+        "updated": ""
       }
     },
     {
@@ -5784,11 +5201,9 @@ window.BOOKS_DATA = {
       ],
       "series": "银河帝国三部曲",
       "volume": null,
-      "shelf": "A30",
-      "collectionSources": [
-        "实体书架"
-      ],
-      "versionScope": "《银河帝国》第 15 册（全套 15 册），读客版。",
+      "shelf": "",
+      "collectionSources": [],
+      "versionScope": "",
       "summary": "20 世纪的芝加哥老人意外穿越到数万年后的银河帝国时代，发现地球已沦为饱受歧视的放射性边陲星球。",
       "ratings": {
         "douban": {
@@ -5802,11 +5217,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/22542737/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e153812e816dde3eb85672c0",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/pebble-in-the-sky.webp",
@@ -5821,7 +5231,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:34Z"
+        "updated": ""
       }
     },
     {
@@ -5839,11 +5249,9 @@ window.BOOKS_DATA = {
       ],
       "series": "机器人系列",
       "volume": null,
-      "shelf": "A25",
-      "collectionSources": [
-        "实体书架"
-      ],
-      "versionScope": "《银河帝国》第 10 册（全套 15 册），读客版。",
+      "shelf": "",
+      "collectionSources": [],
+      "versionScope": "",
       "summary": "全员彼此隔离、全靠机器人照料且厌恶当面接触的索拉利星球发生首起谋杀案，地球刑警贝莱与机器人丹尼尔再度联手查案。",
       "ratings": {
         "douban": {
@@ -5857,11 +5265,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/24531334/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e153812ab72ef55d22c0e00b",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/naked-sun.webp",
@@ -5876,7 +5279,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:34Z"
+        "updated": ""
       }
     },
     {
@@ -5894,11 +5297,9 @@ window.BOOKS_DATA = {
       ],
       "series": "基地系列",
       "volume": null,
-      "shelf": "A20",
-      "collectionSources": [
-        "实体书架"
-      ],
-      "versionScope": "《银河帝国》第 05 册（全套 15 册），读客版。",
+      "shelf": "",
+      "collectionSources": [],
+      "versionScope": "",
       "summary": "从帝国首相到垂暮学者，哈里·谢顿在川陀倾颓的数十年里顶住政变与流逝岁月，亲手把心理史学化为切实可行的基地计划。",
       "ratings": {
         "douban": {
@@ -5913,11 +5314,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/26389901/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e15381d39edbc778773e5f12",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/forward-the-foundation.webp",
@@ -5932,7 +5328,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:34Z"
+        "updated": ""
       }
     },
     {
@@ -5978,11 +5374,6 @@ window.BOOKS_DATA = {
           "label": "Goodreads",
           "url": "https://www.goodreads.com/book/show/19390225",
           "kind": "goodreads"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43354584e15381f0acb9df31b3213003",
-          "kind": "notion"
         }
       ],
       "cover": "../cosmic/covers/star-maker.webp",
@@ -5997,7 +5388,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 11:44:14Z"
+        "updated": ""
       }
     },
     {
@@ -6015,11 +5406,9 @@ window.BOOKS_DATA = {
       ],
       "series": "机器人系列",
       "volume": null,
-      "shelf": "A24",
-      "collectionSources": [
-        "实体书架"
-      ],
-      "versionScope": "《银河帝国》第 09 册（全套 15 册），读客版。",
+      "shelf": "",
+      "collectionSources": [],
+      "versionScope": "",
       "summary": "住在封闭巨型钢城里的地球刑警贝莱极度排斥机器人，却奉命与人形机器人丹尼尔搭档侦破一桩可能引爆星际冲突的谋杀案。",
       "ratings": {
         "douban": {
@@ -6033,11 +5422,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/20390696/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e15381c8bf3dd6dc36c5023c",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/caves-of-steel.webp",
@@ -6052,7 +5436,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:34Z"
+        "updated": ""
       }
     },
     {
@@ -6098,26 +5482,21 @@ window.BOOKS_DATA = {
           "label": "Goodreads",
           "url": "https://www.goodreads.com/series/189931-remembrance-of-earth-s-past",
           "kind": "goodreads"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43354584e15381f6a93cc6c3d840f3db",
-          "kind": "notion"
         }
       ],
       "cover": "../cosmic/covers/dark-forest.webp",
       "match": 5,
       "initialRecord": {
-        "status": "read",
-        "preference": "喜欢",
-        "favorite": true,
-        "rating": 10,
-        "progress": 100,
+        "status": "unknown",
+        "preference": "",
+        "favorite": false,
+        "rating": null,
+        "progress": 0,
         "progressText": "",
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 11:44:26Z"
+        "updated": ""
       }
     },
     {
@@ -6162,11 +5541,6 @@ window.BOOKS_DATA = {
           "label": "Goodreads",
           "url": "https://www.goodreads.com/book/show/2508460.The_Left_Hand_Of_Darkness",
           "kind": "goodreads"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43354584e15381bcac3ce630d06e38de",
-          "kind": "notion"
         }
       ],
       "cover": "../cosmic/covers/left-hand-darkness.webp",
@@ -6181,7 +5555,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 11:44:16Z"
+        "updated": ""
       }
     },
     {
@@ -6227,11 +5601,6 @@ window.BOOKS_DATA = {
           "label": "Goodreads",
           "url": "https://www.goodreads.com/book/show/1335069",
           "kind": "goodreads"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43354584e153813b8155e4042cd0a5d9",
-          "kind": "notion"
         }
       ],
       "cover": "../cosmic/covers/dragons-egg.webp",
@@ -6246,7 +5615,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 11:44:12Z"
+        "updated": ""
       }
     },
     {
@@ -6263,11 +5632,9 @@ window.BOOKS_DATA = {
       ],
       "series": "",
       "volume": null,
-      "shelf": "B11",
-      "collectionSources": [
-        "实体书架"
-      ],
-      "versionScope": "日本格差社会的未来",
+      "shelf": "",
+      "collectionSources": [],
+      "versionScope": "",
       "summary": "社会学家山田昌弘分析日本阶层分化后的心态转向：从「向上攀登」变成「避免坠落」，探讨婚姻、职场与中产焦虑。",
       "ratings": {
         "douban": {
@@ -6282,11 +5649,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/35640992/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e15381909f0ae5940085302b",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/avoid-falling.webp",
@@ -6301,7 +5663,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:35Z"
+        "updated": ""
       }
     },
     {
@@ -6317,10 +5679,8 @@ window.BOOKS_DATA = {
       ],
       "series": "",
       "volume": null,
-      "shelf": "B13",
-      "collectionSources": [
-        "实体书架"
-      ],
+      "shelf": "",
+      "collectionSources": [],
       "versionScope": "",
       "summary": "从亲密关系的绚丽期、幻灭期与内省期出发，拆解伴侣间的投射、权力争夺与情绪触发，讨论如何回到自我觉察。",
       "ratings": {
@@ -6336,11 +5696,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/6052834/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e153815ebc26f943024aeecb",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/intimate-relationships.webp",
@@ -6355,7 +5710,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:36Z"
+        "updated": ""
       }
     },
     {
@@ -6372,11 +5727,9 @@ window.BOOKS_DATA = {
       ],
       "series": "",
       "volume": null,
-      "shelf": "A32",
-      "collectionSources": [
-        "实体书架"
-      ],
-      "versionScope": "对思想和方法的基本研究，第三版，I. 斯图尔特修订。",
+      "shelf": "",
+      "collectionSources": [],
+      "versionScope": "",
       "summary": "柯朗与罗宾的经典数学导论，从数系、几何作图、拓扑到微积分，不堆砌机械计算，而是展示数学思想本身的来龙去脉。",
       "ratings": {
         "douban": {
@@ -6391,11 +5744,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/27061912/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e1538127beddf62b48571e1e",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/what-is-mathematics.webp",
@@ -6410,7 +5758,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:34Z"
+        "updated": ""
       }
     },
     {
@@ -6427,11 +5775,9 @@ window.BOOKS_DATA = {
       ],
       "series": "",
       "volume": null,
-      "shelf": "A07",
-      "collectionSources": [
-        "实体书架"
-      ],
-      "versionScope": "开启商业与未来的秘密",
+      "shelf": "",
+      "collectionSources": [],
+      "versionScope": "",
       "summary": "彼得·蒂尔基于斯坦福创业课整理的思考笔记，区分垂直创新与水平复制，讨论垄断护城河、幂律法则与团队基因。",
       "ratings": {
         "douban": {
@@ -6445,11 +5791,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/26297606/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e153812db8d9dde9e5e2b644",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/zero-to-one.webp",
@@ -6464,7 +5805,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:33Z"
+        "updated": ""
       }
     },
     {
@@ -6482,11 +5823,9 @@ window.BOOKS_DATA = {
       ],
       "series": "",
       "volume": null,
-      "shelf": "A01",
-      "collectionSources": [
-        "实体书架"
-      ],
-      "versionScope": "生活和工作篇，中信版。与《原则：应对变化中的世界秩序》分列。",
+      "shelf": "",
+      "collectionSources": [],
+      "versionScope": "",
       "summary": "桥水创始人瑞·达利欧梳理四十年投资与管理经验，提出极度透明、创意择优与可复用的系统化决策流程。",
       "ratings": {
         "douban": {
@@ -6500,11 +5839,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/27608239/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e1538170b3c6c02e7a5b0ada",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/principles-dalio.webp",
@@ -6519,7 +5853,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:33Z"
+        "updated": ""
       }
     },
     {
@@ -6537,10 +5871,8 @@ window.BOOKS_DATA = {
       ],
       "series": "",
       "volume": null,
-      "shelf": "B17",
-      "collectionSources": [
-        "实体书架"
-      ],
+      "shelf": "",
+      "collectionSources": [],
       "versionScope": "",
       "summary": "回顾近五百年荷兰、大英帝国与美国的兴衰大周期，将货币债务、内部失衡与外部冲突整合为一套宏观观察框架。",
       "ratings": {
@@ -6566,11 +5898,6 @@ window.BOOKS_DATA = {
           "label": "Goodreads",
           "url": "https://www.goodreads.com/book/show/60290053",
           "kind": "goodreads"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e1538144bd59d849a301aad8",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/changing-world-order.webp",
@@ -6585,7 +5912,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:36Z"
+        "updated": ""
       }
     },
     {
@@ -6603,11 +5930,9 @@ window.BOOKS_DATA = {
       ],
       "series": "",
       "volume": null,
-      "shelf": "B14",
-      "collectionSources": [
-        "实体书架"
-      ],
-      "versionScope": "20世纪改变美国的工程思想，中译出版社。",
+      "shelf": "",
+      "collectionSources": [],
+      "versionScope": "",
       "summary": "从电力、航空到数字通信，梳理 20 世纪几项关键工程突破如何从实验室原理演化为重塑现代生活的基础设施。",
       "ratings": {
         "douban": {
@@ -6621,11 +5946,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/35929643/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e15381648090e1261ee97fe5",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/power-to-innovate.webp",
@@ -6640,7 +5960,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:36Z"
+        "updated": ""
       }
     },
     {
@@ -6656,11 +5976,9 @@ window.BOOKS_DATA = {
       ],
       "series": "",
       "volume": null,
-      "shelf": "B28",
-      "collectionSources": [
-        "实体书架"
-      ],
-      "versionScope": "新星出版社",
+      "shelf": "",
+      "collectionSources": [],
+      "versionScope": "",
       "summary": "结合日常社交与网络言论案例，拆解嫉妒、冷嘲热讽、群体排挤等隐蔽恶意的心理动因及应对方式。",
       "ratings": {
         "douban": {
@@ -6674,11 +5992,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/34997996/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e15381e4aae6eb2a94598cc4",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/malice-psychology.webp",
@@ -6693,7 +6006,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:36Z"
+        "updated": ""
       }
     },
     {
@@ -6710,10 +6023,8 @@ window.BOOKS_DATA = {
       ],
       "series": "",
       "volume": null,
-      "shelf": "B15",
-      "collectionSources": [
-        "实体书架"
-      ],
+      "shelf": "",
+      "collectionSources": [],
       "versionScope": "",
       "summary": "财经记者威廉·格林访谈芒格、邓普顿、霍华德·马克斯等四十余位顶级投资人，提炼他们在逆向思考、克制与长期主义上的共同习惯。",
       "ratings": {
@@ -6728,11 +6039,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/3110321/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e153815dbba3c1c04fa5d8a1",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/richer-wiser-happier.webp",
@@ -6747,7 +6053,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:36Z"
+        "updated": ""
       }
     },
     {
@@ -6764,10 +6070,8 @@ window.BOOKS_DATA = {
       ],
       "series": "",
       "volume": null,
-      "shelf": "A37",
-      "collectionSources": [
-        "实体书架"
-      ],
+      "shelf": "",
+      "collectionSources": [],
       "versionScope": "",
       "summary": "爱伦·坡奖非虚构获奖问答书，以真实法医与刑侦常识逐条解答毒理、血迹、死亡时间与 DNA 检验等推理迷常问的问题。",
       "ratings": {
@@ -6782,11 +6086,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/26275049/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e15381e19987f1afa0c6f2ec",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/forensics-216.webp",
@@ -6801,7 +6100,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:35Z"
+        "updated": ""
       }
     },
     {
@@ -6817,11 +6116,9 @@ window.BOOKS_DATA = {
       ],
       "series": "",
       "volume": null,
-      "shelf": "B08",
-      "collectionSources": [
-        "实体书架"
-      ],
-      "versionScope": "献给天下女人的饮食心经",
+      "shelf": "",
+      "collectionSources": [],
+      "versionScope": "",
       "summary": "围绕备孕、孕期到产后的日常饮食搭配与作息调理，提供以「择食」为核心的食谱与体态管理参考。",
       "ratings": {
         "douban": {
@@ -6835,11 +6132,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/27180156/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e15381049293f1481c7285cc",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/shouyun-qiu.webp",
@@ -6854,7 +6146,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:35Z"
+        "updated": ""
       }
     },
     {
@@ -6871,10 +6163,8 @@ window.BOOKS_DATA = {
       ],
       "series": "",
       "volume": null,
-      "shelf": "B27",
-      "collectionSources": [
-        "实体书架"
-      ],
+      "shelf": "",
+      "collectionSources": [],
       "versionScope": "",
       "summary": "以春运票价、共享经济与婚姻契约等生活场景为切口，讲解稀缺、成本、产权与交易费用等基础经济学思维。",
       "ratings": {
@@ -6889,11 +6179,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/30242320/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e15381c39393cf8d34a8ea07",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/xue-economics.webp",
@@ -6908,7 +6193,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:36Z"
+        "updated": ""
       }
     },
     {
@@ -6925,11 +6210,9 @@ window.BOOKS_DATA = {
       ],
       "series": "",
       "volume": null,
-      "shelf": "A12",
-      "collectionSources": [
-        "实体书架"
-      ],
-      "versionScope": "甘肃科学技术出版社",
+      "shelf": "",
+      "collectionSources": [],
+      "versionScope": "",
       "summary": "昆虫科普读物，以通俗笔法介绍各类昆虫的生存策略、捕食伪装与生态习性。",
       "ratings": {},
       "links": [
@@ -6937,11 +6220,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣搜索",
           "url": "https://search.douban.com/book/subject_search?search_text=%E8%99%AB%E5%AD%90%E7%9A%84%E6%B1%9F%E6%B9%96",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e15381b9a0a0c669317d8ea1",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/chongzi-jianghu.webp",
@@ -6956,7 +6234,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:33Z"
+        "updated": ""
       }
     },
     {
@@ -6974,11 +6252,9 @@ window.BOOKS_DATA = {
       ],
       "series": "",
       "volume": null,
-      "shelf": "A00 · 上方横放",
-      "collectionSources": [
-        "实体书架"
-      ],
-      "versionScope": "电子工业出版社",
+      "shelf": "",
+      "collectionSources": [],
+      "versionScope": "",
       "summary": "从公理系统、图灵机、信息论一路讲到现代 AI，以清晰的思想史脉络回答「计算究竟是什么、它的边界在哪里」。",
       "ratings": {
         "douban": {
@@ -6993,11 +6269,6 @@ window.BOOKS_DATA = {
           "label": "豆瓣读书",
           "url": "https://book.douban.com/subject/36615448/",
           "kind": "douban"
-        },
-        {
-          "label": "Notion 原页",
-          "url": "https://app.notion.com/p/43654584e1538148a1f6d80a7b933f98",
-          "kind": "notion"
         }
       ],
       "cover": "./covers/jisuan-wuhanqing.webp",
@@ -7012,7 +6283,7 @@ window.BOOKS_DATA = {
         "review": "",
         "reason": "",
         "nextStep": "",
-        "updated": "2026-12-14 12:21:09Z"
+        "updated": ""
       }
     }
   ],

@@ -353,8 +353,8 @@ async function applySingleSync(dashboard, body) {
     };
   }
 
-  // Not found in Notion yet: allow create for books, cosmic, steam, series when metadata is provided
-  if (["books", "cosmic", "steam", "series"].includes(dashboard) && (body.createIfMissing || body.item)) {
+  // Not found in Notion yet: allow create for books, cosmic, steam, series, business-english when metadata is provided
+  if (["books", "cosmic", "steam", "series", "business-english"].includes(dashboard) && (body.createIfMissing || body.item)) {
     const createInput = { ...(body.item || {}), ...(body.patch || {}), id: body.id || body.item?.id };
     const properties = buildNotionCreateProperties(dashboard, createInput);
     const createdPage = await createNotionPage(dbConfig, properties);
@@ -411,6 +411,22 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
+    // GET /api/maoku/key — returns AES-256-GCM vault key exclusively to the verified owner
+    if (req.method === "GET" && pathname === "/api/maoku/key") {
+      const keyBase64 = (process.env.MAOKU_VAULT_KEY || "").trim();
+      if (!keyBase64) {
+        sendJson(req, res, 503, { error: "Vault key is not configured on server" });
+        return;
+      }
+      sendJson(req, res, 200, {
+        ok: true,
+        keyBase64,
+        alg: "AES-GCM",
+        ivBytes: 12,
+      });
+      return;
+    }
+
     // GET /api/state/:dashboard
     const stateMatch = pathname.match(/^\/api\/state\/([a-z-]+)$/);
     if (req.method === "GET" && stateMatch) {
@@ -446,7 +462,7 @@ const server = http.createServer(async (req, res) => {
     const createMatch = pathname.match(/^\/api\/sync\/([a-z-]+)\/create$/);
     if (req.method === "POST" && createMatch) {
       const dashboard = createMatch[1];
-      if (!["books", "cosmic", "steam", "series"].includes(dashboard)) {
+      if (!["books", "cosmic", "steam", "series", "business-english"].includes(dashboard)) {
         sendJson(req, res, 400, { error: `Create not supported for ${dashboard}` });
         return;
       }

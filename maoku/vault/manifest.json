@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "alg": "AES-GCM",
+  "ivBytes": 12,
+  "data": "vault/data.enc",
+  "assetCount": 18,
+  "encryptedAt": "2026-12-19T01:18:03.140Z"
+}

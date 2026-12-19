@@ -1683,3 +1683,75 @@ button {
     font-size: 1.35rem;
   }
 }
+
+/* 加密手账门禁 */
+.vault-gate {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+}
+
+.vault-card {
+  width: min(100%, 420px);
+  padding: 32px 28px 28px;
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-lift);
+  text-align: center;
+}
+
+.vault-seal {
+  width: 68px;
+  height: 68px;
+  margin: 0 auto 14px;
+  border-radius: 20px;
+  background: var(--moss-soft);
+  border: 1px solid #c5d6cc;
+  display: grid;
+  place-items: center;
+}
+
+.vault-card h1 {
+  margin: 0 0 10px;
+  font-family: var(--serif);
+  font-size: 1.45rem;
+  color: var(--ink);
+}
+
+.vault-desc {
+  margin: 0 0 22px;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--ink-soft);
+}
+
+.vault-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.vault-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  width: 100%;
+  text-decoration: none;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.vault-status {
+  margin: 14px 0 0;
+  min-height: 1.3em;
+  font-size: 0.83rem;
+  color: var(--ink-muted);
+}
+
+.vault-status.is-error {
+  color: var(--clay);
+}
+
