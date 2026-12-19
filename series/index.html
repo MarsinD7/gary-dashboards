@@ -3,110 +3,343 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#111612">
-  <meta name="description" content="100 部高分已完结剧集，记录观看进度，发现下一部。">
-  <title>观剧档案 · 百部已完结剧集</title>
-  <link rel="stylesheet" href="style.css">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0f1412">
+  <meta name="description" content="100 部高分已完结剧集榜单、个人已看过档案与按口味推荐。">
+  <title>观剧档案 · 百大完结榜单与已看过</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23161d1a'/%3E%3Cpolygon points='24,18 48,32 24,46' fill='%23a9e87e'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css?v=20261219">
+  <link rel="stylesheet" href="../shared/journal.css?v=20261219">
   <script src="catalog.js" defer></script>
-  <script src="../shared/notion-sync.js" defer></script>
-  <script src="app.js" defer></script>
+  <script src="../shared/notion-sync.js?v=vault2" defer></script>
+  <script src="../shared/journal.js?v=20261219" defer></script>
+  <script src="app.js?v=20261219" defer></script>
 </head>
 <body>
-  <a href="#catalog" class="skip">跳至剧集目录</a>
+  <a href="#library" class="skip">跳至剧集列表</a>
+
   <header class="top">
-    <div class="wrap top-inner">
-      <a class="brand" href="#" id="home"><span class="logo" aria-hidden="true"></span>观剧档案</a>
-      <nav aria-label="页面">
-        <button type="button" data-view="all" aria-current="page">百部剧集</button>
-        <button type="button" data-view="library">我的片单</button>
+    <div class="page top-inner">
+      <div class="brand-wrap">
+        <a href="../" class="back-home" title="返回看板导航" aria-label="返回看板导航">←</a>
+        <a href="#catalog" class="brand" id="home-link">
+          <span class="brand-icon" aria-hidden="true"><i></i></span>
+          <span>观剧档案</span>
+        </a>
+      </div>
+      <nav aria-label="看板导航">
+        <a href="#catalog" data-view="catalog" aria-current="page">百大完结榜单</a>
+        <a href="#watched" data-view="records">已看过</a>
+        <a href="#picks" data-view="picks">下一部看什么</a>
       </nav>
-      <button class="text-btn tool-link" id="open-settings" type="button">备份与来源</button>
+      <div class="top-actions">
+        <button class="btn-add-show" id="open-add-show" type="button">+ 记录榜单外剧集</button>
+        <button class="text-btn" id="open-settings" type="button">备份与说明</button>
+      </div>
     </div>
   </header>
-  <main class="wrap">
-    <section class="hero" aria-labelledby="title">
+
+  <main class="page" id="home">
+    <!-- Hero (shown in 百大完结榜单 view) -->
+    <section class="hero" id="catalog-hero" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <p class="eyebrow"><span></span> 已完结剧集精选</p>
-        <h1 id="title">百部剧集，<br>下一部看什么<span>？</span></h1>
-        <p class="hero-description">从《绝命毒师》到《伦敦生活》，用类型找到想看的剧，用片单记下看完的每一部。</p>
+        <div class="eyebrow"><span></span> 100 部高分已完结精选 · 双向同步 Notion</div>
+        <h1 id="hero-title">今晚，<br>下一部看什么<span>？</span></h1>
+        <p>在百大完结榜单里按类型和篇幅挑剧，在「已看过」记下进度、评分与观剧随手记；榜单外的新剧也能一起收进档案。</p>
+        <div class="hero-actions">
+          <button id="hero-limited" class="cta" type="button">找一部迷你限定剧</button>
+          <button id="hero-taste" class="cta secondary" type="button">按口味挑下一部</button>
+        </div>
       </div>
-      <div class="hero-visual" aria-hidden="true">
-        <div class="ring ring-outer"></div><div class="ring ring-inner"></div>
-        <div class="countdown"><span>100</span></div>
-        <div class="film-edge"></div>
-      </div>
+      <button class="hero-spotlight" id="hero-spotlight" type="button">
+        <span class="spotlight-kicker" id="spotlight-kicker">编辑精选</span>
+        <strong id="spotlight-title">黑道家族</strong>
+        <span class="spotlight-meta" id="spotlight-meta">IMDb 9.2 · 6 季 · 道德灰色与家族权力的源头</span>
+      </button>
     </section>
-    <section class="progress" aria-label="我的观看进度">
-      <div class="progress-main">
-        <div><span id="progress-count">0 / 100</span><span class="progress-label">已看完</span></div>
-        <progress id="progress-bar" max="100" value="0" aria-label="已看完剧集数量"></progress>
-      </div>
-      <button class="progress-link" type="button" data-quick="watching"><strong id="watching-count">0</strong> 在看</button>
-      <button class="progress-link" type="button" data-quick="queue"><strong id="queue-count">0</strong> 待看</button>
-      <button class="progress-link" type="button" data-quick="favorite"><strong id="favorite-count">0</strong> 喜欢</button>
+
+    <!-- 4-column interactive stats (mirroring Steam) -->
+    <section class="stats" id="catalog-stats" aria-label="观剧统计">
+      <button type="button" data-stat="all">
+        <span class="stat-number" id="stat-total">100</span>
+        <span class="stat-label">百大完结</span>
+      </button>
+      <button type="button" data-stat="watched">
+        <span class="stat-number" id="stat-watched">0</span>
+        <span class="stat-label" id="stat-watched-label">已看过</span>
+      </button>
+      <button type="button" data-stat="watching">
+        <span class="stat-number" id="stat-watching">0</span>
+        <span class="stat-label">在看 / 待看</span>
+      </button>
+      <button type="button" data-stat="favorite">
+        <span class="stat-number" id="stat-favorite">0</span>
+        <span class="stat-label">喜欢</span>
+      </button>
     </section>
-    <section id="catalog" aria-labelledby="catalog-title">
+
+    <!-- Continue watching pinned banner (auto-shown when watching shows exist) -->
+    <section class="continue-strip" id="continue-strip" aria-labelledby="continue-title" hidden>
+      <div class="section-head compact">
+        <h2 id="continue-title">正在追</h2>
+        <span class="muted-note">点进度直接更新，或一键推进下一集</span>
+      </div>
+      <div class="continue-grid" id="continue-grid"></div>
+    </section>
+
+    <!-- Quick picks strip (shown in 百大完结榜单 view, mirrors Steam) -->
+    <section class="quick-picks" id="quick-picks" aria-labelledby="quick-picks-title">
       <div class="section-head">
+        <h2 id="quick-picks-title">从这几部开始</h2>
+        <div class="segmented" id="quick-pick-tabs" aria-label="精选主题">
+          <button type="button" data-qpick="moral" aria-pressed="true">道德灰色</button>
+          <button type="button" data-qpick="limited" aria-pressed="false">迷你限定剧</button>
+          <button type="button" data-qpick="power" aria-pressed="false">权力与家族</button>
+        </div>
+      </div>
+      <div class="quick-pick-grid" id="quick-pick-grid"></div>
+    </section>
+
+    <!-- Records panel (shown in 已看过 view, mirrors Steam's #records-panel) -->
+    <section id="records-panel" class="records-panel" aria-labelledby="records-title" hidden>
+      <div class="records-head">
         <div>
-          <h2 id="catalog-title">剧集目录</h2>
-          <p id="catalog-description">精选英美剧、国际佳作与限定剧，IMDb 评分可排序。</p>
+          <h1 id="records-title">已看过与观剧状态</h1>
+          <p id="records-subtitle">汇总百大完结榜单与你的榜单外剧集。个人评分、进度与观剧随手记仅在本人登录后加载。</p>
         </div>
-        <label class="sort"><span>排序</span>
-          <select id="sort">
-            <option value="rating">IMDb 高分优先</option>
-            <option value="end">完结时间最近</option>
-            <option value="first">首播时间最早</option>
-            <option value="short">季数最少</option>
-          </select>
-        </label>
+        <button type="button" class="cta" id="records-add-btn">+ 记录榜单外剧集</button>
       </div>
-      <div class="controls">
-        <label class="search"><span class="search-icon" aria-hidden="true"></span><span class="sr-only">搜索剧集</span><input id="search" type="search" placeholder="搜索中文名、英文名、类型或主题" autocomplete="off"></label>
-        <label class="filter"><span class="sr-only">筛选类型</span><select id="genre"><option value="">全部类型</option></select></label>
-        <label class="filter"><span class="sr-only">筛选形式</span><select id="format"><option value="">全部形式</option><option value="limited">限定剧</option><option value="other">常规剧集</option></select></label>
-      </div>
-      <div class="catalog-meta">
-        <div class="status-tabs" aria-label="观看状态">
-          <button data-filter="all" type="button" aria-pressed="true">全部</button>
-          <button data-filter="unwatched" type="button" aria-pressed="false">未看完</button>
-          <button data-filter="queue" type="button" aria-pressed="false">待看</button>
-          <button data-filter="watching" type="button" aria-pressed="false">在看</button>
-          <button data-filter="watched" type="button" aria-pressed="false">已看完</button>
-          <button data-filter="favorite" type="button" aria-pressed="false">喜欢</button>
+      <div id="records-login-banner" class="privacy-banner" hidden>
+        <div>
+          <strong>个人观剧记录已隐藏</strong>
+          <p>为保护隐私，你的已看过清单、个人评分、进度与观剧随手记不放在公开页面中。登录 Google 账号后立即从 Notion 同步。</p>
         </div>
-        <p id="result-count" role="status"></p>
+        <button type="button" class="cta" id="records-login-btn">Google 登录同步</button>
       </div>
-      <div class="grid" id="grid"></div>
-      <div id="empty" hidden>
-        <h3>这里暂时没有剧集</h3>
-        <p id="empty-description"></p>
-        <button class="action" type="button" id="reset-filters">查看全部剧集</button>
+      <nav class="record-groups" aria-label="按观剧状态切换">
+        <a href="#watched" id="rg-watched" data-rgroup="watched" aria-current="page">
+          <span>已看过</span>
+          <strong id="rg-count-watched">0</strong>
+          <small id="rg-sub-watched">含榜单外 0 部</small>
+        </a>
+        <a href="#watching" id="rg-watching" data-rgroup="active">
+          <span>在看与待看</span>
+          <strong id="rg-count-active">0</strong>
+          <small id="rg-sub-active">正在追与片单</small>
+        </a>
+        <a href="#unwatched" id="rg-unwatched" data-rgroup="unwatched">
+          <span>未看过</span>
+          <strong id="rg-count-unwatched">100</strong>
+          <small>百大完结待探索</small>
+        </a>
+        <a href="#dropped" id="rg-dropped" data-rgroup="dropped">
+          <span>已弃剧</span>
+          <strong id="rg-count-dropped">0</strong>
+          <small>暂不继续追</small>
+        </a>
+      </nav>
+    </section>
+
+    <!-- Main catalog / list section -->
+    <section id="library" aria-labelledby="library-title">
+      <div class="section-head library-head">
+        <div>
+          <h2 id="library-title">百大完结榜单</h2>
+          <p id="library-desc">精选英美剧、国际佳作与限定剧，支持评分、喜好与独立集数进度。</p>
+        </div>
+        <span id="result-count" role="status" aria-live="polite"></span>
+      </div>
+
+      <div id="gj-bar" aria-label="随手记"></div>
+
+      <div class="filters" aria-label="筛选剧集">
+        <div class="filter-row">
+          <label class="search">
+            <span aria-hidden="true">⌕</span>
+            <input id="search" type="search" aria-label="搜索剧集" placeholder="搜中文名、英文名、类型、主题" autocomplete="off">
+          </label>
+          <label>
+            <span class="sr-only">类型</span>
+            <select id="genre" aria-label="类型"><option value="">全部类型</option></select>
+          </label>
+          <label>
+            <span class="sr-only">形式</span>
+            <select id="format" aria-label="形式">
+              <option value="">全部形式</option>
+              <option value="limited">限定剧（1 季完结）</option>
+              <option value="regular">常规多季剧集</option>
+            </select>
+          </label>
+          <label>
+            <span class="sr-only">排序</span>
+            <select id="sort" aria-label="排序">
+              <option value="rank">IMDb 高分优先</option>
+              <option value="my-rating">我的评分优先</option>
+              <option value="end">完结时间最近</option>
+              <option value="first">首播时间最早</option>
+              <option value="short">季数最少</option>
+            </select>
+          </label>
+        </div>
+        <div class="filter-row flags">
+          <div class="segmented" id="status-tabs" aria-label="观看状态">
+            <button data-status="all" type="button" aria-pressed="true">全部</button>
+            <button data-status="unwatched" type="button" aria-pressed="false">未看过</button>
+            <button data-status="watching" type="button" aria-pressed="false">在看</button>
+            <button data-status="queue" type="button" aria-pressed="false">待看</button>
+            <button data-status="watched" type="button" aria-pressed="false">已看过</button>
+            <button data-status="favorite" type="button" aria-pressed="false">喜欢</button>
+            <button data-status="neutral" type="button" aria-pressed="false">一般</button>
+            <button data-status="dropped" type="button" aria-pressed="false">弃剧</button>
+          </div>
+          <label class="check" id="extra-only-wrap" hidden>
+            <input id="extra-only" type="checkbox"> 只看榜单外剧集
+          </label>
+          <button class="text-btn" id="reset-filters" type="button">重置筛选</button>
+        </div>
+      </div>
+
+      <div id="grid" class="cards"></div>
+      <div id="empty" class="empty" hidden>
+        <h3>这里暂时没有符合条件的剧集</h3>
+        <p id="empty-desc">试试清空关键词或切换筛选状态。</p>
+        <button class="cta secondary" type="button" id="empty-reset">查看全部剧集</button>
       </div>
     </section>
-    <footer><span id="sync-status">观剧档案</span><button class="text-btn" type="button" id="footer-settings">榜单口径与备份</button></footer>
-  </main>
-  <dialog id="detail" aria-labelledby="detail-title">
-    <div class="dialog-head"><span id="detail-kicker">剧集档案</span><button class="close" type="button" aria-label="关闭" data-close>×</button></div>
-    <div id="detail-body" class="dialog-body"></div>
-  </dialog>
-  <dialog id="settings" aria-labelledby="settings-title">
-    <div class="dialog-head"><span>观剧档案</span><button class="close" type="button" aria-label="关闭" data-close>×</button></div>
-    <div class="dialog-body settings-body">
-      <h2 id="settings-title">备份与来源</h2>
-      <h3>我的观剧记录</h3>
-      <p id="sync-note">勾选、喜欢、个人评分和笔记保存在当前浏览器。换设备时，导出备份并在新设备导入。导入会更新备份中包含的剧集记录。</p>
-      <div class="settings-actions">
-        <button class="action primary" id="export" type="button">导出备份</button>
-        <button class="action" id="import" type="button">导入备份</button>
-        <button class="action" id="clear-local" type="button" hidden>以 Notion 为准清除本机覆盖</button>
-        <input id="backup-file" type="file" accept="application/json,.json" hidden>
+
+    <!-- View 3: 下一部看什么 (Taste Picks, mirrors Steam's #aaa) -->
+    <section id="picks" class="picks-page" aria-labelledby="picks-title" hidden>
+      <div class="picks-hero">
+        <div class="eyebrow"><span></span> 基于高分口味精选 · 道德灰色 / 权力博弈 / 复杂人物</div>
+        <h1 id="picks-title">下一部看什么</h1>
+        <p>围绕《绝命毒师》《继承之战》《风骚律师》《权力的游戏》这一脉偏爱，从百大完结榜里挑出最对胃口的下一部。点开可查详细档案、直接加入待看或标记在看。</p>
       </div>
-      <h3>榜单口径</h3>
-      <p>100 部人工精选的已完结真人剧集，包含限定剧。默认按 IMDb 评分降序，同分按英文名排序。剧集首播与最终季区间以原播出安排为准，分批上线会横跨多个日期。独立电影、衍生剧与额外特辑在各条目中按需说明。</p>
-      <p>IMDb 评分采集日期为 2026 年 11 月 28 日。每部剧的档案附 IMDb 与播出日期来源。相似推荐在百部清单内按主题、类型和评分计算，默认隐藏已看完的作品。</p>
-      <p class="links"><a href="https://www.imdb.com/chart/toptv/" target="_blank" rel="noopener">IMDb 剧集榜</a><a href="https://www.tvmaze.com/api" target="_blank" rel="noopener">TVmaze</a></p>
+
+      <div class="section-head">
+        <h2>按气质挑选</h2>
+        <span id="picks-count" role="status" aria-live="polite"></span>
+      </div>
+
+      <div class="picks-controls">
+        <div class="segmented" id="picks-themes" aria-label="筛选推荐主题">
+          <button type="button" data-ptheme="all" aria-pressed="true">全部精选</button>
+          <button type="button" data-ptheme="moral" aria-pressed="false">道德灰色与反英雄</button>
+          <button type="button" data-ptheme="power" aria-pressed="false">权力与家族博弈</button>
+          <button type="button" data-ptheme="mind" aria-pressed="false">高密结构与悬疑</button>
+          <button type="button" data-ptheme="limited" aria-pressed="false">迷你限定剧（速通）</button>
+        </div>
+        <label class="check"><input id="picks-unwatched" type="checkbox" checked> 只看未看过</label>
+      </div>
+
+      <div id="picks-cards" class="picks-cards"></div>
+      <div id="picks-empty" class="empty" hidden>
+        <h3>这一组推荐都看过啦</h3>
+        <p>切换其他主题，或取消勾选「只看未看过」回顾已看佳作。</p>
+      </div>
+    </section>
+
+    <footer>
+      <span id="sync-status">观剧档案 · 公开目录模式（登录后同步私人记录）</span>
+      <div class="footer-links">
+        <button type="button" id="footer-add">+ 榜单外剧集</button>
+        <button type="button" id="footer-settings">榜单口径与备份</button>
+      </div>
+    </footer>
+  </main>
+
+  <!-- Show Detail Dialog -->
+  <dialog id="detail" aria-labelledby="detail-title">
+    <div class="dialog-shell">
+      <div class="dialog-head">
+        <span id="detail-kicker">剧集档案</span>
+        <button type="button" class="close" aria-label="关闭详情" data-close>×</button>
+      </div>
+      <div id="detail-body" class="dialog-body"></div>
     </div>
   </dialog>
+
+  <!-- Add Extra Show Dialog -->
+  <dialog id="add-dialog" aria-labelledby="add-dialog-title">
+    <div class="dialog-shell">
+      <div class="dialog-head">
+        <span id="add-dialog-title">记录榜单外剧集</span>
+        <button type="button" class="close" aria-label="关闭" data-close>×</button>
+      </div>
+      <form id="add-show-form" class="dialog-body add-form">
+        <p class="form-hint">适用于百大完结榜单以外的剧集（连载新剧、国剧、日韩剧、动画剧等）。保存后会直接写入 Notion 剧集库，出现在「已看过」档案中，不影响百大完结榜单的 100 部统计。</p>
+        <div class="form-grid-2">
+          <label>中文剧名 *<input name="zh" type="text" required maxlength="120" placeholder="如：漫长的季节 / 人生切割术"></label>
+          <label>英文 / 原名<input name="en" type="text" maxlength="160" placeholder="选填，如 Severance"></label>
+        </div>
+        <div class="form-grid-3">
+          <label>观看状态
+            <select name="status">
+              <option value="watched">已看完</option>
+              <option value="watching">在看</option>
+              <option value="queue">待看</option>
+              <option value="dropped">弃剧</option>
+            </select>
+          </label>
+          <label>季数<input name="seasons" type="number" min="1" max="50" value="1"></label>
+          <label>形式
+            <select name="limited">
+              <option value="0">常规剧集</option>
+              <option value="1">限定剧</option>
+            </select>
+          </label>
+        </div>
+        <div class="form-grid-3">
+          <label>快捷喜好
+            <select name="preference">
+              <option value="">暂不表态</option>
+              <option value="喜欢">喜欢 ♥</option>
+              <option value="一般">一般</option>
+              <option value="不喜欢">不喜欢</option>
+            </select>
+          </label>
+          <label>个人评分（0–10）<input name="rating" type="number" min="0" max="10" step="0.5" placeholder="如 9.0"></label>
+          <label>当前进度<input name="progress" type="text" maxlength="100" placeholder="如 S2E3 / 第 8 集"></label>
+        </div>
+        <div class="form-grid-2">
+          <label>类型（逗号分隔）<input name="genres" type="text" maxlength="120" placeholder="如：悬疑, 剧情, 犯罪"></label>
+          <label>IMDb ID（选填）<input name="imdbId" type="text" maxlength="20" placeholder="如 tt11280740"></label>
+        </div>
+        <label class="check inline-check"><input name="finished" type="checkbox" checked> 该剧已完结</label>
+        <label>简介或一句话短评<textarea name="reason" rows="3" maxlength="2000" placeholder="记一下这部剧为什么吸引你，或看完后的第一印象"></textarea></label>
+        <div class="form-footer">
+          <button type="button" class="action" data-close>取消</button>
+          <button type="submit" class="cta">保存并同步到 Notion</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Settings & Backup Dialog -->
+  <dialog id="settings" aria-labelledby="settings-title">
+    <div class="dialog-shell">
+      <div class="dialog-head">
+        <span id="settings-title">备份与榜单说明</span>
+        <button type="button" class="close" aria-label="关闭" data-close>×</button>
+      </div>
+      <div class="dialog-body settings-body">
+        <h3>隐私与同步说明</h3>
+        <p id="sync-note">公开页面只展示 100 部已完结剧集目录。你的观看状态、喜欢/一般/不喜欢、个人评分、集数进度、榜单外剧集与随手记均已移除出公开快照，仅在右下角 Google 登录并通过本人校验后从 Notion 实时同步。</p>
+        <div class="settings-actions">
+          <button class="cta" id="export" type="button">导出本机备份</button>
+          <button class="action" id="import" type="button">导入备份</button>
+          <button class="action" id="clear-local" type="button" hidden>以 Notion 为准清除本机覆盖</button>
+          <input id="backup-file" type="file" accept="application/json,.json" hidden>
+        </div>
+        <h3>百大榜单口径</h3>
+        <p>100 部人工精选的已完结真人剧集（含 14 部限定剧），默认按 IMDb 评分降序排列。你新增的「榜单外剧集」会独立标注并在「已看过」中展示，不计入 100 部完成度分母。</p>
+        <p class="links">
+          <a href="https://www.imdb.com/chart/toptv/" target="_blank" rel="noopener noreferrer">IMDb 剧集榜</a>
+          <a href="https://www.tvmaze.com/api" target="_blank" rel="noopener noreferrer">TVmaze</a>
+        </p>
+      </div>
+    </div>
+  </dialog>
+
   <div class="toast" id="toast" role="status" hidden></div>
 </body>
 </html>

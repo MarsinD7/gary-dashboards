@@ -754,5 +754,4 @@ window.addEventListener("storage", event => {
   catch { notify("另一标签页的记录暂时无法读取。"); }
 });
 render();
-loadNotionSync();
 window.GaryNotionSync?.register("cosmic", { onLiveState: applyNotionPayload });
