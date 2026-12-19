@@ -165,3 +165,81 @@ test("transformDashboard returns pageId and indexes for all 6 dashboards", () =>
   assert.equal(engRes.payload.entries[0].pageId, "22222222-2222-2222-2222-222222222222");
   assert.equal(engRes.payload.entries[0].mastery, "复习中");
 });
+
+test("series transform preserves preference, progress, dropped status, and captures extraShows outside Top 100", () => {
+  const catalogIndex = {
+    series: [{ imdbId: "tt5753856", zh: "暗黑", en: "Dark" }],
+  };
+  const pages = [
+    {
+      id: "aaaa1111-1111-1111-1111-111111111111",
+      last_edited_time: "2026-12-18T10:00:00.000Z",
+      properties: {
+        "中文名": { title: [{ plain_text: "暗黑" }] },
+        "IMDb ID": { rich_text: [{ plain_text: "tt5753856" }] },
+        "观看状态": { select: { name: "观看中" } },
+        "快捷喜好": { select: { name: "喜欢" } },
+        "当前进度": { rich_text: [{ plain_text: "S1E5" }] },
+        "喜好理由": { rich_text: [{ plain_text: "时间线结构极强" }] },
+      },
+    },
+    {
+      id: "bbbb2222-2222-2222-2222-222222222222",
+      last_edited_time: "2026-12-18T11:00:00.000Z",
+      properties: {
+        "中文名": { title: [{ plain_text: "漫长的季节" }] },
+        "英文名": { rich_text: [{ plain_text: "The Long Season" }] },
+        "观看状态": { select: { name: "已看完" } },
+        "快捷喜好": { select: { name: "喜欢" } },
+        "个人评分（10分）": { number: 9.5 },
+        "季数": { number: 1 },
+        "形式": { select: { name: "限定剧" } },
+        "完结": { checkbox: true },
+        "类型": { multi_select: [{ name: "悬疑" }, { name: "剧情" }] },
+      },
+    },
+  ];
+  const res = transformDashboard("series", pages, catalogIndex, "2026-12-18T12:00:00.000Z");
+  assert.equal(res.payload.records.tt5753856.status, "watching");
+  assert.equal(res.payload.records.tt5753856.progress, "S1E5");
+  assert.equal(res.payload.records.tt5753856.preference, "喜欢");
+  assert.equal(res.payload.records.tt5753856.reason, "时间线结构极强");
+  assert.equal(res.payload.extraShows.length, 1);
+  assert.equal(res.payload.extraShows[0].zh, "漫长的季节");
+  assert.equal(res.payload.extraShows[0].limited, true);
+  assert.equal(res.payload.records[res.payload.extraShows[0].imdbId].rating, 9.5);
+});
+
+test("series and business-english create payloads map Notion properties cleanly", () => {
+  const sProps = buildNotionCreateProperties("series", {
+    zh: "繁花",
+    en: "Blossoms Shanghai",
+    seasons: 1,
+    limited: false,
+    finished: true,
+    genres: ["剧情"],
+    status: "watching",
+    preference: "喜欢",
+    progress: "第 8 集",
+    rating: 8.5,
+  });
+  assert.equal(sProps["中文名"].title[0].text.content, "繁花");
+  assert.equal("IMDb ID" in sProps, false);
+  assert.equal(sProps["观看状态"].select.name, "观看中");
+  assert.equal(sProps["当前进度"].rich_text[0].text.content, "第 8 集");
+
+  const eProps = buildNotionCreateProperties("business-english", {
+    term: "operating leverage",
+    meaning: "经营杠杆",
+    collection: "MD&A",
+    group: "收入与利润",
+    ref: "Microsoft FY2026",
+    usage: "解释固定成本占比下的利润弹性。",
+    example: "Higher revenue drove operating leverage across the cloud segment.",
+    mastery: "复习中",
+  });
+  assert.equal(eProps["英文词汇／短语"].title[0].text.content, "operating leverage");
+  assert.equal(eProps["词集"].select.name, "MD&A");
+  assert.equal(eProps["主题分类"].select.name, "收入与利润");
+  assert.equal(eProps["掌握状态"].select.name, "复习中");
+});

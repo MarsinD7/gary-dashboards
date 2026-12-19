@@ -1,9 +1,203 @@
 (() => {
   "use strict";
 
-  const DATA = window.MAOKU_DATA;
-  if (!DATA) return;
+  const TRANSPARENT_PX =
+    "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 
+  const blobCache = new Map();
+  const inFlightAssets = new Map();
+  let vaultCryptoKey = null;
+  let unlocked = false;
+  let unlocking = false;
+
+  function base64ToBytes(b64) {
+    const bin = atob(b64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  async function decryptPackedBuffer(packedArrayBuffer) {
+    if (!vaultCryptoKey) throw new Error("Missing vault key");
+    const packed = new Uint8Array(packedArrayBuffer);
+    if (packed.byteLength < 28) throw new Error("Invalid encrypted payload");
+    const iv = packed.slice(0, 12);
+    const ciphertext = packed.slice(12);
+    return crypto.subtle.decrypt({ name: "AES-GCM", iv }, vaultCryptoKey, ciphertext);
+  }
+
+  async function fetchDecryptedBuffer(relPath) {
+    const res = await fetch(relPath, { cache: "no-store" });
+    if (!res.ok) throw new Error(`HTTP ${res.status} loading ${relPath}`);
+    return decryptPackedBuffer(await res.arrayBuffer());
+  }
+
+  async function resolveEncryptedImage(encPath, mime = "image/webp") {
+    if (!encPath) return "";
+    if (!encPath.startsWith("vault/")) return encPath;
+    if (blobCache.has(encPath)) return blobCache.get(encPath);
+    if (inFlightAssets.has(encPath)) return inFlightAssets.get(encPath);
+
+    const p = fetchDecryptedBuffer(encPath)
+      .then((plainBuf) => {
+        const url = URL.createObjectURL(new Blob([plainBuf], { type: mime || "image/webp" }));
+        blobCache.set(encPath, url);
+        inFlightAssets.delete(encPath);
+        return url;
+      })
+      .catch((err) => {
+        inFlightAssets.delete(encPath);
+        throw err;
+      });
+    inFlightAssets.set(encPath, p);
+    return p;
+  }
+
+  window.addEventListener("pagehide", () => {
+    for (const url of blobCache.values()) {
+      try {
+        URL.revokeObjectURL(url);
+      } catch {
+        // ignore
+      }
+    }
+    blobCache.clear();
+  });
+
+  function setGateStatus(msg, isError = false) {
+    const el = document.getElementById("vaultGateStatus");
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.toggle("is-error", Boolean(isError));
+  }
+
+  function updateGateUI(authState) {
+    const signInBtn = document.getElementById("vaultSignInBtn");
+    const standaloneLink = document.getElementById("vaultStandaloneLink");
+    const signOutBtn = document.getElementById("vaultSignOutBtn");
+    const embedded = Boolean(window.GaryNotionSync?.isEmbedded?.());
+
+    if (embedded && !authState.authorized) {
+      signInBtn.hidden = true;
+      standaloneLink.href = location.href;
+      standaloneLink.hidden = false;
+      signOutBtn.hidden = true;
+      setGateStatus("在嵌入页中无法直接弹窗登录，请点击上方按钮在浏览器新标签页解锁。");
+      return;
+    }
+
+    standaloneLink.hidden = true;
+    if (!authState.ready) {
+      signInBtn.hidden = true;
+      signOutBtn.hidden = true;
+      setGateStatus("正在检查登录状态…");
+      return;
+    }
+    if (authState.denied) {
+      signInBtn.hidden = true;
+      signOutBtn.hidden = false;
+      setGateStatus("当前 Google 账号无访问权限，请切换为本人账号。", true);
+      return;
+    }
+    if (!authState.signedIn) {
+      signInBtn.hidden = false;
+      signOutBtn.hidden = true;
+      setGateStatus(authState.error || "点击上方按钮完成 Google 登录即可解密浏览。", Boolean(authState.error));
+      return;
+    }
+    if (!authState.authorized) {
+      signInBtn.hidden = true;
+      signOutBtn.hidden = false;
+      setGateStatus(authState.error || "正在向云端验证身份…", Boolean(authState.error));
+      return;
+    }
+    signInBtn.hidden = true;
+    signOutBtn.hidden = true;
+    setGateStatus("身份验证通过，正在解密手账与创作画廊…");
+    unlockVault();
+  }
+
+  async function unlockVault() {
+    if (unlocked || unlocking) return;
+    unlocking = true;
+    try {
+      const keyRes = await window.GaryNotionSync.fetchMaokuKey();
+      const rawKey = base64ToBytes(keyRes.keyBase64);
+      vaultCryptoKey = await crypto.subtle.importKey(
+        "raw",
+        rawKey,
+        { name: "AES-GCM" },
+        false,
+        ["decrypt"]
+      );
+
+      const dataBuf = await fetchDecryptedBuffer("./vault/data.enc");
+      const DATA = JSON.parse(new TextDecoder().decode(dataBuf));
+
+      setGateStatus("正在解密画廊缩略图…");
+      await Promise.all(
+        (DATA.artworks || []).map(async (art) => {
+          if (art.thumb) {
+            art.thumbUrl = await resolveEncryptedImage(art.thumb, art.mime);
+          }
+        })
+      );
+
+      unlocked = true;
+      document.getElementById("vaultGate").hidden = true;
+      for (const id of ["appHeader", "appNav", "appMain", "appFooter"]) {
+        const node = document.getElementById(id);
+        if (node) node.hidden = false;
+      }
+      if (DATA.meta?.title) {
+        document.title = DATA.meta.title;
+      }
+
+      bootMaoku(DATA, async (art) => {
+        if (!art) return "";
+        if (!art.srcUrl && art.src) {
+          art.srcUrl = await resolveEncryptedImage(art.src, art.mime);
+        }
+        return art.srcUrl || art.thumbUrl || TRANSPARENT_PX;
+      });
+
+      // Warm full-res images in background after initial paint
+      const featured = (DATA.artworks || [])[0];
+      if (featured?.src) {
+        resolveEncryptedImage(featured.src, featured.mime)
+          .then((url) => {
+            featured.srcUrl = url;
+            const img = document.querySelector(`#art-${featured.id} img`);
+            if (img) img.src = url;
+          })
+          .catch(() => {});
+      }
+    } catch (err) {
+      console.error("[maoku] Vault unlock failed:", err);
+      setGateStatus("解密失败，请刷新重试或重新登录。", true);
+      document.getElementById("vaultSignOutBtn").hidden = false;
+    } finally {
+      unlocking = false;
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    document.getElementById("vaultSignInBtn")?.addEventListener("click", () => {
+      window.GaryNotionSync?.signIn();
+    });
+    document.getElementById("vaultSignOutBtn")?.addEventListener("click", () => {
+      window.GaryNotionSync?.signOut();
+    });
+    if (window.GaryNotionSync) {
+      window.GaryNotionSync.register("maoku", {
+        onAuthChange: updateGateUI,
+      });
+    } else {
+      setGateStatus("未加载登录模块，请刷新页面。", true);
+    }
+  });
+
+  function bootMaoku(DATA, ensureFullAsset) {
   const STORAGE_KEY = DATA.meta.storageKey || "maoku-board-local-v1";
   const TABS = ["ideas", "stories", "gallery"];
 
@@ -359,7 +553,7 @@
                       .map(
                         (art) => `
                           <button type="button" class="thumb-btn" data-open-art="${escapeHtml(art.id)}">
-                            <img src="${escapeHtml(art.thumb)}" alt="${escapeHtml(art.title)}" loading="lazy" width="720" height="405">
+                            <img src="${escapeHtml(art.thumbUrl || art.thumb)}" alt="${escapeHtml(art.title)}" loading="lazy" width="720" height="405">
                             <span>${escapeHtml(art.title)}</span>
                           </button>
                         `
@@ -531,7 +725,7 @@
             <button type="button" class="art-frame" data-open-art="${escapeHtml(art.id)}" aria-label="全屏查看 ${escapeHtml(
           art.title
         )}">
-              <img src="${escapeHtml(featured ? art.src : art.thumb)}" alt="${escapeHtml(
+              <img src="${escapeHtml(featured ? (art.srcUrl || art.thumbUrl || TRANSPARENT_PX) : (art.thumbUrl || TRANSPARENT_PX))}" alt="${escapeHtml(
           art.title
         )}" loading="${idx < 2 ? "eager" : "lazy"}" width="${art.width}" height="${art.height}">
               <span class="art-zoom-hint">全屏看细节</span>
@@ -639,8 +833,19 @@
   function updateLightbox() {
     const art = state.lightboxList[state.lightboxIndex];
     if (!art) return;
-    lbImg.src = art.src;
+    const requestedId = art.id;
+    lbImg.src = art.srcUrl || art.thumbUrl || TRANSPARENT_PX;
     lbImg.alt = art.title;
+    if (!art.srcUrl) {
+      ensureFullAsset(art)
+        .then((fullUrl) => {
+          const cur = state.lightboxList[state.lightboxIndex];
+          if (cur && cur.id === requestedId && fullUrl) {
+            lbImg.src = fullUrl;
+          }
+        })
+        .catch(() => {});
+    }
     document.getElementById("lbCounter").textContent = `${state.lightboxIndex + 1} / ${state.lightboxList.length}`;
     document.getElementById("lbTitle").textContent = art.title;
     document.getElementById("lbDate").textContent = `${art.date} · ${art.series}`;
@@ -1091,4 +1296,5 @@
   }
 
   init();
+  }
 })();

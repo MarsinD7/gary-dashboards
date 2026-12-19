@@ -277,7 +277,7 @@ const SERIES_STATUS_TO_FRONT = {
   观看中: "watching",
   待看: "queue",
   未确认: "none",
-  弃剧: "none",
+  弃剧: "dropped",
 };
 
 const SERIES_STATUS_TO_NOTION = {
@@ -292,6 +292,7 @@ const VALID_GAME_STATUSES = new Set(["未确认", "未玩", "游玩中", "已通
 const PLAYED_GAME_STATUSES = new Set(["已玩", "游玩中", "已通关", "搁置"]);
 
 const VALID_MASTERY = new Set(["待学", "复习中", "已掌握"]);
+const VALID_ENGLISH_COLLECTIONS = new Set(["MD&A", "继承之战"]);
 
 const SPIRE_KIND_TO_NUM = {
   核心卡: 0,
@@ -393,6 +394,8 @@ function transformBooksLibrary(pages, baseBooks, syncedAt) {
     const reason = getText(props["喜好理由"]).slice(0, 4000);
     const nextStep = getText(props["下一步"]).slice(0, 1000);
     const shelf = getText(props["书架位置"]).slice(0, 80);
+    const collectionSources = getMultiSelect(props["收藏来源"]);
+    const versionScope = getText(props["版本与范围"]).slice(0, 400);
     const tags = getMultiSelect(props["题材标签"]);
     const summary = getText(props["无剧透简介"]).slice(0, 1000);
     const coverFiles = Array.isArray(props["封面"]?.files) ? props["封面"].files : [];
@@ -421,6 +424,8 @@ function transformBooksLibrary(pages, baseBooks, syncedAt) {
         reason,
         nextStep,
         shelf,
+        collectionSources,
+        versionScope,
         tags,
         summary,
         updated,
@@ -575,15 +580,18 @@ function transformSeries(pages, catalogShows, syncedAt) {
   }
 
   const records = {};
+  const extraShows = [];
   const pageIndex = new Map();
   const pageByTitle = new Map();
 
   for (const page of pages || []) {
     const props = page.properties || {};
     const pageId = String(page.id || "").trim();
+    const normPageId = normalizeUuid(pageId);
     const imdbId = getText(props["IMDb ID"]);
     const zh = getText(props["中文名"]);
     const en = getText(props["英文名"]);
+    if (!zh && !en) continue;
 
     let id = knownIds.has(imdbId) ? imdbId : "";
     if (!id && zh) id = byTitle.get(normalizeKey(zh)) || "";
@@ -591,39 +599,91 @@ function transformSeries(pages, catalogShows, syncedAt) {
 
     const rawStatus = getSelect(props["观看状态"]);
     const preference = getSelect(props["快捷喜好"]);
-    const progressText = getText(props["当前进度"]);
-    const reasonText = getText(props["喜好理由"]);
-    const meta = { pageId, rawStatus, rawPreference: preference, rawProgress: progressText, rawReason: reasonText, title: zh || en };
-    if (zh) pageByTitle.set(normalizeKey(zh), meta);
-    if (en) pageByTitle.set(normalizeKey(en), meta);
-    if (!id) continue;
-
+    const progressText = getText(props["当前进度"]).slice(0, 2000);
+    const reasonText = getText(props["喜好理由"]).slice(0, 4000);
+    const nextStep = getText(props["下一步"]).slice(0, 1000);
     const status = SERIES_STATUS_TO_FRONT[rawStatus] || "none";
     const favorite = preference === "喜欢";
     const rating = clampRating10(getNumber(props["个人评分（10分）"]));
-    const note = joinUniqueNotes(
-      [
-        rawStatus === "弃剧" ? "状态：弃剧" : "",
-        progressText ? `进度：${progressText}` : "",
-        reasonText,
-      ],
-      10000
-    );
+    const updated = getUpdated(page) || syncedAt;
 
-    records[id] = {
+    const meta = {
+      pageId,
+      rawStatus,
+      rawPreference: preference,
+      rawProgress: progressText,
+      rawReason: reasonText,
+      title: zh || en,
+    };
+    if (zh) pageByTitle.set(normalizeKey(zh), meta);
+    if (en) pageByTitle.set(normalizeKey(en), meta);
+
+    const rec = {
       pageId,
       status,
       favorite,
       preference,
       rating,
-      note,
-      updated: getUpdated(page) || syncedAt,
+      progress: progressText,
+      reason: reasonText,
+      note: reasonText,
+      nextStep,
+      updated,
     };
-    pageIndex.set(id, meta);
+
+    if (id) {
+      records[id] = rec;
+      pageIndex.set(id, meta);
+    } else {
+      const title = zh || en;
+      const validImdb = /^tt\d{5,}$/i.test(imdbId) ? imdbId.toLowerCase() : "";
+      const extraId =
+        validImdb ||
+        (normPageId ? `notion-${normPageId.slice(0, 12)}` : `notion-${normalizeKey(title).slice(0, 20)}`);
+      const seasonsVal = getNumber(props["季数"]);
+      const seasons = typeof seasonsVal === "number" && seasonsVal >= 1 ? Math.round(seasonsVal) : 1;
+      const form = getSelect(props["形式"]);
+      const limited = form === "限定剧";
+      const finished = getCheckbox(props["完结"]);
+      const genres = getMultiSelect(props["类型"]);
+      const themes = getText(props["主题"])
+        .split(/[、,，/]/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const summary = getText(props["简介"]).slice(0, 1000);
+      const imdbScore = clampRating10(getNumber(props["IMDb（历史）"]));
+      const first = String(props["首播日期"]?.date?.start || "").trim();
+      const finalStart = String(props["最终季开播"]?.date?.start || "").trim();
+      const finalEnd = String(props["最终季完结"]?.date?.start || "").trim();
+      const rawSource = getUrl(props["IMDb 来源"]) || getUrl(props["来源"]);
+      const source = isSafePublicReferenceUrl(rawSource) ? rawSource : "";
+
+      extraShows.push({
+        imdbId: extraId,
+        realImdbId: validImdb,
+        notionId: pageId,
+        isExtra: true,
+        zh: title,
+        en: zh ? en : "",
+        imdb: imdbScore,
+        seasons,
+        limited,
+        finished,
+        genres,
+        themes,
+        summary,
+        first,
+        finalStart,
+        finalEnd,
+        source,
+      });
+      records[extraId] = rec;
+      pageIndex.set(extraId, meta);
+    }
   }
 
   return {
-    payload: { version: 1, source: "notion-live", syncedAt, records },
+    payload: { version: 1, source: "notion-live", syncedAt, records, extraShows },
     pageIndex,
     pageByTitle,
   };
@@ -934,11 +994,16 @@ export function buildNotionPatch(dashboard, patch, existingMeta = {}) {
     if (Object.hasOwn(patch, "rating")) {
       properties["个人评分（10分）"] = numberProp(clampRating10(patch.rating));
     }
-    if (Object.hasOwn(patch, "note")) {
+    if (Object.hasOwn(patch, "reason")) {
+      properties["喜好理由"] = richTextProp(patch.reason, 4000);
+    } else if (Object.hasOwn(patch, "note")) {
       properties["喜好理由"] = richTextProp(stripSeriesAutoPrefixes(patch.note, existingMeta), 4000);
     }
     if (Object.hasOwn(patch, "progress")) {
       properties["当前进度"] = richTextProp(patch.progress, 2000);
+    }
+    if (Object.hasOwn(patch, "nextStep")) {
+      properties["下一步"] = richTextProp(patch.nextStep, 1000);
     }
     return properties;
   }
@@ -1005,6 +1070,29 @@ export function buildNotionPatch(dashboard, patch, existingMeta = {}) {
         throw new Error(`Invalid mastery value: ${m}`);
       }
       properties["掌握状态"] = selectProp(m);
+    }
+    if (Object.hasOwn(patch, "meaning")) {
+      properties["中文释义"] = richTextProp(patch.meaning, 1000);
+    }
+    if (Object.hasOwn(patch, "group")) {
+      const g = String(patch.group || "").trim();
+      if (g) {
+        properties["主题分类"] = selectProp(g);
+        properties["主题"] = richTextProp(g, 120);
+      }
+    }
+    if (Object.hasOwn(patch, "ref")) {
+      properties["章节／集数"] = richTextProp(patch.ref, 300);
+    }
+    if (Object.hasOwn(patch, "usage")) {
+      properties["使用场景"] = richTextProp(patch.usage, 4000);
+    }
+    if (Object.hasOwn(patch, "example")) {
+      properties["例句"] = richTextProp(patch.example, 4000);
+    }
+    if (Object.hasOwn(patch, "source")) {
+      const safe = isSafePublicReferenceUrl(patch.source) ? patch.source : "";
+      properties["来源"] = urlProp(safe);
     }
     return properties;
   }
@@ -1137,9 +1225,61 @@ export function buildNotionCreateProperties(dashboard, item) {
       "中文名": titleProp(title),
     };
     if (item.en) properties["英文名"] = richTextProp(item.en, 300);
-    if (item.imdbId || item.id) properties["IMDb ID"] = richTextProp(item.imdbId || item.id, 60);
+    const candidateImdb = String(item.realImdbId || item.imdbId || item.id || "").trim();
+    if (/^tt\d{5,}$/i.test(candidateImdb)) {
+      properties["IMDb ID"] = richTextProp(candidateImdb.toLowerCase(), 60);
+    }
+    if (item.seasons != null && Number.isFinite(Number(item.seasons)) && Number(item.seasons) >= 1) {
+      properties["季数"] = numberProp(Math.round(Number(item.seasons)));
+    }
+    if (typeof item.limited === "boolean") {
+      properties["形式"] = selectProp(item.limited ? "限定剧" : "常规剧集");
+    }
+    if (typeof item.finished === "boolean") {
+      properties["完结"] = checkboxProp(item.finished);
+    }
+    if (Array.isArray(item.genres) && item.genres.length) {
+      properties["类型"] = multiSelectProp(item.genres);
+    }
+    if (Array.isArray(item.themes) && item.themes.length) {
+      properties["主题"] = richTextProp(item.themes.join("、"), 500);
+    } else if (typeof item.themes === "string" && item.themes.trim()) {
+      properties["主题"] = richTextProp(item.themes.trim(), 500);
+    }
+    if (item.summary) properties["简介"] = richTextProp(item.summary, 1000);
+    const imdbVal = clampRating10(item.imdb);
+    if (imdbVal !== null) properties["IMDb（历史）"] = numberProp(imdbVal);
+    if (item.source && isSafePublicReferenceUrl(item.source)) {
+      properties["来源"] = urlProp(item.source);
+    }
     const patchProps = buildNotionPatch("series", item, {});
     Object.assign(properties, patchProps);
+    return properties;
+  }
+
+  if (dashboard === "business-english") {
+    const term = String(item.term || "").trim();
+    if (!term) throw new Error("Term is required");
+    const collection = String(item.collection || "").trim();
+    if (!VALID_ENGLISH_COLLECTIONS.has(collection)) {
+      throw new Error(`Invalid collection: ${collection}`);
+    }
+    const properties = {
+      "英文词汇／短语": titleProp(term),
+      "词集": selectProp(collection),
+      "掌握状态": selectProp(VALID_MASTERY.has(item.mastery) ? item.mastery : "待学"),
+    };
+    if (item.meaning) properties["中文释义"] = richTextProp(item.meaning, 1000);
+    if (item.group) {
+      properties["主题分类"] = selectProp(String(item.group).trim());
+      properties["主题"] = richTextProp(String(item.group).trim(), 120);
+    }
+    if (item.ref) properties["章节／集数"] = richTextProp(item.ref, 300);
+    if (item.usage) properties["使用场景"] = richTextProp(item.usage, 4000);
+    if (item.example) properties["例句"] = richTextProp(item.example, 4000);
+    if (item.source && isSafePublicReferenceUrl(item.source)) {
+      properties["来源"] = urlProp(item.source);
+    }
     return properties;
   }
 

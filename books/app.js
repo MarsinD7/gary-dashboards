@@ -200,6 +200,8 @@
     let rec = { ...init };
     let tags = Array.isArray(book.tags) ? book.tags.slice() : [];
     let shelf = book.shelf || '';
+    let collectionSources = Array.isArray(book.collectionSources) ? book.collectionSources.slice() : [];
+    let versionScope = book.versionScope || '';
     let ratings = book.ratings ? { ...book.ratings } : {};
     let links = Array.isArray(book.links) ? book.links.slice() : [];
     let summary = book.summary || '';
@@ -222,6 +224,10 @@
         tags = Array.from(new Set([...notionRec.tags, ...tags])).slice(0, 5);
       }
       if (notionRec.shelf) shelf = notionRec.shelf;
+      if (Array.isArray(notionRec.collectionSources) && notionRec.collectionSources.length > 0) {
+        collectionSources = notionRec.collectionSources.slice();
+      }
+      if (notionRec.versionScope) versionScope = notionRec.versionScope;
       if (notionRec.summary && !summary) summary = notionRec.summary;
       if (notionRec.cover && !cover) cover = notionRec.cover;
       if (notionRec.ratings) {
@@ -229,6 +235,12 @@
       }
       if (notionRec.ratingSourceUrl && !links.some((l) => l.url === notionRec.ratingSourceUrl)) {
         links.unshift({ label: '评分出处', url: notionRec.ratingSourceUrl, kind: 'douban' });
+      }
+      if (notionRec.pageId && !links.some((l) => l.kind === 'notion')) {
+        const cleanPageId = String(notionRec.pageId).replace(/-/g, '').trim();
+        if (cleanPageId) {
+          links.push({ label: 'Notion 原页', url: `https://app.notion.com/p/${cleanPageId}`, kind: 'notion' });
+        }
       }
     }
 
@@ -257,6 +269,8 @@
       cover,
       tags,
       shelf,
+      collectionSources,
+      versionScope,
       summary,
       ratings,
       links,
@@ -1477,12 +1491,19 @@
       + renderGroup('B 排书架（B01–B32）', rowB)
       + renderGroup('其他书架位置', rowOther);
 
-    container.innerHTML = html || `
+    container.innerHTML = html || (books.length === 0 && !window.GaryNotionSync?.isSignedIn()
+      ? `
+      <div class="empty-state">
+        <h3>实体书架编号已做隐私保护</h3>
+        <p>请点击右下角「Google 登录」，即可从 Notion 自动加载你的实体书架排号与阅读记录。</p>
+      </div>
+    `
+      : `
       <div class="empty-state">
         <h3>当前筛选下没有实体书架藏书</h3>
         <p>切换上方筛选标签即可查看全部实体书。</p>
       </div>
-    `;
+    `);
   }
 
   // ==================== Inline Quick Rating Popover ====================
@@ -1802,7 +1823,7 @@
     const customCount = (state.localStore.customBooks || []).length;
     const syncInfo = state.notionSync.loaded
       ? `已加载（同步于 ${state.notionSync.syncedAt || '未知时间'}，含 ${state.notionSync.extraBooks.length} 本 Notion 新增书）`
-      : '当前未检测到 notion-library.json（使用内置静态快照 + 本机存储）';
+      : '公开目录模式（个人阅读记录、评分与实体书架编号需登录右下角 Google 账号后实时同步）';
 
     document.getElementById('backupStatusBox').innerHTML = `
       <div><strong>当前书库总数：</strong>${books.length} 本（内置基线 ${DATA.books.length} 本 · 本机新增 ${customCount} 本）</div>
@@ -2410,7 +2431,6 @@
   const initialHash = window.location.hash.replace(/^#/, '');
   setView(initialHash || 'library', false);
   renderAll();
-  fetchNotionSync();
   window.GaryNotionSync?.register('books', {
     onLiveState: applyNotionPayload,
     onSynced: ({ op, result }) => {

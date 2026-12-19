@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   parseExternalRatings,
+  sanitizePublicEnglishPayload,
+  sanitizePublicSpirePayload,
   transformBooks,
   mergeSteamCatalog,
   transformGames,
@@ -198,4 +200,36 @@ test("Steam purchase overlay deduplicates App IDs and preserves old IDs", () => 
   }], merged, "2026-12-18T11:00:00.000Z");
   assert.equal(payload.records.astralascent.status, "未玩");
   assert.equal(payload.records.astralascent.played, false);
+});
+
+test("public English and Spire sanitizers strip personal mastery and Notion pageIds", () => {
+  const cleanEng = sanitizePublicEnglishPayload({
+    version: 1,
+    source: "notion",
+    syncedAt: "2026-12-19T00:00:00.000Z",
+    entries: [
+      {
+        pageId: "secret-page-id",
+        term: "mix shift",
+        meaning: "业务结构变化",
+        group: "科技",
+        collection: "MD&A",
+        mastery: "已掌握",
+        updated: "2026-12-18T10:00:00.000Z",
+      },
+    ],
+  });
+  assert.equal(cleanEng.entries[0].mastery, "待学");
+  assert.equal("pageId" in cleanEng.entries[0], false);
+  assert.equal("updated" in cleanEng.entries[0], false);
+
+  const cleanSpire = sanitizePublicSpirePayload({
+    version: 1,
+    syncedAt: "2026-12-19T00:00:00.000Z",
+    cards: {
+      zap: { pageId: "secret-card-id", rank: "A", cost: 1 },
+    },
+  });
+  assert.equal(cleanSpire.cards.zap.rank, "A");
+  assert.equal("pageId" in cleanSpire.cards.zap, false);
 });

@@ -6,9 +6,10 @@
 
 个人勾选、评分、训练记录和备份保留在浏览器或 Notion。请勿提交自己的 JSON 备份。宇宙书房、剧集、Steam 及尖塔可从旧看板导出，再在新版同类看板导入。训练看板仅迁移当周匹配的勾选。
 
-Notion 双向联动：
-- **静态定时同步（Notion → 看板）**：仓库 Actions Secrets 中配置 `NOTION_TOKEN` 后，`Publish dashboards` 工作流每小时（及手动/Webhook 触发时）会自动运行 `tools/sync-notion.mjs`，将阅读书库、宇宙书房、剧集、游戏、商务英语和尖塔 A10 的 Notion 数据同步到发布产物中作为离线/免登录底稿（不写入 git 历史）。
-- **实时双向同步（看板 ↔ Notion）**：`cloud-sync/` 为部署在 Google Cloud Run（`us-east1`）上的双向同步后端，配合 `shared/notion-sync.js` 与 Firebase Auth（Google 登录，后端白名单校验个人账号）及 Secret Manager 托管的 Notion 读写密钥，支持上述 6 个看板实时写回 Notion 与随时拉取最新状态，并在断网或未登录时自动排队待同步。
+Notion 双向联动与隐私边界：
+- **公私彻底分离**：GitHub Pages 公开产物仅保留纯参考目录（百部剧集、游戏库、书库目录与商务英语公开词库，**不包含**个人观看/游玩/阅读状态、评分、进度、笔记、实体书架编号或英语掌握度）。
+- **静态定时同步（公开目录）**：`Publish dashboards` 工作流每小时自动运行 `tools/sync-notion.mjs`，仅刷新脱敏后的公开参考词库与尖塔卡牌目录（不输出任何个人状态 JSON）。
+- **实时双向同步（登录后加载与写回）**：`cloud-sync/` 为部署在 Google Cloud Run（`us-east1`）上的双向同步后端，配合 `shared/notion-sync.js` 与 Firebase Auth（Google 登录，后端白名单校验本人账号）及 Secret Manager 托管密钥，登录后自动拉取完整私人记录并实时写回 Notion，断网或未登录时自动排队待同步。
 
 美债数据在工作日定时从美国财政部或 FRED 刷新。遇到数据源错误时，保留可核验的备份及观测日。
 

@@ -97,8 +97,8 @@ function updateSyncFooter(customMessage) {
     return;
   }
   by('data-message').textContent = stamp
-    ? `已同步 Notion（${stamp}）· 本机修改保存在当前浏览器`
-    : '标记保存在当前浏览器';
+    ? `已同步 Notion（${stamp}）· 本机修改实时写回`
+    : '公开目录模式 · 右下角 Google 登录后加载个人游玩记录';
 }
 function readRecords() {
   try {
@@ -525,7 +525,6 @@ window.addEventListener('storage',event => {
 updateSyncFooter();
 renderPicks();
 applyRoute({scroll:!!window.location.hash});
-loadNotionSync();
 window.GaryJournal.mount('steam', () => games.map(g=>({
   id:g.id,title:g.name,done:!!recordFor(g.id)?.done,rec:notionSync.records[g.id] || {}
 })));

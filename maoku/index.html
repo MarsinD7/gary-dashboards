@@ -8,17 +8,38 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f5efe3">
-<meta name="description" content="毛裤的金点子、成长履历与方块图片创作手账。">
-<title>毛裤的手账 · 金点子、成长履历与方块画</title>
+<meta name="description" content="私密加密手账，需本人账号登录解锁。">
+<title>私密手账</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect x='4' y='5' width='28' height='26' rx='5' fill='%23fdfaf2' stroke='%23345b49' stroke-width='2.2'/%3E%3Cpath d='M11 5v26' stroke='%23345b49' stroke-width='2'/%3E%3Cpath d='M16 14l4-2.4 4 2.4v4.8L20 21.2l-4-2.4V14z' fill='%23b45334' fill-opacity='.22' stroke='%23b45334' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css">
-<script defer src="data.js"></script>
-<script defer src="app.js"></script>
+<link rel="stylesheet" href="style.css?v=vault2">
+<script defer src="../shared/notion-sync.js?v=vault2"></script>
+<script defer src="app.js?v=vault2"></script>
 </head>
 <body>
   <div class="paper-grain" aria-hidden="true"></div>
 
-  <header class="site-header">
+  <!-- 端到端加密门禁 -->
+  <section id="vaultGate" class="vault-gate" aria-labelledby="vaultGateTitle">
+    <div class="vault-card">
+      <div class="vault-seal" aria-hidden="true">
+        <svg viewBox="0 0 36 36" width="38" height="38" fill="none">
+          <rect x="6" y="16" width="24" height="16" rx="4" fill="#fdfaf2" stroke="#345b49" stroke-width="2"/>
+          <path d="M12 16v-4a6 6 0 0 1 12 0v4" stroke="#345b49" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="18" cy="23.5" r="2.2" fill="#b45334"/>
+        </svg>
+      </div>
+      <h1 id="vaultGateTitle">私密手账</h1>
+      <p class="vault-desc" id="vaultGateDesc">文字与创作图片均以 AES-256-GCM 加密存储，仅限本人 Google 账号验证后在浏览器内实时解密。</p>
+      <div class="vault-actions">
+        <button type="button" class="btn-primary vault-btn" id="vaultSignInBtn">使用 Google 账号登录解锁</button>
+        <a class="btn-primary vault-btn" id="vaultStandaloneLink" target="_blank" rel="noopener noreferrer" hidden>在浏览器新标签页打开登录</a>
+        <button type="button" class="btn-outline vault-btn" id="vaultSignOutBtn" hidden>切换账号</button>
+      </div>
+      <p class="vault-status" id="vaultGateStatus" role="status">正在检查登录状态…</p>
+    </div>
+  </section>
+
+  <header class="site-header" id="appHeader" hidden>
     <div class="wrap header-inner">
       <div class="brand-block">
         <div class="brand-mark" aria-hidden="true">
@@ -34,10 +55,10 @@
         </div>
         <div class="brand-copy">
           <div class="brand-title-row">
-            <h1 id="pageTitle">毛裤的手账</h1>
+            <h1 id="pageTitle">私密手账</h1>
             <span class="meta-pill" id="ageBadge" hidden></span>
           </div>
-          <p class="subtitle" id="pageSubtitle">金点子、成长记录和他的方块画，随 Notion 一起更新。</p>
+          <p class="subtitle" id="pageSubtitle"></p>
         </div>
       </div>
 
@@ -54,9 +75,9 @@
     </div>
   </header>
 
-  <nav class="tab-bar" aria-label="板块切换">
+  <nav class="tab-bar" id="appNav" aria-label="板块切换" hidden>
     <div class="wrap tab-bar-inner">
-      <div class="tabs-track" role="tablist" aria-label="毛裤手账板块">
+      <div class="tabs-track" role="tablist" aria-label="手账板块">
         <button type="button" role="tab" id="tab-ideas" aria-controls="panel-ideas" aria-selected="true" tabindex="0" data-tab="ideas">
           <span>金点子</span>
           <span class="tab-count" id="count-ideas">0</span>
@@ -73,13 +94,13 @@
     </div>
   </nav>
 
-  <main class="wrap main-content">
+  <main class="wrap main-content" id="appMain" hidden>
     <!-- 板块一：金点子 -->
     <section id="panel-ideas" class="tab-panel" role="tabpanel" aria-labelledby="tab-ideas">
       <div class="section-intro">
         <div>
           <h2>下次一起玩什么</h2>
-          <p class="section-desc">从毛裤问过的问题和画过的东西里长出的小点子，开场一句照着念就能聊起来。</p>
+          <p class="section-desc">从日常问过的问题和画过的东西里长出的小点子，开场一句照着念就能聊起来。</p>
         </div>
         <button type="button" class="btn-draw" id="drawIdeaBtn">
           <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
@@ -112,11 +133,11 @@
       <div class="section-intro">
         <div>
           <h2>成长履历</h2>
-          <p class="section-desc">孩子真实说过、想过的内容按时间收在这里，虚构设定与现实科学分开标注。</p>
+          <p class="section-desc">真实说过、想过的内容按时间收在这里，虚构设定与现实科学分开标注。</p>
         </div>
       </div>
 
-      <p class="plan-header"><a class="btn-outline" href="../legobank/">打开毛裤的乐高银行</a></p>
+      <p class="plan-header"><a class="btn-outline" href="../legobank/">打开乐高银行</a></p>
 
       <div class="timeline" id="storiesList"></div>
 
@@ -134,7 +155,7 @@
       <div class="section-intro">
         <div>
           <h2>方块画廊</h2>
-          <p class="section-desc">毛裤口述设定、一起画出来的体素设计图。点开任意一张可全屏双指缩放看标注细节。</p>
+          <p class="section-desc">口述设定、一起画出来的体素设计图。点开任意一张可全屏双指缩放看标注细节。</p>
         </div>
       </div>
 
@@ -146,10 +167,10 @@
     </section>
   </main>
 
-  <footer class="site-footer">
+  <footer class="site-footer" id="appFooter" hidden>
     <div class="wrap footer-inner">
-      <span id="footerSync">数据同步自 Notion · 2026-12-17</span>
-      <span id="footerNote">不含学习资料库 · 本机标记仅保存在当前浏览器</span>
+      <span id="footerSync">数据同步自 Notion</span>
+      <span id="footerNote">AES-256-GCM 加密保护 · 本机标记仅保存在当前浏览器</span>
     </div>
   </footer>
 
@@ -157,7 +178,7 @@
   <dialog id="lightbox" class="lightbox" aria-label="查看创作大图">
     <div class="lightbox-shell">
       <div class="lightbox-top">
-        <div class="lightbox-counter" id="lbCounter">1 / 9</div>
+        <div class="lightbox-counter" id="lbCounter">1 / 1</div>
         <div class="lightbox-tools">
           <button type="button" class="lb-btn" id="lbZoomBtn" aria-pressed="false">放大看标注</button>
           <button type="button" class="lb-btn lb-close" id="lbCloseBtn" aria-label="关闭大图">关闭</button>
@@ -206,7 +227,7 @@
 
   <div id="toast" class="toast" role="status" hidden></div>
   <noscript>
-    <div class="wrap noscript-box">请开启 JavaScript 以浏览毛裤的金点子、成长履历和方块画廊。</div>
+    <div class="wrap noscript-box">请开启 JavaScript 并登录授权账号以解密浏览。</div>
   </noscript>
 </body>
 </html>
