@@ -1,5 +1,5 @@
-/* 力量训练手册 V2 · 全量离线缓存 Service Worker（由 build-offline.mjs 自动生成） */
-const CACHE_NAME = 'gary-strength-v2-20261217';
+/* 力量训练手册 V3 · 全量离线缓存 Service Worker（由 build-offline.mjs 自动生成） */
+const CACHE_NAME = 'gary-strength-v3-20261219';
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -19,12 +19,21 @@ const MEDIA_ASSETS = [
   "./media/barbell-row-1.webp",
   "./media/barbell-row-2.webp",
   "./media/barbell-row-3.webp",
+  "./media/bench-dip-1.webp",
+  "./media/bench-dip-2.webp",
+  "./media/bench-dip-3.webp",
   "./media/bench-press-1.webp",
   "./media/bench-press-2.webp",
   "./media/bench-press-3.webp",
+  "./media/bicep-curl-1.webp",
+  "./media/bicep-curl-2.webp",
+  "./media/bicep-curl-3.webp",
   "./media/bulgarian-split-squat-1.webp",
   "./media/bulgarian-split-squat-2.webp",
   "./media/bulgarian-split-squat-3.webp",
+  "./media/cable-curl-1.webp",
+  "./media/cable-curl-2.webp",
+  "./media/cable-curl-3.webp",
   "./media/cable-fly-1.webp",
   "./media/cable-fly-2.webp",
   "./media/cable-fly-3.webp",
@@ -34,6 +43,9 @@ const MEDIA_ASSETS = [
   "./media/chest-supported-row-1.webp",
   "./media/chest-supported-row-2.webp",
   "./media/chest-supported-row-3.webp",
+  "./media/close-grip-bench-press-1.webp",
+  "./media/close-grip-bench-press-2.webp",
+  "./media/close-grip-bench-press-3.webp",
   "./media/dead-bug-1.webp",
   "./media/dead-bug-2.webp",
   "./media/dead-bug-3.webp",
@@ -46,6 +58,12 @@ const MEDIA_ASSETS = [
   "./media/dumbbell-romanian-deadlift-1.webp",
   "./media/dumbbell-romanian-deadlift-2.webp",
   "./media/dumbbell-romanian-deadlift-3.webp",
+  "./media/dumbbell-skull-crusher-1.webp",
+  "./media/dumbbell-skull-crusher-2.webp",
+  "./media/dumbbell-skull-crusher-3.webp",
+  "./media/ez-bar-curl-1.webp",
+  "./media/ez-bar-curl-2.webp",
+  "./media/ez-bar-curl-3.webp",
   "./media/glute-bridge-1.webp",
   "./media/glute-bridge-2.webp",
   "./media/glute-bridge-3.webp",
@@ -55,6 +73,9 @@ const MEDIA_ASSETS = [
   "./media/hack-squat-1.webp",
   "./media/hack-squat-2.webp",
   "./media/hack-squat-3.webp",
+  "./media/hammer-curl-1.webp",
+  "./media/hammer-curl-2.webp",
+  "./media/hammer-curl-3.webp",
   "./media/hanging-knee-raise-1.webp",
   "./media/hanging-knee-raise-2.webp",
   "./media/hanging-knee-raise-3.webp",
@@ -64,6 +85,9 @@ const MEDIA_ASSETS = [
   "./media/hip-thrust-1.webp",
   "./media/hip-thrust-2.webp",
   "./media/hip-thrust-3.webp",
+  "./media/incline-dumbbell-curl-1.webp",
+  "./media/incline-dumbbell-curl-2.webp",
+  "./media/incline-dumbbell-curl-3.webp",
   "./media/incline-dumbbell-press-1.webp",
   "./media/incline-dumbbell-press-2.webp",
   "./media/incline-dumbbell-press-3.webp",
@@ -85,6 +109,12 @@ const MEDIA_ASSETS = [
   "./media/machine-chest-press-1.webp",
   "./media/machine-chest-press-2.webp",
   "./media/machine-chest-press-3.webp",
+  "./media/one-arm-dumbbell-row-1.webp",
+  "./media/one-arm-dumbbell-row-2.webp",
+  "./media/one-arm-dumbbell-row-3.webp",
+  "./media/overhead-tricep-extension-1.webp",
+  "./media/overhead-tricep-extension-2.webp",
+  "./media/overhead-tricep-extension-3.webp",
   "./media/pallof-press-1.webp",
   "./media/pallof-press-2.webp",
   "./media/pallof-press-3.webp",
@@ -103,6 +133,9 @@ const MEDIA_ASSETS = [
   "./media/romanian-deadlift-1.webp",
   "./media/romanian-deadlift-2.webp",
   "./media/romanian-deadlift-3.webp",
+  "./media/rope-tricep-pushdown-1.webp",
+  "./media/rope-tricep-pushdown-2.webp",
+  "./media/rope-tricep-pushdown-3.webp",
   "./media/seated-calf-raise-1.webp",
   "./media/seated-calf-raise-2.webp",
   "./media/seated-calf-raise-3.webp",
@@ -138,6 +171,9 @@ const MEDIA_ASSETS = [
   "./media/step-down-1.webp",
   "./media/step-down-2.webp",
   "./media/step-down-3.webp",
+  "./media/straight-arm-pulldown-1.webp",
+  "./media/straight-arm-pulldown-2.webp",
+  "./media/straight-arm-pulldown-3.webp",
   "./media/t-bar-row-1.webp",
   "./media/t-bar-row-2.webp",
   "./media/t-bar-row-3.webp",
@@ -155,7 +191,7 @@ self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
     await cache.addAll(CORE_ASSETS);
-    // 分批预缓存全部 139 帧动作线稿，避免并发拥塞
+    // 分批预缓存全部 175 帧动作线稿，避免并发拥塞
     const batchSize = 12;
     for (let i = 0; i < MEDIA_ASSETS.length; i += batchSize) {
       const slice = MEDIA_ASSETS.slice(i, i + batchSize);

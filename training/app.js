@@ -7,6 +7,7 @@
   const STORAGE_KEY = 'gary-strength-v2';
   const IS_SINGLE_FILE = Boolean(window.TRAINING_OFFLINE_SINGLEFILE);
   const INLINE_MEDIA = window.TRAINING_INLINE_MEDIA || null;
+  const TOTAL_FRAMES = DATA.moves.reduce((sum, m) => sum + (m.frames ? m.frames.length : 0), 0);
 
   const $ = id => document.getElementById(id);
   const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({
@@ -63,20 +64,87 @@
     return `${fmt(mon)}–${fmt(sun)}`;
   }
 
+  function formatClock(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    return new Intl.DateTimeFormat('sv-SE', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false
+    }).format(d);
+  }
+
   const CURRENT_WEEK = isoWeekFromDate(new Date());
 
-  /* ── 状态读写 ── */
+  /* ── 分化方案工具 ── */
+  function getSplitConfig(splitId) {
+    const splits = DATA.splits || {};
+    return splits[splitId] || splits.bodypart || {
+      id: 'bodypart',
+      name: '按部位单练',
+      badge: '方案 C',
+      desc: '',
+      sessionIds: DATA.sessions.map(s => s.id),
+      weeklyTarget: 4
+    };
+  }
+
+  function getVisibleSessions(splitId = state.split) {
+    const cfg = getSplitConfig(splitId);
+    return cfg.sessionIds.map(id => DATA.sessions.find(s => s.id === id)).filter(Boolean);
+  }
+
+  function getSession(id) {
+    return DATA.sessions.find(s => s.id === id) || getVisibleSessions()[0] || DATA.sessions[0];
+  }
+
+  /* ── 次数上限解析（原则 03 精准加重判据） ── */
+  function parseRepUpperBound(repsText) {
+    const text = String(repsText || '');
+    if (!text || /秒|分钟|米/.test(text)) return null;
+    const rangeMatch = /(\d+)\s*[–\-~至到]\s*(\d+)/.exec(text);
+    if (rangeMatch) return Number(rangeMatch[2]);
+    const singleMatch = /(\d+)/.exec(text);
+    if (singleMatch) return Number(singleMatch[1]);
+    return null;
+  }
+
+  function normalizeRepValue(raw) {
+    const s = String(raw ?? '').trim();
+    if (!s) return '';
+    const n = Number(s);
+    if (!Number.isFinite(n) || n <= 0) return '';
+    return String(Math.min(999, Math.round(n)));
+  }
+
+  /* ── 状态读写与云同步快照 ── */
   function defaultState() {
     return {
-      version: 2,
+      version: 3,
+      split: 'bodypart',
       activeView: 'workout',
-      activeSession: 'lower-a',
+      activeSession: 'chest',
       activeWeek: CURRENT_WEEK,
       mode: 'm45',
       autoTimer: false,
       timerSound: true,
       weeks: {},
-      lastWeights: {}
+      lastWeights: {},
+      updatedAt: ''
+    };
+  }
+
+  function normalizeWeekObj(raw) {
+    const src = raw && typeof raw === 'object' ? raw : {};
+    return {
+      sets: src.sets && typeof src.sets === 'object' ? src.sets : {},
+      reps: src.reps && typeof src.reps === 'object' ? src.reps : {},
+      weights: src.weights && typeof src.weights === 'object' ? src.weights : {},
+      notes: src.notes && typeof src.notes === 'object' ? src.notes : {},
+      swaps: src.swaps && typeof src.swaps === 'object' ? src.swaps : {},
+      extras: src.extras && typeof src.extras === 'object' ? src.extras : {},
+      restored: src.restored && typeof src.restored === 'object' ? src.restored : {}
     };
   }
 
@@ -87,14 +155,27 @@
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === 'object') {
+          const split = parsed.split === 'upper-lower' ? 'upper-lower' : 'bodypart';
+          const visibleIds = getSplitConfig(split).sessionIds;
+          const activeSession = visibleIds.includes(parsed.activeSession)
+            ? parsed.activeSession
+            : visibleIds[0];
+          const weeks = {};
+          if (parsed.weeks && typeof parsed.weeks === 'object') {
+            for (const [wk, val] of Object.entries(parsed.weeks)) {
+              weeks[wk] = normalizeWeekObj(val);
+            }
+          }
           return {
             ...base,
-            activeSession: DATA.sessions.some(s => s.id === parsed.activeSession) ? parsed.activeSession : base.activeSession,
+            split,
+            activeSession,
             mode: parsed.mode === 'm30' ? 'm30' : 'm45',
             autoTimer: Boolean(parsed.autoTimer),
             timerSound: parsed.timerSound !== false,
-            weeks: parsed.weeks && typeof parsed.weeks === 'object' ? parsed.weeks : {},
-            lastWeights: parsed.lastWeights && typeof parsed.lastWeights === 'object' ? parsed.lastWeights : {}
+            weeks,
+            lastWeights: parsed.lastWeights && typeof parsed.lastWeights === 'object' ? parsed.lastWeights : {},
+            updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : ''
           };
         }
       }
@@ -105,40 +186,53 @@
   let state = loadState();
   let openNoteSlots = new Set();
   let libFilter = { query: '', part: '', equipment: '' };
+  let cloudAuth = { ready: false, signedIn: false, authorized: false, denied: false, error: '' };
 
-  function saveState() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        version: 2,
-        activeSession: state.activeSession,
-        mode: state.mode,
-        autoTimer: state.autoTimer,
-        timerSound: state.timerSound,
-        weeks: state.weeks,
-        lastWeights: state.lastWeights
-      }));
-      return true;
-    } catch {
-      return false;
+  function buildCloudSnapshot() {
+    return {
+      version: 3,
+      split: state.split,
+      activeSession: state.activeSession,
+      mode: state.mode,
+      autoTimer: state.autoTimer,
+      timerSound: state.timerSound,
+      weeks: state.weeks,
+      lastWeights: state.lastWeights,
+      updatedAt: state.updatedAt || new Date().toISOString()
+    };
+  }
+
+  function saveState({ sync = true, touchTimestamp = true } = {}) {
+    if (touchTimestamp) {
+      state.updatedAt = new Date().toISOString();
     }
+    const snapshot = buildCloudSnapshot();
+    let ok = false;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+      ok = true;
+    } catch {
+      ok = false;
+    }
+    if (sync && !IS_SINGLE_FILE && window.GaryNotionSync && typeof window.GaryNotionSync.pushTrainingState === 'function') {
+      window.GaryNotionSync.pushTrainingState(snapshot);
+    }
+    return ok;
   }
 
   function ensureWeek(weekKey) {
     if (!state.weeks[weekKey]) {
-      state.weeks[weekKey] = { sets: {}, weights: {}, notes: {}, swaps: {}, extras: {}, restored: {} };
+      state.weeks[weekKey] = normalizeWeekObj({});
     }
     const w = state.weeks[weekKey];
     w.sets = w.sets || {};
+    w.reps = w.reps || {};
     w.weights = w.weights || {};
     w.notes = w.notes || {};
     w.swaps = w.swaps || {};
     w.extras = w.extras || {};
     w.restored = w.restored || {};
     return w;
-  }
-
-  function getSession(id) {
-    return DATA.sessions.find(s => s.id === id) || DATA.sessions[0];
   }
 
   function getEffectiveMoveId(weekData, slot) {
@@ -148,7 +242,7 @@
   }
 
   function getSessionSlots(session, weekKey, mode) {
-    const w = state.weeks[weekKey] || { sets: {}, weights: {}, notes: {}, swaps: {}, extras: {}, restored: {} };
+    const w = state.weeks[weekKey] || normalizeWeekObj({});
     const active = [];
     const omitted = [];
 
@@ -196,6 +290,51 @@
     return out;
   }
 
+  function getSetReps(weekKey, slotId, count) {
+    const arr = (state.weeks[weekKey]?.reps?.[slotId]) || [];
+    const out = [];
+    for (let i = 0; i < count; i++) out.push(arr[i] != null ? String(arr[i]) : '');
+    return out;
+  }
+
+  function evaluateSlotRule03(weekKey, slot) {
+    const w = state.weeks[weekKey] || normalizeWeekObj({});
+    const checks = getSetChecks(weekKey, slot.slotId, slot.rx.sets);
+    const reps = getSetReps(weekKey, slot.slotId, slot.rx.sets);
+    const weightVal = (w.weights?.[slot.slotId] || '').trim();
+    const upperBound = parseRepUpperBound(slot.rx.reps);
+    const allDone = slot.rx.sets > 0 && checks.every(Boolean);
+
+    const parsedReps = reps.map(v => {
+      const n = Number(String(v).trim());
+      return Number.isFinite(n) && n > 0 ? n : null;
+    });
+    const recordedCount = parsedReps.filter(n => n != null).length;
+    const allRepsRecorded = upperBound != null && slot.rx.sets > 0 && recordedCount === slot.rx.sets;
+    const allRepsHitTarget = allRepsRecorded && parsedReps.every(n => n >= upperBound);
+    const repsSummary = recordedCount > 0 ? parsedReps.map(n => (n == null ? '-' : String(n))).join('/') : '';
+
+    const isWorking = slot.block !== 'warmup';
+    const hitOverload = Boolean(isWorking && weightVal && allDone && (upperBound == null || allRepsHitTarget));
+    const needsRepsHint = Boolean(isWorking && weightVal && allDone && upperBound != null && !allRepsRecorded);
+    const shortRepsHint = Boolean(isWorking && weightVal && allDone && upperBound != null && allRepsRecorded && !allRepsHitTarget);
+
+    return {
+      checks,
+      reps,
+      parsedReps,
+      weightVal,
+      upperBound,
+      allDone,
+      allRepsRecorded,
+      allRepsHitTarget,
+      repsSummary,
+      hitOverload,
+      needsRepsHint,
+      shortRepsHint
+    };
+  }
+
   function sessionStats(session, weekKey, mode) {
     const { active } = getSessionSlots(session, weekKey, mode);
     let workingTotal = 0;
@@ -222,41 +361,239 @@
     };
   }
 
-  function recomputeLastWeight(moveId) {
+  /* ── 跨分化统一统计：重量历史、原则 03、部位组数、连续周数 ── */
+  function recomputeMoveStats(moveId) {
     const weekKeys = Object.keys(state.weeks).sort();
-    let latest = null;
-    let sameWeightCompletedStreak = 0;
-    let prevWeight = null;
+    const history = [];
 
     for (const wk of weekKeys) {
-      const w = state.weeks[wk];
+      let bestForWeek = null;
       for (const session of DATA.sessions) {
         const { active } = getSessionSlots(session, wk, 'm45');
         for (const slot of active) {
-          if (slot.effectiveMoveId !== moveId) continue;
-          const weightVal = (w.weights?.[slot.slotId] || '').trim();
-          const checks = getSetChecks(wk, slot.slotId, slot.rx.sets);
-          const allDone = slot.rx.sets > 0 && checks.every(Boolean);
-          if (weightVal) {
-            latest = { weight: weightVal, week: wk, allDone };
-            if (allDone) {
-              if (prevWeight === weightVal) sameWeightCompletedStreak += 1;
-              else sameWeightCompletedStreak = 1;
-              prevWeight = weightVal;
-            }
-          }
+          if (slot.effectiveMoveId !== moveId || slot.block === 'warmup') continue;
+          const ev = evaluateSlotRule03(wk, slot);
+          if (!ev.weightVal) continue;
+          bestForWeek = {
+            week: wk,
+            weight: ev.weightVal,
+            repsSummary: ev.repsSummary,
+            hitTarget: ev.hitOverload,
+            allDone: ev.allDone
+          };
         }
+      }
+      if (bestForWeek) {
+        history.push(bestForWeek);
       }
     }
 
-    if (latest) {
+    if (history.length > 0) {
+      const latest = history[history.length - 1];
       state.lastWeights[moveId] = {
         weight: latest.weight,
         week: latest.week,
-        streak: sameWeightCompletedStreak
+        repsSummary: latest.repsSummary,
+        hitTarget: latest.hitTarget,
+        history: history.slice(-6)
       };
     } else {
       delete state.lastWeights[moveId];
+    }
+  }
+
+  function recomputeAllMoveStats() {
+    const touched = new Set(Object.keys(state.lastWeights || {}));
+    for (const wk of Object.keys(state.weeks)) {
+      for (const session of DATA.sessions) {
+        const { active } = getSessionSlots(session, wk, 'm45');
+        for (const slot of active) {
+          if (slot.block !== 'warmup') touched.add(slot.effectiveMoveId);
+        }
+      }
+    }
+    for (const moveId of touched) {
+      if (DATA.moveMap[moveId]) recomputeMoveStats(moveId);
+      else delete state.lastWeights[moveId];
+    }
+  }
+
+  function computeWeekTotalWorkingSets(weekKey) {
+    let total = 0;
+    for (const session of DATA.sessions) {
+      total += sessionStats(session, weekKey, 'm45').workingDone;
+    }
+    return total;
+  }
+
+  function computeWeeklyPartVolume(weekKey) {
+    const counts = {};
+    for (const p of DATA.parts) counts[p] = 0;
+    for (const session of DATA.sessions) {
+      const { active } = getSessionSlots(session, weekKey, 'm45');
+      for (const slot of active) {
+        if (slot.block === 'warmup') continue;
+        const move = DATA.moveMap[slot.effectiveMoveId];
+        if (!move) continue;
+        const done = getSetChecks(weekKey, slot.slotId, slot.rx.sets).filter(Boolean).length;
+        if (done > 0) {
+          counts[move.part] = (counts[move.part] || 0) + done;
+        }
+      }
+    }
+    return counts;
+  }
+
+  function computeWeeklyStreak() {
+    let cursor = CURRENT_WEEK;
+    if (computeWeekTotalWorkingSets(cursor) === 0) {
+      cursor = shiftIsoWeek(cursor, -1);
+    }
+    let streak = 0;
+    for (let i = 0; i < 104; i++) {
+      if (computeWeekTotalWorkingSets(cursor) > 0) {
+        streak += 1;
+        cursor = shiftIsoWeek(cursor, -1);
+      } else {
+        break;
+      }
+    }
+    return streak;
+  }
+
+  /* ── 云端与本地无损合并 ── */
+  function hasAnyDataInState(st) {
+    if (!st || !st.weeks) return false;
+    for (const wk of Object.values(st.weeks)) {
+      if (!wk) continue;
+      if (Object.keys(wk.sets || {}).length) return true;
+      if (Object.keys(wk.weights || {}).length) return true;
+      if (Object.keys(wk.reps || {}).length) return true;
+      if (Object.keys(wk.notes || {}).length) return true;
+    }
+    return false;
+  }
+
+  function mergeWeekRecord(localW, remoteW, preferLocal) {
+    const l = normalizeWeekObj(localW);
+    const r = normalizeWeekObj(remoteW);
+    const primary = preferLocal ? l : r;
+    const secondary = preferLocal ? r : l;
+
+    const out = normalizeWeekObj({});
+
+    // sets: 按槽位合并，保留已打勾记录；若两边都有则优先更新时间更新的一侧
+    const setKeys = new Set([...Object.keys(l.sets), ...Object.keys(r.sets)]);
+    for (const k of setKeys) {
+      if (primary.sets[k] && secondary.sets[k]) {
+        const pCount = primary.sets[k].filter(Boolean).length;
+        const sCount = secondary.sets[k].filter(Boolean).length;
+        out.sets[k] = pCount === 0 && sCount > 0 ? secondary.sets[k] : primary.sets[k];
+      } else {
+        out.sets[k] = primary.sets[k] || secondary.sets[k];
+      }
+    }
+
+    // reps: 按槽位合并
+    const repKeys = new Set([...Object.keys(l.reps), ...Object.keys(r.reps)]);
+    for (const k of repKeys) {
+      const pArr = primary.reps[k];
+      const sArr = secondary.reps[k];
+      if (pArr && sArr) {
+        const len = Math.max(pArr.length, sArr.length);
+        out.reps[k] = Array.from({ length: len }, (_, i) => (pArr[i] ? pArr[i] : (sArr[i] || '')));
+      } else {
+        out.reps[k] = pArr || sArr;
+      }
+    }
+
+    // weights, notes, swaps, restored
+    for (const field of ['weights', 'notes', 'swaps', 'restored']) {
+      out[field] = { ...secondary[field], ...primary[field] };
+    }
+
+    // extras: 按 sessionId 去重合并
+    const exSessions = new Set([...Object.keys(l.extras), ...Object.keys(r.extras)]);
+    for (const sid of exSessions) {
+      const seen = new Set();
+      const mergedList = [];
+      for (const item of [...(primary.extras[sid] || []), ...(secondary.extras[sid] || [])]) {
+        if (!item || !item.slotId || seen.has(item.slotId)) continue;
+        seen.add(item.slotId);
+        mergedList.push(item);
+      }
+      if (mergedList.length) out.extras[sid] = mergedList;
+    }
+
+    return out;
+  }
+
+  function applyRemoteTrainingState(payload) {
+    const remote = payload && payload.state;
+    if (!remote || typeof remote !== 'object') {
+      // 云端尚无记录：如果本地已有训练记录，立即推上云端初始化
+      if (hasAnyDataInState(state)) {
+        saveState({ sync: true, touchTimestamp: true });
+      }
+      if (state.activeView === 'log') renderLogView();
+      return;
+    }
+
+    const localTs = Date.parse(state.updatedAt || '') || 0;
+    const remoteTs = Date.parse(remote.updatedAt || payload.updatedAt || '') || 0;
+    const preferLocal = localTs > remoteTs && hasAnyDataInState(state);
+
+    const allWeeks = new Set([
+      ...Object.keys(state.weeks || {}),
+      ...Object.keys(remote.weeks || {})
+    ]);
+    const mergedWeeks = {};
+    for (const wk of allWeeks) {
+      mergedWeeks[wk] = mergeWeekRecord(state.weeks[wk], remote.weeks?.[wk], preferLocal);
+    }
+
+    const beforeStr = JSON.stringify({
+      split: state.split,
+      mode: state.mode,
+      weeks: state.weeks
+    });
+    const remoteStr = JSON.stringify({
+      split: remote.split || 'bodypart',
+      mode: remote.mode || 'm45',
+      weeks: remote.weeks || {}
+    });
+
+    if (!preferLocal) {
+      if (remote.split === 'bodypart' || remote.split === 'upper-lower') state.split = remote.split;
+      if (remote.mode === 'm30' || remote.mode === 'm45') state.mode = remote.mode;
+      if (typeof remote.autoTimer === 'boolean') state.autoTimer = remote.autoTimer;
+      if (typeof remote.timerSound === 'boolean') state.timerSound = remote.timerSound;
+      const visibleIds = getSplitConfig(state.split).sessionIds;
+      if (!visibleIds.includes(state.activeSession)) {
+        state.activeSession = visibleIds.includes(remote.activeSession) ? remote.activeSession : visibleIds[0];
+      }
+    }
+
+    state.weeks = mergedWeeks;
+    state.updatedAt = preferLocal
+      ? (state.updatedAt || new Date().toISOString())
+      : (remote.updatedAt || payload.updatedAt || new Date().toISOString());
+    recomputeAllMoveStats();
+
+    const afterStr = JSON.stringify({
+      split: state.split,
+      mode: state.mode,
+      weeks: state.weeks
+    });
+    const needsPushUp = afterStr !== remoteStr;
+
+    saveState({ sync: needsPushUp, touchTimestamp: needsPushUp });
+
+    if (afterStr !== beforeStr) {
+      if (state.activeView === 'workout') renderWorkout();
+      if (state.activeView === 'log') renderLogView();
+    } else if (state.activeView === 'log') {
+      renderLogView();
     }
   }
 
@@ -357,15 +694,45 @@
     if (viewName === 'log') renderLogView();
   }
 
+  function renderOverloadTagHtml(ev, lastW, isWarmup) {
+    if (isWarmup) return '';
+    if (ev.hitOverload) {
+      return '<span class="tag tag-overload" title="所有正式组已打勾且实际次数全部达到上限，下次可试最小幅加重">达标 · 可试加片</span>';
+    }
+    if (lastW && lastW.hitTarget && (!ev.weightVal || ev.weightVal === lastW.weight)) {
+      return '<span class="tag tag-overload" title="上次同重量已全组打满上限，本次可试最小幅加重">上次达标 · 可试加片</span>';
+    }
+    if (ev.needsRepsHint) {
+      return '<span class="tag tag-reps-hint" title="填完每组实际次数，按原则 03 精准判断是否加重">记满次数判加重</span>';
+    }
+    if (ev.shortRepsHint) {
+      return '<span class="tag tag-reps-hint" title="尚未全组达到目标次数上限，下次稳住当前重量继续冲次数">稳住重量冲上限</span>';
+    }
+    return '';
+  }
+
   /* ── 渲染课表视图 ── */
   function renderWorkout() {
+    const splitCfg = getSplitConfig(state.split);
+    const visibleSessions = getVisibleSessions(state.split);
+    if (!visibleSessions.some(s => s.id === state.activeSession)) {
+      state.activeSession = visibleSessions[0].id;
+    }
+
     const session = getSession(state.activeSession);
     const weekKey = state.activeWeek;
     const mode = state.mode;
-    const weekData = state.weeks[weekKey] || { sets: {}, weights: {}, notes: {}, swaps: {}, extras: {}, restored: {} };
+    const weekData = state.weeks[weekKey] || normalizeWeekObj({});
 
-    // 1. 顶部 5 槽位标签
-    $('session-tabs').innerHTML = DATA.sessions.map(s => {
+    // 0. 分化方案切换条
+    $('split-bodypart').setAttribute('aria-pressed', String(state.split === 'bodypart'));
+    $('split-upper-lower').setAttribute('aria-pressed', String(state.split === 'upper-lower'));
+    $('split-desc').textContent = splitCfg.desc;
+
+    // 1. 训练日槽位标签
+    const tabsEl = $('session-tabs');
+    tabsEl.dataset.split = state.split;
+    tabsEl.innerHTML = visibleSessions.map(s => {
       const st = sessionStats(s, weekKey, mode);
       const selected = s.id === session.id;
       const progText = st.isComplete ? '已完成' : `${st.workingDone}/${st.workingTotal}组`;
@@ -399,7 +766,8 @@
     // 4. 课表标题与摘要指标
     const { active, omitted } = getSessionSlots(session, weekKey, mode);
     const st = sessionStats(session, weekKey, mode);
-    const mainDoneWeeks = DATA.sessions.filter(s => !s.isMicro && sessionStats(s, weekKey, mode).isComplete).length;
+    const mainDoneWeeks = visibleSessions.filter(s => !s.isMicro && sessionStats(s, weekKey, mode).isComplete).length;
+    const weekTarget = splitCfg.weeklyTarget || 4;
     const estMinutes = session.minutes[mode];
 
     $('session-header').innerHTML = `
@@ -421,8 +789,8 @@
           <span class="kpi-lbl">${mode === 'm30' ? '精简档' : '标准档'}</span>
         </div>
         <div class="kpi-cell">
-          <span class="kpi-val">${mainDoneWeeks}/4</span>
-          <span class="kpi-lbl">本周主练</span>
+          <span class="kpi-val">${mainDoneWeeks}/${weekTarget}</span>
+          <span class="kpi-lbl">本周完成课次</span>
         </div>
       </div>`;
 
@@ -435,20 +803,26 @@
       const rowsHtml = items.map(item => {
         const move = DATA.moveMap[item.effectiveMoveId];
         if (!move) return '';
-        const checks = getSetChecks(weekKey, item.slotId, item.rx.sets);
-        const allDone = item.rx.sets > 0 && checks.every(Boolean);
-        const weightVal = weekData.weights?.[item.slotId] || '';
+        const ev = evaluateSlotRule03(weekKey, item);
         const lastW = state.lastWeights[move.id];
         const placeholder = lastW ? `上次 ${lastW.weight}` : '参考';
-        const showOverload = Boolean(lastW && lastW.streak >= 2 && (!weightVal || weightVal === lastW.weight) && item.block !== 'warmup');
+        const isWarmup = item.block === 'warmup';
+        const overloadHtml = renderOverloadTagHtml(ev, lastW, isWarmup);
         const userNote = weekData.notes?.[item.slotId] || '';
         const noteExpanded = openNoteSlots.has(item.slotId) || Boolean(userNote);
+        const showRepInputs = !isWarmup && ev.upperBound != null;
 
-        const dotsHtml = checks.map((checked, idx) =>
-          `<button type="button" class="set-dot" data-slot="${item.slotId}" data-set="${idx}" data-rest="${item.rx.rest}" data-move-name="${esc(move.name)}" aria-pressed="${checked}" aria-label="${esc(move.name)} 第 ${idx + 1} 组${checked ? '已完成' : ''}">${checked ? '✓' : idx + 1}</button>`
-        ).join('');
+        const dotsHtml = ev.checks.map((checked, idx) => {
+          const repVal = ev.reps[idx] || '';
+          const repNum = ev.parsedReps[idx];
+          const isHit = showRepInputs && repNum != null && repNum >= ev.upperBound;
+          return `<div class="set-unit">
+            <button type="button" class="set-dot" data-slot="${item.slotId}" data-set="${idx}" data-rest="${item.rx.rest}" data-move-name="${esc(move.name)}" aria-pressed="${checked}" aria-label="${esc(move.name)} 第 ${idx + 1} 组${checked ? '已完成' : ''}">${checked ? '✓' : idx + 1}</button>
+            ${showRepInputs ? `<input type="text" inputmode="numeric" maxlength="3" class="rep-input${isHit ? ' is-hit' : ''}" data-rep-slot="${item.slotId}" data-rep-set="${idx}" data-move-id="${move.id}" data-upper="${ev.upperBound}" value="${esc(repVal)}" placeholder="${ev.upperBound}" title="第 ${idx + 1} 组实际完成次数（目标上限 ${ev.upperBound} 次）" aria-label="${esc(move.name)} 第 ${idx + 1} 组次数">` : ''}
+          </div>`;
+        }).join('');
 
-        return `<article class="ex-row" data-slot="${item.slotId}" data-complete="${allDone ? 'yes' : 'no'}">
+        return `<article class="ex-row" data-slot="${item.slotId}" data-move-id="${move.id}" data-complete="${ev.allDone ? 'yes' : 'no'}">
           <div class="ex-main">
             <button type="button" class="thumb-trigger" data-open-demo="${move.id}" data-demo-slot="${item.slotId}" aria-label="查看 ${esc(move.name)} 标准图示">
               <img src="${mediaSrc(move.frames[0])}" alt="${esc(move.name)}" loading="lazy" decoding="async">
@@ -459,7 +833,7 @@
                 <button type="button" class="tag tag-demo" data-open-demo="${move.id}" data-demo-slot="${item.slotId}">图示 ${move.frames.length}帧</button>
                 <span class="tag">${esc(move.equipment)}</span>
                 ${item.isSwapped ? '<span class="tag tag-swapped">已替换</span>' : ''}
-                ${showOverload ? '<span class="tag tag-overload" title="同重量连续完成，可试最小幅加重">可试加片</span>' : ''}
+                <span class="overload-slot" data-overload-slot="${item.slotId}">${overloadHtml}</span>
               </div>
               <div class="ex-rx">
                 <strong>${item.rx.sets} 组 × ${esc(item.rx.reps)}</strong>
@@ -479,10 +853,11 @@
           </div>
 
           <div class="ex-controls">
-            <div class="set-dots" role="group" aria-label="${esc(move.name)} 按组打卡">${dotsHtml}</div>
+            <div class="set-dots" role="group" aria-label="${esc(move.name)} 按组打卡与实际次数">${dotsHtml}</div>
             <div class="ex-tools-row">
-              ${item.block !== 'warmup' ? `<label class="weight-field" title="选填当前工作重量（kg）">
-                <input type="text" inputmode="decimal" data-weight-slot="${item.slotId}" data-move-id="${move.id}" value="${esc(weightVal)}" placeholder="${esc(placeholder)}" aria-label="${esc(move.name)} 参考重量">
+              ${showRepInputs ? `<button type="button" class="fill-reps-btn" data-fill-reps="${item.slotId}" data-move-id="${move.id}" data-sets="${item.rx.sets}" data-upper="${ev.upperBound}" title="一键全部打勾并记满上限 ${ev.upperBound} 次">全满 ${ev.upperBound}次</button>` : ''}
+              ${!isWarmup ? `<label class="weight-field" title="选填当前工作重量（kg）">
+                <input type="text" inputmode="decimal" data-weight-slot="${item.slotId}" data-move-id="${move.id}" value="${esc(ev.weightVal)}" placeholder="${esc(placeholder)}" aria-label="${esc(move.name)} 参考重量">
                 <span>kg</span>
               </label>` : ''}
               <button type="button" class="rest-btn" data-start-rest="${item.rx.rest}" data-rest-name="${esc(move.name)}">休 ${item.rx.rest}s</button>
@@ -532,6 +907,21 @@
     $('auto-timer-toggle').checked = state.autoTimer;
   }
 
+  function refreshRowOverloadBadge(row, slotId, moveId) {
+    if (!row) return;
+    const session = getSession(state.activeSession);
+    const { active } = getSessionSlots(session, state.activeWeek, state.mode);
+    const slot = active.find(s => s.slotId === slotId);
+    if (!slot) return;
+    const ev = evaluateSlotRule03(state.activeWeek, slot);
+    const lastW = state.lastWeights[moveId];
+    const target = row.querySelector(`[data-overload-slot="${slotId}"]`);
+    if (target) {
+      target.innerHTML = renderOverloadTagHtml(ev, lastW, slot.block === 'warmup');
+    }
+    row.dataset.complete = ev.allDone ? 'yes' : 'no';
+  }
+
   /* ── 渲染动作图鉴视图 ── */
   function renderLibrary() {
     const parts = ['全部', ...DATA.parts];
@@ -571,25 +961,98 @@
     `).join('') : '<div class="empty-state">没有匹配的动作，换个关键词或清空筛选试试。</div>';
   }
 
-  /* ── 渲染周记录与备份视图 ── */
+  /* ── 渲染周记录、统计与云同步视图 ── */
   function renderLogView() {
-    const weekSet = new Set([CURRENT_WEEK, ...Object.keys(state.weeks)]);
-    const weeksSorted = Array.from(weekSet).sort().reverse().slice(0, 12);
+    recomputeAllMoveStats();
+
+    const weekSet = new Set([CURRENT_WEEK, state.activeWeek, ...Object.keys(state.weeks)]);
+    const weeksSorted = Array.from(weekSet).sort().reverse().slice(0, 14);
+    const activeSplitIds = new Set(getSplitConfig(state.split).sessionIds);
 
     let totalDoneSetsAll = 0;
+    for (const wk of Object.keys(state.weeks)) {
+      totalDoneSetsAll += computeWeekTotalWorkingSets(wk);
+    }
+
+    const activeWeekSets = computeWeekTotalWorkingSets(state.activeWeek);
+    const streakWeeks = computeWeeklyStreak();
+
+    // 云同步卡片状态
+    let cloudVal = '本地模式';
+    let cloudSub = '登录右下角 Google 账号上云';
+    let cloudClass = '';
+    if (IS_SINGLE_FILE) {
+      cloudVal = '离线单文件';
+      cloudSub = `${TOTAL_FRAMES} 帧内嵌，仅存本机`;
+    } else if (cloudAuth.authorized) {
+      const pending = window.GaryNotionSync?.pendingCount?.('training') || 0;
+      const syncedIso = window.GaryNotionSync?.lastSyncedAt?.() || state.updatedAt;
+      cloudVal = pending > 0 ? '待上云' : '已云同步';
+      cloudSub = syncedIso ? `最近同步 ${formatClock(syncedIso)}` : 'Firestore 私有云已连通';
+      cloudClass = pending > 0 ? 'is-accent' : 'is-done';
+    } else if (cloudAuth.denied) {
+      cloudVal = '无权限';
+      cloudSub = '请切换本人账号';
+      cloudClass = 'is-accent';
+    }
+
+    $('log-kpis').innerHTML = `
+      <div class="log-kpi-card">
+        <span class="log-kpi-label">STREAK · 连续打卡</span>
+        <span class="log-kpi-value${streakWeeks > 0 ? ' is-done' : ''}">${streakWeeks} 周</span>
+        <span class="log-kpi-sub">${streakWeeks > 0 ? '每周至少完成一组即延续' : '本周打完第一组开启连续记录'}</span>
+      </div>
+      <div class="log-kpi-card">
+        <span class="log-kpi-label">CURRENT · ${esc(state.activeWeek)}</span>
+        <span class="log-kpi-value">${activeWeekSets} 组</span>
+        <span class="log-kpi-sub">${formatWeekSpan(state.activeWeek)} 正式组合计</span>
+      </div>
+      <div class="log-kpi-card">
+        <span class="log-kpi-label">ALL TIME · 累计正式组</span>
+        <span class="log-kpi-value">${totalDoneSetsAll} 组</span>
+        <span class="log-kpi-sub">共记录 ${Object.keys(state.weeks).filter(wk => computeWeekTotalWorkingSets(wk) > 0).length} 个训练周</span>
+      </div>
+      <div class="log-kpi-card">
+        <span class="log-kpi-label">CLOUD SYNC · 私有云</span>
+        <span class="log-kpi-value ${cloudClass}">${esc(cloudVal)}</span>
+        <span class="log-kpi-sub">${esc(cloudSub)}</span>
+      </div>`;
+
+    // 本周各部位正式组分布
+    const partCounts = computeWeeklyPartVolume(state.activeWeek);
+    const maxPart = Math.max(12, ...Object.values(partCounts));
+    $('part-volume-week').textContent = `${state.activeWeek} (${formatWeekSpan(state.activeWeek)})`;
+    $('part-volume').innerHTML = DATA.parts.map(part => {
+      const count = partCounts[part] || 0;
+      const pct = Math.min(100, Math.round((count / maxPart) * 100));
+      const targetThreshold = (part === '足踝' || part === '核心') ? 4 : 8;
+      const hitClass = count >= targetThreshold ? ' is-target' : '';
+      return `<div class="part-bar-row">
+        <span class="part-bar-name">${esc(part)}</span>
+        <div class="part-bar-track" aria-hidden="true">
+          <div class="part-bar-fill${hitClass}" style="width:${pct}%"></div>
+        </div>
+        <span class="part-bar-val">${count} 组</span>
+      </div>`;
+    }).join('');
+
+    // 近期周打卡记录（展示当前分化课次 + 该周实际练过的其他分化课次）
     const rows = weeksSorted.map(wk => {
       let wkSets = 0;
-      const chips = DATA.sessions.map(s => {
+      const chips = [];
+      for (const s of DATA.sessions) {
         const st = sessionStats(s, wk, 'm45');
         wkSets += st.workingDone;
+        if (!activeSplitIds.has(s.id) && !st.hasProgress) continue;
         const cls = st.isComplete ? 'is-done' : (st.hasProgress ? 'is-partial' : '');
-        const shortName = s.isMicro ? '足踝' : s.title.replace(/\s+/g, '');
-        return `<span class="day-chip ${cls}">${esc(shortName)}</span>`;
-      }).join('');
-      totalDoneSetsAll += wkSets;
+        const shortName = s.isMicro
+          ? '足踝'
+          : s.title.replace(/训练$/, '').replace(/\s+/g, '');
+        chips.push(`<span class="day-chip ${cls}">${esc(shortName)}</span>`);
+      }
       return `<button type="button" class="week-row" data-jump-week="${wk}">
         <span class="week-row-key">${wk}${wk === CURRENT_WEEK ? ' · 本周' : ''}</span>
-        <span class="week-row-days">${chips}</span>
+        <span class="week-row-days">${chips.join('')}</span>
         <span class="week-row-sets">${wkSets} 组</span>
       </button>`;
     }).join('');
@@ -597,17 +1060,32 @@
     $('week-history').innerHTML = rows;
     $('log-summary-stat').textContent = `累计记录 ${totalDoneSetsAll} 个正式组`;
 
+    // 动作重量趋势与参考
     const weightEntries = Object.entries(state.lastWeights)
       .filter(([id]) => DATA.moveMap[id])
       .sort((a, b) => (b[1].week || '').localeCompare(a[1].week || ''));
 
     $('weight-board').innerHTML = weightEntries.length ? weightEntries.map(([id, info]) => {
       const mv = DATA.moveMap[id];
+      const hist = Array.isArray(info.history) ? info.history : [];
+      const trendWeights = hist.map(h => h.weight);
+      const trendText = trendWeights.length > 1
+        ? `趋势：${trendWeights.join(' → ')} kg`
+        : `记录于 ${info.week}`;
       return `<div class="weight-row">
-        <span>${esc(mv.name)} <small style="color:var(--ink-muted)">(${info.week})</small></span>
-        <span class="weight-row-val">${esc(info.weight)} kg</span>
+        <div class="weight-row-main">
+          <div class="weight-row-title">
+            <span>${esc(mv.name)}</span>
+            ${info.hitTarget ? '<span class="tag tag-overload">可加片</span>' : ''}
+          </div>
+          <span class="weight-row-trend">${esc(trendText)}</span>
+        </div>
+        <div class="weight-row-right">
+          <span class="weight-row-val">${esc(info.weight)} kg</span>
+          ${info.repsSummary ? `<span class="weight-row-reps">${esc(info.repsSummary)} 次</span>` : `<span class="weight-row-reps">${esc(info.week)}</span>`}
+        </div>
       </div>`;
-    }).join('') : '<p style="margin:6px 0;color:var(--ink-muted);font-size:0.86rem;">尚未记录重量。在课表中顺手填一次参考重量，这里会自动汇总。</p>';
+    }).join('') : '<p style="margin:6px 0;color:var(--ink-muted);font-size:0.86rem;">尚未记录重量。在课表中填一次重量与每组次数，这里会自动生成趋势与加重判断。</p>';
 
     $('rules-grid').innerHTML = DATA.rules.map(r => `
       <article class="rule-card">
@@ -619,7 +1097,7 @@
 
     if (IS_SINGLE_FILE) {
       $('btn-offline-download').hidden = true;
-      $('cache-detail').textContent = '单文件离线版 · 139 帧已内嵌';
+      $('cache-detail').textContent = `单文件离线版 · ${TOTAL_FRAMES} 帧已内嵌`;
     }
   }
 
@@ -685,7 +1163,6 @@
       noteEl.hidden = true;
     }
 
-    // 替换动作区（仅当从课表槽位打开时显示）
     const swapBox = $('drawer-swap');
     const addWrap = $('drawer-add-wrap');
     if (slotId) {
@@ -697,8 +1174,9 @@
       swapBox.hidden = false;
       addWrap.hidden = true;
       $('btn-restore-slot').hidden = !isSwapped;
+      const anyLabel = $('swap-any-label');
+      if (anyLabel) anyLabel.textContent = `或从全部 ${DATA.moves.length} 个动作中指定`;
 
-      // 优先展示该槽位的 alts + 当前动作的 alts（去重并排除当前）
       const candIds = [];
       const addCand = id => {
         if (id && id !== moveId && DATA.moveMap[id] && !candIds.includes(id)) candIds.push(id);
@@ -722,7 +1200,6 @@
         </button>`;
       }).join('');
 
-      // 全部 47 个动作下拉指定
       const opts = ['<option value="">选择任意动作替换此槽位…</option>'];
       for (const part of DATA.parts) {
         const list = DATA.moves.filter(m => m.part === part && m.id !== moveId);
@@ -772,11 +1249,11 @@
     } else {
       w.swaps[slotId] = targetMoveId;
     }
-    // 也允许替换临时加菜
     const extras = w.extras[session.id] || [];
     const extraMatch = extras.find(e => e.slotId === slotId);
     if (extraMatch) extraMatch.moveId = targetMoveId;
 
+    recomputeAllMoveStats();
     saveState();
     renderWorkout();
     showToast(`已替换为：${DATA.moveMap[targetMoveId].name}`);
@@ -835,11 +1312,12 @@
     showToast(`已将「${move.name}」加入${getSession(sid).title}`);
   }
 
-  /* ── JSON 导出与导入（兼容 V2 完整备份 + V1 旧版当周勾选） ── */
+  /* ── JSON 导出与导入（兼容 V3 / V2 完整备份 + V1 旧版当周勾选） ── */
   function exportBackup() {
     const payload = {
-      schema: 'gary-strength-v2',
+      schema: 'gary-strength-v3',
       exportedAt: new Date().toISOString(),
+      split: state.split,
       mode: state.mode,
       autoTimer: state.autoTimer,
       timerSound: state.timerSound,
@@ -850,10 +1328,10 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `gary-strength-v2-backup-${CURRENT_WEEK}.json`;
+    a.download = `gary-strength-v3-backup-${CURRENT_WEEK}.json`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    setBackupStatus('已导出 V2 完整备份（含全部历史周次、重量与换动作）。', false);
+    setBackupStatus('已导出 V3 完整备份（含分化偏好、全部历史周次、每组次数与重量趋势）。', false);
   }
 
   function setBackupStatus(msg, isError) {
@@ -866,7 +1344,6 @@
     const parts = String(data.week).split('-').map(Number);
     const targetWeek = parts.length === 3 ? isoWeekFromDate(new Date(parts[0], parts[1] - 1, parts[2])) : CURRENT_WEEK;
     const w = ensureWeek(targetWeek);
-    // V1 映射：0=lower-a, 1=upper-a, 2=lower-b, 3=upper-b；按 V1 顺序对应到 V2 主正式槽位
     const v1Map = {
       '0-1': 'la-p1', '0-2': 'la-p2', '0-3': 'la-a1', '0-4': 'la-a2', '0-5': 'la-f1',
       '1-1': 'ua-p1', '1-2': 'ua-p2', '1-3': 'ua-a1', '1-4': 'ua-a2', '1-5': 'ua-a3', '1-6': 'ua-f1',
@@ -885,6 +1362,7 @@
       }
     }
     state.activeWeek = targetWeek;
+    recomputeAllMoveStats();
     saveState();
     renderWorkout();
     renderLogView();
@@ -895,16 +1373,17 @@
     try {
       if (file.size > 2 * 1024 * 1024) throw Error('文件过大，请选择本看板导出的 JSON 备份。');
       const data = JSON.parse(await file.text());
-      if (data && data.schema === 'gary-strength-v2' && data.weeks && typeof data.weeks === 'object') {
-        state.weeks = { ...state.weeks, ...data.weeks };
-        if (data.lastWeights && typeof data.lastWeights === 'object') {
-          state.lastWeights = { ...state.lastWeights, ...data.lastWeights };
+      if (data && (data.schema === 'gary-strength-v3' || data.schema === 'gary-strength-v2') && data.weeks && typeof data.weeks === 'object') {
+        for (const [wk, val] of Object.entries(data.weeks)) {
+          state.weeks[wk] = mergeWeekRecord(state.weeks[wk], val, false);
         }
+        if (data.split === 'bodypart' || data.split === 'upper-lower') state.split = data.split;
         if (data.mode === 'm30' || data.mode === 'm45') state.mode = data.mode;
+        recomputeAllMoveStats();
         saveState();
         renderWorkout();
         renderLogView();
-        setBackupStatus(`已导入 V2 备份，合并 ${Object.keys(data.weeks).length} 周记录。`, false);
+        setBackupStatus(`已导入备份并合并 ${Object.keys(data.weeks).length} 周记录。`, false);
         return;
       }
       if (data && typeof data.week === 'string' && data.completion && typeof data.completion === 'object') {
@@ -973,9 +1452,40 @@
     }
   }
 
+  function initCloudSync() {
+    if (IS_SINGLE_FILE || !window.GaryNotionSync) return;
+    window.GaryNotionSync.register('training', {
+      onLiveState: payload => {
+        applyRemoteTrainingState(payload);
+      },
+      onAuthChange: status => {
+        cloudAuth = status || cloudAuth;
+        if (state.activeView === 'log') renderLogView();
+      },
+      onSynced: () => {
+        if (state.activeView === 'log') renderLogView();
+      }
+    });
+  }
+
   /* ── 事件绑定 ── */
   document.querySelectorAll('.nav-tab').forEach(btn => {
     btn.addEventListener('click', () => setView(btn.dataset.view));
+  });
+
+  document.querySelectorAll('.split-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const nextSplit = btn.dataset.split === 'upper-lower' ? 'upper-lower' : 'bodypart';
+      if (state.split === nextSplit) return;
+      state.split = nextSplit;
+      const visibleIds = getSplitConfig(nextSplit).sessionIds;
+      if (!visibleIds.includes(state.activeSession)) {
+        state.activeSession = visibleIds[0];
+      }
+      saveState();
+      renderWorkout();
+      showToast(`已切换为：${getSplitConfig(nextSplit).name}`);
+    });
   });
 
   $('session-tabs').addEventListener('click', e => {
@@ -1011,45 +1521,42 @@
   });
 
   $('workout-ledger').addEventListener('click', e => {
-    // 1. 触碰查看示范抽屉
     const demoBtn = e.target.closest('[data-open-demo]');
     if (demoBtn) {
       openDemoDrawer(demoBtn.dataset.openDemo, demoBtn.dataset.demoSlot || null, false);
       return;
     }
 
-    // 2. 换动作直达抽屉底部替换区
     const swapBtn = e.target.closest('[data-open-swap]');
     if (swapBtn) {
       openDemoDrawer(swapBtn.dataset.openSwap, swapBtn.dataset.demoSlot || null, true);
       return;
     }
 
-    // 3. 恢复单槽默认动作
     const restoreBtn = e.target.closest('[data-restore-default]');
     if (restoreBtn) {
       const sid = restoreBtn.dataset.restoreDefault;
       const w = ensureWeek(state.activeWeek);
       delete w.swaps[sid];
+      recomputeAllMoveStats();
       saveState();
       renderWorkout();
       showToast('已恢复该项默认动作');
       return;
     }
 
-    // 4. 移出临时加菜
     const rmBtn = e.target.closest('[data-remove-extra]');
     if (rmBtn) {
       const sid = rmBtn.dataset.removeExtra;
       const w = ensureWeek(state.activeWeek);
       w.extras[state.activeSession] = (w.extras[state.activeSession] || []).filter(ex => ex.slotId !== sid);
+      recomputeAllMoveStats();
       saveState();
       renderWorkout();
       showToast('已移出该项加菜动作');
       return;
     }
 
-    // 5. 重新精简
     const reomitBtn = e.target.closest('[data-reomit]');
     if (reomitBtn) {
       const w = ensureWeek(state.activeWeek);
@@ -1059,7 +1566,24 @@
       return;
     }
 
-    // 6. 按组圆点打卡
+    // 一键记满本动作全部组的上限次数并打勾
+    const fillBtn = e.target.closest('[data-fill-reps]');
+    if (fillBtn) {
+      const slotId = fillBtn.dataset.fillReps;
+      const moveId = fillBtn.dataset.moveId;
+      const setsCount = Number(fillBtn.dataset.sets) || 3;
+      const upper = String(fillBtn.dataset.upper || '');
+      const w = ensureWeek(state.activeWeek);
+      w.sets[slotId] = Array(setsCount).fill(true);
+      w.reps[slotId] = Array(setsCount).fill(upper);
+      recomputeMoveStats(moveId);
+      saveState();
+      renderWorkout();
+      showToast(`已记录全部 ${setsCount} 组 × ${upper} 次`);
+      return;
+    }
+
+    // 按组圆点打卡
     const dot = e.target.closest('.set-dot');
     if (dot) {
       const slotId = dot.dataset.slot;
@@ -1072,8 +1596,8 @@
       arr[setIdx] = nextVal;
       w.sets[slotId] = arr;
 
-      const weightInput = row.querySelector('[data-weight-slot]');
-      if (weightInput) recomputeLastWeight(weightInput.dataset.moveId);
+      const moveId = row.dataset.moveId;
+      if (moveId) recomputeMoveStats(moveId);
 
       saveState();
       renderWorkout();
@@ -1084,14 +1608,12 @@
       return;
     }
 
-    // 7. 休息倒计时按钮
     const restBtn = e.target.closest('[data-start-rest]');
     if (restBtn) {
       startRestTimer(Number(restBtn.dataset.startRest) || 90, restBtn.dataset.restName);
       return;
     }
 
-    // 8. 展开/收起个人备注
     const noteBtn = e.target.closest('[data-toggle-note]');
     if (noteBtn) {
       const slotId = noteBtn.dataset.toggleNote;
@@ -1104,15 +1626,55 @@
   });
 
   function handleLedgerFieldUpdate(e) {
+    const rInput = e.target.closest('[data-rep-slot]');
+    if (rInput) {
+      const slotId = rInput.dataset.repSlot;
+      const setIdx = Number(rInput.dataset.repSet);
+      const moveId = rInput.dataset.moveId;
+      const upper = Number(rInput.dataset.upper) || 0;
+      const row = rInput.closest('.ex-row');
+      const totalDots = row ? row.querySelectorAll('.set-dot').length : (setIdx + 1);
+      const w = ensureWeek(state.activeWeek);
+      const repsArr = getSetReps(state.activeWeek, slotId, totalDots);
+      const cleanVal = normalizeRepValue(rInput.value);
+      repsArr[setIdx] = cleanVal;
+      w.reps[slotId] = repsArr;
+
+      const num = Number(cleanVal);
+      rInput.classList.toggle('is-hit', upper > 0 && Number.isFinite(num) && num >= upper);
+
+      // 输入有效次数时自动勾选对应组（保持输入焦点不重绘整行）
+      if (cleanVal) {
+        const checks = getSetChecks(state.activeWeek, slotId, totalDots);
+        if (!checks[setIdx]) {
+          checks[setIdx] = true;
+          w.sets[slotId] = checks;
+          const dotBtn = row?.querySelector(`.set-dot[data-set="${setIdx}"]`);
+          if (dotBtn) {
+            dotBtn.setAttribute('aria-pressed', 'true');
+            dotBtn.textContent = '✓';
+          }
+        }
+      }
+
+      if (moveId) recomputeMoveStats(moveId);
+      refreshRowOverloadBadge(row, slotId, moveId);
+      saveState();
+      return;
+    }
+
     const wInput = e.target.closest('[data-weight-slot]');
     if (wInput) {
+      const slotId = wInput.dataset.weightSlot;
+      const moveId = wInput.dataset.moveId;
       const w = ensureWeek(state.activeWeek);
       const val = wInput.value.trim();
-      if (val) w.weights[wInput.dataset.weightSlot] = val;
-      else delete w.weights[wInput.dataset.weightSlot];
-      recomputeLastWeight(wInput.dataset.moveId);
-      const lastW = state.lastWeights[wInput.dataset.moveId];
+      if (val) w.weights[slotId] = val;
+      else delete w.weights[slotId];
+      recomputeMoveStats(moveId);
+      const lastW = state.lastWeights[moveId];
       wInput.placeholder = lastW ? `上次 ${lastW.weight}` : '参考';
+      refreshRowOverloadBadge(wInput.closest('.ex-row'), slotId, moveId);
       saveState();
       return;
     }
@@ -1156,6 +1718,7 @@
       delete w.restored[s.slotId];
     });
     delete w.extras[session.id];
+    recomputeAllMoveStats();
     saveState();
     renderWorkout();
     showToast('已恢复本课默认动作组合');
@@ -1309,6 +1872,8 @@
   });
 
   /* ── 启动 ── */
+  recomputeAllMoveStats();
   initOfflineLayer();
+  initCloudSync();
   setView('workout');
 })();
