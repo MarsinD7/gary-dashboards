@@ -1,7 +1,7 @@
 (function (global) {
   "use strict";
 
-  const API_BASE = "https://gary-dashboards-sync-265908446641.us-east1.run.app";
+  const API_BASE = "https://garykoo-sync.cloud.run";
   const FIREBASE_CONFIG = {
     apiKey: "AIzaSyA0a4FY9cIqCn3DwLyOB67PrTPu7lQmKw0",
     appId: "1:265908446641:web:e4000c3f8a938fd54e0990",
