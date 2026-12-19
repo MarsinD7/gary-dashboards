@@ -78,6 +78,18 @@ for (const rec of data.discoveryPool) {
   validateBook(rec, "discoveryPool", seenIds, seenTitles);
 }
 
+// Privacy guard: ensure public book catalog never commits personal records, shelf numbers, or Notion links
+for (const book of data.books) {
+  assert(!book.shelf, `Privacy guard: ${book.id} must not commit physical shelf coordinate`);
+  assert(!Array.isArray(book.collectionSources) || book.collectionSources.length === 0, `Privacy guard: ${book.id} must not commit personal collectionSources`);
+  assert(!book.versionScope, `Privacy guard: ${book.id} must not commit personal versionScope`);
+  const ir = book.initialRecord || {};
+  assert(!ir.status || ir.status === "unknown", `Privacy guard: ${book.id} initialRecord.status must be unknown`);
+  assert(!ir.favorite && !ir.preference && ir.rating == null, `Privacy guard: ${book.id} must not commit personal rating/preference`);
+  assert(!ir.review && !ir.reason && !ir.nextStep && !ir.progressText, `Privacy guard: ${book.id} must not commit personal notes`);
+  assert(!book.links.some((l) => l.kind === "notion" || /notion\.(so|site|com)/i.test(l.url)), `Privacy guard: ${book.id} must not commit Notion URL`);
+}
+
 // Verify every tag in taxonomy has at least 2 total candidates across library + discovery
 const tagCounts = new Map([...validTags].map((t) => [t, 0]));
 for (const item of [...data.books, ...data.discoveryPool]) {

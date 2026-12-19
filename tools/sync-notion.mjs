@@ -894,6 +894,36 @@ export function transformReadingLibrary(pages, baseBooks, syncedAt) {
   };
 }
 
+export function sanitizePublicEnglishPayload(payload) {
+  const entries = Array.isArray(payload?.entries)
+    ? payload.entries.map(({ pageId, updated, ...rest }) => ({
+        ...rest,
+        mastery: "待学",
+      }))
+    : [];
+  return {
+    version: payload?.version || 1,
+    source: "notion-public-catalog",
+    syncedAt: payload?.syncedAt || "",
+    entries,
+  };
+}
+
+export function sanitizePublicSpirePayload(payload) {
+  const cards = {};
+  for (const [id, card] of Object.entries(payload?.cards || {})) {
+    if (!card || typeof card !== "object") continue;
+    const { pageId, ...rest } = card;
+    cards[id] = rest;
+  }
+  return {
+    version: payload?.version || 1,
+    source: "notion-public-catalog",
+    syncedAt: payload?.syncedAt || "",
+    cards,
+  };
+}
+
 // ---------- Main CLI runner ----------
 
 async function writeJson(filePath, data) {
@@ -914,53 +944,21 @@ async function runSync(siteDir = DEFAULT_SITE_DIR) {
   let successCount = 0;
   let errorCount = 0;
 
+  // Privacy boundary: personal state for cosmic, books, series, and steam is NEVER written to public Pages.
+  // It is fetched strictly after Google Sign-In via the authenticated Cloud Run backend.
+  // Only sanitized public reference catalogs (business-english terms without mastery, spire card reference) are published here.
   const jobs = [
-    {
-      name: "cosmic+books",
-      db: DATABASES.cosmic,
-      outputs: [
-        {
-          label: "cosmic",
-          out: path.join(siteDir, "cosmic", "notion-state.json"),
-          transform: (pages) => transformBooks(pages, catalogs.cosmicBooks, syncedAt),
-        },
-        {
-          label: "books",
-          out: path.join(siteDir, "books", "notion-library.json"),
-          transform: (pages) => transformReadingLibrary(pages, catalogs.readingBooks, syncedAt),
-        },
-      ],
-    },
-    {
-      name: "series",
-      db: DATABASES.series,
-      outputs: [
-        {
-          label: "series",
-          out: path.join(siteDir, "series", "notion-state.json"),
-          transform: (pages) => transformSeries(pages, catalogs.seriesShows, syncedAt),
-        },
-      ],
-    },
-    {
-      name: "steam",
-      db: DATABASES.steam,
-      outputs: [
-        {
-          label: "steam",
-          out: path.join(siteDir, "steam", "notion-state.json"),
-          transform: (pages) => transformGames(pages, catalogs.steamGames, syncedAt),
-        },
-      ],
-    },
     {
       name: "business-english",
       db: DATABASES.businessEnglish,
       outputs: [
         {
-          label: "business-english",
+          label: "business-english (public catalog only)",
           out: path.join(siteDir, "business-english", "notion-entries.json"),
-          transform: (pages) => transformEnglish(pages, syncedAt),
+          transform: (pages) => {
+            const { payload, stats } = transformEnglish(pages, syncedAt);
+            return { payload: sanitizePublicEnglishPayload(payload), stats: { totalPages: stats.totalPages, matched: stats.matched } };
+          },
         },
       ],
     },
@@ -969,9 +967,12 @@ async function runSync(siteDir = DEFAULT_SITE_DIR) {
       db: DATABASES.spire,
       outputs: [
         {
-          label: "spire",
+          label: "spire (public card catalog)",
           out: path.join(siteDir, "spire", "notion-cards.json"),
-          transform: (pages) => transformSpire(pages, catalogs.spireCards, syncedAt),
+          transform: (pages) => {
+            const { payload, stats } = transformSpire(pages, catalogs.spireCards, syncedAt);
+            return { payload: sanitizePublicSpirePayload(payload), stats };
+          },
         },
       ],
     },
@@ -982,12 +983,7 @@ async function runSync(siteDir = DEFAULT_SITE_DIR) {
       const pages = await queryNotionCollection(token, job.db);
       for (const target of job.outputs) {
         const { payload, stats } = target.transform(pages);
-        // Strip private journals before publishing, including nested initial records and cosmic.
-        const snapshot = ["books", "cosmic", "steam"].includes(path.basename(path.dirname(target.out)))
-          ? JSON.parse(JSON.stringify(payload, (key, value) =>
-              ["review", "reason", "rawReason", "reasonText"].includes(key) ? "" : value))
-          : payload;
-        await writeJson(target.out, snapshot);
+        await writeJson(target.out, payload);
         console.log(`[sync-notion] ${target.label} (${job.db.label}): synced`, stats);
       }
       successCount++;
