@@ -41,6 +41,11 @@ jobs:
           if ! grep -q 'href="./books/"' site/index.html; then
             sed -i '/<\/ul>/i\    <li><a href="./books/">个人阅读书库</a></li>' site/index.html
           fi
+          mkdir -p site/music
+          cp music/index.html music/style.css music/app.js music/data.js music/data.json site/music/
+          if ! grep -q 'href="./music/"' site/index.html; then
+            sed -i '/<\/ul>/i\    <li><a href="./music/">音乐看板</a></li>' site/index.html
+          fi
           mkdir -p site/arsenal
           cp -R arsenal/. site/arsenal/
           if ! grep -q 'href="./arsenal/"' site/index.html; then
@@ -70,6 +75,7 @@ jobs:
           test -f site/index.html
           test -f site/shared/notion-sync.js
           test -f site/books/index.html
+          test -f site/music/index.html
           test -f site/maoku/index.html
           test -f site/maoku/vault/data.enc
           test -f site/training/index.html
@@ -77,13 +83,16 @@ jobs:
           test -f site/markets/treasury-yields.json
           node --test tools/sync-notion.test.mjs cloud-sync/notion-codec.test.mjs
           node books/build-data.mjs --check
+          node music/build-data.mjs --check
           node maoku/build-data.mjs --check
           node scripts/refresh-treasury.mjs
           node tools/refresh-news.mjs
       - name: Sync Notion dashboards
         env:
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
-        run: node tools/sync-notion.mjs site
+        run: |
+          node tools/sync-notion.mjs site
+          node tools/sync-apple-music.mjs site
       - name: Add noindex to published HTML
         run: |
           python3 - <<'PY'
