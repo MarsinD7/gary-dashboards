@@ -22,6 +22,12 @@ function parseJsAssignment(raw, regex, label) {
 
 async function main() {
   const booksData = JSON.parse(await readFile(path.join(REPO_ROOT, "books", "data.json"), "utf8"));
+  let musicData = { tracks: [] };
+  try {
+    musicData = JSON.parse(await readFile(path.join(REPO_ROOT, "music", "data.json"), "utf8"));
+  } catch {
+    musicData = { tracks: [] };
+  }
   const cosmicRaw = extractFromTar("site/cosmic/data.js");
   const seriesRaw = extractFromTar("site/series/catalog.js");
   const steamRaw = extractFromTar("site/steam/games.js");
@@ -56,6 +62,13 @@ async function main() {
       title: b.title || "",
       en: b.en || "",
     })),
+    music: (musicData.tracks || []).map((t) => ({
+      id: t.id,
+      appleId: t.appleId || "",
+      notionId: t.notionId || "",
+      title: t.title || "",
+      artist: t.artist || "",
+    })),
     cosmic: (cosmicCatalog.books || []).map((b) => ({
       id: b.id,
       title: b.title || "",
@@ -85,6 +98,7 @@ async function main() {
   await writeFile(outPath, JSON.stringify(index) + "\n", "utf8");
   console.log("Wrote catalog-index.json:", {
     books: index.books.length,
+    music: index.music.length,
     cosmic: index.cosmic.length,
     series: index.series.length,
     steam: index.steam.length,

@@ -24,6 +24,11 @@ export const NOTION_DATABASES = {
     databaseId: process.env.NOTION_DB_SPIRE || "43354584-e153-811b-9664-f0ed149f2a21",
     dataSourceId: process.env.NOTION_DS_SPIRE || "43354584-e153-81d0-b853-000bfab821f1",
   },
+  music: {
+    label: "Music Library｜音乐曲库",
+    databaseId: process.env.NOTION_DB_MUSIC || "43c54584-e153-815a-a99b-f3e96ac50ac8",
+    dataSourceId: process.env.NOTION_DS_MUSIC || "43c54584-e153-81ea-966d-000bb0b4ad8a",
+  },
 };
 
 export const DASHBOARD_TO_DB = {
@@ -33,6 +38,7 @@ export const DASHBOARD_TO_DB = {
   steam: "steam",
   "business-english": "business-english",
   spire: "spire",
+  music: "music",
 };
 
 export const VALID_DASHBOARDS = Object.keys(DASHBOARD_TO_DB);
@@ -294,6 +300,30 @@ const PLAYED_GAME_STATUSES = new Set(["已玩", "游玩中", "已通关", "搁�
 const VALID_MASTERY = new Set(["待学", "复习中", "已掌握"]);
 const VALID_ENGLISH_COLLECTIONS = new Set(["MD&A", "继承之战"]);
 
+const VALID_MUSIC_STATUSES = new Set(["未表态", "常听循环", "在听", "待听", "暂别"]);
+const VALID_MUSIC_PLAYLIST_STATUSES = new Set(["All in 在列", "推荐池收录", "已移出歌单", "手动补充"]);
+const VALID_MUSIC_PARTITIONS = new Set([
+  "华语青春摇滚",
+  "华语流行与民谣",
+  "欧美流行与律动",
+  "欧美摇滚与另类",
+  "英文说唱",
+  "日韩与原声器乐",
+]);
+const VALID_MUSIC_LANGUAGES = new Set(["国语", "粤语", "英语", "日语", "韩语", "纯音乐"]);
+const VALID_MUSIC_VERSIONS = new Set(["录音室版", "Live 现场", "重录/新版", "Acoustic/翻唱"]);
+const VALID_MUSIC_GUITAR = new Set(["", "弹唱谱", "指弹谱", "弹唱+指弹"]);
+const VALID_MUSIC_TAGS = new Set([
+  "乐队合奏",
+  "吉他 Solo",
+  "贝斯律动",
+  "弦乐编排",
+  "鼓点/律动",
+  "人声张力",
+  "现场 Live",
+  "HiFi 试音参考",
+]);
+
 const SPIRE_KIND_TO_NUM = {
   核心卡: 0,
   共用卡: 1,
@@ -337,6 +367,8 @@ export function transformDashboard(dashboard, pages, catalogIndex, syncedAt) {
   switch (dashboard) {
     case "books":
       return transformBooksLibrary(pages, catalogIndex.books || [], syncedAt);
+    case "music":
+      return transformMusicLibrary(pages, catalogIndex.music || [], syncedAt);
     case "cosmic":
       return transformCosmic(pages, catalogIndex.cosmic || [], syncedAt);
     case "series":
@@ -566,6 +598,145 @@ function transformCosmic(pages, catalogBooks, syncedAt) {
 
   return {
     payload: { version: 1, source: "notion-live", syncedAt, records },
+    pageIndex,
+    pageByTitle,
+  };
+}
+
+function transformMusicLibrary(pages, baseTracks, syncedAt) {
+  const byNotionId = new Map();
+  const byAppleId = new Map();
+  const byId = new Set();
+  const byTitleArtist = new Map();
+
+  for (const track of baseTracks || []) {
+    if (!track) continue;
+    if (track.id) byId.add(track.id);
+    if (track.notionId) byNotionId.set(normalizeUuid(track.notionId), track.id);
+    if (track.appleId) byAppleId.set(String(track.appleId).trim(), track.id);
+    if (track.title && track.artist) {
+      byTitleArtist.set(`${normalizeKey(track.title)}::${normalizeKey(track.artist)}`, track.id);
+    }
+  }
+
+  const records = {};
+  const extraTracks = [];
+  const pageIndex = new Map();
+  const pageByTitle = new Map();
+
+  for (const page of pages || []) {
+    const props = page.properties || {};
+    const pageId = String(page.id || "").trim();
+    const normPageId = normalizeUuid(pageId);
+    const title = getText(props["曲目"]);
+    const artist = getText(props["艺人"]);
+    if (!title && !artist) continue;
+
+    const appleId = getText(props["Apple ID"]);
+    let id = normPageId ? byNotionId.get(normPageId) || "" : "";
+    if (!id && appleId) id = byAppleId.get(appleId) || "";
+    if (!id && appleId && byId.has(`am-${appleId}`)) id = `am-${appleId}`;
+    if (!id && title && artist) {
+      id = byTitleArtist.get(`${normalizeKey(title)}::${normalizeKey(artist)}`) || "";
+    }
+
+    const rawStatus = getSelect(props["听歌状态"]);
+    const status = VALID_MUSIC_STATUSES.has(rawStatus) ? rawStatus : "未表态";
+    const preference = getSelect(props["快捷喜好"]);
+    const favorite = preference === "喜欢";
+    const rating = clampRating10(getNumber(props["个人评分（10分）"]));
+    const reason = getText(props["喜好理由"]).slice(0, 4000);
+    const review = getText(props["听感随手记"]).slice(0, 12000);
+    const tags = getMultiSelect(props["器乐与编排亮点"]);
+    const guitarScore = getSelect(props["吉他谱联动"]);
+    const playlistStatus = getSelect(props["歌单状态"]) || (id ? "All in 在列" : "手动补充");
+    const updatedAt = getUpdated(page) || syncedAt;
+
+    const meta = {
+      pageId,
+      rawStatus,
+      rawPreference: preference,
+      rawRating: rating,
+      rawReason: reason,
+      rawReview: review,
+      title,
+      artist,
+      appleId,
+    };
+    if (title && artist) {
+      pageByTitle.set(`${normalizeKey(title)}::${normalizeKey(artist)}`, meta);
+    }
+    if (title && !pageByTitle.has(normalizeKey(title))) {
+      pageByTitle.set(normalizeKey(title), meta);
+    }
+
+    const rec = {
+      pageId,
+      status,
+      preference,
+      favorite,
+      rating,
+      reason,
+      review,
+      tags,
+      guitarScore,
+      playlistStatus,
+      updatedAt,
+    };
+
+    if (id) {
+      records[id] = rec;
+      pageIndex.set(id, meta);
+      if (appleId) {
+        records[`aid:${appleId}`] = rec;
+        pageIndex.set(`aid:${appleId}`, meta);
+      }
+    } else {
+      const extraId = appleId ? `am-${appleId}` : `notion-${normPageId || extraTracks.length + 1}`;
+      records[extraId] = rec;
+      pageIndex.set(extraId, meta);
+      if (appleId) {
+        records[`aid:${appleId}`] = rec;
+        pageIndex.set(`aid:${appleId}`, meta);
+      }
+      const previewUrl = getUrl(props["试听链接"]);
+      const appleUrl = getUrl(props["Apple Music 链接"]);
+      const artwork = getUrl(props["封面链接"]);
+      extraTracks.push({
+        id: extraId,
+        appleId: appleId || extraId,
+        notionId: pageId,
+        index: getNumber(props["歌单序号"]),
+        title,
+        artist: artist || "未知艺人",
+        album: getText(props["专辑"]),
+        partition: VALID_MUSIC_PARTITIONS.has(getSelect(props["曲库分区"]))
+          ? getSelect(props["曲库分区"])
+          : "华语流行与民谣",
+        language: VALID_MUSIC_LANGUAGES.has(getSelect(props["语种"]))
+          ? getSelect(props["语种"])
+          : "国语",
+        version: VALID_MUSIC_VERSIONS.has(getSelect(props["歌曲版本"]))
+          ? getSelect(props["歌曲版本"])
+          : "录音室版",
+        playlistStatus,
+        year: getNumber(props["发行年份"]),
+        genre: getText(props["流派"]),
+        durationSec: getNumber(props["时长（秒）"]) || 0,
+        tags,
+        guitarScore,
+        previewUrl: isSafePublicReferenceUrl(previewUrl) ? previewUrl : "",
+        appleUrl: isSafePublicReferenceUrl(appleUrl) ? appleUrl : "",
+        artwork: isSafePublicReferenceUrl(artwork) ? artwork : "",
+        bgColor: "#241d19",
+        textColor1: "#f5efe6",
+        initialRecord: rec,
+      });
+    }
+  }
+
+  return {
+    payload: { version: 1, source: "notion-live", syncedAt, records, extraTracks },
     pageIndex,
     pageByTitle,
   };
@@ -1130,6 +1301,42 @@ export function buildNotionPatch(dashboard, patch, existingMeta = {}) {
     return properties;
   }
 
+  if (dashboard === "music") {
+    if (Object.hasOwn(patch, "status") && VALID_MUSIC_STATUSES.has(String(patch.status))) {
+      properties["听歌状态"] = selectProp(String(patch.status));
+    }
+    if (Object.hasOwn(patch, "preference")) {
+      const pref = String(patch.preference || "").trim();
+      properties["快捷喜好"] = selectProp(VALID_PREFERENCES.has(pref) ? pref : "");
+    } else if (Object.hasOwn(patch, "favorite")) {
+      if (patch.favorite === true) {
+        properties["快捷喜好"] = selectProp("喜欢");
+      } else if (existingMeta.rawPreference === "喜欢" || !existingMeta.rawPreference) {
+        properties["快捷喜好"] = selectProp("");
+      }
+    }
+    if (Object.hasOwn(patch, "rating")) {
+      properties["个人评分（10分）"] = numberProp(clampRating10(patch.rating));
+    }
+    if (Object.hasOwn(patch, "reason")) {
+      properties["喜好理由"] = richTextProp(patch.reason, 4000);
+    }
+    if (Object.hasOwn(patch, "review")) {
+      properties["听感随手记"] = richTextProp(patch.review, 12000);
+    }
+    if (Object.hasOwn(patch, "tags") && Array.isArray(patch.tags)) {
+      properties["器乐与编排亮点"] = multiSelectProp(patch.tags.slice(0, 6), VALID_MUSIC_TAGS);
+    }
+    if (Object.hasOwn(patch, "guitarScore")) {
+      const gs = String(patch.guitarScore || "").trim();
+      properties["吉他谱联动"] = selectProp(VALID_MUSIC_GUITAR.has(gs) ? gs : "");
+    }
+    if (Object.hasOwn(patch, "playlistStatus") && VALID_MUSIC_PLAYLIST_STATUSES.has(String(patch.playlistStatus))) {
+      properties["歌单状态"] = selectProp(String(patch.playlistStatus));
+    }
+    return properties;
+  }
+
   throw new Error(`Unsupported dashboard: ${dashboard}`);
 }
 
@@ -1280,6 +1487,57 @@ export function buildNotionCreateProperties(dashboard, item) {
     if (item.source && isSafePublicReferenceUrl(item.source)) {
       properties["来源"] = urlProp(item.source);
     }
+    return properties;
+  }
+
+  if (dashboard === "music") {
+    const title = String(item.title || "").trim();
+    if (!title) throw new Error("Track title is required");
+    const properties = {
+      "曲目": titleProp(title),
+      "艺人": richTextProp(String(item.artist || "未知艺人").trim(), 200),
+    };
+    if (item.album) properties["专辑"] = richTextProp(item.album, 300);
+    const appleId = String(item.appleId || "").trim();
+    if (appleId) properties["Apple ID"] = richTextProp(appleId, 80);
+    const partition = VALID_MUSIC_PARTITIONS.has(item.partition) ? item.partition : "华语流行与民谣";
+    properties["曲库分区"] = selectProp(partition);
+    const language = VALID_MUSIC_LANGUAGES.has(item.language) ? item.language : "国语";
+    properties["语种"] = selectProp(language);
+    const version = VALID_MUSIC_VERSIONS.has(item.version) ? item.version : "录音室版";
+    properties["歌曲版本"] = selectProp(version);
+    const playlistStatus = VALID_MUSIC_PLAYLIST_STATUSES.has(item.playlistStatus)
+      ? item.playlistStatus
+      : "手动补充";
+    properties["歌单状态"] = selectProp(playlistStatus);
+    if (item.index != null && Number.isFinite(Number(item.index))) {
+      properties["歌单序号"] = numberProp(Math.round(Number(item.index)));
+    }
+    if (item.year && Number.isFinite(Number(item.year))) {
+      properties["发行年份"] = numberProp(Math.round(Number(item.year)));
+    }
+    if (item.genre) properties["流派"] = richTextProp(item.genre, 120);
+    if (item.durationSec && Number.isFinite(Number(item.durationSec))) {
+      properties["时长（秒）"] = numberProp(Math.round(Number(item.durationSec)));
+    }
+    if (item.previewUrl && isSafePublicReferenceUrl(item.previewUrl)) {
+      properties["试听链接"] = urlProp(item.previewUrl);
+    }
+    if (item.appleUrl && isSafePublicReferenceUrl(item.appleUrl)) {
+      properties["Apple Music 链接"] = urlProp(item.appleUrl);
+    }
+    if (item.artwork && isSafePublicReferenceUrl(item.artwork)) {
+      properties["封面链接"] = urlProp(item.artwork);
+    }
+    const patchProps = buildNotionPatch(
+      "music",
+      {
+        status: VALID_MUSIC_STATUSES.has(item.status) ? item.status : "未表态",
+        ...item,
+      },
+      {}
+    );
+    Object.assign(properties, patchProps);
     return properties;
   }
 

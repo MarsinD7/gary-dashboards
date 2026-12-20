@@ -7,8 +7,8 @@
 个人勾选、评分、训练记录和备份保留在浏览器或 Notion。请勿提交自己的 JSON 备份。宇宙书房、剧集、Steam 及尖塔可从旧看板导出，再在新版同类看板导入。训练看板仅迁移当周匹配的勾选。
 
 Notion 双向联动与隐私边界：
-- **公私彻底分离**：GitHub Pages 公开产物仅保留纯参考目录（百部剧集、游戏库、书库目录与商务英语公开词库，**不包含**个人观看/游玩/阅读状态、评分、进度、笔记、实体书架编号或英语掌握度）。
-- **静态定时同步（公开目录）**：`Publish dashboards` 工作流每小时自动运行 `tools/sync-notion.mjs`，仅刷新脱敏后的公开参考词库与尖塔卡牌目录（不输出任何个人状态 JSON）。
+- **公私彻底分离**：GitHub Pages 公开产物仅保留纯参考目录（百部剧集、游戏库、书库目录、音乐曲库目录与商务英语公开词库，**不包含**个人观看/游玩/阅读/听歌状态、喜欢、评分、进度、笔记、实体书架编号或英语掌握度）。
+- **静态定时同步（公开目录）**：`Publish dashboards` 工作流每小时自动运行 `tools/sync-notion.mjs` 与 `tools/sync-apple-music.mjs`，仅刷新脱敏后的公开参考词库、尖塔卡牌目录与 Apple Music《All in》在列清单（不输出任何个人状态 JSON）。
 - **实时双向同步（登录后加载与写回）**：`cloud-sync/` 为部署在 Google Cloud Run（`us-east1`）上的双向同步后端，配合 `shared/notion-sync.js` 与 Firebase Auth（Google 登录，后端白名单校验本人账号）及 Secret Manager 托管密钥，登录后自动拉取完整私人记录并实时写回 Notion，断网或未登录时自动排队待同步。
 
 美债数据在工作日定时从美国财政部或 FRED 刷新。遇到数据源错误时，保留可核验的备份及观测日。
@@ -34,4 +34,9 @@ Notion 双向联动与隐私边界：
 [个人阅读书库｜全题材藏书与推书看板](https://marsind7.github.io/gary-dashboards/books/)
 
 静态源码在 `books/` 下，覆盖 Notion `Books｜阅读书库` 全部五大分区藏书与库外精选推荐池，附核验过的豆瓣与 Goodreads 评分及直达页，支持卡片内快捷标状态/喜欢/十分制打分、感想手账、实体书架巡检，以及多选题材双池自动推书。数据校验与打包由 `node books/build-data.mjs` 完成，线上每小时通过 `tools/sync-notion.mjs` 自动联动 Notion 书库。
+
+
+[音乐看板｜All in 曲库与 HiFi 试音台](https://marsind7.github.io/gary-dashboards/music/)
+
+静态源码在 `music/` 下，同步 Apple Music「All in」歌单在列曲目与歌单外精选发现池，支持 30 秒试听预览、六大曲库分区与器乐标签筛选、同曲多版本 A/B 对比、HiFi 试音与吉他谱联动、10 分钟快速表态及双池推歌。登录后通过 Notion `Music Library｜音乐曲库` 双向同步个人状态、评分与听感手记；静态打包校验由 `node music/build-data.mjs` 完成，并由 `tools/sync-apple-music.mjs` 每小时增量检查歌单变化（只增标不删笔记）。
 

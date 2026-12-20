@@ -8,7 +8,14 @@ import {
   mergeSteamCatalog,
   transformGames,
   transformReadingLibrary,
+  transformMusicLibrary,
 } from "./sync-notion.mjs";
+import {
+  extractPlaylistSongsFromHtml,
+  classifyMusicTrack,
+  diffPlaylistTracks,
+  buildMusicNotionProperties,
+} from "./sync-apple-music.mjs";
 
 const makeTitle = (content) => ({ type: "title", title: content ? [{ plain_text: content }] : [] });
 const makeText = (content) => ({ type: "rich_text", rich_text: content ? [{ plain_text: content }] : [] });
@@ -232,4 +239,146 @@ test("public English and Spire sanitizers strip personal mastery and Notion page
   });
   assert.equal(cleanSpire.cards.zap.rank, "A");
   assert.equal("pageId" in cleanSpire.cards.zap, false);
+});
+
+test("transformMusicLibrary matches Apple ID/notionId and extracts private records + extraTracks", () => {
+  const baseTracks = [
+    { id: "am-1158763993", appleId: "1158763993", notionId: "43c54584-e153-8100-aaaa-000000000001", title: "任意门", artist: "五月天" },
+    { id: "am-220365871", appleId: "220365871", title: "爱爱爱", artist: "方大同" },
+  ];
+  const pages = [
+    {
+      id: "43c54584-e153-8100-aaaa-000000000001",
+      last_edited_time: "2026-12-20T08:00:00.000Z",
+      properties: {
+        曲目: makeTitle("任意门"),
+        艺人: makeText("五月天"),
+        "Apple ID": makeText("1158763993"),
+        听歌状态: makeSelect("常听循环"),
+        快捷喜好: makeSelect("喜欢"),
+        "个人评分（10分）": makeNum(9.8),
+        喜好理由: makeText("主歌叙事与尾奏合唱极具生命力"),
+        听感随手记: makeText("〔2026-12-20〕副歌进场双吉他层次感极强"),
+        器乐与编排亮点: makeMulti(["乐队合奏", "吉他 Solo"]),
+        吉他谱联动: makeSelect("弹唱+指弹"),
+        歌单状态: makeSelect("All in 在列"),
+      },
+    },
+    {
+      id: "43c54584-e153-8100-bbbb-000000000002",
+      last_edited_time: "2026-12-20T08:15:00.000Z",
+      properties: {
+        曲目: makeTitle("爱爱爱"),
+        艺人: makeText("方大同"),
+        "Apple ID": makeText("220365871"),
+        听歌状态: makeSelect("在听"),
+        快捷喜好: makeSelect("一般"),
+        "个人评分（10分）": makeNum(8.5),
+      },
+    },
+    {
+      id: "43c54584-e153-8100-cccc-000000000003",
+      last_edited_time: "2026-12-20T08:30:00.000Z",
+      properties: {
+        曲目: makeTitle("人生有限公司 (Life Live)"),
+        艺人: makeText("五月天"),
+        专辑: makeText("人生无限公司 Live"),
+        "Apple ID": makeText("1464877105"),
+        曲库分区: makeSelect("华语青春摇滚"),
+        语种: makeSelect("国语"),
+        歌曲版本: makeSelect("Live 现场"),
+        歌单状态: makeSelect("推荐池收录"),
+        听歌状态: makeSelect("待听"),
+        快捷喜好: makeSelect("喜欢"),
+        "个人评分（10分）": makeNum(9.2),
+        器乐与编排亮点: makeMulti(["现场 Live", "贝斯律动"]),
+        "试听链接": makeUrl("https://audio-ssl.itunes.apple.com/preview.m4a"),
+        "Apple Music 链接": makeUrl("https://music.apple.com/cn/album/test/1464877093?i=1464877105"),
+      },
+    },
+  ];
+
+  const { payload, stats } = transformMusicLibrary(pages, baseTracks, "2026-12-20T09:00:00.000Z");
+  assert.equal(stats.totalPages, 3);
+  assert.equal(stats.matched, 2);
+  assert.equal(stats.added, 1);
+  assert.equal(stats.liked, 2);
+  assert.equal(payload.records["am-1158763993"].status, "常听循环");
+  assert.equal(payload.records["am-1158763993"].favorite, true);
+  assert.equal(payload.records["am-1158763993"].guitarScore, "弹唱+指弹");
+  assert.equal(payload.records["aid:220365871"].rating, 8.5);
+  assert.equal(payload.extraTracks.length, 1);
+  assert.equal(payload.extraTracks[0].id, "am-1464877105");
+  assert.equal(payload.extraTracks[0].initialRecord.status, "待听");
+});
+
+test("Apple Music HTML extractor, incremental diff, and Notion payload builder preserve removed songs without overwriting", () => {
+  const html = `<html><head></head><body><script id="serialized-server-data" type="application/json">${JSON.stringify({
+    data: [
+      { contentDescriptor: { kind: "playlist", identifiers: { storeAdamID: "pl.u-test" } }, title: "All in" },
+      {
+        contentDescriptor: { kind: "song", identifiers: { storeAdamID: "1158763993" }, url: "https://music.apple.com/cn/album/a/1?i=1158763993" },
+        title: "任意门",
+        subtitleLinks: [{ title: "五月天" }],
+        tertiaryLinks: [{ title: "自传" }],
+        duration: 274000,
+        artwork: { dictionary: { bgColor: "123456", textColor1: "abcdef", url: "https://is1-ssl.mzstatic.com/image/thumb/{w}x{h}bb.{f}" } },
+      },
+      {
+        contentDescriptor: { kind: "song", identifiers: { storeAdamID: "999888777" }, url: "https://music.apple.com/cn/album/b/2?i=999888777" },
+        title: "Hotel California (Live)",
+        subtitleLinks: [{ title: "Eagles" }],
+        tertiaryLinks: [{ title: "Hell Freezes Over (Live)" }],
+        duration: 432000,
+        artwork: { dictionary: { bgColor: "221100", url: "https://is1-ssl.mzstatic.com/image/thumb/{w}x{h}bb.{f}" } },
+      },
+    ],
+  })}</script></body></html>`;
+
+  const scraped = extractPlaylistSongsFromHtml(html);
+  assert.equal(scraped.length, 2);
+  assert.equal(scraped[0].appleId, "1158763993");
+  assert.equal(scraped[0].artwork, "https://is1-ssl.mzstatic.com/image/thumb/300x300bb.webp");
+  assert.equal(scraped[1].bgColor, "#221100");
+
+  const existingTracks = [
+    classifyMusicTrack({
+      appleId: "1158763993",
+      title: "任意门",
+      artist: "五月天",
+      index: 2,
+      playlistStatus: "All in 在列",
+      notionId: "page-1",
+    }),
+    classifyMusicTrack({
+      appleId: "555666",
+      title: "旧歌保留",
+      artist: "方大同",
+      index: 1,
+      playlistStatus: "All in 在列",
+      notionId: "page-old",
+    }),
+  ];
+
+  const enriched = new Map([["999888777", { year: 1994, genre: "摇滚", previewUrl: "https://audio-ssl.itunes.apple.com/hotel.m4a" }]]);
+  const diff = diffPlaylistTracks(existingTracks, scraped, enriched);
+
+  assert.equal(diff.addedTracks.length, 1);
+  assert.equal(diff.addedTracks[0].appleId, "999888777");
+  assert.equal(diff.addedTracks[0].partition, "欧美摇滚与另类");
+  assert.equal(diff.addedTracks[0].version, "Live 现场");
+  assert.ok(diff.addedTracks[0].tags.includes("HiFi 试音参考"));
+  assert.equal(diff.removedTracks.length, 1);
+  assert.equal(diff.removedTracks[0].appleId, "555666");
+  assert.equal(diff.updatedTracks.find((t) => t.appleId === "555666")?.playlistStatus, "已移出歌单");
+  assert.equal(diff.updatedTracks.find((t) => t.appleId === "1158763993")?.notionId, "page-1");
+
+  const patchProps = buildMusicNotionProperties(diff.removedTracks[0], { isNew: false });
+  assert.equal(patchProps["歌单状态"].select.name, "已移出歌单");
+  assert.equal("听歌状态" in patchProps, false);
+  assert.equal("个人评分（10分）" in patchProps, false);
+
+  const createProps = buildMusicNotionProperties(diff.addedTracks[0], { isNew: true });
+  assert.equal(createProps["曲目"].title[0].text.content, "Hotel California (Live)");
+  assert.equal(createProps["听歌状态"].select.name, "未表态");
 });

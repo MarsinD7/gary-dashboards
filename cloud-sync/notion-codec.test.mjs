@@ -243,3 +243,79 @@ test("series and business-english create payloads map Notion properties cleanly"
   assert.equal(eProps["主题分类"].select.name, "收入与利润");
   assert.equal(eProps["掌握状态"].select.name, "复习中");
 });
+
+test("music dashboard transform, partial journal patch, and create map Notion properties cleanly", () => {
+  const catalogIndex = {
+    music: [
+      { id: "am-1158763993", appleId: "1158763993", notionId: "11111111-1111-1111-1111-111111111111", title: "任意门", artist: "五月天" },
+    ],
+  };
+  const pages = [
+    {
+      id: "11111111-1111-1111-1111-111111111111",
+      last_edited_time: "2026-12-20T09:00:00.000Z",
+      properties: {
+        "曲目": { title: [{ plain_text: "任意门" }] },
+        "艺人": { rich_text: [{ plain_text: "五月天" }] },
+        "Apple ID": { rich_text: [{ plain_text: "1158763993" }] },
+        "听歌状态": { select: { name: "常听循环" } },
+        "快捷喜好": { select: { name: "喜欢" } },
+        "个人评分（10分）": { number: 9.8 },
+        "喜好理由": { rich_text: [{ plain_text: "现场记忆点很强" }] },
+        "听感随手记": { rich_text: [{ plain_text: "〔2026-12-20〕间奏吉他张力很足" }] },
+        "器乐与编排亮点": { multi_select: [{ name: "乐队合奏" }, { name: "吉他 Solo" }] },
+        "吉他谱联动": { select: { name: "弹唱+指弹" } },
+        "歌单状态": { select: { name: "All in 在列" } },
+      },
+    },
+    {
+      id: "22222222-2222-2222-2222-222222222222",
+      last_edited_time: "2026-12-20T09:30:00.000Z",
+      properties: {
+        "曲目": { title: [{ plain_text: "爱在西元前" }] },
+        "艺人": { rich_text: [{ plain_text: "周杰伦" }] },
+        "Apple ID": { rich_text: [{ plain_text: "535780421" }] },
+        "曲库分区": { select: { name: "华语流行与民谣" } },
+        "语种": { select: { name: "国语" } },
+        "歌曲版本": { select: { name: "录音室版" } },
+        "歌单状态": { select: { name: "推荐池收录" } },
+        "听歌状态": { select: { name: "待听" } },
+        "快捷喜好": { select: { name: "喜欢" } },
+      },
+    },
+  ];
+
+  const transformed = transformDashboard("music", pages, catalogIndex, "2026-12-20T10:00:00.000Z");
+  assert.equal(transformed.payload.records["am-1158763993"].status, "常听循环");
+  assert.equal(transformed.payload.records["am-1158763993"].guitarScore, "弹唱+指弹");
+  assert.equal(transformed.payload.extraTracks.length, 1);
+  assert.equal(transformed.payload.extraTracks[0].id, "am-535780421");
+  assert.equal(transformed.payload.extraTracks[0].initialRecord.status, "待听");
+  assert.equal(transformed.pageIndex.get("aid:1158763993").pageId, "11111111-1111-1111-1111-111111111111");
+
+  // Partial journal patch should not overwrite preference or status
+  const jPatch = buildNotionPatch("music", { rating: 9.5, review: "夜间耳机解析力优秀" });
+  assert.equal(jPatch["个人评分（10分）"].number, 9.5);
+  assert.equal(jPatch["听感随手记"].rich_text[0].text.content, "夜间耳机解析力优秀");
+  assert.equal("听歌状态" in jPatch, false);
+  assert.equal("快捷喜好" in jPatch, false);
+
+  const mCreate = buildNotionCreateProperties("music", {
+    appleId: "1464877105",
+    title: "人生有限公司 (Life Live)",
+    artist: "五月天",
+    album: "人生无限公司 Live",
+    partition: "华语青春摇滚",
+    language: "国语",
+    version: "Live 现场",
+    playlistStatus: "推荐池收录",
+    status: "待听",
+    preference: "喜欢",
+    tags: ["现场 Live", "贝斯律动"],
+    previewUrl: "https://audio-ssl.itunes.apple.com/preview.m4a",
+  });
+  assert.equal(mCreate["曲目"].title[0].text.content, "人生有限公司 (Life Live)");
+  assert.equal(mCreate["歌单状态"].select.name, "推荐池收录");
+  assert.equal(mCreate["听歌状态"].select.name, "待听");
+  assert.equal(mCreate["快捷喜好"].select.name, "喜欢");
+});

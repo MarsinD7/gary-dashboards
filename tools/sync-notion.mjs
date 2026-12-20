@@ -37,6 +37,11 @@ export const DATABASES = {
     databaseId: process.env.NOTION_DB_SPIRE || "43354584-e153-811b-9664-f0ed149f2a21",
     dataSourceId: process.env.NOTION_DS_SPIRE || "43354584-e153-81d0-b853-000bfab821f1",
   },
+  music: {
+    label: "Music Library｜音乐曲库",
+    databaseId: process.env.NOTION_DB_MUSIC || "43c54584-e153-815a-a99b-f3e96ac50ac8",
+    dataSourceId: process.env.NOTION_DS_MUSIC || "43c54584-e153-81ea-966d-000bb0b4ad8a",
+  },
 };
 
 // ---------- Notion property extractors ----------
@@ -152,7 +157,7 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function notionRequest(token, method, apiPath, version, body = undefined) {
+export async function notionRequest(token, method, apiPath, version, body = undefined) {
   let lastErr;
   for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
     const controller = new AbortController();
@@ -290,9 +295,17 @@ async function loadCatalogs(siteDir) {
   } catch {
     readingBooks = [];
   }
+  let musicTracks = [];
+  try {
+    const musicData = JSON.parse(await readFile(path.join(siteDir, "music", "data.json"), "utf8"));
+    musicTracks = Array.isArray(musicData?.tracks) ? musicData.tracks : [];
+  } catch {
+    musicTracks = [];
+  }
   return {
     cosmicBooks: cosmicCatalog.books || [],
     readingBooks,
+    musicTracks,
     seriesShows: seriesCatalog || [],
     steamGames: steamGames || [],
     spireCards: spireCards || [],
@@ -891,6 +904,115 @@ export function transformReadingLibrary(pages, baseBooks, syncedAt) {
   return {
     payload: { version: 1, source: "notion", syncedAt, records, extraBooks },
     stats: { totalPages: (pages || []).length, matched, added: extraBooks.length, liked },
+  };
+}
+
+export function transformMusicLibrary(pages, baseTracks, syncedAt) {
+  const byNotionId = new Map();
+  const byAppleId = new Map();
+  const byId = new Set();
+  const byTitleArtist = new Map();
+
+  for (const track of baseTracks || []) {
+    if (!track) continue;
+    if (track.id) byId.add(track.id);
+    if (track.notionId) byNotionId.set(normalizeUuid(track.notionId), track.id);
+    if (track.appleId) byAppleId.set(String(track.appleId).trim(), track.id);
+    if (track.title && track.artist) {
+      byTitleArtist.set(`${normalizeKey(track.title)}::${normalizeKey(track.artist)}`, track.id);
+    }
+  }
+
+  const records = {};
+  const extraTracks = [];
+  let matched = 0;
+  let liked = 0;
+
+  for (const page of pages || []) {
+    const props = page.properties || {};
+    const pageId = String(page.id || "").trim();
+    const normPageId = normalizeUuid(pageId);
+    const title = getText(props["曲目"]);
+    const artist = getText(props["艺人"]);
+    if (!title && !artist) continue;
+
+    const appleId = getText(props["Apple ID"]);
+    let id = normPageId ? byNotionId.get(normPageId) || "" : "";
+    if (!id && appleId) id = byAppleId.get(appleId) || "";
+    if (!id && appleId && byId.has(`am-${appleId}`)) id = `am-${appleId}`;
+    if (!id && title && artist) {
+      id = byTitleArtist.get(`${normalizeKey(title)}::${normalizeKey(artist)}`) || "";
+    }
+
+    const status = getSelect(props["听歌状态"]) || "未表态";
+    const preference = getSelect(props["快捷喜好"]);
+    const favorite = preference === "喜欢";
+    const rating = clampRating10(getNumber(props["个人评分（10分）"]));
+    const reason = getText(props["喜好理由"]).slice(0, 4000);
+    const review = getText(props["听感随手记"]).slice(0, 12000);
+    const tags = getMultiSelect(props["器乐与编排亮点"]);
+    const guitarScore = getSelect(props["吉他谱联动"]);
+    const playlistStatus = getSelect(props["歌单状态"]) || (id ? "All in 在列" : "手动补充");
+    const updated = getUpdated(page) || syncedAt;
+
+    const rec = {
+      pageId,
+      status,
+      preference,
+      favorite,
+      rating,
+      reason,
+      review,
+      tags,
+      guitarScore,
+      playlistStatus,
+      updatedAt: updated,
+    };
+
+    if (favorite) liked++;
+
+    if (id) {
+      records[id] = rec;
+      if (appleId) records[`aid:${appleId}`] = rec;
+      matched++;
+    } else {
+      const extraId = appleId ? `am-${appleId}` : `notion-${normPageId || matched + extraTracks.length + 1}`;
+      records[extraId] = rec;
+      if (appleId) records[`aid:${appleId}`] = rec;
+      const previewUrl = getUrl(props["试听链接"]);
+      const appleUrl = getUrl(props["Apple Music 链接"]);
+      const artwork = getUrl(props["封面链接"]);
+      const trackObj = {
+        id: extraId,
+        appleId: appleId || extraId,
+        notionId: pageId,
+        index: getNumber(props["歌单序号"]),
+        title,
+        artist: artist || "未知艺人",
+        album: getText(props["专辑"]),
+        partition: getSelect(props["曲库分区"]) || "华语流行与民谣",
+        language: getSelect(props["语种"]) || "国语",
+        version: getSelect(props["歌曲版本"]) || "录音室版",
+        playlistStatus,
+        year: getNumber(props["发行年份"]),
+        genre: getText(props["流派"]),
+        durationSec: getNumber(props["时长（秒）"]) || 0,
+        tags,
+        guitarScore,
+        previewUrl: isSafePublicReferenceUrl(previewUrl) ? previewUrl : "",
+        appleUrl: isSafePublicReferenceUrl(appleUrl) ? appleUrl : "",
+        artwork: isSafePublicReferenceUrl(artwork) ? artwork : "",
+        bgColor: "#241d19",
+        textColor1: "#f5efe6",
+        initialRecord: rec,
+      };
+      extraTracks.push(trackObj);
+    }
+  }
+
+  return {
+    payload: { version: 1, source: "notion", syncedAt, records, extraTracks },
+    stats: { totalPages: (pages || []).length, matched, added: extraTracks.length, liked },
   };
 }
 
