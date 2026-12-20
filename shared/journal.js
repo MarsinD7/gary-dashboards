@@ -23,6 +23,12 @@
       placeholder: '这一集或这一段，哪个瞬间最打动你？',
       commentLabel: '一句话短评',
     },
+    music: {
+      singleField: false,
+      divider: '',
+      placeholder: '哪一段编曲、现场或音色打动了你？',
+      commentLabel: '喜好理由',
+    },
   };
 
   function unpack(rec, cfg) {
@@ -137,7 +143,8 @@
           const live = await sync.freshJournal();
           const lookup = data => data.records?.[id]
             || Object.values(data.records || {}).find(x => item.pageId && x.pageId === item.pageId)
-            || data.extraBooks?.find(b => b.id === id || (item.pageId && b.notionId === item.pageId))?.initialRecord;
+            || data.extraBooks?.find(b => b.id === id || (item.pageId && b.notionId === item.pageId))?.initialRecord
+            || data.extraTracks?.find(b => b.id === id || (item.pageId && b.notionId === item.pageId))?.initialRecord;
           const current = lookup(live);
           if (!current) throw Error('未匹配到 Notion 条目，请先同步作品。');
           for (const key of Object.keys(patch)) {

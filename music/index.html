@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>音乐看板｜All in 曲库与 HiFi 试音台</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../shared/journal.css">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="ambient-glow" id="ambientGlow" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-left">
+        <a href="../" class="back-link" aria-label="返回看板首页">← 看板首页</a>
+        <div class="brand">
+          <span class="vinyl-badge" aria-hidden="true"><span></span></span>
+          <div class="brand-text">
+            <strong>音乐看板</strong>
+            <span>All in · Music Console</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div class="sync-pill" id="syncStatusPill" title="Notion 实时同步状态">
+          <span class="sync-dot" id="syncDot" aria-hidden="true"></span>
+          <span id="syncStatusText">公开曲库快照</span>
+        </div>
+        <button class="btn-ghost btn-sm" id="openBackupBtn" type="button">导出/备份</button>
+        <button class="btn-copper btn-sm" id="openAddTrackBtn" type="button">+ 补充曲目</button>
+        <button class="btn-icon" id="themeToggle" type="button" aria-label="切换明暗主题" title="切换明暗主题">☀</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="hero" aria-label="曲库概览与声场焦点">
+      <div class="hero-copy">
+        <div class="hero-eyebrow">
+          <a href="https://music.apple.com/cn/playlist/all-in/pl.u-JPAZbdqTEXGMlr" target="_blank" rel="noopener noreferrer" class="apple-pill">
+            ♫ Apple Music · All in
+          </a>
+          <span class="hero-sync-tag" id="heroSyncTag">公开参考曲库</span>
+        </div>
+        <h1>从《All in》听见每一处编曲、现场与练琴坐标</h1>
+        <p class="hero-sub">
+          收录歌单在列曲目与歌单外精选发现池，支持 30 秒片段试听、同曲多版本 A/B 对比、HiFi 试音筛选及吉他谱联动。登录本人账号即可双向同步 Notion 听歌表态、十分制评分与听感手记。
+        </p>
+
+        <div class="stat-strip" id="statStrip">
+          <div class="stat-cell">
+            <span class="stat-num" id="statPlaylistCount">300</span>
+            <span class="stat-label">All in 在列</span>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-num" id="statTriagedCount">0</span>
+            <span class="stat-label">已表态</span>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-num" id="statLikedCount">0</span>
+            <span class="stat-label">已标记喜欢</span>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-num" id="statGuitarCount">46</span>
+            <span class="stat-label">吉他谱联动</span>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-num" id="statDiscoveryCount">71</span>
+            <span class="stat-label">发现池备选</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-spotlight" id="heroSpotlight">
+        <!-- Populated by app.js -->
+      </div>
+    </section>
+
+    <nav class="main-nav" id="mainNav" aria-label="音乐看板视图切换">
+      <button class="nav-tab is-active" data-view="library" type="button">
+        <span>All in 曲库</span>
+        <em class="nav-count" id="navLibraryCount">300</em>
+      </button>
+      <button class="nav-tab" data-view="recommend" type="button">
+        <span>口味推歌</span>
+        <em class="nav-count" id="navDiscoveryCount">71</em>
+      </button>
+      <button class="nav-tab" data-view="triage" type="button">
+        <span>10 分钟表态</span>
+        <em class="nav-count" id="navTriageCount">300</em>
+      </button>
+      <button class="nav-tab" data-view="craft" type="button">
+        <span>HiFi &amp; 练琴</span>
+      </button>
+      <button class="nav-tab" data-view="notes" type="button">
+        <span>我的听感</span>
+        <em class="nav-count" id="navNotesCount">0</em>
+      </button>
+    </nav>
+
+    <!-- View 1: All in Library -->
+    <section class="view-panel is-active" id="view-library" aria-label="All in 曲库总览">
+      <div class="toolbar">
+        <div class="search-box">
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input type="search" id="searchInput" placeholder="搜索歌名、艺人、专辑、乐器亮点或流派..." autocomplete="off">
+          <button class="search-clear" id="searchClear" type="button" hidden aria-label="清空搜索">✕</button>
+        </div>
+
+        <div class="filter-controls">
+          <select id="statusFilter" aria-label="按听歌状态筛选">
+            <option value="all">全部听歌状态</option>
+            <option value="未表态">未表态</option>
+            <option value="常听循环">常听循环</option>
+            <option value="在听">在听</option>
+            <option value="待听">待听</option>
+            <option value="暂别">暂别</option>
+          </select>
+
+          <select id="preferenceFilter" aria-label="按喜好筛选">
+            <option value="all">全部喜好</option>
+            <option value="喜欢">喜欢</option>
+            <option value="一般">一般</option>
+            <option value="不喜欢">不喜欢</option>
+          </select>
+
+          <select id="featureFilter" aria-label="按版本或特色筛选">
+            <option value="all">全部版本/亮点</option>
+            <option value="Live 现场">Live 现场</option>
+            <option value="重录/新版">重录/新版</option>
+            <option value="guitar">有吉他谱联动</option>
+            <option value="HiFi 试音参考">HiFi 试音参考</option>
+            <option value="乐队合奏">乐队合奏</option>
+            <option value="吉他 Solo">吉他 Solo</option>
+            <option value="贝斯律动">贝斯律动</option>
+            <option value="弦乐编排">弦乐编排</option>
+          </select>
+
+          <select id="languageFilter" aria-label="按语种筛选">
+            <option value="all">全部语种</option>
+            <option value="国语">国语</option>
+            <option value="英语">英语</option>
+            <option value="日语">日语</option>
+            <option value="粤语">粤语</option>
+            <option value="纯音乐">纯音乐</option>
+          </select>
+
+          <select id="sortSelect" aria-label="排序方式">
+            <option value="index">歌单原序</option>
+            <option value="rating">个人评分高→低</option>
+            <option value="year">发行年份新→旧</option>
+            <option value="artist">艺人 A→Z</option>
+          </select>
+
+          <button class="btn-ghost btn-sm" id="densityToggle" type="button" title="切换卡片或列表视图">列表视图</button>
+        </div>
+      </div>
+
+      <div class="partition-pills" id="partitionPills" role="tablist" aria-label="曲库分区筛选"></div>
+
+      <div class="results-meta">
+        <span id="libraryCountLabel">显示 300 首曲目</span>
+        <button class="btn-link" id="resetFiltersBtn" type="button" hidden>重置所有筛选</button>
+      </div>
+
+      <div class="track-grid" id="libraryGrid" aria-live="polite"></div>
+
+      <div class="load-more-wrap" id="libraryLoadMoreWrap" hidden>
+        <button class="btn-ghost" id="libraryLoadMoreBtn" type="button">加载更多曲目</button>
+      </div>
+    </section>
+
+    <!-- View 2: Recommend (Dual Pool) -->
+    <section class="view-panel" id="view-recommend" aria-label="口味推歌" hidden>
+      <div class="rec-header">
+        <div>
+          <h2>双池口味推歌引擎</h2>
+          <p class="muted">先从你的「All in 未表态」里把被埋没的好歌捞出来，再从歌单外 71 首精选发现池挑新歌。登录后可根据真实喜欢/高分记录动态重排。</p>
+        </div>
+        <div class="rec-actions">
+          <button class="btn-ghost btn-sm" id="shuffleRecBtn" type="button">换一批思路</button>
+          <button class="btn-copper btn-sm" id="copyAiPromptBtn" type="button">复制 AI 深度推歌 Prompt</button>
+        </div>
+      </div>
+
+      <div class="preset-grid" id="presetGrid"></div>
+
+      <div class="dual-pool-block">
+        <div class="section-head">
+          <h3>① All in 未表态 · 歌单内重听优先</h3>
+          <span class="muted" id="recLibraryMeta"></span>
+        </div>
+        <div class="track-grid" id="recLibraryGrid"></div>
+      </div>
+
+      <div class="dual-pool-block">
+        <div class="section-head">
+          <h3>② 歌单外发现池 · 按口味扩展（已排除中文说唱与重复曲）</h3>
+          <span class="muted" id="recDiscoveryMeta"></span>
+        </div>
+        <div class="track-grid is-discovery" id="recDiscoveryGrid"></div>
+      </div>
+    </section>
+
+    <!-- View 3: 10-Min Triage -->
+    <section class="view-panel" id="view-triage" aria-label="10 分钟快速表态" hidden>
+      <div class="triage-head">
+        <div>
+          <h2>10 分钟快速表态队列</h2>
+          <p class="muted">配合 30 秒音频试听快速过歌：点亮喜好、定好听歌状态，顺手留一句听感。</p>
+        </div>
+        <div class="triage-controls">
+          <select id="triagePartitionFilter" aria-label="限定表态分区">
+            <option value="all">全部未表态曲目</option>
+            <option value="华语青春摇滚">优先：华语青春摇滚</option>
+            <option value="华语流行与民谣">优先：华语流行与民谣</option>
+            <option value="欧美流行与律动">优先：欧美流行与律动</option>
+            <option value="欧美摇滚与另类">优先：欧美摇滚与另类</option>
+            <option value="英文说唱">优先：英文说唱</option>
+            <option value="日韩与原声器乐">优先：日韩与原声器乐</option>
+          </select>
+          <label class="toggle-inline">
+            <input type="checkbox" id="triageAutoPlay">
+            <span>切歌时自动播放 30s 试听</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="triage-progress-wrap">
+        <div class="triage-progress-meta">
+          <span id="triageProgressText">已表态 0 / 300</span>
+          <span id="triageQueueLeft" class="mono"></span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="triageProgressBar" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="triage-stage" id="triageStage"></div>
+    </section>
+
+    <!-- View 4: HiFi & Guitar Craft -->
+    <section class="view-panel" id="view-craft" aria-label="HiFi 试音与练琴联动" hidden>
+      <div class="craft-head">
+        <div>
+          <h2>HiFi 试音参考 · 吉他谱联动 · 同曲多版本对比</h2>
+          <p class="muted">把听歌、器材试音与吉他练习接在一起——看看同一首歌的不同 Live / Reimagined 版本差在哪里。</p>
+        </div>
+        <div class="craft-subtabs" id="craftSubtabs">
+          <button class="subtab is-active" data-craft="guitar" type="button">🎸 吉他谱联动</button>
+          <button class="subtab" data-craft="hifi" type="button">🎧 HiFi 试音参考</button>
+          <button class="subtab" data-craft="compare" type="button">🎚 同曲多版本 A/B 对比</button>
+        </div>
+      </div>
+
+      <div id="craftContent"></div>
+    </section>
+
+    <!-- View 5: My Listening Notes -->
+    <section class="view-panel" id="view-notes" aria-label="我的听感与随手记" hidden>
+      <div class="notes-head">
+        <div>
+          <h2>我的听感与评分档案</h2>
+          <p class="muted">记录让你停下来的鼓点、吉他 Solo、现场合唱瞬间或设备听感；随时一键备份到本地。</p>
+        </div>
+        <div class="notes-filters">
+          <input type="search" id="notesSearch" placeholder="按歌名、艺人或听感关键词搜索...">
+          <select id="notesFilter" aria-label="筛选手记类别">
+            <option value="all">全部已表态/有笔记</option>
+            <option value="has-notes">仅有文字听感/理由</option>
+            <option value="喜欢">仅看「喜欢」</option>
+            <option value="常听循环">仅看「常听循环」</option>
+            <option value="rated">已评 10 分制</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="gj-bar" aria-label="听感随手记"></div>
+      <div class="notes-stats" id="notesStats"></div>
+      <div class="notes-grid" id="notesGrid"></div>
+    </section>
+  </main>
+
+  <!-- Persistent Bottom 30s Audio Mini-Player -->
+  <aside class="mini-player" id="miniPlayer" aria-label="底部 30 秒音频试听栏">
+    <div class="mini-player-inner">
+      <div class="mp-track">
+        <div class="mp-art-wrap" id="mpArtWrap">
+          <img id="playerArt" src="" alt="" hidden>
+          <span class="mp-art-fallback" id="playerArtFallback">♪</span>
+        </div>
+        <div class="mp-meta">
+          <button class="mp-title-btn" id="playerTitleBtn" type="button">
+            <span id="playerTitle">选一首歌试试 30s 音频预览</span>
+          </button>
+          <span class="mp-artist" id="playerArtist">点击任意曲目上的试听按钮即可切入播放</span>
+        </div>
+      </div>
+
+      <div class="mp-controls">
+        <div class="mp-buttons">
+          <button class="btn-icon mp-btn" id="playerPrevBtn" type="button" aria-label="上一首">⏮</button>
+          <button class="mp-play-btn" id="playerPlayBtn" type="button" aria-label="播放或暂停试听">▶</button>
+          <button class="btn-icon mp-btn" id="playerNextBtn" type="button" aria-label="下一首">⏭</button>
+        </div>
+        <div class="mp-timeline">
+          <span class="mono mp-time" id="playerCurrentTime">0:00</span>
+          <div class="mp-scrubber" id="playerScrubber" role="slider" aria-label="试听进度" tabindex="0" aria-valuemin="0" aria-valuemax="30" aria-valuenow="0">
+            <div class="mp-scrubber-fill" id="playerProgressFill"></div>
+          </div>
+          <span class="mono mp-time" id="playerDurationTime">0:30</span>
+        </div>
+      </div>
+
+      <div class="mp-actions">
+        <button class="btn-ghost btn-xs" id="playerLikeBtn" type="button" title="快捷标记喜欢">❤ 喜欢</button>
+        <button class="btn-ghost btn-xs" id="playerDetailBtn" type="button">表态/记一句</button>
+        <a class="apple-link-xs" id="playerAppleLink" href="https://music.apple.com/cn/playlist/all-in/pl.u-JPAZbdqTEXGMlr" target="_blank" rel="noopener noreferrer">Apple Music ↗</a>
+      </div>
+    </div>
+    <audio id="audioEl" preload="none"></audio>
+  </aside>
+
+  <!-- Track Detail & Sync Modal -->
+  <div class="modal-backdrop" id="trackModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTrackTitle">
+      <button class="modal-close" id="closeTrackModal" type="button" aria-label="关闭弹窗">✕</button>
+      <div id="trackModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Add Custom Track Modal -->
+  <div class="modal-backdrop" id="addTrackModal" hidden>
+    <div class="modal-card modal-card-sm" role="dialog" aria-modal="true" aria-labelledby="addTrackTitle">
+      <button class="modal-close" id="closeAddTrackModal" type="button" aria-label="关闭补充曲目弹窗">✕</button>
+      <h2 id="addTrackTitle">补充新曲目到 Music Library</h2>
+      <p class="muted">添加到 Notion「Music Library｜音乐曲库」，歌单状态将记为「手动补充」。</p>
+      <form id="addTrackForm" class="modal-form">
+        <label>
+          <span>曲目名称 *</span>
+          <input type="text" name="title" required placeholder="例如：任意门">
+        </label>
+        <label>
+          <span>艺人 *</span>
+          <input type="text" name="artist" required placeholder="例如：五月天">
+        </label>
+        <div class="form-row">
+          <label>
+            <span>曲库分区</span>
+            <select name="partition">
+              <option value="华语青春摇滚">华语青春摇滚</option>
+              <option value="华语流行与民谣">华语流行与民谣</option>
+              <option value="欧美流行与律动">欧美流行与律动</option>
+              <option value="欧美摇滚与另类">欧美摇滚与另类</option>
+              <option value="英文说唱">英文说唱</option>
+              <option value="日韩与原声器乐">日韩与原声器乐</option>
+            </select>
+          </label>
+          <label>
+            <span>语种</span>
+            <select name="language">
+              <option value="国语">国语</option>
+              <option value="粤语">粤语</option>
+              <option value="英语">英语</option>
+              <option value="日语">日语</option>
+              <option value="韩语">韩语</option>
+              <option value="纯音乐">纯音乐</option>
+            </select>
+          </label>
+        </div>
+        <div class="form-row">
+          <label>
+            <span>歌曲版本</span>
+            <select name="version">
+              <option value="录音室版">录音室版</option>
+              <option value="Live 现场">Live 现场</option>
+              <option value="重录/新版">重录/新版</option>
+              <option value="Acoustic/翻唱">Acoustic/翻唱</option>
+            </select>
+          </label>
+          <label>
+            <span>听歌状态</span>
+            <select name="status">
+              <option value="待听">待听</option>
+              <option value="常听循环">常听循环</option>
+              <option value="在听">在听</option>
+              <option value="未表态">未表态</option>
+            </select>
+          </label>
+        </div>
+        <label>
+          <span>专辑名称（可选）</span>
+          <input type="text" name="album" placeholder="例如：自传">
+        </label>
+        <label>
+          <span>Apple Music 链接（可选）</span>
+          <input type="url" name="appleUrl" placeholder="https://music.apple.com/...">
+        </label>
+        <label>
+          <span>一句话推荐/加入理由（可选）</span>
+          <input type="text" name="reason" placeholder="为什么想把这首收入曲库？">
+        </label>
+        <div class="form-actions">
+          <button class="btn-ghost" type="button" id="cancelAddTrackBtn">取消</button>
+          <button class="btn-copper" type="submit">保存到曲库</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Backup / Export Modal -->
+  <div class="modal-backdrop" id="backupModal" hidden>
+    <div class="modal-card modal-card-sm" role="dialog" aria-modal="true" aria-labelledby="backupTitle">
+      <button class="modal-close" id="closeBackupModal" type="button" aria-label="关闭导出弹窗">✕</button>
+      <h2 id="backupTitle">导出与本地备份</h2>
+      <p class="muted">个人评分与听感平时保存在 Notion「Music Library｜音乐曲库」，这里可随时导出一份完整 JSON 或 Markdown 听歌笔记。</p>
+      <div class="backup-actions">
+        <button class="btn-copper" id="exportJsonBtn" type="button">导出 JSON 完整记录</button>
+        <button class="btn-ghost" id="exportMdBtn" type="button">导出 Markdown 听感清单</button>
+        <label class="btn-ghost file-import-label">
+          <span>从 JSON 备份恢复本地缓存</span>
+          <input type="file" id="importJsonInput" accept="application/json" hidden>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="./data.js"></script>
+  <script src="../shared/notion-sync.js"></script>
+  <script src="../shared/journal.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
