@@ -640,6 +640,84 @@ function transformCosmic(pages, catalogBooks, syncedAt) {
   };
 }
 
+function isSafeNotionPrivateUrl(url) {
+  if (!url) return false;
+  try {
+    const parsed = new URL(String(url).trim());
+    if (parsed.protocol !== "https:") return false;
+    const host = parsed.hostname.toLowerCase();
+    return host === "app.notion.com" || host === "notion.so" || host === "www.notion.so" || host.endsWith(".notion.site");
+  } catch {
+    return false;
+  }
+}
+
+export function parseNotionGuitarLinksProp(prop, defaultLabel = "Notion 曲谱") {
+  if (!prop || typeof prop !== "object") return [];
+  const results = [];
+  const seen = new Set();
+
+  const pushLink = (label, url) => {
+    const cleanUrl = String(url || "").trim();
+    if (!isSafeNotionPrivateUrl(cleanUrl) || seen.has(cleanUrl)) return;
+    seen.add(cleanUrl);
+    results.push({
+      label: String(label || defaultLabel).trim() || defaultLabel,
+      url: cleanUrl,
+    });
+  };
+
+  if (prop.type === "url" || typeof prop.url === "string") {
+    pushLink(defaultLabel, prop.url);
+    return results;
+  }
+
+  if (prop.type === "relation" || Array.isArray(prop.relation)) {
+    const rels = Array.isArray(prop.relation) ? prop.relation : [];
+    rels.forEach((rel, idx) => {
+      const norm = normalizeUuid(rel?.id);
+      if (norm) {
+        pushLink(rels.length > 1 ? `${defaultLabel} #${idx + 1}` : defaultLabel, `https://app.notion.com/p/${norm}`);
+      }
+    });
+    return results;
+  }
+
+  const runs = Array.isArray(prop.rich_text) ? prop.rich_text : [];
+  for (const run of runs) {
+    if (run?.href && isSafeNotionPrivateUrl(run.href)) {
+      pushLink(run.plain_text || defaultLabel, run.href);
+    }
+  }
+
+  const fullText = runs.map((r) => r?.plain_text || "").join("").trim();
+  if (fullText) {
+    for (const rawLine of fullText.split(/\r?\n/)) {
+      const line = rawLine.trim();
+      if (!line) continue;
+      const pipeIdx = line.indexOf("|");
+      if (pipeIdx > 0) {
+        const label = line.slice(0, pipeIdx).trim();
+        const urlPart = line.slice(pipeIdx + 1).trim();
+        pushLink(label, urlPart);
+        continue;
+      }
+      const mdMatch = line.match(/^\[([^\]]+)\]\((https:\/\/[^)\s]+)\)$/);
+      if (mdMatch) {
+        pushLink(mdMatch[1], mdMatch[2]);
+        continue;
+      }
+      const urlMatch = line.match(/https:\/\/[^\s<>()]+/);
+      if (urlMatch) {
+        const prefix = line.slice(0, urlMatch.index).replace(/[:：\-–—]+$/, "").trim();
+        pushLink(prefix || defaultLabel, urlMatch[0]);
+      }
+    }
+  }
+
+  return results;
+}
+
 function transformMusicLibrary(pages, baseTracks, syncedAt) {
   const byNotionId = new Map();
   const byAppleId = new Map();
@@ -684,8 +762,16 @@ function transformMusicLibrary(pages, baseTracks, syncedAt) {
     const rating = clampRating10(getNumber(props["个人评分（10分）"]));
     const reason = getText(props["喜好理由"]).slice(0, 4000);
     const review = getText(props["听感随手记"]).slice(0, 12000);
+    const recommendCue = getText(props["推荐线索"]).slice(0, 2000);
     const tags = getMultiSelect(props["器乐与编排亮点"]);
     const guitarScore = getSelect(props["吉他谱联动"]);
+    const strumLinks = parseNotionGuitarLinksProp(props["弹唱谱链接"], "弹唱谱");
+    const fingerLinks = parseNotionGuitarLinksProp(props["指弹谱链接"], "指弹谱");
+    const guitarNote = getText(props["吉他谱备注"]).slice(0, 600);
+    const guitarLinks =
+      strumLinks.length || fingerLinks.length || guitarNote
+        ? { strum: strumLinks, finger: fingerLinks, note: guitarNote }
+        : null;
     const playlistStatus = getSelect(props["歌单状态"]) || (id ? "All in 在列" : "手动补充");
     const updatedAt = getUpdated(page) || syncedAt;
 
@@ -699,6 +785,7 @@ function transformMusicLibrary(pages, baseTracks, syncedAt) {
       title,
       artist,
       appleId,
+      updatedAt,
     };
     if (title && artist) {
       pageByTitle.set(`${normalizeKey(title)}::${normalizeKey(artist)}`, meta);
@@ -715,9 +802,12 @@ function transformMusicLibrary(pages, baseTracks, syncedAt) {
       rating,
       reason,
       review,
+      recommendCue,
       tags,
       guitarScore,
+      ...(guitarLinks ? { guitarLinks } : {}),
       playlistStatus,
+      updated: updatedAt,
       updatedAt,
     };
 
@@ -762,6 +852,7 @@ function transformMusicLibrary(pages, baseTracks, syncedAt) {
         durationSec: getNumber(props["时长（秒）"]) || 0,
         tags,
         guitarScore,
+        recommendCue,
         previewUrl: isSafePublicReferenceUrl(previewUrl) ? previewUrl : "",
         appleUrl: isSafePublicReferenceUrl(appleUrl) ? appleUrl : "",
         artwork: isSafePublicReferenceUrl(artwork) ? artwork : "",
@@ -1605,14 +1696,21 @@ export function buildNotionCreateProperties(dashboard, item) {
     if (item.artwork && isSafePublicReferenceUrl(item.artwork)) {
       properties["封面链接"] = urlProp(item.artwork);
     }
-    const patchProps = buildNotionPatch(
-      "music",
-      {
-        status: VALID_MUSIC_STATUSES.has(item.status) ? item.status : "未表态",
-        ...item,
-      },
-      {}
-    );
+    const recommendCue = String(item.recommendCue || item.why || "").trim();
+    if (recommendCue) {
+      properties["推荐线索"] = richTextProp(recommendCue, 2000);
+    }
+    const initialPatch = {
+      status: VALID_MUSIC_STATUSES.has(item.status) ? item.status : "未表态",
+    };
+    if (Object.hasOwn(item, "preference")) initialPatch.preference = item.preference;
+    if (Object.hasOwn(item, "favorite")) initialPatch.favorite = item.favorite;
+    if (Object.hasOwn(item, "rating")) initialPatch.rating = item.rating;
+    if (item.reason) initialPatch.reason = item.reason;
+    if (item.review) initialPatch.review = item.review;
+    if (Array.isArray(item.tags) && item.tags.length) initialPatch.tags = item.tags;
+    if (item.guitarScore) initialPatch.guitarScore = item.guitarScore;
+    const patchProps = buildNotionPatch("music", initialPatch, {});
     Object.assign(properties, patchProps);
     return properties;
   }

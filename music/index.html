@@ -40,7 +40,19 @@
   </header>
 
   <main class="shell">
-    <section class="hero" aria-label="曲库概览与声场焦点">
+    <div id="syncAlertHost" class="sync-alert-host" aria-live="polite"></div>
+
+    <section class="hero" id="heroSection" aria-label="曲库概览与声场焦点">
+      <div class="mobile-hero-bar" id="mobileHeroBar">
+        <div class="mobile-hero-summary">
+          <span class="mobile-kpi-text" id="mobileHeroSummary">All in 300 · 已表态 0</span>
+          <button class="btn-link mobile-expand-btn" id="mobileHeroToggle" type="button" aria-expanded="false">概览与焦点 ▾</button>
+        </div>
+        <button class="btn-copper btn-xs mobile-triage-cta" id="mobileContinueTriageBtn" type="button">
+          继续表态 <span class="mono" id="mobileTriageBadge">300</span>
+        </button>
+      </div>
+
       <div class="hero-copy">
         <div class="hero-eyebrow">
           <a href="https://music.apple.com/cn/playlist/all-in/pl.u-JPAZbdqTEXGMlr" target="_blank" rel="noopener noreferrer" class="apple-pill">
@@ -67,7 +79,7 @@
             <span class="stat-label">已标记喜欢</span>
           </div>
           <div class="stat-cell">
-            <span class="stat-num" id="statGuitarCount">46</span>
+            <span class="stat-num" id="statGuitarCount">41</span>
             <span class="stat-label">吉他谱联动</span>
           </div>
           <div class="stat-cell">
@@ -106,21 +118,27 @@
 
     <!-- View 1: All in Library -->
     <section class="view-panel is-active" id="view-library" aria-label="All in 曲库总览">
-      <div class="toolbar">
-        <div class="search-box">
-          <span class="search-icon" aria-hidden="true">⌕</span>
-          <input type="search" id="searchInput" placeholder="搜索歌名、艺人、专辑、乐器亮点或流派..." autocomplete="off">
-          <button class="search-clear" id="searchClear" type="button" hidden aria-label="清空搜索">✕</button>
+      <div class="toolbar" id="libraryToolbar">
+        <div class="search-row">
+          <div class="search-box">
+            <span class="search-icon" aria-hidden="true">⌕</span>
+            <input type="search" id="searchInput" placeholder="搜索歌名、艺人、专辑、乐器亮点或流派..." autocomplete="off">
+            <button class="search-clear" id="searchClear" type="button" hidden aria-label="清空搜索">✕</button>
+          </div>
+          <button class="btn-ghost btn-sm mobile-filter-toggle" id="mobileFilterToggle" type="button" aria-expanded="false">
+            筛选 <span class="mono" id="mobileFilterBadge" hidden>0</span> ▾
+          </button>
         </div>
 
-        <div class="filter-controls">
-          <select id="statusFilter" aria-label="按听歌状态筛选">
-            <option value="all">全部听歌状态</option>
-            <option value="未表态">未表态</option>
-            <option value="常听循环">常听循环</option>
-            <option value="在听">在听</option>
-            <option value="待听">待听</option>
-            <option value="暂别">暂别</option>
+        <div class="filter-controls" id="filterControls">
+          <select id="statusFilter" aria-label="按表态或听歌状态筛选">
+            <option value="all">全部状态</option>
+            <option value="未表态">未表态（待表态）</option>
+            <option value="__triaged__">已表态</option>
+            <option value="常听循环">听歌状态：常听循环</option>
+            <option value="在听">听歌状态：在听</option>
+            <option value="待听">听歌状态：待听</option>
+            <option value="暂别">听歌状态：暂别</option>
           </select>
 
           <select id="preferenceFilter" aria-label="按喜好筛选">
@@ -431,11 +449,21 @@
     </div>
   </div>
 
+  <!-- Legacy Queue / Local Cache Recovery Modal -->
+  <div class="modal-backdrop" id="recoveryModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="recoveryTitle">
+      <button class="modal-close" id="closeRecoveryModal" type="button" aria-label="关闭恢复预览弹窗">✕</button>
+      <h2 id="recoveryTitle">未同步本地记录与云端差异预览</h2>
+      <p class="muted">检测到旧版队列或未确认本地缓存。系统已自动隔离，不会覆盖 Notion 云端新值。建议先导出备份，再按条决定是否同步。</p>
+      <div id="recoveryModalBody"></div>
+    </div>
+  </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
   <script src="./data.js"></script>
-  <script src="../shared/notion-sync.js"></script>
-  <script src="../shared/journal.js"></script>
-  <script src="./app.js"></script>
+  <script src="../shared/notion-sync.js?v=p2sync"></script>
+  <script src="../shared/journal.js?v=p2sync"></script>
+  <script src="./app.js?v=p0p1"></script>
 </body>
 </html>
