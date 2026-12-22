@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  buildCatalogMeta,
   parseExternalRatings,
   sanitizePublicEnglishPayload,
   sanitizePublicSpirePayload,
@@ -10,6 +11,7 @@ import {
   transformReadingLibrary,
   transformMusicLibrary,
 } from "./sync-notion.mjs";
+import { renderHomeHtml } from "./build-home.mjs";
 import {
   extractPlaylistSongsFromHtml,
   classifyMusicTrack,
@@ -382,3 +384,46 @@ test("Apple Music HTML extractor, incremental diff, and Notion payload builder p
   assert.equal(createProps["曲目"].title[0].text.content, "Hotel California (Live)");
   assert.equal(createProps["听歌状态"].select.name, "未表态");
 });
+
+test("P2-8/P2-9: renderHomeHtml groups dashboards and excludes hidden entries from default HTML", () => {
+  const html = renderHomeHtml({
+    title: "测试导航",
+    categories: [
+      { id: "study", label: "学习" },
+      { id: "entertainment", label: "娱乐" },
+    ],
+    dashboards: [
+      { id: "business-english", title: "商务英语看板", url: "./business-english/", category: "study", hidden: false },
+      { id: "python-handbook", title: "财务 Python 代码手册", url: "./python-handbook/", category: "study", hidden: false },
+      { id: "maoku", title: "私密手账", url: "./maoku/", category: "entertainment", hidden: true },
+    ],
+  });
+  assert.ok(html.includes("./business-english/"));
+  assert.ok(html.includes("./python-handbook/"));
+  assert.ok(html.includes("继续上次"));
+  assert.equal(html.includes("./maoku/"), false);
+  assert.equal(html.includes("私密手账"), false);
+});
+
+test("P2-11: buildCatalogMeta refreshes updatedAt on success and preserves prior updatedAt on total failure", () => {
+  const fresh = buildCatalogMeta({
+    syncedAt: "2026-12-22T04:00:00.000Z",
+    succeeded: ["business-english", "spire"],
+    failed: [],
+    previousMeta: { updatedAt: "2026-12-20T01:00:00.000Z" },
+  });
+  assert.equal(fresh.updatedAt, "2026-12-22T04:00:00.000Z");
+  assert.equal(fresh.status, "ok");
+  assert.equal(fresh.cadence, "定时更新，可能延迟");
+
+  // When all sync jobs fail, preserve previous updatedAt so >24h staleness alert can trigger honestly
+  const staleFallback = buildCatalogMeta({
+    syncedAt: "2026-12-22T04:00:00.000Z",
+    succeeded: [],
+    failed: ["business-english", "spire"],
+    previousMeta: { updatedAt: "2026-12-20T01:00:00.000Z" },
+  });
+  assert.equal(staleFallback.updatedAt, "2026-12-20T01:00:00.000Z");
+  assert.equal(staleFallback.status, "fallback");
+});
+

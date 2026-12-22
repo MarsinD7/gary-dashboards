@@ -403,9 +403,9 @@ function renderNews() {
 
   if (newsData.updatedAt) {
     const dt = new Date(newsData.updatedAt);
-    newsUpdated.textContent = "更新于 " + sgtDate.format(dt) + " " + singaporeTime.format(dt) + " SGT · 每小时刷新 · 满 24h 清除";
+    newsUpdated.textContent = "更新于 " + sgtDate.format(dt) + " " + singaporeTime.format(dt) + " SGT · 定时更新，可能延迟 · 满 24h 清除";
   } else {
-    newsUpdated.textContent = "每小时自动刷新 · 满 24h 清除";
+    newsUpdated.textContent = "定时更新，可能延迟 · 满 24h 清除";
   }
 
   const visible = activeNewsScope === "symbol"
