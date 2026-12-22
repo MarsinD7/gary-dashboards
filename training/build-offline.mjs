@@ -108,9 +108,13 @@ let offlineHtml = html
   .replace(/<link rel="stylesheet" href="\.\/style\.css">/i, `<style>\n${css}\n</style>`)
   .replace(/<script defer src="\.\.\/shared\/notion-sync\.js(?:\?[^"]*)?"><\/script>\s*/i, '')
   .replace(
-    /<script defer src="\.\/data\.js"><\/script>\s*<script defer src="\.\/state-core\.js"><\/script>\s*<script defer src="\.\/app\.js"><\/script>/i,
+    /<script defer src="\.\/data\.js(?:\?[^"]*)?"><\/script>\s*<script defer src="\.\/state-core\.js(?:\?[^"]*)?"><\/script>\s*<script defer src="\.\/app\.js(?:\?[^"]*)?"><\/script>/i,
     `<script>\nwindow.TRAINING_OFFLINE_SINGLEFILE = true;\nwindow.TRAINING_INLINE_MEDIA = ${JSON.stringify(inlineMedia)};\n</script>\n<script>\n${safeInlineScript(dataJs)}\n</script>\n<script>\n${safeInlineScript(stateCoreJs)}\n</script>\n<script>\n${safeInlineScript(appJs)}\n</script>`
   );
+
+if (!offlineHtml.includes('window.TRAINING_INLINE_MEDIA =') || !offlineHtml.includes('window.TRAINING_V2 =')) {
+  throw new Error('Failed to inline training scripts into training-offline.html (check index.html script tags)');
+}
 
 const offlinePath = path.join(__dirname, 'training-offline.html');
 fs.writeFileSync(offlinePath, offlineHtml, 'utf8');
