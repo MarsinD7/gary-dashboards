@@ -14,6 +14,11 @@ import {
   normalizeUuid,
   transformDashboard,
 } from "./notion-codec.mjs";
+import {
+  getTrainingStateWithSnapshots,
+  rollbackTrainingSnapshot,
+  saveTrainingStateWithLock,
+} from "./training-store.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8080);
@@ -441,48 +446,46 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    // GET /api/training/state — owner-only Firestore-backed training log
+    // GET /api/training/state — owner-only Firestore-backed training log with rev & recent snapshots
     if (req.method === "GET" && pathname === "/api/training/state") {
-      const snap = await admin.firestore().collection("training_state").doc("owner").get();
-      const data = snap.exists ? snap.data() : null;
-      sendJson(req, res, 200, {
-        ok: true,
-        state: data,
-        updatedAt: data?.updatedAt || null,
-      });
+      const payload = await getTrainingStateWithSnapshots(admin.firestore());
+      sendJson(req, res, 200, payload);
       return;
     }
 
-    // PUT /api/training/state — save owner training state snapshot to Firestore
+    // PUT /api/training/state — optimistic-locked save with automatic snapshot (max 5 kept)
     if (req.method === "PUT" && pathname === "/api/training/state") {
       const body = await readJsonBody(req);
       if (!body || typeof body !== "object" || Array.isArray(body)) {
         sendJson(req, res, 400, { error: "Invalid training state payload" });
         return;
       }
-      const weeks = body.weeks && typeof body.weeks === "object" && !Array.isArray(body.weeks)
-        ? body.weeks
-        : {};
-      const lastWeights = body.lastWeights && typeof body.lastWeights === "object" && !Array.isArray(body.lastWeights)
-        ? body.lastWeights
-        : {};
-      const updatedAt = typeof body.updatedAt === "string" && body.updatedAt
-        ? body.updatedAt
-        : new Date().toISOString();
-      const payload = {
-        version: 3,
-        split: body.split === "upper-lower" ? "upper-lower" : "bodypart",
-        activeSession: typeof body.activeSession === "string" ? body.activeSession.slice(0, 40) : "chest",
-        mode: body.mode === "m30" ? "m30" : "m45",
-        autoTimer: Boolean(body.autoTimer),
-        timerSound: body.timerSound !== false,
-        weeks,
-        lastWeights,
-        updatedAt,
-        savedBy: user.email,
-      };
-      await admin.firestore().collection("training_state").doc("owner").set(payload, { merge: false });
-      sendJson(req, res, 200, { ok: true, updatedAt });
+      const result = await saveTrainingStateWithLock(admin.firestore(), body, user.email);
+      if (result.conflict) {
+        sendJson(req, res, 409, {
+          ok: false,
+          code: "VERSION_CONFLICT",
+          error: "Cloud training state has a newer version",
+          rev: result.rev,
+          state: result.state,
+          updatedAt: result.updatedAt,
+        });
+        return;
+      }
+      sendJson(req, res, 200, {
+        ok: true,
+        rev: result.rev,
+        updatedAt: result.updatedAt,
+        snapshots: result.snapshots,
+      });
+      return;
+    }
+
+    // POST /api/training/rollback — restore one of the last 5 cloud snapshots
+    if (req.method === "POST" && pathname === "/api/training/rollback") {
+      const body = await readJsonBody(req);
+      const result = await rollbackTrainingSnapshot(admin.firestore(), body?.snapshotId, user.email);
+      sendJson(req, res, 200, result);
       return;
     }
 

@@ -2,7 +2,8 @@
   'use strict';
 
   const DATA = window.TRAINING_V2;
-  if (!DATA) return;
+  const CORE = window.TrainingStateCore;
+  if (!DATA || !CORE) return;
 
   const STORAGE_KEY = 'gary-strength-v2';
   const IS_SINGLE_FILE = Boolean(window.TRAINING_OFFLINE_SINGLEFILE);
@@ -136,16 +137,7 @@
   }
 
   function normalizeWeekObj(raw) {
-    const src = raw && typeof raw === 'object' ? raw : {};
-    return {
-      sets: src.sets && typeof src.sets === 'object' ? src.sets : {},
-      reps: src.reps && typeof src.reps === 'object' ? src.reps : {},
-      weights: src.weights && typeof src.weights === 'object' ? src.weights : {},
-      notes: src.notes && typeof src.notes === 'object' ? src.notes : {},
-      swaps: src.swaps && typeof src.swaps === 'object' ? src.swaps : {},
-      extras: src.extras && typeof src.extras === 'object' ? src.extras : {},
-      restored: src.restored && typeof src.restored === 'object' ? src.restored : {}
-    };
+    return CORE.normalizeWeekObj(raw);
   }
 
   function loadState() {
@@ -187,6 +179,8 @@
   let openNoteSlots = new Set();
   let libFilter = { query: '', part: '', equipment: '' };
   let cloudAuth = { ready: false, signedIn: false, authorized: false, denied: false, error: '' };
+  let cloudSnapshots = [];
+  let cloudRev = null;
 
   function buildCloudSnapshot() {
     return {
@@ -221,18 +215,8 @@
   }
 
   function ensureWeek(weekKey) {
-    if (!state.weeks[weekKey]) {
-      state.weeks[weekKey] = normalizeWeekObj({});
-    }
-    const w = state.weeks[weekKey];
-    w.sets = w.sets || {};
-    w.reps = w.reps || {};
-    w.weights = w.weights || {};
-    w.notes = w.notes || {};
-    w.swaps = w.swaps || {};
-    w.extras = w.extras || {};
-    w.restored = w.restored || {};
-    return w;
+    state.weeks[weekKey] = normalizeWeekObj(state.weeks[weekKey]);
+    return state.weeks[weekKey];
   }
 
   function getEffectiveMoveId(weekData, slot) {
@@ -475,63 +459,39 @@
   }
 
   function mergeWeekRecord(localW, remoteW, preferLocal) {
-    const l = normalizeWeekObj(localW);
-    const r = normalizeWeekObj(remoteW);
-    const primary = preferLocal ? l : r;
-    const secondary = preferLocal ? r : l;
+    return CORE.mergeWeekRecord(localW, remoteW, {
+      localFallbackTs: state.updatedAt || CORE.EPOCH_ISO,
+      remoteFallbackTs: CORE.EPOCH_ISO,
+      preferLocalOnTie: Boolean(preferLocal),
+    });
+  }
 
-    const out = normalizeWeekObj({});
+  function syncCloudMetaFromPayload(payload) {
+    if (payload && typeof payload.rev === 'number') cloudRev = payload.rev;
+    if (payload && Array.isArray(payload.snapshots)) cloudSnapshots = payload.snapshots;
+  }
 
-    // sets: 按槽位合并，保留已打勾记录；若两边都有则优先更新时间更新的一侧
-    const setKeys = new Set([...Object.keys(l.sets), ...Object.keys(r.sets)]);
-    for (const k of setKeys) {
-      if (primary.sets[k] && secondary.sets[k]) {
-        const pCount = primary.sets[k].filter(Boolean).length;
-        const sCount = secondary.sets[k].filter(Boolean).length;
-        out.sets[k] = pCount === 0 && sCount > 0 ? secondary.sets[k] : primary.sets[k];
-      } else {
-        out.sets[k] = primary.sets[k] || secondary.sets[k];
-      }
+  function mergeWithRemoteState(remote, remoteUpdatedAt) {
+    const merged = CORE.mergeTrainingStates(
+      { ...state, updatedAt: state.updatedAt || CORE.EPOCH_ISO },
+      { ...remote, updatedAt: remote.updatedAt || remoteUpdatedAt || CORE.EPOCH_ISO }
+    );
+    state.split = merged.split;
+    state.mode = merged.mode;
+    state.autoTimer = merged.autoTimer;
+    state.timerSound = merged.timerSound;
+    const visibleIds = getSplitConfig(state.split).sessionIds;
+    if (!visibleIds.includes(state.activeSession)) {
+      state.activeSession = visibleIds.includes(merged.activeSession) ? merged.activeSession : visibleIds[0];
     }
-
-    // reps: 按槽位合并
-    const repKeys = new Set([...Object.keys(l.reps), ...Object.keys(r.reps)]);
-    for (const k of repKeys) {
-      const pArr = primary.reps[k];
-      const sArr = secondary.reps[k];
-      if (pArr && sArr) {
-        const len = Math.max(pArr.length, sArr.length);
-        out.reps[k] = Array.from({ length: len }, (_, i) => (pArr[i] ? pArr[i] : (sArr[i] || '')));
-      } else {
-        out.reps[k] = pArr || sArr;
-      }
-    }
-
-    // weights, notes, swaps, restored
-    for (const field of ['weights', 'notes', 'swaps', 'restored']) {
-      out[field] = { ...secondary[field], ...primary[field] };
-    }
-
-    // extras: 按 sessionId 去重合并
-    const exSessions = new Set([...Object.keys(l.extras), ...Object.keys(r.extras)]);
-    for (const sid of exSessions) {
-      const seen = new Set();
-      const mergedList = [];
-      for (const item of [...(primary.extras[sid] || []), ...(secondary.extras[sid] || [])]) {
-        if (!item || !item.slotId || seen.has(item.slotId)) continue;
-        seen.add(item.slotId);
-        mergedList.push(item);
-      }
-      if (mergedList.length) out.extras[sid] = mergedList;
-    }
-
-    return out;
+    state.weeks = merged.weeks;
+    recomputeAllMoveStats();
   }
 
   function applyRemoteTrainingState(payload) {
+    syncCloudMetaFromPayload(payload);
     const remote = payload && payload.state;
     if (!remote || typeof remote !== 'object') {
-      // 云端尚无记录：如果本地已有训练记录，立即推上云端初始化
       if (hasAnyDataInState(state)) {
         saveState({ sync: true, touchTimestamp: true });
       }
@@ -539,53 +499,20 @@
       return;
     }
 
-    const localTs = Date.parse(state.updatedAt || '') || 0;
-    const remoteTs = Date.parse(remote.updatedAt || payload.updatedAt || '') || 0;
-    const preferLocal = localTs > remoteTs && hasAnyDataInState(state);
-
-    const allWeeks = new Set([
-      ...Object.keys(state.weeks || {}),
-      ...Object.keys(remote.weeks || {})
-    ]);
-    const mergedWeeks = {};
-    for (const wk of allWeeks) {
-      mergedWeeks[wk] = mergeWeekRecord(state.weeks[wk], remote.weeks?.[wk], preferLocal);
-    }
-
-    const beforeStr = JSON.stringify({
-      split: state.split,
-      mode: state.mode,
-      weeks: state.weeks
-    });
+    const beforeStr = JSON.stringify({ split: state.split, mode: state.mode, weeks: state.weeks });
     const remoteStr = JSON.stringify({
       split: remote.split || 'bodypart',
       mode: remote.mode || 'm45',
-      weeks: remote.weeks || {}
+      weeks: Object.fromEntries(Object.entries(remote.weeks || {}).map(([k, v]) => [k, normalizeWeekObj(v)])),
     });
 
-    if (!preferLocal) {
-      if (remote.split === 'bodypart' || remote.split === 'upper-lower') state.split = remote.split;
-      if (remote.mode === 'm30' || remote.mode === 'm45') state.mode = remote.mode;
-      if (typeof remote.autoTimer === 'boolean') state.autoTimer = remote.autoTimer;
-      if (typeof remote.timerSound === 'boolean') state.timerSound = remote.timerSound;
-      const visibleIds = getSplitConfig(state.split).sessionIds;
-      if (!visibleIds.includes(state.activeSession)) {
-        state.activeSession = visibleIds.includes(remote.activeSession) ? remote.activeSession : visibleIds[0];
-      }
-    }
+    mergeWithRemoteState(remote, payload.updatedAt);
 
-    state.weeks = mergedWeeks;
-    state.updatedAt = preferLocal
-      ? (state.updatedAt || new Date().toISOString())
-      : (remote.updatedAt || payload.updatedAt || new Date().toISOString());
-    recomputeAllMoveStats();
-
-    const afterStr = JSON.stringify({
-      split: state.split,
-      mode: state.mode,
-      weeks: state.weeks
-    });
+    const afterStr = JSON.stringify({ split: state.split, mode: state.mode, weeks: state.weeks });
     const needsPushUp = afterStr !== remoteStr;
+    if (!needsPushUp) {
+      state.updatedAt = remote.updatedAt || payload.updatedAt || state.updatedAt || new Date().toISOString();
+    }
 
     saveState({ sync: needsPushUp, touchTimestamp: needsPushUp });
 
@@ -595,6 +522,41 @@
     } else if (state.activeView === 'log') {
       renderLogView();
     }
+  }
+
+  function handleTrainingConflict(conflictPayload) {
+    syncCloudMetaFromPayload(conflictPayload);
+    const remote = conflictPayload && conflictPayload.state;
+    if (remote && typeof remote === 'object') {
+      mergeWithRemoteState(remote, conflictPayload.updatedAt);
+    }
+    state.updatedAt = new Date().toISOString();
+    saveState({ sync: false, touchTimestamp: false });
+    if (state.activeView === 'workout') renderWorkout();
+    if (state.activeView === 'log') renderLogView();
+    return buildCloudSnapshot();
+  }
+
+  function handleTrainingRollback(result) {
+    syncCloudMetaFromPayload(result);
+    const restored = result && result.state;
+    if (!restored || typeof restored !== 'object') return;
+    state.split = restored.split === 'upper-lower' ? 'upper-lower' : 'bodypart';
+    state.mode = restored.mode === 'm30' ? 'm30' : 'm45';
+    state.autoTimer = Boolean(restored.autoTimer);
+    state.timerSound = restored.timerSound !== false;
+    const visibleIds = getSplitConfig(state.split).sessionIds;
+    state.activeSession = visibleIds.includes(restored.activeSession) ? restored.activeSession : visibleIds[0];
+    state.weeks = {};
+    for (const [wk, val] of Object.entries(restored.weeks || {})) {
+      state.weeks[wk] = normalizeWeekObj(val);
+    }
+    state.updatedAt = result.updatedAt || restored.updatedAt || new Date().toISOString();
+    recomputeAllMoveStats();
+    saveState({ sync: false, touchTimestamp: false });
+    if (state.activeView === 'workout') renderWorkout();
+    if (state.activeView === 'log') renderLogView();
+    showToast('已恢复选中的云端历史快照');
   }
 
   /* ── 轻提示 Toast ── */
@@ -1095,6 +1057,32 @@
       </article>
     `).join('');
 
+    const snapPanel = $('snapshots-panel');
+    if (snapPanel) {
+      const snaps = cloudSnapshots.length ? cloudSnapshots : (window.GaryNotionSync?.getTrainingSnapshots?.() || []);
+      const curRev = cloudRev != null ? cloudRev : window.GaryNotionSync?.getTrainingRev?.();
+      if (!IS_SINGLE_FILE && cloudAuth.authorized) {
+        snapPanel.hidden = false;
+        $('snapshots-rev-label').textContent = curRev != null ? `当前云端版本 v${curRev}` : '云端已连接';
+        $('snapshots-list').innerHTML = snaps.length ? snaps.map(sn => {
+          const dt = sn.createdAt ? new Date(sn.createdAt) : null;
+          const timeStr = dt && !Number.isNaN(dt.getTime())
+            ? new Intl.DateTimeFormat('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).format(dt)
+            : (sn.createdAt || '');
+          const reasonLabel = sn.reason === 'pre-rollback' ? '回滚前自动备份' : '自动保存快照';
+          return `<div class="snapshot-row">
+            <div class="snapshot-meta">
+              <span class="snapshot-title">v${sn.rev} · ${esc(timeStr)}</span>
+              <span class="snapshot-sub">${esc(reasonLabel)} · ${sn.summaryWeeks} 周 / 累计 ${sn.summarySets} 组</span>
+            </div>
+            <button type="button" class="btn-outline btn-sm" data-rollback-snapshot="${esc(sn.id)}" data-snapshot-rev="${sn.rev}">恢复此快照</button>
+          </div>`;
+        }).join('') : '<p style="margin:4px 0 0;color:var(--ink-muted);font-size:0.84rem;">云端会在下次保存更新后自动保留最近 5 份历史快照。</p>';
+      } else {
+        snapPanel.hidden = true;
+      }
+    }
+
     if (IS_SINGLE_FILE) {
       $('btn-offline-download').hidden = true;
       $('cache-detail').textContent = `单文件离线版 · ${TOTAL_FRAMES} 帧已内嵌`;
@@ -1241,17 +1229,21 @@
 
   function applySwap(slotId, targetMoveId) {
     if (!DATA.moveMap[targetMoveId]) return;
+    const nowIso = new Date().toISOString();
     const w = ensureWeek(state.activeWeek);
     const session = getSession(state.activeSession);
     const baseSlot = session.slots.find(s => s.slotId === slotId);
     if (baseSlot && baseSlot.moveId === targetMoveId) {
-      delete w.swaps[slotId];
+      CORE.recordSwapChange(w, slotId, null, nowIso);
     } else {
-      w.swaps[slotId] = targetMoveId;
+      CORE.recordSwapChange(w, slotId, targetMoveId, nowIso);
     }
     const extras = w.extras[session.id] || [];
     const extraMatch = extras.find(e => e.slotId === slotId);
-    if (extraMatch) extraMatch.moveId = targetMoveId;
+    if (extraMatch) {
+      extraMatch.moveId = targetMoveId;
+      extraMatch.updatedAt = nowIso;
+    }
 
     recomputeAllMoveStats();
     saveState();
@@ -1294,19 +1286,20 @@
   function addExtraToSession(moveId, blockId) {
     const move = DATA.moveMap[moveId];
     if (!move) return;
+    const nowIso = new Date().toISOString();
     const w = ensureWeek(state.activeWeek);
     const sid = state.activeSession;
-    w.extras[sid] = w.extras[sid] || [];
     const isFootOrCore = move.part === '足踝' || move.part === '核心';
-    w.extras[sid].push({
+    CORE.recordExtraAdd(w, sid, {
       slotId: `ex-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
       block: blockId || (isFootOrCore ? 'finisher' : 'accessory'),
       moveId,
       sets: isFootOrCore ? 2 : 3,
       reps: isFootOrCore ? '12–15 次' : '8–12 次',
       rest: isFootOrCore ? 60 : 90,
-      rir: '2'
-    });
+      rir: '2',
+      updatedAt: nowIso
+    }, nowIso);
     saveState();
     renderWorkout();
     showToast(`已将「${move.name}」加入${getSession(sid).title}`);
@@ -1458,11 +1451,16 @@
       onLiveState: payload => {
         applyRemoteTrainingState(payload);
       },
+      onConflict: conflictPayload => handleTrainingConflict(conflictPayload),
+      onRollback: result => {
+        handleTrainingRollback(result);
+      },
       onAuthChange: status => {
         cloudAuth = status || cloudAuth;
         if (state.activeView === 'log') renderLogView();
       },
-      onSynced: () => {
+      onSynced: ({ result } = {}) => {
+        syncCloudMetaFromPayload(result);
         if (state.activeView === 'log') renderLogView();
       }
     });
@@ -1537,7 +1535,7 @@
     if (restoreBtn) {
       const sid = restoreBtn.dataset.restoreDefault;
       const w = ensureWeek(state.activeWeek);
-      delete w.swaps[sid];
+      CORE.recordSwapChange(w, sid, null);
       recomputeAllMoveStats();
       saveState();
       renderWorkout();
@@ -1549,7 +1547,7 @@
     if (rmBtn) {
       const sid = rmBtn.dataset.removeExtra;
       const w = ensureWeek(state.activeWeek);
-      w.extras[state.activeSession] = (w.extras[state.activeSession] || []).filter(ex => ex.slotId !== sid);
+      CORE.recordExtraDelete(w, state.activeSession, sid);
       recomputeAllMoveStats();
       saveState();
       renderWorkout();
@@ -1560,7 +1558,7 @@
     const reomitBtn = e.target.closest('[data-reomit]');
     if (reomitBtn) {
       const w = ensureWeek(state.activeWeek);
-      delete w.restored[reomitBtn.dataset.reomit];
+      CORE.recordRestoredChange(w, reomitBtn.dataset.reomit, false);
       saveState();
       renderWorkout();
       return;
@@ -1569,13 +1567,16 @@
     // 一键记满本动作全部组的上限次数并打勾
     const fillBtn = e.target.closest('[data-fill-reps]');
     if (fillBtn) {
+      const nowIso = new Date().toISOString();
       const slotId = fillBtn.dataset.fillReps;
       const moveId = fillBtn.dataset.moveId;
       const setsCount = Number(fillBtn.dataset.sets) || 3;
       const upper = String(fillBtn.dataset.upper || '');
       const w = ensureWeek(state.activeWeek);
-      w.sets[slotId] = Array(setsCount).fill(true);
-      w.reps[slotId] = Array(setsCount).fill(upper);
+      for (let i = 0; i < setsCount; i++) {
+        CORE.recordSetChange(w, slotId, i, true, setsCount, nowIso);
+        CORE.recordRepChange(w, slotId, i, upper, setsCount, nowIso);
+      }
       recomputeMoveStats(moveId);
       saveState();
       renderWorkout();
@@ -1586,6 +1587,7 @@
     // 按组圆点打卡
     const dot = e.target.closest('.set-dot');
     if (dot) {
+      const nowIso = new Date().toISOString();
       const slotId = dot.dataset.slot;
       const setIdx = Number(dot.dataset.set);
       const w = ensureWeek(state.activeWeek);
@@ -1593,8 +1595,7 @@
       const totalDots = row.querySelectorAll('.set-dot').length;
       const arr = getSetChecks(state.activeWeek, slotId, totalDots);
       const nextVal = !arr[setIdx];
-      arr[setIdx] = nextVal;
-      w.sets[slotId] = arr;
+      CORE.recordSetChange(w, slotId, setIdx, nextVal, totalDots, nowIso);
 
       const moveId = row.dataset.moveId;
       if (moveId) recomputeMoveStats(moveId);
@@ -1628,6 +1629,7 @@
   function handleLedgerFieldUpdate(e) {
     const rInput = e.target.closest('[data-rep-slot]');
     if (rInput) {
+      const nowIso = new Date().toISOString();
       const slotId = rInput.dataset.repSlot;
       const setIdx = Number(rInput.dataset.repSet);
       const moveId = rInput.dataset.moveId;
@@ -1635,10 +1637,8 @@
       const row = rInput.closest('.ex-row');
       const totalDots = row ? row.querySelectorAll('.set-dot').length : (setIdx + 1);
       const w = ensureWeek(state.activeWeek);
-      const repsArr = getSetReps(state.activeWeek, slotId, totalDots);
       const cleanVal = normalizeRepValue(rInput.value);
-      repsArr[setIdx] = cleanVal;
-      w.reps[slotId] = repsArr;
+      CORE.recordRepChange(w, slotId, setIdx, cleanVal, totalDots, nowIso);
 
       const num = Number(cleanVal);
       rInput.classList.toggle('is-hit', upper > 0 && Number.isFinite(num) && num >= upper);
@@ -1647,8 +1647,7 @@
       if (cleanVal) {
         const checks = getSetChecks(state.activeWeek, slotId, totalDots);
         if (!checks[setIdx]) {
-          checks[setIdx] = true;
-          w.sets[slotId] = checks;
+          CORE.recordSetChange(w, slotId, setIdx, true, totalDots, nowIso);
           const dotBtn = row?.querySelector(`.set-dot[data-set="${setIdx}"]`);
           if (dotBtn) {
             dotBtn.setAttribute('aria-pressed', 'true');
@@ -1668,9 +1667,7 @@
       const slotId = wInput.dataset.weightSlot;
       const moveId = wInput.dataset.moveId;
       const w = ensureWeek(state.activeWeek);
-      const val = wInput.value.trim();
-      if (val) w.weights[slotId] = val;
-      else delete w.weights[slotId];
+      CORE.recordScalarField(w, 'weights', slotId, wInput.value.trim());
       recomputeMoveStats(moveId);
       const lastW = state.lastWeights[moveId];
       wInput.placeholder = lastW ? `上次 ${lastW.weight}` : '参考';
@@ -1682,9 +1679,7 @@
     const nInput = e.target.closest('[data-note-slot]');
     if (nInput) {
       const w = ensureWeek(state.activeWeek);
-      const val = nInput.value.trim();
-      if (val) w.notes[nInput.dataset.noteSlot] = val;
-      else delete w.notes[nInput.dataset.noteSlot];
+      CORE.recordScalarField(w, 'notes', nInput.dataset.noteSlot, nInput.value.trim());
       saveState();
     }
   }
@@ -1702,7 +1697,7 @@
     const restoreOmitted = e.target.closest('[data-restore-omitted]');
     if (restoreOmitted) {
       const w = ensureWeek(state.activeWeek);
-      w.restored[restoreOmitted.dataset.restoreOmitted] = true;
+      CORE.recordRestoredChange(w, restoreOmitted.dataset.restoreOmitted, true);
       saveState();
       renderWorkout();
       showToast('已临时加回本课');
@@ -1711,13 +1706,16 @@
 
   $('btn-add-extra').addEventListener('click', openPickerModal);
   $('btn-reset-swaps').addEventListener('click', () => {
+    const nowIso = new Date().toISOString();
     const w = ensureWeek(state.activeWeek);
     const session = getSession(state.activeSession);
     session.slots.forEach(s => {
-      delete w.swaps[s.slotId];
-      delete w.restored[s.slotId];
+      if (w.swaps[s.slotId]) CORE.recordSwapChange(w, s.slotId, null, nowIso);
+      if (w.restored[s.slotId]) CORE.recordRestoredChange(w, s.slotId, false, nowIso);
     });
-    delete w.extras[session.id];
+    for (const ex of (w.extras[session.id] || []).slice()) {
+      CORE.recordExtraDelete(w, session.id, ex.slotId, nowIso);
+    }
     recomputeAllMoveStats();
     saveState();
     renderWorkout();
@@ -1760,6 +1758,20 @@
     state.activeWeek = row.dataset.jumpWeek;
     setView('workout');
     showToast(`已切换到 ${state.activeWeek}`);
+  });
+  $('snapshots-list')?.addEventListener('click', async e => {
+    const btn = e.target.closest('[data-rollback-snapshot]');
+    if (!btn || !window.GaryNotionSync?.rollbackTrainingSnapshot) return;
+    const snapId = btn.dataset.rollbackSnapshot;
+    const rev = btn.dataset.snapshotRev || '';
+    if (!window.confirm(`确认恢复到云端历史快照 v${rev}？当前记录也会先自动留存为一份快照。`)) return;
+    btn.disabled = true;
+    try {
+      await window.GaryNotionSync.rollbackTrainingSnapshot(snapId);
+    } catch (err) {
+      showToast(err?.message || '恢复快照失败，请稍后重试');
+      btn.disabled = false;
+    }
   });
   $('btn-export').addEventListener('click', exportBackup);
   $('btn-import').addEventListener('click', () => $('import-file').click());

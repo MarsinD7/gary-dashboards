@@ -161,6 +161,15 @@
         <div id="rules-grid" class="rules-grid"></div>
       </div>
 
+      <div class="ledger-box snapshots-panel" id="snapshots-panel" hidden>
+        <div class="box-head">
+          <h3>云端历史快照（最近 5 份）</h3>
+          <span class="mono-sub" id="snapshots-rev-label">版本 --</span>
+        </div>
+        <p class="backup-desc">每次成功上云保存前都会自动留存一份旧版本快照；若某台设备误操作，可一键回滚到任一快照（回滚前当前版本也会自动备份）。</p>
+        <div id="snapshots-list" class="snapshots-list"></div>
+      </div>
+
       <div class="backup-panel">
         <div class="box-head">
           <h3>云端同步、JSON 备份与真离线使用</h3>
@@ -284,6 +293,7 @@
 
   <script defer src="../shared/notion-sync.js?v=train3"></script>
   <script defer src="./data.js"></script>
+  <script defer src="./state-core.js"></script>
   <script defer src="./app.js"></script>
 </body>
 </html>
