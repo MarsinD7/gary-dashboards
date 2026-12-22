@@ -170,3 +170,8 @@ textarea { resize: vertical; min-height: 82px; }
   .book h3 { font-size: 1.15rem; }
 }
 .score { color: #cddbb0; white-space: nowrap; }
+.backfill-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: .82rem; color: var(--muted, #9aa4b2); cursor: pointer; }
+.backfill-toggle:has(input:checked) { color: #f6c177; font-weight: 700; }
+.date-input-row { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+.date-input-row input[type="date"] { flex: 1; min-width: 0; }
+

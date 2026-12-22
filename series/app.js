@@ -189,6 +189,7 @@
     rating: null,
     progress: "",
     reason: "",
+    lastExperienceDate: "",
     updated: "",
   };
 
@@ -201,6 +202,7 @@
     selectedId: null,
     detailTab: "info",
     includeWatchedSimilar: false,
+    backfillMode: false,
   };
 
   let notionSync = { syncedAt: "", records: {}, extraShows: [] };
@@ -228,6 +230,10 @@
         : typeof value.note === "string"
           ? value.note.slice(0, 4000)
           : "";
+    const lastExperienceDate =
+      typeof value.lastExperienceDate === "string" && /^\d{4}-\d{2}-\d{2}/.test(value.lastExperienceDate.trim())
+        ? value.lastExperienceDate.trim().slice(0, 10)
+        : "";
     return {
       pageId: typeof value.pageId === "string" ? value.pageId : "",
       status,
@@ -236,6 +242,7 @@
       rating,
       progress,
       reason,
+      lastExperienceDate,
       updated: typeof value.updated === "string" ? value.updated : "",
     };
   }
@@ -398,10 +405,29 @@
     return text + " +1";
   }
 
-  function updateRecord(id, patch, successMsg) {
+  function todayLocalIso() {
+    const d = new Date();
+    return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-");
+  }
+
+  function updateRecord(id, rawPatch, successMsg) {
     const show = showById(id);
     if (!show) return;
     const prev = recordFor(id);
+    const patch = { ...rawPatch };
+    // P1-7: auto-record 上次体验 = today when updating progress or entering watching/watched unless backfillMode
+    const progressAdvanced =
+      Object.hasOwn(patch, "progress") &&
+      String(patch.progress || "").trim() !== "" &&
+      String(patch.progress || "").trim() !== String(prev.progress || "").trim();
+    const statusActivated =
+      Object.hasOwn(patch, "status") &&
+      (patch.status === "watching" || patch.status === "watched") &&
+      patch.status !== prev.status;
+    if (!state.backfillMode && !Object.hasOwn(patch, "lastExperienceDate") && (progressAdvanced || statusActivated)) {
+      patch.lastExperienceDate = todayLocalIso();
+    }
+
     const nextPref = Object.hasOwn(patch, "preference")
       ? patch.preference
       : Object.hasOwn(patch, "favorite")
@@ -427,6 +453,10 @@
       syncPatch.preference = nextPref;
       syncPatch.favorite = nextPref === "喜欢";
     }
+    const before = {};
+    for (const k of Object.keys(syncPatch)) {
+      if (Object.hasOwn(prev, k)) before[k] = prev[k];
+    }
     window.GaryNotionSync?.push("series", {
       id,
       pageId: notionSync.records[id]?.pageId || next.pageId || "",
@@ -443,6 +473,7 @@
         genres: show.genres,
       },
       patch: syncPatch,
+      before,
     });
 
     renderAll();
@@ -1020,6 +1051,15 @@
           </div>
 
           <div class="field-block">
+            <label class="field-label" for="detail-last-date-input">上次体验日期（更新进度自动记录今日，补录模式或手动可清空）</label>
+            <div class="progress-input-row">
+              <input id="detail-last-date-input" class="text-input" type="date" value="${escapeHtml(rec.lastExperienceDate || "")}">
+              <span class="detail-note" style="margin:0">${rec.lastExperienceDate ? "" : "日期不详"}</span>
+              ${rec.lastExperienceDate ? `<button type="button" class="action quiet" id="detail-clear-date-btn">清空</button>` : ""}
+            </div>
+          </div>
+
+          <div class="field-block">
             <label class="field-label" for="detail-reason-input">一句话短评 / 观剧记录（仅登录后可见与保存）</label>
             ${
               canJournal
@@ -1132,6 +1172,7 @@
       const rawImdb = String(fd.get("imdbId") || "").trim().toLowerCase();
       const realImdbId = /^tt\d{5,}$/.test(rawImdb) ? rawImdb : "";
       const reason = String(fd.get("reason") || "").trim();
+      const lastExperienceDate = String(fd.get("lastExperienceDate") || "").trim();
 
       const extraId = realImdbId || `custom-${Date.now().toString(36)}`;
       const newShow = {
@@ -1158,29 +1199,33 @@
         rating: Number.isFinite(rating) ? rating : null,
         progress,
         reason,
+        lastExperienceDate,
         updated: new Date().toISOString(),
       };
       saveLocalRecords();
+
+      const createItem = {
+        imdbId: realImdbId,
+        zh,
+        en,
+        seasons,
+        limited,
+        finished,
+        genres: newShow.genres,
+        summary: newShow.summary,
+        status,
+        preference,
+        rating: Number.isFinite(rating) ? rating : null,
+        progress,
+        reason,
+      };
+      if (lastExperienceDate) createItem.lastExperienceDate = lastExperienceDate;
 
       window.GaryNotionSync?.create("series", {
         id: extraId,
         zh,
         en,
-        item: {
-          imdbId: realImdbId,
-          zh,
-          en,
-          seasons,
-          limited,
-          finished,
-          genres: newShow.genres,
-          summary: newShow.summary,
-          status,
-          preference,
-          rating: Number.isFinite(rating) ? rating : null,
-          progress,
-          reason,
-        },
+        item: createItem,
       });
 
       populateGenres();
@@ -1353,13 +1398,26 @@
           input.value = bumpProgress(input.value);
           updateRecord(state.selectedId, { progress: input.value, status: "watching" }, `进度已推进到 ${input.value}`);
         }
+        return;
       }
+      if (btn.id === "detail-clear-date-btn" && state.selectedId) {
+        updateRecord(state.selectedId, { lastExperienceDate: "" }, "已清空上次体验日期");
+      }
+    });
+
+    el("backfill-mode")?.addEventListener("change", (e) => {
+      state.backfillMode = Boolean(e.target.checked);
+      toast(state.backfillMode ? "已开启补录模式：更新状态或进度不自动填今天" : "已关闭补录模式");
     });
 
     el("detail-body").addEventListener("change", (e) => {
       if (e.target.id === "include-watched-sim") {
         state.includeWatchedSimilar = e.target.checked;
         renderDetail();
+        return;
+      }
+      if (e.target.id === "detail-last-date-input" && state.selectedId) {
+        updateRecord(state.selectedId, { lastExperienceDate: e.target.value || "" }, e.target.value ? `上次体验已设为 ${e.target.value}` : "已清空上次体验日期");
       }
     });
 
@@ -1369,10 +1427,14 @@
       const ratingRaw = el("detail-rating-input")?.value ?? "";
       const rating = ratingRaw === "" ? null : Number(ratingRaw);
       const progress = (el("detail-progress-input")?.value || "").trim();
+      const lastDateInput = el("detail-last-date-input");
       const patch = {
         rating: rating !== null && Number.isFinite(rating) ? rating : null,
         progress,
       };
+      if (lastDateInput && lastDateInput.value !== (recordFor(state.selectedId).lastExperienceDate || "")) {
+        patch.lastExperienceDate = lastDateInput.value || "";
+      }
       const reasonEl = el("detail-reason-input");
       if (reasonEl && window.GaryNotionSync?.journalReady?.()) {
         patch.reason = reasonEl.value.trim();

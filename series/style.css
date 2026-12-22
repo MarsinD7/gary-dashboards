@@ -992,3 +992,8 @@ textarea { width: 100%; resize: vertical; }
   .cards { grid-template-columns: 1fr; }
   .form-grid-2, .form-grid-3 { grid-template-columns: 1fr; }
 }
+.backfill-toggle:has(input:checked) {
+  color: var(--accent, #ffb48c);
+  font-weight: 700;
+}
+
