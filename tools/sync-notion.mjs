@@ -1053,18 +1053,44 @@ async function writeJson(filePath, data) {
   await writeFile(filePath, JSON.stringify(data, null, 2) + "\n", "utf8");
 }
 
+export function buildCatalogMeta({ syncedAt, succeeded = [], failed = [], previousMeta = null }) {
+  const hasSuccess = succeeded.length > 0;
+  const updatedAt = hasSuccess ? syncedAt : (previousMeta?.updatedAt || syncedAt);
+  return {
+    version: 1,
+    updatedAt,
+    checkedAt: syncedAt,
+    cadence: "定时更新，可能延迟",
+    status: hasSuccess ? (failed.length > 0 ? "partial" : "ok") : "fallback",
+    syncedDashboards: succeeded,
+  };
+}
+
+async function readJsonSafe(filePath) {
+  try {
+    return JSON.parse(await readFile(filePath, "utf8"));
+  } catch {
+    return null;
+  }
+}
+
 async function runSync(siteDir = DEFAULT_SITE_DIR) {
   await mergeSteamAdditions(siteDir);
+  const metaOut = path.join(siteDir, "shared", "catalog-meta.json");
+  const prevMeta = await readJsonSafe(metaOut);
+  const syncedAt = new Date().toISOString();
   const token = (process.env.NOTION_TOKEN || "").trim();
   if (!token) {
     console.log("[sync-notion] NOTION_TOKEN is not set; skipping Notion sync (existing static dashboards remain unchanged).");
+    if (!prevMeta?.updatedAt) {
+      await writeJson(metaOut, buildCatalogMeta({ syncedAt, succeeded: [], failed: [], previousMeta: prevMeta }));
+    }
     return;
   }
 
-  const syncedAt = new Date().toISOString();
   const catalogs = await loadCatalogs(siteDir);
-  let successCount = 0;
-  let errorCount = 0;
+  const succeeded = [];
+  const failed = [];
 
   // Privacy boundary: personal state for cosmic, books, series, and steam is NEVER written to public Pages.
   // It is fetched strictly after Google Sign-In via the authenticated Cloud Run backend.
@@ -1108,9 +1134,9 @@ async function runSync(siteDir = DEFAULT_SITE_DIR) {
         await writeJson(target.out, payload);
         console.log(`[sync-notion] ${target.label} (${job.db.label}): synced`, stats);
       }
-      successCount++;
+      succeeded.push(job.name);
     } catch (err) {
-      errorCount++;
+      failed.push(job.name);
       const hint =
         err?.status === 404 || err?.status === 403
           ? ` — make sure "${job.db.label}" is shared with your Notion integration (Add connections).`
@@ -1119,8 +1145,11 @@ async function runSync(siteDir = DEFAULT_SITE_DIR) {
     }
   }
 
-  console.log(`[sync-notion] Done: ${successCount} succeeded, ${errorCount} failed (syncedAt=${syncedAt}).`);
-  if (successCount === 0 && errorCount > 0) {
+  const meta = buildCatalogMeta({ syncedAt, succeeded, failed, previousMeta: prevMeta });
+  await writeJson(metaOut, meta);
+
+  console.log(`[sync-notion] Done: ${succeeded.length} succeeded, ${failed.length} failed (syncedAt=${syncedAt}, catalogUpdatedAt=${meta.updatedAt}).`);
+  if (succeeded.length === 0 && failed.length > 0) {
     console.warn("[sync-notion] All Notion sync jobs failed; continuing Pages deployment with static fallbacks.");
   }
 }
