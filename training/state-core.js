@@ -328,13 +328,58 @@
     return out;
   }
 
+  function normalizeRollbackEpoch(raw) {
+    const n = Number(raw);
+    return Number.isInteger(n) && n >= 0 ? n : 0;
+  }
+
+  function cloneWeeksNormalized(weeks) {
+    const out = {};
+    for (const [wk, val] of Object.entries(weeks || {})) {
+      const cloned = typeof structuredClone === 'function' ? structuredClone(val) : JSON.parse(JSON.stringify(val || {}));
+      out[wk] = normalizeWeekObj(cloned);
+    }
+    return out;
+  }
+
   function mergeTrainingStates(localState, remoteState) {
+    const localEpoch = normalizeRollbackEpoch(localState?.rollbackEpoch);
+    const remoteEpoch = normalizeRollbackEpoch(remoteState?.rollbackEpoch);
+    if (remoteEpoch > localEpoch) {
+      return {
+        split: remoteState?.split || localState?.split || 'bodypart',
+        activeSession: remoteState?.activeSession || localState?.activeSession || 'chest',
+        mode: remoteState?.mode || localState?.mode || 'm45',
+        autoTimer: typeof remoteState?.autoTimer === 'boolean' ? remoteState.autoTimer : Boolean(localState?.autoTimer),
+        timerSound: typeof remoteState?.timerSound === 'boolean' ? remoteState.timerSound : (localState?.timerSound !== false),
+        weeks: cloneWeeksNormalized(remoteState?.weeks),
+        rollbackEpoch: remoteEpoch,
+        rolledBackAt: typeof remoteState?.rolledBackAt === 'string' ? remoteState.rolledBackAt : '',
+        adoptedRollback: 'remote',
+      };
+    }
+    if (localEpoch > remoteEpoch) {
+      return {
+        split: localState?.split || remoteState?.split || 'bodypart',
+        activeSession: localState?.activeSession || remoteState?.activeSession || 'chest',
+        mode: localState?.mode || remoteState?.mode || 'm45',
+        autoTimer: typeof localState?.autoTimer === 'boolean' ? localState.autoTimer : Boolean(remoteState?.autoTimer),
+        timerSound: typeof localState?.timerSound === 'boolean' ? localState.timerSound : (remoteState?.timerSound !== false),
+        weeks: cloneWeeksNormalized(localState?.weeks),
+        rollbackEpoch: localEpoch,
+        rolledBackAt: typeof localState?.rolledBackAt === 'string' ? localState.rolledBackAt : '',
+        adoptedRollback: 'local',
+      };
+    }
+
     const localTs = tsMs(localState?.updatedAt);
     const remoteTs = tsMs(remoteState?.updatedAt);
     const preferLocalOnTie = localTs >= remoteTs;
 
-    const localFallbackTs = localState?.updatedAt || EPOCH_ISO;
-    const remoteFallbackTs = remoteState?.updatedAt || EPOCH_ISO;
+    // Entries without their own timestamp must NEVER borrow the whole-record updatedAt,
+    // otherwise touching an unrelated exercise could overwrite timestamped sets/tombstones.
+    const localFallbackTs = EPOCH_ISO;
+    const remoteFallbackTs = EPOCH_ISO;
 
     const allWeeks = new Set([
       ...Object.keys(localState?.weeks || {}),
@@ -358,6 +403,10 @@
       autoTimer: typeof basePrefs?.autoTimer === 'boolean' ? basePrefs.autoTimer : Boolean(altPrefs?.autoTimer),
       timerSound: typeof basePrefs?.timerSound === 'boolean' ? basePrefs.timerSound : (altPrefs?.timerSound !== false),
       weeks: mergedWeeks,
+      rollbackEpoch: Math.max(localEpoch, remoteEpoch),
+      rolledBackAt: preferLocalOnTie
+        ? (localState?.rolledBackAt || remoteState?.rolledBackAt || '')
+        : (remoteState?.rolledBackAt || localState?.rolledBackAt || ''),
     };
   }
 
