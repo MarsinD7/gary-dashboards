@@ -8,9 +8,9 @@
   <title>我的 Steam 掌机游戏库</title>
   <link rel="stylesheet" href="styles.css">
   <script src="games.js" defer></script>
-  <script src="../shared/notion-sync.js?v=journal1" defer></script>
+  <script src="../shared/notion-sync.js?v=p16" defer></script>
   <script src="../shared/journal.js" defer></script>
-  <script src="app.js?v=journal1" defer></script>
+  <script src="app.js?v=p16" defer></script>
   <link rel="stylesheet" href="../shared/journal.css">
 </head>
 <body>
@@ -42,7 +42,8 @@
 
     <section class="stats" id="handheld-stats" aria-label="游玩记录统计">
       <button type="button" data-stat="all"><span class="stat-number" id="total-games">—</span><span>游戏</span></button>
-      <button type="button" data-stat="played"><span class="stat-number" id="total-played">0</span><span>已玩</span></button>
+      <button type="button" data-stat="playing"><span class="stat-number" id="total-playing">0</span><span>游玩中</span></button>
+      <button type="button" data-stat="played"><span class="stat-number" id="total-played">0</span><span>已玩/游玩过</span></button>
       <button type="button" data-stat="done"><span class="stat-number" id="total-done">0</span><span>已通关</span></button>
       <button type="button" data-stat="liked"><span class="stat-number" id="total-liked">0</span><span>喜欢</span></button>
     </section>
@@ -61,10 +62,10 @@
 
     <section id="records-panel" class="records-panel" aria-labelledby="records-title" hidden>
       <h1 id="records-title">游玩状态</h1>
-      <p>根据看板里的游玩标记分组。勾选已玩或已通关，游戏会进入「已玩」。</p>
+      <p>按六种完整状态与独立喜好管理游戏库；标记「游玩中 / 已玩 / 已通关 / 搁置」会自动归入已玩记录。</p>
       <nav class="record-groups" aria-label="按游玩状态切换">
-        <a href="#played" id="pick-played" aria-current="page"><span>已玩</span><strong id="records-played">0</strong></a>
-        <a href="#unplayed" id="pick-unplayed"><span>未玩</span><strong id="records-unplayed">0</strong></a>
+        <a href="#played" id="pick-played" aria-current="page"><span>已玩 / 游玩中 / 通关 / 搁置</span><strong id="records-played">0</strong></a>
+        <a href="#unplayed" id="pick-unplayed"><span>未确认 / 未玩</span><strong id="records-unplayed">0</strong></a>
       </nav>
     </section>
 
@@ -84,9 +85,12 @@
         <div class="filter-row flags">
           <div class="segmented" id="status" aria-label="游玩状态">
             <button data-status="all" type="button" aria-pressed="true">全部</button>
-            <button data-status="new" type="button" aria-pressed="false">未标记已玩</button>
-            <button data-status="played" type="button" aria-pressed="false">已玩</button>
-            <button data-status="done" type="button" aria-pressed="false">已通关</button>
+            <button data-status="未确认" type="button" aria-pressed="false">未确认</button>
+            <button data-status="未玩" type="button" aria-pressed="false">未玩</button>
+            <button data-status="游玩中" type="button" aria-pressed="false">游玩中</button>
+            <button data-status="已玩" type="button" aria-pressed="false">已玩</button>
+            <button data-status="已通关" type="button" aria-pressed="false">已通关</button>
+            <button data-status="搁置" type="button" aria-pressed="false">搁置</button>
             <button data-status="liked" type="button" aria-pressed="false">喜欢</button>
           </div>
           <label class="check"><input id="low" type="checkbox"> 低功耗优先</label>

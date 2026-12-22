@@ -911,7 +911,7 @@ function transformSteam(pages, steamGames, syncedAt) {
       played,
       done,
       liked: isLiked,
-      status: rawStatus,
+      status: rawStatus || "未确认",
       preference,
       rating,
       progress,
@@ -1198,7 +1198,7 @@ export function buildNotionPatch(dashboard, patch, existingMeta = {}) {
             : "已玩";
           properties["游戏状态"] = selectProp(keep);
         } else {
-          properties["游戏状态"] = selectProp("未玩");
+          properties["游戏状态"] = selectProp("未确认");
         }
       }
     }

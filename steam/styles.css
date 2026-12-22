@@ -259,3 +259,53 @@ dialog::backdrop{background:#070e0cbd;backdrop-filter:blur(4px)}
   .top nav [data-view]{font-size:.75rem;padding-inline:4px}
   .top-inner{gap:6px}
 }
+
+/* P1-6: Six-status menu + independent preference controls + 5-column KPI bar */
+.stats{grid-template-columns:repeat(5,minmax(0,1fr))}
+.stats button{padding:10px 16px}
+.mark-controls{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px}
+.status-select-wrap{position:relative;display:inline-flex;align-items:center}
+.status-select-wrap::after{content:"";position:absolute;right:9px;top:50%;width:5px;height:5px;border:solid var(--muted);border-width:0 1.4px 1.4px 0;transform:translateY(-65%) rotate(45deg);pointer-events:none}
+.status-select{
+  width:auto;
+  min-width:86px;
+  min-height:33px;
+  padding:4px 24px 4px 9px;
+  border:1px solid #44524e;
+  border-radius:7px;
+  background:#111818;
+  color:var(--muted);
+  font-size:.81rem;
+  font-weight:650;
+  cursor:pointer;
+}
+.status-select:hover{color:var(--text);border-color:#87978f}
+.status-select[data-val="游玩中"]{color:var(--teal);border-color:#4b8a82;background:#172b2a}
+.status-select[data-val="已通关"]{color:var(--lime);border-color:#849455;background:#273426}
+.status-select[data-val="已玩"]{color:#d8e8c8;border-color:#687f64;background:#202b22}
+.status-select[data-val="搁置"]{color:var(--accent);border-color:#9e6d53;background:#2b211c}
+.status-select[data-val="未玩"]{color:#b6c2bf;border-color:#4e5c59;background:#171f1f}
+.pref-group{display:inline-flex;align-items:center;gap:3px}
+.pref-btn{
+  border:1px solid #3c4946;
+  border-radius:7px;
+  color:var(--muted);
+  padding:4px 7px;
+  min-height:33px;
+  font-size:.78rem;
+  white-space:nowrap;
+  transition:border-color .15s,background .15s,color .15s;
+}
+.pref-btn:hover{color:var(--text);border-color:#7f9089}
+.pref-btn[aria-pressed="true"][data-pref="喜欢"]{color:var(--lime);border-color:#849455;background:#273426;font-weight:700}
+.pref-btn[aria-pressed="true"][data-pref="一般"]{color:var(--teal);border-color:#4e8780;background:#1a2b2b;font-weight:700}
+.pref-btn[aria-pressed="true"][data-pref="不喜欢"]{color:#ff9d9d;border-color:#9c5858;background:#321e1e;font-weight:700}
+.detail-content .status-select{min-height:40px;font-size:.9rem;padding:6px 28px 6px 12px}
+.detail-content .pref-btn{min-height:40px;padding:6px 11px;font-size:.88rem}
+@media(max-width:720px){
+  .stats{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .stats button{padding:5px 2px;font-size:.76rem}
+  .status-select{min-width:78px;font-size:.79rem}
+  .pref-btn{padding:4px 6px;font-size:.76rem}
+}
+

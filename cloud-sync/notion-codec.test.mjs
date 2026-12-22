@@ -369,3 +369,74 @@ test("P1-5: detectFieldConflicts auto-merges disjoint field edits and flags same
   assert.equal(found?.review, "云端新增了读后感");
 });
 
+test("P1-6: steam six-status menu, independent preference, and uncheck -> 未确认 bug fix", () => {
+  // Legacy uncheck played=false must write 未确认 (not 未玩)
+  const uncheckPatch = buildNotionPatch(
+    "steam",
+    { played: false, done: false, changedKey: "played" },
+    { rawStatus: "已玩", rawPreference: "喜欢" }
+  );
+  assert.equal(uncheckPatch["游戏状态"].select.name, "未确认");
+  assert.equal("快捷喜好" in uncheckPatch, false);
+
+  // Explicit six-status values map directly without touching preference
+  for (const st of ["未确认", "未玩", "游玩中", "已玩", "已通关", "搁置"]) {
+    const p = buildNotionPatch("steam", { status: st }, { rawPreference: "一般" });
+    assert.equal(p["游戏状态"].select.name, st);
+    assert.equal("快捷喜好" in p, false);
+  }
+
+  // Independent preference updates without touching 游戏状态
+  const prefNeutral = buildNotionPatch("steam", { preference: "一般" }, { rawStatus: "游玩中" });
+  assert.equal("游戏状态" in prefNeutral, false);
+  assert.equal(prefNeutral["快捷喜好"].select.name, "一般");
+  assert.equal(prefNeutral["喜欢"].checkbox, false);
+
+  const prefDislike = buildNotionPatch("steam", { preference: "不喜欢" }, { rawStatus: "搁置" });
+  assert.equal(prefDislike["快捷喜好"].select.name, "不喜欢");
+  assert.equal(prefDislike["喜欢"].checkbox, false);
+
+  const prefClear = buildNotionPatch("steam", { preference: "" }, { rawStatus: "已通关" });
+  assert.equal(prefClear["快捷喜好"].select, null);
+  assert.equal(prefClear["喜欢"].checkbox, false);
+
+  // transformSteam normalizes empty Notion 游戏状态 to 未确认 and preserves 游玩中/搁置
+  const catalogIndex = {
+    steam: [
+      { id: "balatro", app: 2379780, name: "小丑牌", en: "Balatro" },
+      { id: "hades", app: 1145360, name: "哈迪斯", en: "Hades" },
+    ],
+  };
+  const res = transformDashboard(
+    "steam",
+    [
+      {
+        id: "aaaa1111-1111-1111-1111-111111111111",
+        last_edited_time: "2026-12-21T10:00:00.000Z",
+        properties: {
+          "历史条目 ID": { rich_text: [{ plain_text: "balatro" }] },
+          "游戏状态": { select: null },
+          "快捷喜好": { select: { name: "一般" } },
+        },
+      },
+      {
+        id: "bbbb2222-2222-2222-2222-222222222222",
+        last_edited_time: "2026-12-21T10:05:00.000Z",
+        properties: {
+          "历史条目 ID": { rich_text: [{ plain_text: "hades" }] },
+          "游戏状态": { select: { name: "游玩中" } },
+          "快捷喜好": { select: { name: "喜欢" } },
+        },
+      },
+    ],
+    catalogIndex,
+    "2026-12-21T12:00:00.000Z"
+  );
+  assert.equal(res.payload.records.balatro.status, "未确认");
+  assert.equal(res.payload.records.balatro.preference, "一般");
+  assert.equal(res.payload.records.hades.status, "游玩中");
+  assert.equal(res.payload.records.hades.played, true);
+  assert.equal(res.payload.records.hades.liked, true);
+});
+
+
