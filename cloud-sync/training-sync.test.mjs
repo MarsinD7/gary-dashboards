@@ -126,32 +126,181 @@ test("P0-2: optimistic lock rejects stale baseRev with conflict and preserves ne
   assert.deepEqual(stale.state.weeks["2026-W52"].sets["bk-p1"], [true, true, true]);
 });
 
-test("P0-2: keeps at most 5 cloud snapshots and rolls back cleanly while backing up pre-rollback state", async () => {
+test("P0-2: missing or invalid baseRev is rejected and never overwrites cloud state", async () => {
   const db = createFakeFirestore();
-  for (let i = 0; i < 8; i++) {
-    const ts = `2026-12-22T01:0${i}:00.000Z`;
+
+  const missingInit = await saveTrainingStateWithLock(db, {
+    weeks: { "2026-W52": { sets: { "ch-p1": [true] } } },
+    updatedAt: "2026-12-22T01:00:00.000Z",
+  }, "owner@example.com", "2026-12-22T01:00:00.000Z");
+  assert.equal(missingInit.invalidBaseRev, true);
+  assert.equal(missingInit.code, "BASE_REV_REQUIRED");
+
+  const r1 = await saveTrainingStateWithLock(db, {
+    baseRev: 0,
+    weeks: { "2026-W52": { sets: { "ch-p1": [true, true] } } },
+    updatedAt: "2026-12-22T01:01:00.000Z",
+  }, "owner@example.com", "2026-12-22T01:01:00.000Z");
+  assert.equal(r1.conflict, false);
+  assert.equal(r1.rev, 1);
+
+  for (const badBaseRev of [undefined, null, "", -1, 1.5, "abc", true]) {
     const res = await saveTrainingStateWithLock(db, {
-      baseRev: i,
-      weeks: { "2026-W52": { sets: { "ch-p1": Array(i + 1).fill(true) } } },
-      updatedAt: ts,
-    }, "owner@example.com", ts);
-    assert.equal(res.conflict, false);
-    assert.equal(res.rev, i + 1);
+      baseRev: badBaseRev,
+      weeks: { "2026-W52": { sets: { "ch-p1": [false] } } },
+      updatedAt: "2026-12-22T01:02:00.000Z",
+    }, "owner@example.com", "2026-12-22T01:02:00.000Z");
+    assert.equal(res.invalidBaseRev, true, `expected invalidBaseRev for ${String(badBaseRev)}`);
+    assert.equal(res.code, "BASE_REV_REQUIRED");
   }
 
   const loaded = await getTrainingStateWithSnapshots(db);
-  assert.equal(loaded.rev, 8);
-  assert.equal(loaded.snapshots.length, MAX_TRAINING_SNAPSHOTS);
-  assert.deepEqual(loaded.snapshots.map((s) => s.rev), [7, 6, 5, 4, 3]);
+  assert.equal(loaded.rev, 1);
+  assert.deepEqual(loaded.state.weeks["2026-W52"].sets["ch-p1"], [true, true]);
+});
 
-  const targetSnap = loaded.snapshots.find((s) => s.rev === 5);
-  const rolled = await rollbackTrainingSnapshot(db, targetSnap.id, "owner@example.com", "2026-12-22T02:00:00.000Z");
+test("P0-2: retains daily snapshots (max 5 days), preserves start-of-day snapshot, keeps pre-rollback backup separate, and protects rollback from stale devices", async () => {
+  const db = createFakeFirestore();
+  let rev = 0;
+
+  // Day 1 ~ Day 7 in Shanghai time (UTC+8): multiple saves per day must collapse into 1 daily snapshot
+  for (let d = 1; d <= 7; d++) {
+    const dd = String(d).padStart(2, "0");
+    // Morning save on day d (captures previous day's end state as day d's initial snapshot)
+    const morningIso = `2026-12-${dd}T02:00:00.000Z`;
+    const rA = await saveTrainingStateWithLock(db, {
+      baseRev: rev,
+      weeks: { "2026-W52": { sets: { "ch-p1": Array(d).fill(true) } } },
+      updatedAt: morningIso,
+    }, "owner@example.com", morningIso);
+    assert.equal(rA.conflict, false);
+    rev = rA.rev;
+
+    // Afternoon save on same day d (must NOT overwrite day d's initial snapshot)
+    const afternoonIso = `2026-12-${dd}T08:00:00.000Z`;
+    const rB = await saveTrainingStateWithLock(db, {
+      baseRev: rev,
+      weeks: { "2026-W52": { sets: { "ch-p1": Array(d).fill(true), "bk-p1": Array(d).fill(true) } } },
+      updatedAt: afternoonIso,
+    }, "owner@example.com", afternoonIso);
+    assert.equal(rB.conflict, false);
+    rev = rB.rev;
+  }
+
+  const loaded = await getTrainingStateWithSnapshots(db);
+  assert.equal(loaded.rev, 14);
+  const dailySnaps = loaded.snapshots.filter((s) => s.reason === "daily");
+  assert.equal(dailySnaps.length, MAX_TRAINING_SNAPSHOTS);
+  // Day 1 had no prior doc, so daily snapshots were created on days 2..7; keeping newest 5 => days 7,6,5,4,3
+  assert.deepEqual(
+    dailySnaps.map((s) => s.dayKey).sort().reverse(),
+    ["2026-12-07", "2026-12-06", "2026-12-05", "2026-12-04", "2026-12-03"]
+  );
+  // Day 2026-12-05 morning snapshot captured end-of-day-4 state (rev 8, 4 sets)
+  const day5Snap = dailySnaps.find((s) => s.dayKey === "2026-12-05");
+  assert.equal(day5Snap.rev, 8);
+  assert.equal(day5Snap.summarySets, 8);
+
+  const rolled = await rollbackTrainingSnapshot(db, day5Snap.id, "owner@example.com", "2026-12-07T10:00:00.000Z");
   assert.equal(rolled.ok, true);
-  assert.equal(rolled.rev, 9);
-  assert.equal(rolled.state.weeks["2026-W52"].sets["ch-p1"].length, 5);
-  assert.equal(rolled.snapshots.length, MAX_TRAINING_SNAPSHOTS);
-  assert.equal(rolled.snapshots[0].reason, "pre-rollback");
-  assert.equal(rolled.snapshots[0].rev, 8);
+  assert.equal(rolled.rev, 15);
+  assert.equal(rolled.rollbackEpoch, 1);
+  assert.equal(rolled.state.weeks["2026-W52"].sets["ch-p1"].length, 4);
+  // Pre-rollback backup is kept separately and does NOT evict any of the 5 daily snapshots
+  assert.equal(rolled.snapshots.filter((s) => s.reason === "daily").length, 5);
+  const preBackup = rolled.snapshots.find((s) => s.reason === "pre-rollback");
+  assert.ok(preBackup);
+  assert.equal(preBackup.rev, 14);
+
+  // Stale offline device (epoch 0, newer timestamps) must NOT overwrite rolled-back state on LWW merge
+  const staleDeviceWeek = CORE.normalizeWeekObj({});
+  CORE.recordSetChange(staleDeviceWeek, "ch-p1", 0, true, 4, "2026-12-07T12:00:00.000Z");
+  CORE.recordSetChange(staleDeviceWeek, "sh-p1", 0, true, 4, "2026-12-07T12:00:00.000Z");
+  const staleDeviceState = {
+    rollbackEpoch: 0,
+    updatedAt: "2026-12-07T12:00:00.000Z",
+    weeks: { "2026-W52": staleDeviceWeek },
+  };
+  const mergedOnStale = CORE.mergeTrainingStates(staleDeviceState, rolled.state);
+  assert.equal(mergedOnStale.rollbackEpoch, 1);
+  assert.equal(mergedOnStale.adoptedRollback, "remote");
+  assert.equal(mergedOnStale.weeks["2026-W52"].sets["sh-p1"], undefined);
+  assert.equal(mergedOnStale.weeks["2026-W52"].sets["ch-p1"].length, 4);
+
+  // Even on server, a write with lower rollbackEpoch (even if caller guessed latest rev) is rejected
+  const staleServerPush = await saveTrainingStateWithLock(db, {
+    baseRev: 15,
+    rollbackEpoch: 0,
+    weeks: { "2026-W52": staleDeviceWeek },
+    updatedAt: "2026-12-07T12:00:00.000Z",
+  }, "owner@example.com", "2026-12-07T12:01:00.000Z");
+  assert.equal(staleServerPush.conflict, true);
+  assert.equal(staleServerPush.rollbackEpoch, 1);
+});
+
+test("state-core: un-timestamped sets and fields never inherit whole-record updatedAt during merge", () => {
+  const recWithNewerWholeTs = {
+    updatedAt: "2026-12-22T09:00:00.000Z", // bumped by an unrelated edit
+    weeks: {
+      "2026-W52": {
+        sets: { "ch-p1": [true, true] }, // NO per-set meta timestamps
+        weights: { "ch-p1": "60" },      // NO per-field meta timestamp
+        meta: {},
+      },
+    },
+  };
+
+  const recWithRealFieldTs = {
+    updatedAt: "2026-12-22T02:00:00.000Z", // older whole-record updatedAt
+    weeks: {
+      "2026-W52": CORE.normalizeWeekObj({}),
+    },
+  };
+  CORE.recordSetChange(recWithRealFieldTs.weeks["2026-W52"], "ch-p1", 0, true, 2, "2026-12-22T02:00:00.000Z");
+  CORE.recordSetChange(recWithRealFieldTs.weeks["2026-W52"], "ch-p1", 1, false, 2, "2026-12-22T02:00:00.000Z");
+  CORE.recordScalarField(recWithRealFieldTs.weeks["2026-W52"], "weights", "ch-p1", "65", "2026-12-22T02:00:00.000Z");
+
+  const mergedAB = CORE.mergeTrainingStates(recWithNewerWholeTs, recWithRealFieldTs);
+  const mergedBA = CORE.mergeTrainingStates(recWithRealFieldTs, recWithNewerWholeTs);
+  for (const m of [mergedAB, mergedBA]) {
+    assert.equal(m.weeks["2026-W52"].sets["ch-p1"][1], false);
+    assert.equal(m.weeks["2026-W52"].weights["ch-p1"], "65");
+  }
+});
+
+test("state-core: two devices sequentially record the same exercise without clobbering earlier sets", () => {
+  // Device A records set 1 of bench press at 10:00
+  const devA = {
+    updatedAt: "2026-12-22T10:00:00.000Z",
+    weeks: { "2026-W52": CORE.normalizeWeekObj({}) },
+  };
+  CORE.recordSetChange(devA.weeks["2026-W52"], "ch-p1", 0, true, 4, "2026-12-22T10:00:00.000Z");
+  CORE.recordRepChange(devA.weeks["2026-W52"], "ch-p1", 0, "8", 4, "2026-12-22T10:00:00.000Z");
+  CORE.recordScalarField(devA.weeks["2026-W52"], "weights", "ch-p1", "70", "2026-12-22T10:00:00.000Z");
+
+  // Device B (before pulling Device A) records set 2 of the SAME exercise at 10:05
+  // Notice recordSetChange initializes untouched index 0 as false in sets[] with NO meta entry for index 0
+  const devB = {
+    updatedAt: "2026-12-22T10:05:00.000Z",
+    weeks: { "2026-W52": CORE.normalizeWeekObj({}) },
+  };
+  CORE.recordSetChange(devB.weeks["2026-W52"], "ch-p1", 1, true, 4, "2026-12-22T10:05:00.000Z");
+  CORE.recordRepChange(devB.weeks["2026-W52"], "ch-p1", 1, "7", 4, "2026-12-22T10:05:00.000Z");
+
+  // Device A also touches another exercise at 10:10, bumping A's whole-record updatedAt
+  CORE.recordSetChange(devA.weeks["2026-W52"], "bk-p1", 0, true, 3, "2026-12-22T10:10:00.000Z");
+  devA.updatedAt = "2026-12-22T10:10:00.000Z";
+
+  for (const merged of [
+    CORE.mergeTrainingStates(devA, devB),
+    CORE.mergeTrainingStates(devB, devA),
+  ]) {
+    const w = merged.weeks["2026-W52"];
+    assert.deepEqual(w.sets["ch-p1"], [true, true, false, false]);
+    assert.deepEqual(w.reps["ch-p1"], ["8", "7", "", ""]);
+    assert.equal(w.weights["ch-p1"], "70");
+    assert.equal(w.sets["bk-p1"][0], true);
+  }
 });
 
 test("P0-2: two-device LWW merge preserves independent edits and tombstones prevent resurrection", () => {

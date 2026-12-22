@@ -130,6 +130,8 @@
       mode: 'm45',
       autoTimer: false,
       timerSound: true,
+      rollbackEpoch: 0,
+      rolledBackAt: '',
       weeks: {},
       lastWeights: {},
       updatedAt: ''
@@ -158,6 +160,7 @@
               weeks[wk] = normalizeWeekObj(val);
             }
           }
+          const parsedEpoch = Number(parsed.rollbackEpoch);
           return {
             ...base,
             split,
@@ -165,6 +168,8 @@
             mode: parsed.mode === 'm30' ? 'm30' : 'm45',
             autoTimer: Boolean(parsed.autoTimer),
             timerSound: parsed.timerSound !== false,
+            rollbackEpoch: Number.isInteger(parsedEpoch) && parsedEpoch >= 0 ? parsedEpoch : 0,
+            rolledBackAt: typeof parsed.rolledBackAt === 'string' ? parsed.rolledBackAt : '',
             weeks,
             lastWeights: parsed.lastWeights && typeof parsed.lastWeights === 'object' ? parsed.lastWeights : {},
             updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : ''
@@ -190,6 +195,8 @@
       mode: state.mode,
       autoTimer: state.autoTimer,
       timerSound: state.timerSound,
+      rollbackEpoch: Number.isInteger(Number(state.rollbackEpoch)) && Number(state.rollbackEpoch) >= 0 ? Number(state.rollbackEpoch) : 0,
+      rolledBackAt: typeof state.rolledBackAt === 'string' ? state.rolledBackAt : '',
       weeks: state.weeks,
       lastWeights: state.lastWeights,
       updatedAt: state.updatedAt || new Date().toISOString()
@@ -461,7 +468,7 @@
 
   function mergeWeekRecord(localW, remoteW, preferLocal) {
     return CORE.mergeWeekRecord(localW, remoteW, {
-      localFallbackTs: state.updatedAt || CORE.EPOCH_ISO,
+      localFallbackTs: CORE.EPOCH_ISO,
       remoteFallbackTs: CORE.EPOCH_ISO,
       preferLocalOnTie: Boolean(preferLocal),
     });
@@ -470,6 +477,24 @@
   function syncCloudMetaFromPayload(payload) {
     if (payload && typeof payload.rev === 'number') cloudRev = payload.rev;
     if (payload && Array.isArray(payload.snapshots)) cloudSnapshots = payload.snapshots;
+  }
+
+  function adoptRemoteSnapshotState(remote, remoteUpdatedAt) {
+    const parsedEpoch = Number(remote?.rollbackEpoch);
+    state.split = remote.split === 'upper-lower' ? 'upper-lower' : 'bodypart';
+    state.mode = remote.mode === 'm30' ? 'm30' : 'm45';
+    state.autoTimer = Boolean(remote.autoTimer);
+    state.timerSound = remote.timerSound !== false;
+    state.rollbackEpoch = Number.isInteger(parsedEpoch) && parsedEpoch >= 0 ? parsedEpoch : 0;
+    state.rolledBackAt = typeof remote.rolledBackAt === 'string' ? remote.rolledBackAt : '';
+    const visibleIds = getSplitConfig(state.split).sessionIds;
+    state.activeSession = visibleIds.includes(remote.activeSession) ? remote.activeSession : visibleIds[0];
+    state.weeks = {};
+    for (const [wk, val] of Object.entries(remote.weeks || {})) {
+      state.weeks[wk] = normalizeWeekObj(val);
+    }
+    state.updatedAt = remoteUpdatedAt || remote.updatedAt || new Date().toISOString();
+    recomputeAllMoveStats();
   }
 
   function mergeWithRemoteState(remote, remoteUpdatedAt) {
@@ -481,12 +506,15 @@
     state.mode = merged.mode;
     state.autoTimer = merged.autoTimer;
     state.timerSound = merged.timerSound;
+    state.rollbackEpoch = merged.rollbackEpoch || 0;
+    state.rolledBackAt = merged.rolledBackAt || '';
     const visibleIds = getSplitConfig(state.split).sessionIds;
     if (!visibleIds.includes(state.activeSession)) {
       state.activeSession = visibleIds.includes(merged.activeSession) ? merged.activeSession : visibleIds[0];
     }
     state.weeks = merged.weeks;
     recomputeAllMoveStats();
+    return merged;
   }
 
   function applyRemoteTrainingState(payload) {
@@ -497,6 +525,17 @@
         saveState({ sync: true, touchTimestamp: true });
       }
       if (state.activeView === 'log') renderLogView();
+      return;
+    }
+
+    const localEpoch = Number(state.rollbackEpoch || 0);
+    const remoteEpoch = Number(remote.rollbackEpoch || payload.rollbackEpoch || 0);
+    if (remoteEpoch > localEpoch) {
+      adoptRemoteSnapshotState({ ...remote, rollbackEpoch: remoteEpoch }, payload.updatedAt);
+      saveState({ sync: false, touchTimestamp: false });
+      if (state.activeView === 'workout') renderWorkout();
+      if (state.activeView === 'log') renderLogView();
+      showToast('云端已恢复历史快照，已同步为恢复后的版本');
       return;
     }
 
@@ -528,6 +567,16 @@
   function handleTrainingConflict(conflictPayload) {
     syncCloudMetaFromPayload(conflictPayload);
     const remote = conflictPayload && conflictPayload.state;
+    const localEpoch = Number(state.rollbackEpoch || 0);
+    const remoteEpoch = Number(remote?.rollbackEpoch ?? conflictPayload?.rollbackEpoch ?? 0);
+    if (remote && typeof remote === 'object' && remoteEpoch > localEpoch) {
+      adoptRemoteSnapshotState({ ...remote, rollbackEpoch: remoteEpoch }, conflictPayload.updatedAt);
+      saveState({ sync: false, touchTimestamp: false });
+      if (state.activeView === 'workout') renderWorkout();
+      if (state.activeView === 'log') renderLogView();
+      showToast('云端已恢复历史快照，已放弃本地旧记录');
+      return { acceptRemote: true };
+    }
     if (remote && typeof remote === 'object') {
       mergeWithRemoteState(remote, conflictPayload.updatedAt);
     }
@@ -542,18 +591,10 @@
     syncCloudMetaFromPayload(result);
     const restored = result && result.state;
     if (!restored || typeof restored !== 'object') return;
-    state.split = restored.split === 'upper-lower' ? 'upper-lower' : 'bodypart';
-    state.mode = restored.mode === 'm30' ? 'm30' : 'm45';
-    state.autoTimer = Boolean(restored.autoTimer);
-    state.timerSound = restored.timerSound !== false;
-    const visibleIds = getSplitConfig(state.split).sessionIds;
-    state.activeSession = visibleIds.includes(restored.activeSession) ? restored.activeSession : visibleIds[0];
-    state.weeks = {};
-    for (const [wk, val] of Object.entries(restored.weeks || {})) {
-      state.weeks[wk] = normalizeWeekObj(val);
-    }
-    state.updatedAt = result.updatedAt || restored.updatedAt || new Date().toISOString();
-    recomputeAllMoveStats();
+    adoptRemoteSnapshotState(
+      { ...restored, rollbackEpoch: result.rollbackEpoch ?? restored.rollbackEpoch ?? (Number(state.rollbackEpoch || 0) + 1) },
+      result.updatedAt || restored.updatedAt
+    );
     saveState({ sync: false, touchTimestamp: false });
     if (state.activeView === 'workout') renderWorkout();
     if (state.activeView === 'log') renderLogView();
@@ -1092,9 +1133,11 @@
         $('snapshots-list').innerHTML = snaps.length ? snaps.map(sn => {
           const dt = sn.createdAt ? new Date(sn.createdAt) : null;
           const timeStr = dt && !Number.isNaN(dt.getTime())
-            ? new Intl.DateTimeFormat('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).format(dt)
+            ? new Intl.DateTimeFormat('zh-CN', { timeZone: 'Asia/Shanghai', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).format(dt)
             : (sn.createdAt || '');
-          const reasonLabel = sn.reason === 'pre-rollback' ? '回滚前自动备份' : '自动保存快照';
+          const reasonLabel = sn.reason === 'pre-rollback'
+            ? '回滚前自动备份'
+            : (sn.dayKey ? `${sn.dayKey} 每日快照` : '自动保存快照');
           return `<div class="snapshot-row">
             <div class="snapshot-meta">
               <span class="snapshot-title">v${sn.rev} · ${esc(timeStr)}</span>
@@ -1102,11 +1145,11 @@
             </div>
             <button type="button" class="btn-outline btn-sm" data-rollback-snapshot="${esc(sn.id)}" data-snapshot-rev="${sn.rev}">恢复此快照</button>
           </div>`;
-        }).join('') : '<p style="margin:4px 0 0;color:var(--ink-muted);font-size:0.84rem;">云端会在下次保存更新后自动保留最近 5 份历史快照。</p>';
+        }).join('') : '<p style="margin:4px 0 0;color:var(--ink-muted);font-size:0.84rem;">云端会按北京时间保留最近 5 天的每日初始快照。</p>';
       } else if (!IS_SINGLE_FILE) {
         snapPanel.hidden = false;
         $('snapshots-rev-label').textContent = '需登录云端';
-        $('snapshots-list').innerHTML = '<p style="margin:4px 0 0;color:var(--ink-muted);font-size:0.84rem;">使用右下角本人 Google 账号登录后，即可查看并一键恢复最近 5 份云端自动快照。</p>';
+        $('snapshots-list').innerHTML = '<p style="margin:4px 0 0;color:var(--ink-muted);font-size:0.84rem;">使用右下角本人 Google 账号登录后，即可查看并一键恢复最近 5 天的云端每日快照。</p>';
       } else {
         snapPanel.hidden = true;
       }
