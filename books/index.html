@@ -338,7 +338,7 @@
         <a href="https://app.notion.com/p/43354584e1538108b3b2d098f5209d68" target="_blank" rel="noopener noreferrer">Notion 04 阅读与思想 ↗</a>
       </div>
       <div class="footer-note" id="footerSyncNote">
-        本机修改即时存于浏览器 localStorage，并与 Notion 每小时同步数据按时间戳智能合并。
+        本机修改即时存于浏览器 localStorage，登录后实时与 Notion 双向同步；公开目录定时更新，可能延迟。
       </div>
     </div>
   </footer>
@@ -476,7 +476,7 @@
         <button type="button" class="btn btn-danger-ghost" id="btnResetLocal">以 Notion 为准清除本机覆盖</button>
       </div>
       <div class="backup-footnote">
-        <p><strong>同步合并机制：</strong>页面启动时会优先拉取 GitHub Actions 每小时同步的 <code>notion-library.json</code>（包含你在 Notion 中新增的书与修改的状态），再与当前浏览器 <code>localStorage</code> 中较新的本机改动合并。</p>
+        <p><strong>同步合并机制：</strong>公开目录由 GitHub Actions 定时更新（可能存在延迟）；个人阅读状态、评分与笔记在右下角登录本人 Google 账号后实时与 Notion 双向同步，断网时暂存本地队列自动补传。</p>
         <p><strong>评分口径说明：</strong>豆瓣评分取主流简体中文版条目快照（2026-12），部分外文与科幻作品附 Goodreads 评分与人数；无单一评分条目的图书如实标为「暂无评分」并保留豆瓣搜索直链。</p>
       </div>
     </div>

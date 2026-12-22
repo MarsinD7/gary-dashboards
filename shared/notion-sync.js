@@ -1333,6 +1333,39 @@
     }
   }
 
+  function renderCatalogFreshnessBar(meta) {
+    if (!meta || !meta.updatedAt || state.dashboard === "maoku" || state.dashboard === "legobank") return;
+    if (document.getElementById("gary-catalog-freshness-strip")) return;
+    const ts = Date.parse(meta.updatedAt);
+    if (!Number.isFinite(ts)) return;
+    const formatted = formatSyncTime(meta.updatedAt);
+    const isStale = (Date.now() - ts) > 24 * 3600 * 1000;
+    const bar = document.createElement("div");
+    bar.id = "gary-catalog-freshness-strip";
+    bar.setAttribute("role", "status");
+    bar.style.cssText = isStale
+      ? "width:100%;box-sizing:border-box;padding:8px 14px;text-align:center;font:600 12px/1.5 system-ui,-apple-system,sans-serif;background:rgba(185,125,44,0.16);color:#d98a1b;border-top:1px solid rgba(185,125,44,0.4);"
+      : "width:100%;box-sizing:border-box;padding:7px 14px;text-align:center;font:400 12px/1.5 system-ui,-apple-system,sans-serif;opacity:0.68;";
+    bar.textContent = isStale
+      ? `公开目录上次更新：${formatted}（超过 24 小时未刷新，可能存在延迟）`
+      : `公开目录上次更新：${formatted}（定时更新，可能延迟）`;
+    const footer = document.querySelector("footer");
+    if (footer && footer.parentNode) {
+      footer.parentNode.insertBefore(bar, footer.nextSibling);
+    } else if (document.body) {
+      document.body.appendChild(bar);
+    }
+  }
+
+  function loadCatalogFreshness() {
+    if (!state.dashboard || state.dashboard === "maoku" || state.dashboard === "legobank") return;
+    if (window.location.protocol === "file:") return;
+    fetch("../shared/catalog-meta.json", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((meta) => renderCatalogFreshnessBar(meta))
+      .catch(() => {});
+  }
+
   function register(dashboard, handlers = {}) {
     state.dashboard = dashboard;
     state.handlers = handlers;
@@ -1341,10 +1374,12 @@
       document.addEventListener("DOMContentLoaded", () => {
         ensureWidget();
         initFirebase();
+        loadCatalogFreshness();
       }, { once: true });
     } else {
       ensureWidget();
       initFirebase();
+      loadCatalogFreshness();
     }
     window.addEventListener("online", () => {
       triggerResumeSync();
