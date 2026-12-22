@@ -6,7 +6,9 @@ const pageSize = 30;
 const stateKey = 'apex388.steam-library.records.v1';
 const known = {};
 const loads = {L:'低功耗倾向',M:'中等负载',H:'较高负载',X:'附属条目'};
-const labels = {played:'已玩',done:'已通关',liked:'喜欢'};
+const GAME_STATUSES = ['未确认', '未玩', '游玩中', '已玩', '已通关', '搁置'];
+const PLAYED_STATUSES = new Set(['游玩中', '已玩', '已通关', '搁置']);
+const GAME_PREFS = ['喜欢', '一般', '不喜欢'];
 const by = id => document.getElementById(id);
 const state = {view:'library',recordGroup:'played',status:'all',count:pageSize,pick:'short',aaaGenre:'all'};
 let records = readRecords();
@@ -52,14 +54,43 @@ function escapeHtml(value) {
 }
 let notionSync = {syncedAt:'',records:{}};
 
+function normalizeStatus(mark) {
+  if (!mark || typeof mark !== 'object') return '未确认';
+  if (typeof mark.status === 'string' && GAME_STATUSES.includes(mark.status)) return mark.status;
+  if (mark.done === true) return '已通关';
+  if (mark.played === true) return '已玩';
+  return '未确认';
+}
+
+function normalizePref(mark) {
+  if (!mark || typeof mark !== 'object') return '';
+  if (typeof mark.preference === 'string' && GAME_PREFS.includes(mark.preference)) return mark.preference;
+  if (mark.liked === true) return '喜欢';
+  return '';
+}
+
+function deriveMark(raw) {
+  const status = normalizeStatus(raw);
+  const preference = normalizePref(raw);
+  const done = status === '已通关';
+  const played = PLAYED_STATUSES.has(status);
+  const liked = preference === '喜欢';
+  const item = { status, preference, played, done, liked };
+  if (typeof raw?.updated === 'string' && raw.updated) item.updated = raw.updated;
+  if (typeof raw?.pageId === 'string' && raw.pageId) item.pageId = raw.pageId;
+  if (typeof raw?.rating === 'number' && Number.isFinite(raw.rating)) item.rating = raw.rating;
+  if (typeof raw?.progress === 'string') item.progress = raw.progress;
+  if (typeof raw?.reason === 'string') item.reason = raw.reason;
+  if (typeof raw?.lastExperienceDate === 'string') item.lastExperienceDate = raw.lastExperienceDate;
+  return item;
+}
+
 function cleanRecords(raw) {
   const result = {};
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return result;
   for (const [id, mark] of Object.entries(raw)) {
     if (!byId.has(id) || !mark || typeof mark !== 'object') continue;
-    const item = {played: mark.played === true || mark.done === true,done:mark.done === true,liked:mark.liked === true};
-    if (typeof mark.updated === 'string' && mark.updated) item.updated = mark.updated;
-    result[id] = item;
+    result[id] = deriveMark(mark);
   }
   return result;
 }
@@ -72,17 +103,19 @@ function formatSyncTime(iso) {
   }).format(d).replace('T',' ');
 }
 function hasExplicitMark(mark) {
-  return Boolean(mark && (mark.played || mark.done || mark.liked));
+  if (!mark) return false;
+  const st = normalizeStatus(mark);
+  return Boolean(st !== '未确认' || normalizePref(mark));
 }
 function recordFor(id) {
   const local = records[id];
   const remote = notionSync.records[id];
   if (!local && !remote) return null;
-  if (!local) return remote;
-  if (!remote) return local;
-  if (!local.updated) return hasExplicitMark(remote) ? remote : local;
-  if (remote.updated && remote.updated > local.updated) return remote;
-  return local;
+  if (!local) return deriveMark(remote);
+  if (!remote) return deriveMark(local);
+  if (!local.updated) return hasExplicitMark(remote) ? deriveMark(remote) : deriveMark(local);
+  if (remote.updated && remote.updated > local.updated) return deriveMark(remote);
+  return deriveMark({ ...remote, ...local });
 }
 function updateSyncFooter(customMessage) {
   const stamp = formatSyncTime(notionSync.syncedAt);
@@ -148,8 +181,10 @@ function updateStats() {
   const scoredGames = games.filter(game => game.score != null);
   const statuses = scoredGames.map(game => recordFor(game.id)).filter(Boolean);
   const total = scoredGames.length;
+  const playing = statuses.filter(mark => mark.status === '游玩中').length;
   const played = statuses.filter(mark => mark.played).length;
   by('total-games').textContent = total;
+  if (by('total-playing')) by('total-playing').textContent = playing;
   by('total-played').textContent = played;
   by('total-done').textContent = statuses.filter(mark => mark.done).length;
   by('total-liked').textContent = statuses.filter(mark => mark.liked).length;
@@ -158,9 +193,16 @@ function updateStats() {
 }
 function matchStatus(game) {
   const mark = recordFor(game.id);
+  const st = normalizeStatus(mark);
+  const pref = normalizePref(mark);
   if (state.status === 'all') return true;
-  if (state.status === 'new') return !mark?.played;
-  return mark?.[state.status] === true;
+  if (state.status === 'new') return !PLAYED_STATUSES.has(st);
+  if (state.status === 'played') return PLAYED_STATUSES.has(st);
+  if (state.status === 'playing') return st === '游玩中';
+  if (state.status === 'done') return st === '已通关';
+  if (state.status === 'liked') return pref === '喜欢';
+  if (GAME_STATUSES.includes(state.status)) return st === state.status;
+  return true;
 }
 function selectedGames() {
   const normalize = value => value.toLowerCase().normalize('NFKC');
@@ -190,9 +232,16 @@ function selectedGames() {
 function markButtons(game) {
   if (!game.score) return '';
   const mark = recordFor(game.id);
-  return Object.entries(labels).map(([key,label]) =>
-    `<button type="button" class="mark" data-id="${game.id}" data-mark="${key}" aria-pressed="${!!mark?.[key]}" aria-label="${escapeHtml(game.name + ' ' + label)}">${label}</button>`
+  const curStatus = normalizeStatus(mark);
+  const curPref = normalizePref(mark);
+  const opts = GAME_STATUSES.map(st => `<option value="${st}"${st === curStatus ? ' selected' : ''}>${st}</option>`).join('');
+  const prefs = GAME_PREFS.map(p =>
+    `<button type="button" class="pref-btn" data-id="${game.id}" data-pref="${p}" aria-pressed="${curPref === p}" aria-label="${escapeHtml(game.name + ' 喜好：' + p)}">${p}</button>`
   ).join('');
+  return `<div class="mark-controls">
+    <span class="status-select-wrap"><select class="status-select" data-status-select="${game.id}" data-val="${escapeHtml(curStatus)}" aria-label="${escapeHtml(game.name)} 游玩状态">${opts}</select></span>
+    <span class="pref-group" role="group" aria-label="${escapeHtml(game.name)} 快捷喜好">${prefs}</span>
+  </div>`;
 }
 function gameCard(game) {
   const secondaryScore = game.review ? game.review[0] : game.player ? game.player[0] + '%' : '—';
@@ -221,7 +270,7 @@ function renderLibrary(focus) {
   by('cards').innerHTML = selected.slice(0,state.count).map(gameCard).join('');
   by('empty').hidden = selected.length !== 0;
   by('empty').textContent = state.view === 'records' && state.status === 'played' && Number(by('total-played').textContent) === 0
-    ? '还没有标记为已玩的游戏。可以到「未玩」里勾选。'
+    ? '还没有标记为游玩中/已玩/通关/搁置的游戏。可以到「未确认 / 未玩」里设置状态。'
     : '没有符合条件的条目。';
   by('more').hidden = state.count >= selected.length;
   by('more').textContent = `显示更多 · 还有 ${Math.max(0,selected.length - state.count)} 项`;
@@ -229,7 +278,12 @@ function renderLibrary(focus) {
     button.setAttribute('aria-pressed', button.dataset.status === state.status);
   }
   if (focus) {
-    const matching = [...by('cards').querySelectorAll('[data-mark]')].find(b => b.dataset.id === focus.id && b.dataset.mark === focus.key);
+    let matching = null;
+    if (focus.type === 'status') {
+      matching = by('cards').querySelector(`[data-status-select="${focus.id}"]`);
+    } else if (focus.type === 'pref') {
+      matching = [...by('cards').querySelectorAll('[data-pref]')].find(b => b.dataset.id === focus.id && b.dataset.pref === focus.key);
+    }
     if (matching) matching.focus({preventScroll:true});
     else if (state.view === 'records') by('records-panel').querySelector('[aria-current="page"]')?.focus({preventScroll:true});
     else by('status').querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
@@ -258,12 +312,14 @@ function renderLarge(focus) {
         <p>${escapeHtml(item.reason)}</p>
         <p class="aaa-setting"><strong>建议起步</strong>${escapeHtml(item.settings)}</p>
         <div class="bottom">${markButtons(game)}</div>
-    <button class="gj-write" type="button" data-note="${escapeHtml(game.id)}">✎ 随手记${notionSync.records[game.id]?.reason ? ' · 已记录' : ''}</button>
+        <button class="gj-write" type="button" data-note="${escapeHtml(game.id)}">✎ 随手记${notionSync.records[game.id]?.reason ? ' · 已记录' : ''}</button>
       </div>
     </article>`;
   }).join('');
   if (focus) {
-    const matching = [...by('aaa-cards').querySelectorAll('[data-mark]')].find(b => b.dataset.id === focus.id && b.dataset.mark === focus.key);
+    const matching = focus.type === 'status'
+      ? by('aaa-cards').querySelector(`[data-status-select="${focus.id}"]`)
+      : [...by('aaa-cards').querySelectorAll('[data-pref]')].find(b => b.dataset.id === focus.id && b.dataset.pref === focus.key);
     (matching || by('aaa-unplayed')).focus({preventScroll:true});
   }
 }
@@ -281,7 +337,7 @@ function applyRoute({scroll = true} = {}) {
   by('aaa').hidden = view !== 'aaa';
   by('status').hidden = view === 'records';
   by('extras').closest('label').hidden = view === 'records';
-  by('library-title').textContent = view === 'records' ? (group === 'played' ? '已玩游戏' : '未玩游戏') : '我的游戏库';
+  by('library-title').textContent = view === 'records' ? (group === 'played' ? '已玩 / 游玩中 / 通关 / 搁置' : '未确认 / 未玩游戏') : '我的游戏库';
   for (const tab of document.querySelectorAll('[data-view]')) {
     if (tab.dataset.view === view) tab.setAttribute('aria-current','page');
     else tab.removeAttribute('aria-current');
@@ -320,13 +376,14 @@ function openGame(id, device) {
   const sample = story?.[3] ? ` · ${story[3]} 份记录` : '';
   const controller = { 'Full controller support':'Steam 标记完整手柄支持','Partial Controller Support':'Steam 标记部分手柄支持' }[game.controller];
   const notes = [method,playerNote,storyLabel ? storyLabel + sample : '',controller,game.versionNote,game.photo ? `截图 IMG_${game.photo}` : ''].filter(Boolean);
-  const notionMeta = notionSync.records[id];
+  const rec = recordFor(id);
   const notionParts = [];
-  if (notionMeta?.status && notionMeta.status !== '未确认') notionParts.push('状态：' + notionMeta.status);
-  if (notionMeta?.preference) notionParts.push('喜好：' + notionMeta.preference);
-  if (typeof notionMeta?.rating === 'number') notionParts.push('个人评分：' + notionMeta.rating + ' / 10');
-  const notionDetailHtml = notionParts.length || notionMeta?.progress || notionMeta?.reason
-    ? `<h3>Notion 记录</h3>${notionParts.length ? `<p>${escapeHtml(notionParts.join(' · '))}</p>` : ''}${notionMeta?.progress ? `<p>${escapeHtml(notionMeta.progress)}</p>` : ''}${notionMeta?.reason ? `<p>${escapeHtml(notionMeta.reason)}</p>` : ''}`
+  if (rec?.status && rec.status !== '未确认') notionParts.push('状态：' + rec.status);
+  if (rec?.preference) notionParts.push('喜好：' + rec.preference);
+  if (typeof rec?.rating === 'number') notionParts.push('个人评分：' + rec.rating + ' / 10');
+  if (rec?.lastExperienceDate) notionParts.push('上次体验：' + rec.lastExperienceDate);
+  const notionDetailHtml = notionParts.length || rec?.progress || rec?.reason
+    ? `<h3>Notion 记录</h3>${notionParts.length ? `<p>${escapeHtml(notionParts.join(' · '))}</p>` : ''}${rec?.progress ? `<p>${escapeHtml(rec.progress)}</p>` : ''}${rec?.reason ? `<p>${escapeHtml(rec.reason)}</p>` : ''}`
     : '';
   by('detail-body').innerHTML = `
     ${game.art ? `<img class="detail-art" src="${escapeHtml(game.art)}" alt="" referrerpolicy="no-referrer">` : ''}
@@ -351,42 +408,67 @@ function openGame(id, device) {
   by('detail-body').querySelector('.detail-art')?.addEventListener('error', event => event.target.remove());
   if (!by('detail').open) by('detail').showModal();
 }
-function setMark(id,key,inDialog) {
-  if (!byId.get(id)?.score || !Object.hasOwn(labels,key)) return;
-  const current = recordFor(id) || {};
-  const mark = {played: !!current.played, done: !!current.done, liked: !!current.liked, updated: new Date().toISOString()};
-  mark[key] = !mark[key];
-  if (key === 'done' && mark.done) mark.played = true;
-  if (key === 'played' && !mark.played) mark.done = false;
-  saveRecords({...records,[id]:mark});
+
+function updateGameMark(id, changes, focusInfo, inDialog) {
   const game = byId.get(id);
+  if (!game?.score) return;
+  const prev = recordFor(id) || deriveMark({});
+  const next = deriveMark({
+    ...prev,
+    ...changes,
+    updated: new Date().toISOString(),
+  });
+  saveRecords({ ...records, [id]: next });
+
+  const patch = {};
+  const before = {};
+  if (Object.hasOwn(changes, 'status')) {
+    patch.status = next.status;
+    before.status = prev.status;
+  }
+  if (Object.hasOwn(changes, 'preference')) {
+    patch.preference = next.preference;
+    before.preference = prev.preference;
+  }
+  if (Object.hasOwn(changes, 'lastExperienceDate')) {
+    patch.lastExperienceDate = changes.lastExperienceDate;
+    before.lastExperienceDate = prev.lastExperienceDate || '';
+  }
+
   window.GaryNotionSync?.push('steam', {
     id,
     pageId: notionSync.records[id]?.pageId || '',
-    name: game?.name || '',
-    en: game?.en || '',
-    createIfMissing: Boolean(game),
-    item: game ? { id: game.id, app: game.app, name: game.name, en: game.en } : undefined,
-    patch: { played: mark.played, done: mark.done, liked: mark.liked, changedKey: key },
+    name: game.name || '',
+    en: game.en || '',
+    createIfMissing: true,
+    item: { id: game.id, app: game.app, name: game.name, en: game.en },
+    patch,
+    before,
   });
-  const focus = inDialog ? null : {id,key};
+
+  const focus = inDialog ? null : focusInfo;
   renderLibrary(state.view === 'aaa' ? null : focus);
   if (state.view === 'aaa') renderLarge(focus);
   if (inDialog && activeGame === id) {
-    for (const button of by('detail-body').querySelectorAll('[data-mark]')) {
-      button.setAttribute('aria-pressed',!!mark[button.dataset.mark]);
-    }
+    openGame(activeGame, activeDevice);
   }
 }
+
 function downloadRecords() {
   const merged = {};
   for (const game of games) {
     const m = recordFor(game.id);
-    if (m && (m.played || m.done || m.liked)) {
-      merged[game.id] = {played: !!m.played, done: !!m.done, liked: !!m.liked};
+    if (m && hasExplicitMark(m)) {
+      merged[game.id] = {
+        status: m.status,
+        preference: m.preference,
+        played: !!m.played,
+        done: !!m.done,
+        liked: !!m.liked,
+      };
     }
   }
-  const data = JSON.stringify({version:1,marks:merged},null,2);
+  const data = JSON.stringify({version:2,marks:merged},null,2);
   const url = URL.createObjectURL(new Blob([data],{type:'application/json'}));
   const anchor = document.createElement('a');
   anchor.href = url;
@@ -403,7 +485,7 @@ async function restoreRecords(event) {
   try {
     if (file.size > 2000000) throw new Error('file too large');
     const parsed = JSON.parse(await file.text());
-    if (parsed.version !== 1 || !parsed.marks || typeof parsed.marks !== 'object' || Array.isArray(parsed.marks)) throw new Error('invalid backup');
+    if (![1, 2].includes(parsed.version) || !parsed.marks || typeof parsed.marks !== 'object' || Array.isArray(parsed.marks)) throw new Error('invalid backup');
     const valid = cleanRecords(parsed.marks);
     saveRecords({...records,...valid}, `已导入 ${Object.keys(valid).length} 个条目的标记`);
     renderLibrary();
@@ -456,10 +538,23 @@ for (const dialog of document.querySelectorAll('dialog')) {
     if (event.target === dialog) dialog.close();
   });
 }
+document.addEventListener('change', event => {
+  const sel = event.target.closest('[data-status-select]');
+  if (!sel) return;
+  const id = sel.dataset.statusSelect;
+  const nextStatus = GAME_STATUSES.includes(sel.value) ? sel.value : '未确认';
+  updateGameMark(id, { status: nextStatus }, { type: 'status', id }, !!sel.closest('dialog'));
+});
 document.addEventListener('click',event => {
   const hit = event.target.closest('button');
   if (!hit) return;
-  if (hit.dataset.mark) setMark(hit.dataset.id,hit.dataset.mark,!!hit.closest('dialog'));
+  if (hit.dataset.pref && hit.dataset.id) {
+    const id = hit.dataset.id;
+    const prev = recordFor(id);
+    const nextPref = normalizePref(prev) === hit.dataset.pref ? '' : hit.dataset.pref;
+    updateGameMark(id, { preference: nextPref }, { type: 'pref', id, key: hit.dataset.pref }, !!hit.closest('dialog'));
+    return;
+  }
   if (hit.dataset.detail) openGame(hit.dataset.detail,hit.dataset.devicedetail);
   if (hit.dataset.pick) {
     state.pick = hit.dataset.pick;
@@ -471,6 +566,10 @@ document.addEventListener('click',event => {
     renderLarge();
   }
   if (hit.dataset.stat === 'played') window.location.hash = 'played';
+  else if (hit.dataset.stat === 'playing') runFilter(() => {
+    resetFilters();
+    state.status = '游玩中';
+  },true);
   else if (hit.dataset.stat) runFilter(() => {
     resetFilters();
     state.status = hit.dataset.stat;
@@ -482,35 +581,16 @@ function applyNotionPayload(data) {
   const parsed = {};
   for (const [id, rec] of Object.entries(data.records)) {
     if (!byId.has(id) || !rec || typeof rec !== 'object') continue;
-    parsed[id] = {
-      pageId: typeof rec.pageId === 'string' ? rec.pageId : '',
-      played: rec.played === true || rec.done === true,
-      done: rec.done === true,
-      liked: rec.liked === true,
-      status: typeof rec.status === 'string' ? rec.status : '',
-      preference: typeof rec.preference === 'string' ? rec.preference : '',
-      rating: typeof rec.rating === 'number' && Number.isFinite(rec.rating) ? rec.rating : null,
-      progress: typeof rec.progress === 'string' ? rec.progress : '',
-      reason: typeof rec.reason === 'string' ? rec.reason : '',
+    parsed[id] = deriveMark({
+      ...rec,
       updated: typeof rec.updated === 'string' ? rec.updated : (data.syncedAt || ''),
-    };
+    });
   }
   notionSync = {syncedAt: typeof data.syncedAt === 'string' ? data.syncedAt : '', records: parsed};
   updateSyncFooter();
   renderLibrary();
   if (state.view === 'aaa') renderLarge();
   if (by('detail').open && activeGame) openGame(activeGame,activeDevice);
-}
-
-async function loadNotionSync() {
-  try {
-    const res = await fetch('./notion-state.json', {cache:'no-store'});
-    if (!res.ok) return;
-    const data = await res.json();
-    if (!window.GaryNotionSync.journalReady()) applyNotionPayload(data);
-  } catch {
-    // Offline or Notion snapshot not yet generated
-  }
 }
 
 window.addEventListener('hashchange',() => applyRoute());
@@ -526,6 +606,6 @@ updateSyncFooter();
 renderPicks();
 applyRoute({scroll:!!window.location.hash});
 window.GaryJournal.mount('steam', () => games.map(g=>({
-  id:g.id,title:g.name,done:!!recordFor(g.id)?.done,rec:notionSync.records[g.id] || {}
+  id:g.id,title:g.name,done:!!recordFor(g.id)?.done,rec:recordFor(g.id) || notionSync.records[g.id] || {}
 })));
 window.GaryNotionSync?.register('steam', { onLiveState: applyNotionPayload });
