@@ -41,6 +41,7 @@ const FETCH_TIMEOUT_MS = 20000;
 const MAX_RETRIES = 3;
 const CACHE_TTL_MS = 45_000;
 const MAX_BODY_BYTES = 512 * 1024;
+const BUILD_COMMIT = (process.env.BUILD_COMMIT || "").trim() || "unknown";
 
 // Initialize Firebase Admin (only projectId is required for verifying Firebase Auth ID tokens)
 if (!admin.apps.length) {
@@ -336,12 +337,17 @@ function resolveExistingMeta(dashboard, transformed, item) {
     if (pageByTitle.has(key)) return pageByTitle.get(key);
   }
   if (dashboard === "music") {
-    const aid = String(item?.appleId || "").trim();
+    const nested = item?.item && typeof item.item === "object" ? item.item : null;
+    const aid = String(item?.appleId || nested?.appleId || "").trim();
     if (aid && pageIndex.has(`aid:${aid}`)) return pageIndex.get(`aid:${aid}`);
-    if (item?.title && item?.artist) {
-      const key = `${normalizeKey(item.title)}::${normalizeKey(item.artist)}`;
+    const mTitle = String(item?.title || nested?.title || "").trim();
+    const mArtist = String(item?.artist || nested?.artist || "").trim();
+    if (mTitle && mArtist) {
+      const key = `${normalizeKey(mTitle)}::${normalizeKey(mArtist)}`;
       if (pageByTitle.has(key)) return pageByTitle.get(key);
     }
+    // Avoid colliding distinct versions or different artists sharing a song title when appleId/artist is present
+    if (aid || mArtist) return null;
   }
   const candidates = [item?.title, item?.zh, item?.name, item?.en, item?.term].filter(Boolean);
   for (const title of candidates) {
@@ -379,6 +385,15 @@ async function applySingleSync(dashboard, body) {
     }
     const properties = buildNotionPatch(dashboard, patchObj, existing);
     if (Object.keys(properties).length === 0) {
+      if (body.createIfMissing && body.item && !body.patch) {
+        return {
+          ok: true,
+          created: false,
+          deduplicated: true,
+          pageId: existing.pageId,
+          updated: existing.updatedAt || new Date().toISOString(),
+        };
+      }
       return { ok: true, skipped: true, pageId: existing.pageId, updated: new Date().toISOString() };
     }
     const updatedPage = await patchNotionPage(existing.pageId, properties);
@@ -428,6 +443,7 @@ const server = http.createServer(async (req, res) => {
       sendJson(req, res, 200, {
         ok: true,
         service: "gary-dashboards-sync",
+        commit: BUILD_COMMIT,
         dashboards: VALID_DASHBOARDS,
         trainingSync: true,
       });
@@ -466,14 +482,14 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    // GET /api/training/state — owner-only Firestore-backed training log with rev & recent snapshots
+    // GET /api/training/state — owner-only Firestore-backed training log with rev & daily snapshots
     if (req.method === "GET" && pathname === "/api/training/state") {
       const payload = await getTrainingStateWithSnapshots(admin.firestore());
       sendJson(req, res, 200, payload);
       return;
     }
 
-    // PUT /api/training/state — optimistic-locked save with automatic snapshot (max 5 kept)
+    // PUT /api/training/state — optimistic-locked save (baseRev required) with daily snapshot (max 5 days)
     if (req.method === "PUT" && pathname === "/api/training/state") {
       const body = await readJsonBody(req);
       if (!body || typeof body !== "object" || Array.isArray(body)) {
@@ -481,12 +497,21 @@ const server = http.createServer(async (req, res) => {
         return;
       }
       const result = await saveTrainingStateWithLock(admin.firestore(), body, user.email);
+      if (result.invalidBaseRev) {
+        sendJson(req, res, 400, {
+          ok: false,
+          code: result.code || "BASE_REV_REQUIRED",
+          error: result.error || "baseRev is required and must be a non-negative integer",
+        });
+        return;
+      }
       if (result.conflict) {
         sendJson(req, res, 409, {
           ok: false,
           code: "VERSION_CONFLICT",
           error: "Cloud training state has a newer version",
           rev: result.rev,
+          rollbackEpoch: result.rollbackEpoch,
           state: result.state,
           updatedAt: result.updatedAt,
         });
@@ -495,13 +520,14 @@ const server = http.createServer(async (req, res) => {
       sendJson(req, res, 200, {
         ok: true,
         rev: result.rev,
+        rollbackEpoch: result.rollbackEpoch,
         updatedAt: result.updatedAt,
         snapshots: result.snapshots,
       });
       return;
     }
 
-    // POST /api/training/rollback — restore one of the last 5 cloud snapshots
+    // POST /api/training/rollback — restore one of the retained cloud snapshots and bump rollbackEpoch
     if (req.method === "POST" && pathname === "/api/training/rollback") {
       const body = await readJsonBody(req);
       const result = await rollbackTrainingSnapshot(admin.firestore(), body?.snapshotId, user.email);
