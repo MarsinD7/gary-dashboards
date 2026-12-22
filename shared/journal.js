@@ -140,7 +140,7 @@
           const patch = patchFor(rec, cfg, commentNow, note, score, stamp());
           if (!Object.keys(patch).length) return message('还没有改动。');
           message('正在核对 Notion 最新记录…');
-          const live = await sync.freshJournal();
+          const live = await sync.freshJournal({ id, pageId: item.pageId || rec.pageId || '' });
           const lookup = data => data.records?.[id]
             || Object.values(data.records || {}).find(x => item.pageId && x.pageId === item.pageId)
             || data.extraBooks?.find(b => b.id === id || (item.pageId && b.notionId === item.pageId))?.initialRecord
