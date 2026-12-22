@@ -281,46 +281,31 @@
     return out;
   }
 
-  function evaluateSlotRule03(weekKey, slot) {
+  function stampSlotTarget(w, sessionId, slotId, mode, nowIso = new Date().toISOString()) {
+    const session = getSession(sessionId);
+    const { active } = getSessionSlots(session, state.activeWeek, mode);
+    const slot = active.find(s => s.slotId === slotId);
+    if (!slot) return;
+    CORE.recordSessionMode(w, sessionId, mode, nowIso);
+    CORE.recordSlotTarget(w, slotId, {
+      sets: slot.rx.sets,
+      upperBound: CORE.parseRepUpperBound(slot.rx.reps),
+      mode
+    }, nowIso);
+  }
+
+  function evaluateSlotRule03(weekKey, slot, sessionId = state.activeSession, opts = {}) {
     const w = state.weeks[weekKey] || normalizeWeekObj({});
-    const checks = getSetChecks(weekKey, slot.slotId, slot.rx.sets);
-    const reps = getSetReps(weekKey, slot.slotId, slot.rx.sets);
-    const weightVal = (w.weights?.[slot.slotId] || '').trim();
-    const upperBound = parseRepUpperBound(slot.rx.reps);
-    const allDone = slot.rx.sets > 0 && checks.every(Boolean);
-
-    const parsedReps = reps.map(v => {
-      const n = Number(String(v).trim());
-      return Number.isFinite(n) && n > 0 ? n : null;
+    return CORE.evaluateSlotProgression(w, slot, sessionId, {
+      strictRecorded: Boolean(opts.strictRecorded),
+      displayMode: opts.displayMode || state.mode
     });
-    const recordedCount = parsedReps.filter(n => n != null).length;
-    const allRepsRecorded = upperBound != null && slot.rx.sets > 0 && recordedCount === slot.rx.sets;
-    const allRepsHitTarget = allRepsRecorded && parsedReps.every(n => n >= upperBound);
-    const repsSummary = recordedCount > 0 ? parsedReps.map(n => (n == null ? '-' : String(n))).join('/') : '';
-
-    const isWorking = slot.block !== 'warmup';
-    const hitOverload = Boolean(isWorking && weightVal && allDone && (upperBound == null || allRepsHitTarget));
-    const needsRepsHint = Boolean(isWorking && weightVal && allDone && upperBound != null && !allRepsRecorded);
-    const shortRepsHint = Boolean(isWorking && weightVal && allDone && upperBound != null && allRepsRecorded && !allRepsHitTarget);
-
-    return {
-      checks,
-      reps,
-      parsedReps,
-      weightVal,
-      upperBound,
-      allDone,
-      allRepsRecorded,
-      allRepsHitTarget,
-      repsSummary,
-      hitOverload,
-      needsRepsHint,
-      shortRepsHint
-    };
   }
 
   function sessionStats(session, weekKey, mode) {
-    const { active } = getSessionSlots(session, weekKey, mode);
+    const w = state.weeks[weekKey] || normalizeWeekObj({});
+    const effectiveMode = mode || w.sessionModes?.[session.id] || 'm45';
+    const { active } = getSessionSlots(session, weekKey, effectiveMode);
     let workingTotal = 0;
     let workingDone = 0;
     let totalSlots = 0;
@@ -351,18 +336,22 @@
     const history = [];
 
     for (const wk of weekKeys) {
+      const w = state.weeks[wk] || normalizeWeekObj({});
       let bestForWeek = null;
       for (const session of DATA.sessions) {
-        const { active } = getSessionSlots(session, wk, 'm45');
+        const recMode = w.sessionModes?.[session.id] || 'm45';
+        const { active } = getSessionSlots(session, wk, recMode);
         for (const slot of active) {
           if (slot.effectiveMoveId !== moveId || slot.block === 'warmup') continue;
-          const ev = evaluateSlotRule03(wk, slot);
+          const ev = evaluateSlotRule03(wk, slot, session.id, { strictRecorded: true });
           if (!ev.weightVal) continue;
           bestForWeek = {
             week: wk,
             weight: ev.weightVal,
             repsSummary: ev.repsSummary,
             hitTarget: ev.hitOverload,
+            mode: ev.mode,
+            modeUnknown: ev.modeUnknown,
             allDone: ev.allDone
           };
         }
@@ -379,6 +368,8 @@
         week: latest.week,
         repsSummary: latest.repsSummary,
         hitTarget: latest.hitTarget,
+        mode: latest.mode,
+        modeUnknown: latest.modeUnknown,
         history: history.slice(-6)
       };
     } else {
@@ -389,8 +380,10 @@
   function recomputeAllMoveStats() {
     const touched = new Set(Object.keys(state.lastWeights || {}));
     for (const wk of Object.keys(state.weeks)) {
+      const w = state.weeks[wk] || normalizeWeekObj({});
       for (const session of DATA.sessions) {
-        const { active } = getSessionSlots(session, wk, 'm45');
+        const recMode = w.sessionModes?.[session.id] || 'm45';
+        const { active } = getSessionSlots(session, wk, recMode);
         for (const slot of active) {
           if (slot.block !== 'warmup') touched.add(slot.effectiveMoveId);
         }
@@ -404,8 +397,14 @@
 
   function computeWeekTotalWorkingSets(weekKey) {
     let total = 0;
+    const w = state.weeks[weekKey] || normalizeWeekObj({});
     for (const session of DATA.sessions) {
-      total += sessionStats(session, weekKey, 'm45').workingDone;
+      const { active } = getSessionSlots(session, weekKey, 'm45');
+      for (const slot of active) {
+        if (slot.block === 'warmup') continue;
+        const arr = Array.isArray(w.sets?.[slot.slotId]) ? w.sets[slot.slotId] : [];
+        total += arr.filter(Boolean).length;
+      }
     }
     return total;
   }
@@ -413,13 +412,15 @@
   function computeWeeklyPartVolume(weekKey) {
     const counts = {};
     for (const p of DATA.parts) counts[p] = 0;
+    const w = state.weeks[weekKey] || normalizeWeekObj({});
     for (const session of DATA.sessions) {
       const { active } = getSessionSlots(session, weekKey, 'm45');
       for (const slot of active) {
         if (slot.block === 'warmup') continue;
         const move = DATA.moveMap[slot.effectiveMoveId];
         if (!move) continue;
-        const done = getSetChecks(weekKey, slot.slotId, slot.rx.sets).filter(Boolean).length;
+        const arr = Array.isArray(w.sets?.[slot.slotId]) ? w.sets[slot.slotId] : [];
+        const done = arr.filter(Boolean).length;
         if (done > 0) {
           counts[move.part] = (counts[move.part] || 0) + done;
         }
@@ -998,12 +999,14 @@
       </div>`;
     }).join('');
 
-    // 近期周打卡记录（展示当前分化课次 + 该周实际练过的其他分化课次）
+    // 近期周打卡记录（展示当前分化课次 + 该周实际练过的其他分化课次，按该周记录档位判定完成度）
     const rows = weeksSorted.map(wk => {
       let wkSets = 0;
       const chips = [];
+      const wkObj = state.weeks[wk] || normalizeWeekObj({});
       for (const s of DATA.sessions) {
-        const st = sessionStats(s, wk, 'm45');
+        const recMode = wkObj.sessionModes?.[s.id] || 'm45';
+        const st = sessionStats(s, wk, recMode);
         wkSets += st.workingDone;
         if (!activeSplitIds.has(s.id) && !st.hasProgress) continue;
         const cls = st.isComplete ? 'is-done' : (st.hasProgress ? 'is-partial' : '');
@@ -1034,10 +1037,14 @@
       const trendText = trendWeights.length > 1
         ? `趋势：${trendWeights.join(' → ')} kg`
         : `记录于 ${info.week}`;
+      const modeBadge = info.modeUnknown
+        ? '<span class="tag tag-reps-hint" title="历史记录未保存训练档位，不自动猜测达标">档位未知</span>'
+        : (info.mode === 'm30' ? '<span class="tag">30′档</span>' : '');
       return `<div class="weight-row">
         <div class="weight-row-main">
           <div class="weight-row-title">
             <span>${esc(mv.name)}</span>
+            ${modeBadge}
             ${info.hitTarget ? '<span class="tag tag-overload">可加片</span>' : ''}
           </div>
           <span class="weight-row-trend">${esc(trendText)}</span>
@@ -1573,6 +1580,7 @@
       const setsCount = Number(fillBtn.dataset.sets) || 3;
       const upper = String(fillBtn.dataset.upper || '');
       const w = ensureWeek(state.activeWeek);
+      stampSlotTarget(w, state.activeSession, slotId, state.mode, nowIso);
       for (let i = 0; i < setsCount; i++) {
         CORE.recordSetChange(w, slotId, i, true, setsCount, nowIso);
         CORE.recordRepChange(w, slotId, i, upper, setsCount, nowIso);
@@ -1595,6 +1603,7 @@
       const totalDots = row.querySelectorAll('.set-dot').length;
       const arr = getSetChecks(state.activeWeek, slotId, totalDots);
       const nextVal = !arr[setIdx];
+      stampSlotTarget(w, state.activeSession, slotId, state.mode, nowIso);
       CORE.recordSetChange(w, slotId, setIdx, nextVal, totalDots, nowIso);
 
       const moveId = row.dataset.moveId;
@@ -1638,6 +1647,7 @@
       const totalDots = row ? row.querySelectorAll('.set-dot').length : (setIdx + 1);
       const w = ensureWeek(state.activeWeek);
       const cleanVal = normalizeRepValue(rInput.value);
+      stampSlotTarget(w, state.activeSession, slotId, state.mode, nowIso);
       CORE.recordRepChange(w, slotId, setIdx, cleanVal, totalDots, nowIso);
 
       const num = Number(cleanVal);
@@ -1664,10 +1674,13 @@
 
     const wInput = e.target.closest('[data-weight-slot]');
     if (wInput) {
+      const nowIso = new Date().toISOString();
       const slotId = wInput.dataset.weightSlot;
       const moveId = wInput.dataset.moveId;
       const w = ensureWeek(state.activeWeek);
-      CORE.recordScalarField(w, 'weights', slotId, wInput.value.trim());
+      const val = wInput.value.trim();
+      if (val) stampSlotTarget(w, state.activeSession, slotId, state.mode, nowIso);
+      CORE.recordScalarField(w, 'weights', slotId, val, nowIso);
       recomputeMoveStats(moveId);
       const lastW = state.lastWeights[moveId];
       wInput.placeholder = lastW ? `上次 ${lastW.weight}` : '参考';
