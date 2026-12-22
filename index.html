@@ -1,24 +1,513 @@
 <!doctype html>
 <html lang="zh-CN">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>看板导航</title>
-<style>
-  :root{color-scheme:light dark; font-family:system-ui,sans-serif}
-  main{max-width:42rem;margin:4rem auto;padding:0 1.5rem}
-  h1{font-size:clamp(2rem,7vw,4rem); margin-bottom:1rem}
-  ul{padding:0;list-style:none}
-  a{display:block;padding:1rem 0;border-bottom:1px solid currentColor;font-size:1.15rem;color:inherit}
-</style>
-<main>
-  <h1>看板导航</h1>
-  <ul>
-    <li><a href="./cosmic/">宇宙书房</a></li>
-    <li><a href="./series/">百部剧集</a></li>
-    <li><a href="./steam/">Steam 掌机游戏库</a></li>
-    <li><a href="./training/">四天力量训练</a></li>
-    <li><a href="./spire/">尖塔 A10 战术档案</a></li>
-    <li><a href="./markets/">AI 美股看板</a></li>
-  </ul>
-</main>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>个人看板导航</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f6f4ef;
+      --surface: #ffffff;
+      --surface-alt: #f0ece3;
+      --line: #e2dcd0;
+      --line-hover: #b8aa93;
+      --text: #1c1915;
+      --muted: #696259;
+      --accent: #2d6a4f;
+      --accent-soft: rgba(45, 106, 79, 0.11);
+      --warn-bg: #fff5e5;
+      --warn-line: #e2a44b;
+      --warn-text: #8c4d00;
+      --radius: 16px;
+      font-family: Inter, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #111414;
+        --surface: #181d1d;
+        --surface-alt: #1f2626;
+        --line: #2b3433;
+        --line-hover: #536761;
+        --text: #f1f4ee;
+        --muted: #9aa7a3;
+        --accent: #95d5b2;
+        --accent-soft: rgba(149, 213, 178, 0.13);
+        --warn-bg: #2e2212;
+        --warn-line: #b97d2c;
+        --warn-text: #ffd089;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    main {
+      width: min(100% - 32px, 1080px);
+      margin: 0 auto;
+      padding: 40px 0 56px;
+    }
+    .hero {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 14px 20px;
+      padding-bottom: 22px;
+      border-bottom: 1px solid var(--line);
+    }
+    .hero h1 {
+      margin: 0;
+      font-size: clamp(1.75rem, 4.2vw, 2.5rem);
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+    }
+    .hero-sub {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 0.94rem;
+    }
+    .freshness-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .freshness-pill .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex: none;
+    }
+    .freshness-pill.is-stale {
+      background: var(--warn-bg);
+      border-color: var(--warn-line);
+      color: var(--warn-text);
+      font-weight: 600;
+    }
+    .freshness-pill.is-stale .dot {
+      background: var(--warn-line);
+    }
+    .continue-card {
+      margin-top: 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 18px;
+      padding: 16px 20px;
+      border-radius: var(--radius);
+      border: 1px solid var(--accent);
+      background: var(--accent-soft);
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+    .continue-card:hover {
+      transform: translateY(-1px);
+    }
+    .continue-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 0.04em;
+    }
+    .continue-title {
+      margin: 4px 0 2px;
+      font-size: 1.12rem;
+      font-weight: 800;
+    }
+    .continue-meta {
+      margin: 0;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+    .continue-cta {
+      display: inline-flex;
+      align-items: center;
+      padding: 8px 15px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.88rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    @media (prefers-color-scheme: dark) {
+      .continue-cta { color: #0e1a14; }
+    }
+    .group {
+      margin-top: 30px;
+    }
+    .group-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 6px 12px;
+      margin-bottom: 12px;
+    }
+    .group-head h2 {
+      margin: 0;
+      font-size: 1.14rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+    .group-desc {
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .card {
+      display: flex;
+      flex-direction: column;
+      padding: 16px 18px;
+      border-radius: var(--radius);
+      border: 1px solid var(--line);
+      background: var(--surface);
+      transition: border-color 0.14s ease, transform 0.14s ease;
+    }
+    .card:hover {
+      border-color: var(--line-hover);
+      transform: translateY(-2px);
+    }
+    .card:focus-visible, .continue-card:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card h3 {
+      margin: 0;
+      font-size: 1.02rem;
+      font-weight: 760;
+    }
+    .badge {
+      flex: none;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+    .card p {
+      margin: 8px 0 14px;
+      font-size: 0.86rem;
+      color: var(--muted);
+      flex: 1;
+    }
+    .card-go {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    footer {
+      margin-top: 42px;
+      padding-top: 18px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px 16px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    [hidden] { display: none !important; }
+    @media (max-width: 860px) {
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 560px) {
+      main { width: calc(100% - 24px); padding: 24px 0 40px; }
+      .grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="hero">
+      <div>
+        <h1>个人看板导航</h1>
+        <p class="hero-sub">学习、娱乐、运动与市场工具统一入口</p>
+      </div>
+      <div id="catalog-freshness" class="freshness-pill" hidden>
+        <span class="dot" aria-hidden="true"></span>
+        <span id="catalog-freshness-text">公开目录：定时更新，可能延迟</span>
+      </div>
+    </header>
+
+    <a id="continue-card" class="continue-card" href="#" hidden>
+      <div>
+        <div class="continue-kicker">继续上次 · <span id="continue-cat"></span></div>
+        <div class="continue-title" id="continue-title"></div>
+        <p class="continue-meta" id="continue-meta"></p>
+      </div>
+      <span class="continue-cta">继续打开 →</span>
+    </a>
+
+    <section class="group" aria-labelledby="cat-study">
+      <div class="group-head">
+        <h2 id="cat-study">学习</h2>
+        <span class="group-desc">语言表达与财务自动化工具</span>
+      </div>
+      <div class="grid">
+        <a class="card" href="./business-english/" data-dash-id="business-english">
+          <div class="card-head">
+            <h3>商务英语看板</h3>
+            <span class="badge">Notion 同步</span>
+          </div>
+          <p>MD&amp;A 与商业剧集地道表达，支持复习状态与 Notion 双向同步</p>
+          <span class="card-go" aria-hidden="true">打开 →</span>
+        </a>
+        <a class="card" href="./python-handbook/" data-dash-id="python-handbook">
+          <div class="card-head">
+            <h3>财务 Python 代码手册</h3>
+            <span class="badge">离线可用</span>
+          </div>
+          <p>财务 Reporting、数据清洗与自动化场景代码速查及离线演练</p>
+          <span class="card-go" aria-hidden="true">打开 →</span>
+        </a>
+      </div>
+    </section>
+
+    <section class="group" aria-labelledby="cat-entertainment">
+      <div class="group-head">
+        <h2 id="cat-entertainment">娱乐</h2>
+        <span class="group-desc">书单、剧集、游戏、音乐与卡牌策略</span>
+      </div>
+      <div class="grid">
+        <a class="card" href="./books/" data-dash-id="books">
+          <div class="card-head">
+            <h3>个人阅读书库</h3>
+            <span class="badge">Notion 同步</span>
+          </div>
+          <p>五大分区藏书、豆瓣/Goodreads 评分、实体书架与双池推书</p>
+          <span class="card-go" aria-hidden="true">打开 →</span>
+        </a>
+        <a class="card" href="./cosmic/" data-dash-id="cosmic">
+          <div class="card-head">
+            <h3>宇宙书房</h3>
+            <span class="badge">Notion 同步</span>
+          </div>
+          <p>硬科幻与文明史诗专题书单、概念图鉴与思想笔记</p>
+          <span class="card-go" aria-hidden="true">打开 →</span>
+        </a>
+        <a class="card" href="./series/" data-dash-id="series">
+          <div class="card-head">
+            <h3>百部完结剧集</h3>
+            <span class="badge">Notion 同步</span>
+          </div>
+          <p>百大完结榜单、已看过档案、集数推进与榜单外剧集记录</p>
+          <span class="card-go" aria-hidden="true">打开 →</span>
+        </a>
+        <a class="card" href="./steam/" data-dash-id="steam">
+          <div class="card-head">
+            <h3>Steam 掌机游戏库</h3>
+            <span class="badge">Notion 同步</span>
+          </div>
+          <p>APEX 388 掌机评分、六状态游玩菜单、大作推荐与独立喜好</p>
+          <span class="card-go" aria-hidden="true">打开 →</span>
+        </a>
+        <a class="card" href="./music/" data-dash-id="music">
+          <div class="card-head">
+            <h3>音乐看板</h3>
+            <span class="badge">Notion 同步</span>
+          </div>
+          <p>Apple Music「All in」曲库、30 秒试听、吉他谱联动与听感手记</p>
+          <span class="card-go" aria-hidden="true">打开 →</span>
+        </a>
+        <a class="card" href="./spire/" data-dash-id="spire">
+          <div class="card-head">
+            <h3>尖塔 A10 战术档案</h3>
+            <span class="badge">Notion 同步</span>
+          </div>
+          <p>机堡与亡灵契约师卡牌抓位评级、费用与流派对照</p>
+          <span class="card-go" aria-hidden="true">打开 →</span>
+        </a>
+      </div>
+    </section>
+
+    <section class="group" aria-labelledby="cat-fitness">
+      <div class="group-head">
+        <h2 id="cat-fitness">运动</h2>
+        <span class="group-desc">力量训练记录与主队观察</span>
+      </div>
+      <div class="grid">
+        <a class="card" href="./training/" data-dash-id="training">
+          <div class="card-head">
+            <h3>力量训练手册 V3</h3>
+            <span class="badge">云端快照</span>
+          </div>
+          <p>四天部位分化 / 上下肢双模式、59 动作图示、30/45 分钟档与云端快照</p>
+          <span class="card-go" aria-hidden="true">打开 →</span>
+        </a>
+        <a class="card" href="./arsenal/" data-dash-id="arsenal">
+          <div class="card-head">
+            <h3>枪手观察站</h3>
+            <span class="badge">赛季追踪</span>
+          </div>
+          <p>2026/27 赛季赛程、伤停状态与个人观赛记录</p>
+          <span class="card-go" aria-hidden="true">打开 →</span>
+        </a>
+      </div>
+    </section>
+
+    <section class="group" aria-labelledby="cat-markets">
+      <div class="group-head">
+        <h2 id="cat-markets">市场</h2>
+        <span class="group-desc">AI 美股与美债利率追踪</span>
+      </div>
+      <div class="grid">
+        <a class="card" href="./markets/" data-dash-id="markets">
+          <div class="card-head">
+            <h3>AI 美股与美债看板</h3>
+            <span class="badge">行情观察</span>
+          </div>
+          <p>AI 产业链行情、美债收益率曲线与资讯追踪</p>
+          <span class="card-go" aria-hidden="true">打开 →</span>
+        </a>
+      </div>
+    </section>
+
+    <section id="hidden-group" class="group" aria-labelledby="cat-hidden" hidden>
+      <div class="group-head">
+        <h2 id="cat-hidden">隐藏入口</h2>
+        <span class="group-desc">仅通过 URL 参数显式展开，默认不上首页</span>
+      </div>
+      <div class="grid" id="hidden-grid"></div>
+    </section>
+
+    <footer>
+      <span>共 11 个公开看板 · 个人记录需 Google 登录后同步</span>
+      <span id="footer-freshness">公开目录定时更新，可能延迟</span>
+    </footer>
+  </main>
+
+  <script>
+  (() => {
+    'use strict';
+    const PUBLIC_MAP = {"business-english":{"id":"business-english","title":"商务英语看板","desc":"MD&A 与商业剧集地道表达，支持复习状态与 Notion 双向同步","url":"./business-english/","category":"学习"},"python-handbook":{"id":"python-handbook","title":"财务 Python 代码手册","desc":"财务 Reporting、数据清洗与自动化场景代码速查及离线演练","url":"./python-handbook/","category":"学习"},"books":{"id":"books","title":"个人阅读书库","desc":"五大分区藏书、豆瓣/Goodreads 评分、实体书架与双池推书","url":"./books/","category":"娱乐"},"cosmic":{"id":"cosmic","title":"宇宙书房","desc":"硬科幻与文明史诗专题书单、概念图鉴与思想笔记","url":"./cosmic/","category":"娱乐"},"series":{"id":"series","title":"百部完结剧集","desc":"百大完结榜单、已看过档案、集数推进与榜单外剧集记录","url":"./series/","category":"娱乐"},"steam":{"id":"steam","title":"Steam 掌机游戏库","desc":"APEX 388 掌机评分、六状态游玩菜单、大作推荐与独立喜好","url":"./steam/","category":"娱乐"},"music":{"id":"music","title":"音乐看板","desc":"Apple Music「All in」曲库、30 秒试听、吉他谱联动与听感手记","url":"./music/","category":"娱乐"},"spire":{"id":"spire","title":"尖塔 A10 战术档案","desc":"机堡与亡灵契约师卡牌抓位评级、费用与流派对照","url":"./spire/","category":"娱乐"},"training":{"id":"training","title":"力量训练手册 V3","desc":"四天部位分化 / 上下肢双模式、59 动作图示、30/45 分钟档与云端快照","url":"./training/","category":"运动"},"arsenal":{"id":"arsenal","title":"枪手观察站","desc":"2026/27 赛季赛程、伤停状态与个人观赛记录","url":"./arsenal/","category":"运动"},"markets":{"id":"markets","title":"AI 美股与美债看板","desc":"AI 产业链行情、美债收益率曲线与资讯追踪","url":"./markets/","category":"市场"}};
+    const LAST_KEY = 'gary.dashboards.lastVisited.v1';
+
+    function formatCnTime(iso) {
+      if (!iso) return '';
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return '';
+      return new Intl.DateTimeFormat('sv-SE', {
+        timeZone: 'Asia/Shanghai',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      }).format(d).replace('T', ' ');
+    }
+
+    function escHtml(v) {
+      return String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    // 1. Render "继续上次" card from localStorage (only for non-hidden dashboards)
+    try {
+      const saved = JSON.parse(localStorage.getItem(LAST_KEY) || 'null');
+      const hit = saved && saved.slug && PUBLIC_MAP[saved.slug];
+      if (hit) {
+        const card = document.getElementById('continue-card');
+        card.href = hit.url;
+        document.getElementById('continue-cat').textContent = hit.category || '看板';
+        document.getElementById('continue-title').textContent = hit.title;
+        const when = formatCnTime(saved.visitedAt);
+        document.getElementById('continue-meta').textContent = when
+          ? '上次访问：' + when + ' · ' + hit.desc
+          : hit.desc;
+        card.hidden = false;
+      }
+    } catch {
+      // ignore storage errors
+    }
+
+    // Record click from homepage too so even immediate navigation updates lastVisited
+    document.addEventListener('click', (e) => {
+      const link = e.target.closest('[data-dash-id]');
+      if (!link) return;
+      const slug = link.dataset.dashId;
+      if (!PUBLIC_MAP[slug]) return;
+      try {
+        localStorage.setItem(LAST_KEY, JSON.stringify({ slug, visitedAt: new Date().toISOString() }));
+      } catch {
+        // ignore
+      }
+    });
+
+    // 2. Optional ?showHidden=1 parameter reveals hidden dashboards dynamically from dashboards.json
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('showHidden') === '1' || params.get('hidden') === '1' || params.get('all') === '1') {
+      fetch('./dashboards.json', { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          const hiddenItems = (data?.dashboards || []).filter((d) => d.hidden);
+          if (!hiddenItems.length) return;
+          const grid = document.getElementById('hidden-grid');
+          grid.innerHTML = hiddenItems
+            .map(
+              (item) => '<a class="card" href="' + escHtml(item.url) + '">'
+                + '<div class="card-head"><h3>' + escHtml(item.title) + '</h3>'
+                + (item.badge ? '<span class="badge">' + escHtml(item.badge) + '</span>' : '')
+                + '</div><p>' + escHtml(item.desc || '') + '</p>'
+                + '<span class="card-go" aria-hidden="true">打开 →</span></a>'
+            )
+            .join('');
+          document.getElementById('hidden-group').hidden = false;
+        })
+        .catch(() => {});
+    }
+
+    // 3. P2-11: Load real public catalog update timestamp and warn if >24h stale
+    fetch('./shared/catalog-meta.json', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((meta) => {
+        if (!meta || !meta.updatedAt) return;
+        const ts = Date.parse(meta.updatedAt);
+        if (!Number.isFinite(ts)) return;
+        const formatted = formatCnTime(meta.updatedAt);
+        const ageHours = (Date.now() - ts) / 3600000;
+        const isStale = ageHours > 24;
+        const pill = document.getElementById('catalog-freshness');
+        const text = document.getElementById('catalog-freshness-text');
+        const foot = document.getElementById('footer-freshness');
+        if (isStale) {
+          pill.classList.add('is-stale');
+          text.textContent = '目录更新：' + formatted + ' · 超过 24 小时未刷新，可能存在延迟';
+          foot.textContent = '公开目录上次更新：' + formatted + '（超过 24 小时未刷新，可能存在延迟）';
+        } else {
+          text.textContent = '公开目录更新：' + formatted + '（定时更新，可能延迟）';
+          foot.textContent = '公开目录上次更新：' + formatted + '（定时更新，可能延迟）';
+        }
+        pill.hidden = false;
+      })
+      .catch(() => {});
+  })();
+  </script>
+</body>
 </html>

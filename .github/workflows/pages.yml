@@ -27,7 +27,7 @@ jobs:
         run: |
           rm -rf site
           mkdir -p site
-          cp .nojekyll index.html site/
+          cp .nojekyll index.html dashboards.json site/
           mkdir -p site/shared
           cp -R shared/. site/shared/
           mkdir -p site/cosmic site/series site/steam site/spire
@@ -38,19 +38,10 @@ jobs:
           mkdir -p site/books/covers
           cp books/index.html books/style.css books/app.js books/data.js books/data.json site/books/
           if [ -d books/covers ]; then cp -R books/covers/. site/books/covers/; fi
-          if ! grep -q 'href="./books/"' site/index.html; then
-            sed -i '/<\/ul>/i\    <li><a href="./books/">个人阅读书库</a></li>' site/index.html
-          fi
           mkdir -p site/music
           cp music/index.html music/style.css music/app.js music/data.js music/data.json site/music/
-          if ! grep -q 'href="./music/"' site/index.html; then
-            sed -i '/<\/ul>/i\    <li><a href="./music/">音乐看板</a></li>' site/index.html
-          fi
           mkdir -p site/arsenal
           cp -R arsenal/. site/arsenal/
-          if ! grep -q 'href="./arsenal/"' site/index.html; then
-            sed -i '/<\/ul>/i\    <li><a href="./arsenal/">枪手观察站</a></li>' site/index.html
-          fi
           mkdir -p site/business-english
           cp -R business-english/. site/business-english/
           mkdir -p site/python-handbook
@@ -70,6 +61,7 @@ jobs:
           cp -R training/media/. site/training/media/
           test -f site/.nojekyll
           test -f site/index.html
+          test -f site/dashboards.json
           test -f site/shared/notion-sync.js
           test -f site/books/index.html
           test -f site/music/index.html
@@ -78,6 +70,7 @@ jobs:
           test -f site/training/index.html
           test -f site/training/training-offline.html
           test -f site/markets/treasury-yields.json
+          node tools/build-home.mjs --check
           node --test tools/sync-notion.test.mjs cloud-sync/notion-codec.test.mjs cloud-sync/training-sync.test.mjs
           node books/build-data.mjs --check
           node music/build-data.mjs --check
