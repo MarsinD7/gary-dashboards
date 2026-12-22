@@ -9,6 +9,8 @@ import {
   VALID_DASHBOARDS,
   buildNotionCreateProperties,
   buildNotionPatch,
+  detectFieldConflicts,
+  extractLiveRecordByPageId,
   getUpdated,
   normalizeKey,
   normalizeUuid,
@@ -352,12 +354,30 @@ function resolveExistingMeta(dashboard, transformed, item) {
 async function applySingleSync(dashboard, body) {
   const dbKey = DASHBOARD_TO_DB[dashboard];
   const dbConfig = NOTION_DATABASES[dbKey];
-  const pages = await getDbPages(dbKey);
+  const hasBefore = Boolean(body?.before && typeof body.before === "object" && !Array.isArray(body.before) && Object.keys(body.before).length > 0);
+  const pages = await getDbPages(dbKey, { forceFresh: hasBefore && !body?.force });
   const transformed = transformDashboard(dashboard, pages, catalogIndex, new Date().toISOString());
 
   const existing = resolveExistingMeta(dashboard, transformed, body);
   if (existing?.pageId) {
-    const properties = buildNotionPatch(dashboard, body.patch || body, existing);
+    const patchObj = body.patch || body;
+    if (hasBefore && !body?.force) {
+      const liveRecord = extractLiveRecordByPageId(dashboard, transformed.payload, existing.pageId);
+      const conflicts = detectFieldConflicts(dashboard, patchObj, body.before, liveRecord);
+      if (conflicts.length > 0) {
+        const err = new Error("同一字段在本地与云端均有修改，请选择保留版本");
+        err.status = 409;
+        err.extra = {
+          ok: false,
+          code: "FIELD_CONFLICT",
+          pageId: existing.pageId,
+          conflicts,
+          remoteRecord: liveRecord,
+        };
+        throw err;
+      }
+    }
+    const properties = buildNotionPatch(dashboard, patchObj, existing);
     if (Object.keys(properties).length === 0) {
       return { ok: true, skipped: true, pageId: existing.pageId, updated: new Date().toISOString() };
     }
@@ -565,6 +585,7 @@ const server = http.createServer(async (req, res) => {
       console.error("[sync-api]", err?.message || err);
     }
     sendJson(req, res, status, {
+      ...(err?.extra && typeof err.extra === "object" ? err.extra : {}),
       error: status >= 500 ? (err?.message || "Internal server error") : err.message,
     });
   }

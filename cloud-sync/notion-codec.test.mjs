@@ -4,6 +4,8 @@ import {
   buildNotionCreateProperties,
   buildNotionPatch,
   chunkRichText,
+  detectFieldConflicts,
+  extractLiveRecordByPageId,
   transformDashboard,
 } from "./notion-codec.mjs";
 
@@ -319,3 +321,51 @@ test("music dashboard transform, partial journal patch, and create map Notion pr
   assert.equal(mCreate["听歌状态"].select.name, "待听");
   assert.equal(mCreate["快捷喜好"].select.name, "喜欢");
 });
+
+test("P1-5: detectFieldConflicts auto-merges disjoint field edits and flags same-field dual edits", () => {
+  const liveRecord = {
+    pageId: "11111111-1111-1111-1111-111111111111",
+    status: "reading",
+    rating: 8,
+    review: "云端新增了读后感",
+  };
+
+  // Disjoint fields: local only changed rating (8 -> 9), cloud only changed review -> 0 conflicts
+  const noConflict = detectFieldConflicts(
+    "books",
+    { rating: 9 },
+    { rating: 8 },
+    liveRecord
+  );
+  assert.equal(noConflict.length, 0);
+
+  // Same field changed on both sides (before review="" -> local="本地笔记", cloud="云端新增了读后感")
+  const conflicts = detectFieldConflicts(
+    "books",
+    { rating: 9, review: "本地笔记" },
+    { rating: 8, review: "" },
+    liveRecord
+  );
+  assert.equal(conflicts.length, 1);
+  assert.equal(conflicts[0].field, "review");
+  assert.equal(conflicts[0].local, "本地笔记");
+  assert.equal(conflicts[0].remote, "云端新增了读后感");
+
+  // Converged to same value -> 0 conflicts
+  const converged = detectFieldConflicts(
+    "books",
+    { review: "云端新增了读后感" },
+    { review: "" },
+    liveRecord
+  );
+  assert.equal(converged.length, 0);
+
+  // extractLiveRecordByPageId finds record cleanly
+  const found = extractLiveRecordByPageId(
+    "books",
+    { records: { b1: liveRecord } },
+    "11111111111111111111111111111111"
+  );
+  assert.equal(found?.review, "云端新增了读后感");
+});
+
