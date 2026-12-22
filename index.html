@@ -431,7 +431,8 @@
     // 1. Render "继续上次" card from localStorage (only for non-hidden dashboards)
     try {
       const saved = JSON.parse(localStorage.getItem(LAST_KEY) || 'null');
-      const hit = saved && saved.slug && PUBLIC_MAP[saved.slug];
+      const key = saved && (saved.slug || saved.id);
+      const hit = key && PUBLIC_MAP[key];
       if (hit) {
         const card = document.getElementById('continue-card');
         card.href = hit.url;

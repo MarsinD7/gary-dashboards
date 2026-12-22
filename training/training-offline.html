@@ -5975,6 +5975,10 @@ window.TRAINING_V2 = (function () {
             <button type="button" class="btn-outline btn-sm" data-rollback-snapshot="${esc(sn.id)}" data-snapshot-rev="${sn.rev}">恢复此快照</button>
           </div>`;
         }).join('') : '<p style="margin:4px 0 0;color:var(--ink-muted);font-size:0.84rem;">云端会在下次保存更新后自动保留最近 5 份历史快照。</p>';
+      } else if (!IS_SINGLE_FILE) {
+        snapPanel.hidden = false;
+        $('snapshots-rev-label').textContent = '需登录云端';
+        $('snapshots-list').innerHTML = '<p style="margin:4px 0 0;color:var(--ink-muted);font-size:0.84rem;">使用右下角本人 Google 账号登录后，即可查看并一键恢复最近 5 份云端自动快照。</p>';
       } else {
         snapPanel.hidden = true;
       }
