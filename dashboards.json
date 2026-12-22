@@ -1,0 +1,130 @@
+{
+  "version": 1,
+  "title": "个人看板导航",
+  "subtitle": "学习、娱乐、运动与市场工具统一入口",
+  "categories": [
+    { "id": "study", "label": "学习", "desc": "语言表达与财务自动化工具" },
+    { "id": "entertainment", "label": "娱乐", "desc": "书单、剧集、游戏、音乐与卡牌策略" },
+    { "id": "fitness", "label": "运动", "desc": "力量训练记录与主队观察" },
+    { "id": "markets", "label": "市场", "desc": "AI 美股与美债利率追踪" }
+  ],
+  "dashboards": [
+    {
+      "id": "business-english",
+      "title": "商务英语看板",
+      "desc": "MD&A 与商业剧集地道表达，支持复习状态与 Notion 双向同步",
+      "url": "./business-english/",
+      "category": "study",
+      "badge": "Notion 同步",
+      "hidden": false
+    },
+    {
+      "id": "python-handbook",
+      "title": "财务 Python 代码手册",
+      "desc": "财务 Reporting、数据清洗与自动化场景代码速查及离线演练",
+      "url": "./python-handbook/",
+      "category": "study",
+      "badge": "离线可用",
+      "hidden": false
+    },
+    {
+      "id": "books",
+      "title": "个人阅读书库",
+      "desc": "五大分区藏书、豆瓣/Goodreads 评分、实体书架与双池推书",
+      "url": "./books/",
+      "category": "entertainment",
+      "badge": "Notion 同步",
+      "hidden": false
+    },
+    {
+      "id": "cosmic",
+      "title": "宇宙书房",
+      "desc": "硬科幻与文明史诗专题书单、概念图鉴与思想笔记",
+      "url": "./cosmic/",
+      "category": "entertainment",
+      "badge": "Notion 同步",
+      "hidden": false
+    },
+    {
+      "id": "series",
+      "title": "百部完结剧集",
+      "desc": "百大完结榜单、已看过档案、集数推进与榜单外剧集记录",
+      "url": "./series/",
+      "category": "entertainment",
+      "badge": "Notion 同步",
+      "hidden": false
+    },
+    {
+      "id": "steam",
+      "title": "Steam 掌机游戏库",
+      "desc": "APEX 388 掌机评分、六状态游玩菜单、大作推荐与独立喜好",
+      "url": "./steam/",
+      "category": "entertainment",
+      "badge": "Notion 同步",
+      "hidden": false
+    },
+    {
+      "id": "music",
+      "title": "音乐看板",
+      "desc": "Apple Music「All in」曲库、30 秒试听、吉他谱联动与听感手记",
+      "url": "./music/",
+      "category": "entertainment",
+      "badge": "Notion 同步",
+      "hidden": false
+    },
+    {
+      "id": "spire",
+      "title": "尖塔 A10 战术档案",
+      "desc": "机堡与亡灵契约师卡牌抓位评级、费用与流派对照",
+      "url": "./spire/",
+      "category": "entertainment",
+      "badge": "Notion 同步",
+      "hidden": false
+    },
+    {
+      "id": "training",
+      "title": "力量训练手册 V3",
+      "desc": "四天部位分化 / 上下肢双模式、59 动作图示、30/45 分钟档与云端快照",
+      "url": "./training/",
+      "category": "fitness",
+      "badge": "云端快照",
+      "hidden": false
+    },
+    {
+      "id": "arsenal",
+      "title": "枪手观察站",
+      "desc": "2026/27 赛季赛程、伤停状态与个人观赛记录",
+      "url": "./arsenal/",
+      "category": "fitness",
+      "badge": "赛季追踪",
+      "hidden": false
+    },
+    {
+      "id": "markets",
+      "title": "AI 美股与美债看板",
+      "desc": "AI 产业链行情、美债收益率曲线与资讯追踪",
+      "url": "./markets/",
+      "category": "markets",
+      "badge": "行情观察",
+      "hidden": false
+    },
+    {
+      "id": "maoku",
+      "title": "私密手账",
+      "desc": "端到端加密访问，默认不展示在首页",
+      "url": "./maoku/",
+      "category": "entertainment",
+      "badge": "加密私密",
+      "hidden": true
+    },
+    {
+      "id": "legobank",
+      "title": "乐高银行",
+      "desc": "离线小工具，默认不展示在首页",
+      "url": "./legobank/",
+      "category": "entertainment",
+      "badge": "离线工具",
+      "hidden": true
+    }
+  ]
+}
