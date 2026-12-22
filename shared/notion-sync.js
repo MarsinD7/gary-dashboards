@@ -240,6 +240,58 @@
     }).format(d);
   }
 
+  function formatSyncTime(iso) {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    return new Intl.DateTimeFormat("sv-SE", {
+      timeZone: "Asia/Shanghai",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    }).format(d);
+  }
+
+  function normPageId(v) {
+    return String(v || "").replace(/-/g, "").toLowerCase().trim();
+  }
+
+  function queueMatchesTarget(op, target) {
+    if (!op || !target || typeof target !== "object") return false;
+    if (target.id && op.id && String(op.id) === String(target.id)) return true;
+    const tPid = normPageId(target.pageId);
+    const oPid = normPageId(op.pageId);
+    if (tPid && oPid && tPid === oPid) return true;
+    if (target.appleId) {
+      const opAid = op.appleId || op.item?.appleId || "";
+      if (opAid && String(opAid) === String(target.appleId)) return true;
+    }
+    return false;
+  }
+
+  function notifyQueueChange(dashboard) {
+    if (typeof state.handlers?.onQueueChange === "function") {
+      try {
+        state.handlers.onQueueChange(readQueue(dashboard));
+      } catch (err) {
+        console.warn("[GaryNotionSync] onQueueChange error:", err);
+      }
+    }
+  }
+
+  function notifySyncError(detail) {
+    if (typeof state.handlers?.onSyncError === "function") {
+      try {
+        state.handlers.onSyncError(detail);
+      } catch (err) {
+        console.warn("[GaryNotionSync] onSyncError error:", err);
+      }
+    }
+  }
+
   function notifyAuthChange() {
     if (typeof state.handlers?.onAuthChange === "function") {
       try {
@@ -868,6 +920,11 @@
       if (isTraining) {
         if (typeof payload.rev === "number") state.trainingRev = payload.rev;
         if (Array.isArray(payload.snapshots)) state.trainingSnapshots = payload.snapshots;
+        const remoteEpoch = Number(payload.state?.rollbackEpoch ?? payload.rollbackEpoch ?? 0);
+        const pending = readTrainingPending();
+        if (pending && Number(pending.rollbackEpoch || 0) < remoteEpoch) {
+          writeTrainingPending(null);
+        }
       } else {
         indexKnownRecordsFromPayload(payload);
       }
@@ -921,7 +978,7 @@
         ...prev,
         ...entry,
         queueKey: key,
-        patch: { ...(prev.patch || {}), ...(entry.patch || {}) },
+        patch: prev.patch || entry.patch ? { ...(prev.patch || {}), ...(entry.patch || {}) } : undefined,
         before: mergedBefore,
         item: prev.item || entry.item ? { ...(prev.item || {}), ...(entry.item || {}) } : undefined,
         status: "pending",
@@ -948,6 +1005,7 @@
     }
     writeQueue(dashboard, list);
     renderWidget();
+    notifyQueueChange(dashboard);
   }
 
   function formatSyncError(err) {
@@ -980,6 +1038,7 @@
       collection: op.collection,
       role: op.role,
       appleId: op.appleId,
+      artist: op.artist,
       createIfMissing: op.createIfMissing,
       item: op.item,
       patch: op.patch,
@@ -1008,6 +1067,19 @@
     try {
       const result = await executeSingleNotionOp(dashboard, target, { force });
       state.authorized = true;
+      if (result?.skipped) {
+        const msg = "服务端未检测到有效写入字段，已跳过写入";
+        state.lastError = msg;
+        const nextQueue = readQueue(dashboard).map((q) =>
+          entryStableKey(q) === targetKey
+            ? { ...q, status: "failed", errorCode: "SKIPPED", error: msg }
+            : q
+        );
+        writeQueue(dashboard, nextQueue);
+        notifySyncError({ op: target, result, skipped: true, message: msg });
+        notifyQueueChange(dashboard);
+        return;
+      }
       state.lastSyncedAt = result.updated || new Date().toISOString();
       updateKnownRecordAfterSync(target, result);
       const nextQueue = readQueue(dashboard).filter((q) => entryStableKey(q) !== targetKey);
@@ -1016,8 +1088,10 @@
       if (typeof state.handlers?.onSynced === "function") {
         state.handlers.onSynced({ op: target, result });
       }
+      notifyQueueChange(dashboard);
       setFlash(force ? "已按本地版本覆盖写入 Notion" : "已重试写入 Notion");
     } catch (err) {
+      const errMsg = formatSyncError(err);
       const nextQueue = readQueue(dashboard).map((q) => {
         if (entryStableKey(q) !== targetKey) return q;
         if (err?.status === 409 && err?.data?.code === "FIELD_CONFLICT") {
@@ -1025,7 +1099,7 @@
             ...q,
             status: "conflict",
             errorCode: "FIELD_CONFLICT",
-            error: formatSyncError(err),
+            error: errMsg,
             conflicts: err.data.conflicts || [],
             remoteRecord: err.data.remoteRecord || null,
           };
@@ -1034,7 +1108,7 @@
           ...q,
           status: "failed",
           errorCode: String(err?.status || "ERR"),
-          error: formatSyncError(err),
+          error: errMsg,
         };
       });
       writeQueue(dashboard, nextQueue);
@@ -1042,6 +1116,8 @@
         state.authorized = false;
         state.lastError = "当前账号无访问权限";
       }
+      notifySyncError({ op: target, error: err, status: err?.status || 0, message: errMsg });
+      notifyQueueChange(dashboard);
     } finally {
       state.syncing = false;
       renderWidget();
@@ -1056,6 +1132,7 @@
     state.confirmDiscardKey = "";
     if (!nextQueue.length) state.panelOpen = false;
     renderWidget();
+    notifyQueueChange(dashboard);
     await pullLive({ fresh: true, showFeedback: false });
     setFlash("已采用云端版本");
   }
@@ -1070,6 +1147,7 @@
       state.panelOpen = false;
       state.lastError = "";
     }
+    notifyQueueChange(dashboard);
     setFlash("已放弃该条本地修改");
   }
 
@@ -1097,6 +1175,12 @@
       if (!postPull) return;
     }
 
+    if (state.trainingRev === null) {
+      state.lastError = "未能获取云端版本号，暂缓覆盖";
+      renderWidget();
+      return;
+    }
+
     const activeSnapshot = readTrainingPending();
     if (!activeSnapshot) return;
 
@@ -1107,9 +1191,7 @@
     const sentUpdatedAt = activeSnapshot.updatedAt || "";
     let retryAfterConflict = false;
     try {
-      const body = state.trainingRev !== null
-        ? { ...activeSnapshot, baseRev: state.trainingRev }
-        : activeSnapshot;
+      const body = { ...activeSnapshot, baseRev: state.trainingRev };
       const result = await apiRequest("PUT", "/api/training/state", body);
       state.authorized = true;
       if (typeof result.rev === "number") state.trainingRev = result.rev;
@@ -1128,9 +1210,13 @@
       if (err?.status === 409 && err?.data?.code === "VERSION_CONFLICT") {
         if (typeof err.data.rev === "number") state.trainingRev = err.data.rev;
         if (typeof state.handlers?.onConflict === "function") {
-          const merged = state.handlers.onConflict(err.data);
-          if (merged && typeof merged === "object") {
-            writeTrainingPending(merged);
+          const outcome = state.handlers.onConflict(err.data);
+          if (outcome && outcome.acceptRemote) {
+            writeTrainingPending(null);
+            state.lastError = "";
+            setFlash("云端已恢复历史快照，已同步为恢复后的版本");
+          } else if (outcome && typeof outcome === "object") {
+            writeTrainingPending(outcome);
             if (attempt < 3) {
               retryAfterConflict = true;
             } else {
@@ -1227,18 +1313,27 @@
       for (const op of toProcess) {
         try {
           const result = await executeSingleNotionOp(dashboard, op, { force: Boolean(op.force) });
-          syncedCount++;
           state.authorized = true;
+          if (result?.skipped) {
+            const msg = "服务端未检测到有效写入字段，已跳过写入";
+            state.lastError = msg;
+            remaining.push({ ...op, status: "failed", errorCode: "SKIPPED", error: msg });
+            notifySyncError({ op, result, skipped: true, message: msg });
+            continue;
+          }
+          syncedCount++;
           state.lastSyncedAt = result.updated || new Date().toISOString();
           updateKnownRecordAfterSync(op, result);
           if (typeof state.handlers?.onSynced === "function") {
             state.handlers.onSynced({ op, result });
           }
         } catch (err) {
+          const errMsg = formatSyncError(err);
           if (err?.status === 403) {
             state.authorized = false;
             state.lastError = "当前账号无访问权限";
-            remaining.push({ ...op, status: "failed", errorCode: "403", error: formatSyncError(err) });
+            remaining.push({ ...op, status: "failed", errorCode: "403", error: errMsg });
+            notifySyncError({ op, error: err, status: 403, message: state.lastError });
             sawFatalAuth = true;
             break;
           } else if (err?.status === 409 && err?.data?.code === "FIELD_CONFLICT") {
@@ -1247,18 +1342,20 @@
               ...op,
               status: "conflict",
               errorCode: "FIELD_CONFLICT",
-              error: formatSyncError(err),
+              error: errMsg,
               conflicts: err.data.conflicts || [],
               remoteRecord: err.data.remoteRecord || null,
             });
+            notifySyncError({ op, error: err, status: 409, message: errMsg });
           } else {
             // Single-item failure does NOT block remaining healthy items!
             remaining.push({
               ...op,
               status: "failed",
               errorCode: String(err?.status || "ERR"),
-              error: formatSyncError(err),
+              error: errMsg,
             });
+            notifySyncError({ op, error: err, status: err?.status || 0, message: errMsg });
           }
         }
       }
@@ -1266,7 +1363,12 @@
       const latest = readQueue(dashboard);
       const processedKeys = new Set(queue.map((q) => q.queuedAt + ":" + entryStableKey(q)));
       const newlyAdded = latest.filter((q) => !processedKeys.has(q.queuedAt + ":" + entryStableKey(q)));
-      writeQueue(dashboard, [...remaining, ...newlyAdded]);
+      const newerKeys = new Set(newlyAdded.map(entryStableKey));
+      const mergedQueue = [
+        ...remaining.filter((op) => !newerKeys.has(entryStableKey(op))),
+        ...newlyAdded,
+      ];
+      writeQueue(dashboard, mergedQueue);
       state.syncing = false;
 
       if (sawConflict) {
@@ -1283,6 +1385,7 @@
       } else {
         renderWidget();
       }
+      notifyQueueChange(dashboard);
       if (newlyAdded.length > 0 && !sawFatalAuth && state.user && state.authorized === true) {
         scheduleFlush(250);
       }
@@ -1396,12 +1499,16 @@
   global.GaryNotionSync = {
     API_BASE,
     journalReady: () => Boolean(liveUser && liveUser === state.user && state.authorized === true),
-    freshJournal: async () => {
+    freshJournal: async (target) => {
       if (!liveUser || liveUser !== state.user || state.authorized !== true) {
         throw Error("请先登录并同步。");
       }
-      if (readQueue(state.dashboard).length) {
-        throw Error("请先同步待写入的记录，再保存随手记。");
+      const queue = readQueue(state.dashboard);
+      const blocked = target && typeof target === "object"
+        ? queue.some((op) => queueMatchesTarget(op, target))
+        : queue.length > 0;
+      if (blocked) {
+        throw Error(target ? "当前条目仍有待同步修改，请先同步后再保存随手记。" : "请先同步待写入的记录，再保存随手记。");
       }
       return apiRequest("GET", "/api/state/" + state.dashboard + "?fresh=1");
     },
@@ -1427,7 +1534,18 @@
     signOut,
     isSignedIn: () => Boolean(state.user && state.authorized === true),
     isEmbedded: () => state.isEmbedded,
+    isSyncing: () => Boolean(state.syncing || state.pulling),
     lastSyncedAt: () => state.lastSyncedAt,
+    lastError: () => state.lastError,
+    getQueue: (dashboard) => readQueue(dashboard || state.dashboard),
+    removeQueueItems: (dashboard, predicate) => {
+      const d = dashboard || state.dashboard;
+      if (!d || typeof predicate !== "function") return;
+      const next = readQueue(d).filter((op) => !predicate(op));
+      writeQueue(d, next);
+      renderWidget();
+      notifyQueueChange(d);
+    },
     pendingCount: (dashboard) => {
       const d = dashboard || state.dashboard;
       return d === "training" ? (readTrainingPending() ? 1 : 0) : readQueue(d).length;
