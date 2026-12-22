@@ -11,6 +11,8 @@
     storageBucket: "bright-insight-0skhn.firebasestorage.app",
   };
   const QUEUE_PREFIX = "gary.notion-sync.queue.v1.";
+  const TRAINING_PENDING_KEY = "gary.training-sync.pending.v1";
+  const LAST_VISITED_KEY = "gary.dashboards.lastVisited.v1";
   const FIREBASE_SDK_VER = "11.1.0";
   const RELOAD_ON_SIGNOUT = new Set([
     "books",
@@ -20,6 +22,16 @@
     "business-english",
     "music",
     "maoku",
+  ]);
+  const PUBLIC_TRACKABLE_DASHBOARDS = new Set([
+    "books",
+    "cosmic",
+    "series",
+    "steam",
+    "business-english",
+    "spire",
+    "music",
+    "training",
   ]);
 
   const state = {
@@ -39,6 +51,9 @@
     flushTimer: null,
     widget: null,
     isEmbedded: false,
+    panelOpen: false,
+    confirmDiscardKey: "",
+    knownRecords: new Map(), // key -> snapshot of last synced record fields (for P1-5 before)
     trainingRev: null,
     trainingSnapshots: [],
     lastAutoPullMs: 0,
@@ -50,8 +65,36 @@
     state.isEmbedded = true;
   }
 
+  function escHtml(v) {
+    return String(v ?? "").replace(/[&<>"']/g, (ch) => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;",
+    })[ch]);
+  }
+
   function queueKey(dashboard) {
     return QUEUE_PREFIX + dashboard;
+  }
+
+  function entryStableKey(entry) {
+    if (!entry) return "";
+    if (entry.queueKey) return entry.queueKey;
+    const base = entry.id || entry.pageId || `${entry.collection || ""}:${entry.term || entry.title || entry.zh || entry.name || ""}`;
+    return `${entry.mode || "patch"}::${base}`;
+  }
+
+  function entryDisplayTitle(entry) {
+    return entry?.title || entry?.zh || entry?.name || entry?.term || entry?.en || entry?.id || "未命名条目";
+  }
+
+  function formatDisplayVal(val) {
+    if (val === undefined || val === null || val === "") return "（空）";
+    if (typeof val === "boolean") return val ? "是" : "否";
+    const s = String(val);
+    return s.length > 48 ? s.slice(0, 48) + "…" : s;
   }
 
   function readQueue(dashboard) {
@@ -59,7 +102,15 @@
     try {
       const raw = localStorage.getItem(queueKey(dashboard));
       const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed : [];
+      if (!Array.isArray(parsed)) return [];
+      return parsed.map((item) => ({
+        status: "pending",
+        error: "",
+        errorCode: "",
+        conflicts: [],
+        ...item,
+        queueKey: entryStableKey(item),
+      }));
     } catch {
       return [];
     }
@@ -74,8 +125,6 @@
       // ignore storage quota errors
     }
   }
-
-  const TRAINING_PENDING_KEY = "gary.training-sync.pending.v1";
 
   function readTrainingPending() {
     try {
@@ -94,6 +143,86 @@
       else localStorage.setItem(TRAINING_PENDING_KEY, JSON.stringify(snapshot));
     } catch {
       // ignore storage quota errors
+    }
+  }
+
+  function recordLastVisited(dashboard) {
+    if (!PUBLIC_TRACKABLE_DASHBOARDS.has(dashboard)) return;
+    try {
+      localStorage.setItem(LAST_VISITED_KEY, JSON.stringify({
+        id: dashboard,
+        path: location.pathname,
+        title: document.title || dashboard,
+        visitedAt: new Date().toISOString(),
+      }));
+    } catch {
+      // ignore
+    }
+  }
+
+  function indexKnownRecordsFromPayload(payload) {
+    if (!payload || typeof payload !== "object") return;
+    const put = (key, rec) => {
+      if (!key || !rec || typeof rec !== "object") return;
+      state.knownRecords.set(String(key), { ...rec });
+    };
+    if (payload.records && typeof payload.records === "object") {
+      for (const [id, rec] of Object.entries(payload.records)) {
+        put(id, rec);
+        if (rec?.pageId) put(rec.pageId, rec);
+      }
+    }
+    if (Array.isArray(payload.extraBooks)) {
+      for (const b of payload.extraBooks) {
+        const rec = b?.initialRecord || b;
+        if (b?.id) put(b.id, rec);
+        if (b?.notionId) put(b.notionId, rec);
+      }
+    }
+    if (Array.isArray(payload.extraTracks)) {
+      for (const t of payload.extraTracks) {
+        const rec = t?.initialRecord || t;
+        if (t?.id) put(t.id, rec);
+        if (t?.notionId) put(t.notionId, rec);
+      }
+    }
+    if (Array.isArray(payload.entries)) {
+      for (const e of payload.entries) {
+        if (e?.pageId) put(e.pageId, e);
+        if (e?.collection && e?.term) {
+          put(`${e.collection}:${String(e.term).trim().toLowerCase()}`, e);
+        }
+      }
+    }
+    if (payload.cards && typeof payload.cards === "object") {
+      for (const [id, card] of Object.entries(payload.cards)) {
+        put(id, card);
+        if (card?.pageId) put(card.pageId, card);
+      }
+    }
+  }
+
+  function lookupKnownRecord(entry) {
+    if (!entry) return null;
+    if (entry.id && state.knownRecords.has(String(entry.id))) return state.knownRecords.get(String(entry.id));
+    if (entry.pageId && state.knownRecords.has(String(entry.pageId))) return state.knownRecords.get(String(entry.pageId));
+    if (entry.collection && entry.term) {
+      const ck = `${entry.collection}:${String(entry.term).trim().toLowerCase()}`;
+      if (state.knownRecords.has(ck)) return state.knownRecords.get(ck);
+    }
+    return null;
+  }
+
+  function updateKnownRecordAfterSync(op, result) {
+    const patch = op?.patch;
+    if (!patch || typeof patch !== "object") return;
+    const prev = lookupKnownRecord(op) || {};
+    const next = { ...prev, ...patch };
+    if (result?.pageId) next.pageId = result.pageId;
+    if (op.id) state.knownRecords.set(String(op.id), next);
+    if (next.pageId) state.knownRecords.set(String(next.pageId), next);
+    if (op.collection && op.term) {
+      state.knownRecords.set(`${op.collection}:${String(op.term).trim().toLowerCase()}`, next);
     }
   }
 
@@ -148,6 +277,61 @@
     shadow.innerHTML = `
       <style>
         :host { all: initial; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC", sans-serif; }
+        .wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+        .panel {
+          width: min(370px, calc(100vw - 24px));
+          max-height: min(62vh, 440px);
+          overflow-y: auto;
+          background: rgba(24, 24, 27, 0.96);
+          color: #f4f4f5;
+          border: 1px solid rgba(255, 255, 255, 0.16);
+          border-radius: 14px;
+          padding: 12px;
+          box-shadow: 0 16px 40px rgba(0, 0, 0, 0.42);
+          backdrop-filter: blur(12px);
+          -webkit-backdrop-filter: blur(12px);
+          font-size: 12.5px;
+          line-height: 1.45;
+        }
+        .panel-head {
+          display: flex; align-items: center; justify-content: space-between; gap: 8px;
+          padding-bottom: 8px; margin-bottom: 8px;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+        }
+        .panel-title { font-weight: 700; font-size: 13px; }
+        .q-list { display: flex; flex-direction: column; gap: 8px; }
+        .q-item {
+          background: rgba(255, 255, 255, 0.06);
+          border: 1px solid rgba(255, 255, 255, 0.1);
+          border-radius: 10px;
+          padding: 9px 10px;
+          display: flex; flex-direction: column; gap: 6px;
+        }
+        .q-item.is-conflict { border-color: rgba(251, 191, 36, 0.55); background: rgba(251, 191, 36, 0.08); }
+        .q-item.is-failed { border-color: rgba(248, 113, 113, 0.5); background: rgba(248, 113, 113, 0.08); }
+        .q-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+        .q-name { font-weight: 700; color: #fafafa; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .q-badge {
+          font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 999px; flex: none;
+          background: rgba(255, 255, 255, 0.12); color: #e4e4e7;
+        }
+        .q-badge.is-conflict { background: rgba(251, 191, 36, 0.22); color: #fde68a; }
+        .q-badge.is-failed { background: rgba(248, 113, 113, 0.22); color: #fecaca; }
+        .q-reason { color: #d4d4d8; font-size: 12px; }
+        .q-conflicts {
+          display: flex; flex-direction: column; gap: 4px;
+          background: rgba(0, 0, 0, 0.26); border-radius: 7px; padding: 7px 8px;
+          font-size: 11.5px;
+        }
+        .q-diff-row { display: flex; flex-direction: column; gap: 2px; }
+        .q-diff-field { color: #fde68a; font-weight: 600; }
+        .q-diff-vals { color: #e4e4e7; word-break: break-word; }
+        .q-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+        .q-confirm {
+          display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+          background: rgba(248, 113, 113, 0.14); border-radius: 8px; padding: 5px 8px;
+          font-size: 11.5px; color: #fecaca;
+        }
         .pill {
           display: inline-flex; align-items: center; gap: 7px;
           background: rgba(24, 24, 27, 0.90); color: #f4f4f5;
@@ -172,6 +356,10 @@
         }
         .primary { background: #f4f4f5; color: #18181b; }
         .primary:hover { opacity: .88; }
+        .warn-btn { background: #fbbf24; color: #18181b; }
+        .warn-btn:hover { opacity: .9; }
+        .danger { background: rgba(248, 113, 113, 0.22); color: #fecaca; }
+        .danger:hover { background: rgba(248, 113, 113, 0.34); }
         .ghost { background: rgba(255, 255, 255, 0.12); color: #f4f4f5; }
         .ghost:hover { background: rgba(255, 255, 255, 0.2); }
         .icon { padding: 4px 7px; font-weight: 500; }
@@ -179,24 +367,39 @@
         .hidden { display: none !important; }
         @media (max-width: 600px) {
           .pill { padding: 6px 9px; font-size: 12px; gap: 5px; }
-          .label { max-width: 155px; }
+          .label { max-width: 145px; }
         }
       </style>
-      <div class="pill" part="pill" role="region" aria-label="私人数据同步">
-        <span class="dot" id="dot" aria-hidden="true"></span>
-        <span class="label" id="label">同步准备中…</span>
-        <button type="button" class="primary hidden" id="btnSignIn">Google 登录</button>
-        <a class="btn primary hidden" id="linkStandalone" target="_blank" rel="noopener noreferrer">在浏览器打开登录</a>
-        <button type="button" class="primary hidden" id="btnRetry">立即同步</button>
-        <button type="button" class="ghost icon hidden" id="btnRefresh" title="从 Notion 立即拉取最新数据" aria-label="从 Notion 立即拉取最新数据">↻</button>
-        <button type="button" class="ghost icon hidden" id="btnSignOut" title="退出 Google 登录" aria-label="退出 Google 登录">退出</button>
+      <div class="wrap">
+        <div class="panel hidden" id="queuePanel" role="dialog" aria-label="同步队列与冲突处理">
+          <div class="panel-head">
+            <span class="panel-title" id="panelTitle">待同步条目</span>
+            <button type="button" class="ghost icon" id="btnClosePanel" aria-label="关闭队列面板">✕</button>
+          </div>
+          <div class="q-list" id="queueList"></div>
+        </div>
+        <div class="pill" part="pill" role="region" aria-label="私人数据同步">
+          <span class="dot" id="dot" aria-hidden="true"></span>
+          <span class="label" id="label">同步准备中…</span>
+          <button type="button" class="ghost hidden" id="btnInspect">详情</button>
+          <button type="button" class="primary hidden" id="btnSignIn">Google 登录</button>
+          <a class="btn primary hidden" id="linkStandalone" target="_blank" rel="noopener noreferrer">在浏览器打开登录</a>
+          <button type="button" class="primary hidden" id="btnRetry">立即同步</button>
+          <button type="button" class="ghost icon hidden" id="btnRefresh" title="从 Notion 立即拉取最新数据" aria-label="从 Notion 立即拉取最新数据">↻</button>
+          <button type="button" class="ghost icon hidden" id="btnSignOut" title="退出 Google 登录" aria-label="退出 Google 登录">退出</button>
+        </div>
       </div>
     `;
     document.body.appendChild(host);
 
     const el = {
+      queuePanel: shadow.getElementById("queuePanel"),
+      panelTitle: shadow.getElementById("panelTitle"),
+      queueList: shadow.getElementById("queueList"),
+      btnClosePanel: shadow.getElementById("btnClosePanel"),
       dot: shadow.getElementById("dot"),
       label: shadow.getElementById("label"),
+      btnInspect: shadow.getElementById("btnInspect"),
       btnSignIn: shadow.getElementById("btnSignIn"),
       linkStandalone: shadow.getElementById("linkStandalone"),
       btnRetry: shadow.getElementById("btnRetry"),
@@ -208,18 +411,136 @@
     el.btnRetry.addEventListener("click", () => flushQueue({ interactive: true }));
     el.btnRefresh.addEventListener("click", () => pullLive({ fresh: true, showFeedback: true }));
     el.btnSignOut.addEventListener("click", () => signOut());
+    el.btnInspect.addEventListener("click", () => {
+      state.panelOpen = !state.panelOpen;
+      state.confirmDiscardKey = "";
+      renderWidget();
+    });
+    el.btnClosePanel.addEventListener("click", () => {
+      state.panelOpen = false;
+      state.confirmDiscardKey = "";
+      renderWidget();
+    });
+    el.queueList.addEventListener("click", (e) => {
+      const retryBtn = e.target.closest("[data-retry-key]");
+      if (retryBtn) {
+        retrySingleEntry(retryBtn.dataset.retryKey, { force: false });
+        return;
+      }
+      const localBtn = e.target.closest("[data-resolve-local]");
+      if (localBtn) {
+        retrySingleEntry(localBtn.dataset.resolveLocal, { force: true });
+        return;
+      }
+      const remoteBtn = e.target.closest("[data-resolve-remote]");
+      if (remoteBtn) {
+        adoptRemoteEntry(remoteBtn.dataset.resolveRemote);
+        return;
+      }
+      const askDiscardBtn = e.target.closest("[data-ask-discard]");
+      if (askDiscardBtn) {
+        state.confirmDiscardKey = askDiscardBtn.dataset.askDiscard;
+        renderWidget();
+        return;
+      }
+      const cancelDiscardBtn = e.target.closest("[data-cancel-discard]");
+      if (cancelDiscardBtn) {
+        state.confirmDiscardKey = "";
+        renderWidget();
+        return;
+      }
+      const confirmDiscardBtn = e.target.closest("[data-confirm-discard]");
+      if (confirmDiscardBtn) {
+        discardEntry(confirmDiscardBtn.dataset.confirmDiscard);
+      }
+    });
+
     state.widget = el;
     renderWidget();
   }
 
+  function renderQueuePanel(queue) {
+    if (!state.widget) return;
+    const { queuePanel, panelTitle, queueList } = state.widget;
+    const isNotionQueue = state.dashboard && state.dashboard !== "maoku" && state.dashboard !== "training";
+    if (!isNotionQueue || !queue.length || !state.panelOpen) {
+      queuePanel.classList.add("hidden");
+      return;
+    }
+
+    const conflictCount = queue.filter((q) => q.status === "conflict").length;
+    const failedCount = queue.filter((q) => q.status === "failed").length;
+    panelTitle.textContent = conflictCount
+      ? `同步冲突 (${conflictCount}) · 共 ${queue.length} 项`
+      : failedCount
+        ? `同步异常 (${failedCount}) · 共 ${queue.length} 项`
+        : `待同步队列 (${queue.length} 项)`;
+
+    queueList.innerHTML = queue.map((op) => {
+      const k = entryStableKey(op);
+      const isConflict = op.status === "conflict";
+      const isFailed = op.status === "failed";
+      const badgeText = isConflict ? "双端冲突" : isFailed ? "同步失败" : "待同步";
+      const badgeCls = isConflict ? "is-conflict" : isFailed ? "is-failed" : "";
+      const itemCls = isConflict ? "is-conflict" : isFailed ? "is-failed" : "";
+      const confirmOpen = state.confirmDiscardKey === k;
+
+      const conflictsHtml = isConflict && Array.isArray(op.conflicts) && op.conflicts.length
+        ? `<div class="q-conflicts">${op.conflicts.map((c) => `
+            <div class="q-diff-row">
+              <span class="q-diff-field">${escHtml(c.label || c.field)}</span>
+              <span class="q-diff-vals">本地：${escHtml(formatDisplayVal(c.local))} ｜ 云端：${escHtml(formatDisplayVal(c.remote))}</span>
+            </div>
+          `).join("")}</div>`
+        : "";
+
+      const reasonText = op.error || (op.mode === "create" ? "等待在 Notion 新建条目" : "等待写入 Notion");
+      const actionsHtml = confirmOpen
+        ? `<div class="q-confirm">
+            <span>确定放弃此条本地修改？</span>
+            <button type="button" class="danger" data-confirm-discard="${escHtml(k)}">确认放弃</button>
+            <button type="button" class="ghost" data-cancel-discard="1">取消</button>
+          </div>`
+        : isConflict
+          ? `<div class="q-actions">
+              <button type="button" class="warn-btn" data-resolve-local="${escHtml(k)}">保留本地</button>
+              <button type="button" class="primary" data-resolve-remote="${escHtml(k)}">采用云端</button>
+              <button type="button" class="danger" data-ask-discard="${escHtml(k)}">放弃</button>
+            </div>`
+          : `<div class="q-actions">
+              <button type="button" class="primary" data-retry-key="${escHtml(k)}">重试</button>
+              <button type="button" class="danger" data-ask-discard="${escHtml(k)}">放弃这次修改</button>
+            </div>`;
+
+      return `<div class="q-item ${itemCls}">
+        <div class="q-top">
+          <span class="q-name" title="${escHtml(entryDisplayTitle(op))}">${escHtml(entryDisplayTitle(op))}</span>
+          <span class="q-badge ${badgeCls}">${badgeText}</span>
+        </div>
+        <div class="q-reason">${escHtml(reasonText)}</div>
+        ${conflictsHtml}
+        ${actionsHtml}
+      </div>`;
+    }).join("");
+
+    queuePanel.classList.remove("hidden");
+  }
+
   function renderWidget() {
     if (!state.widget) return;
-    const { dot, label, btnSignIn, linkStandalone, btnRetry, btnRefresh, btnSignOut } = state.widget;
+    const { dot, label, btnInspect, btnSignIn, linkStandalone, btnRetry, btnRefresh, btnSignOut } = state.widget;
     const isTraining = state.dashboard === "training";
-    const pending = isTraining ? (readTrainingPending() ? 1 : 0) : readQueue(state.dashboard).length;
-    const isHttpsOrLocal = location.protocol === "https:" || location.protocol === "http:";
     const isVaultOnly = state.dashboard === "maoku";
+    const queue = isTraining || isVaultOnly ? [] : readQueue(state.dashboard);
+    const pending = isTraining ? (readTrainingPending() ? 1 : 0) : queue.length;
+    const conflictCount = queue.filter((q) => q.status === "conflict").length;
+    const failedCount = queue.filter((q) => q.status === "failed").length;
+    const retryableCount = queue.filter((q) => q.status !== "conflict").length;
+    const isHttpsOrLocal = location.protocol === "https:" || location.protocol === "http:";
 
+    renderQueuePanel(queue);
+
+    btnInspect.classList.add("hidden");
     btnSignIn.classList.add("hidden");
     linkStandalone.classList.add("hidden");
     btnRetry.classList.add("hidden");
@@ -244,6 +565,18 @@
       return;
     }
 
+    if (!isTraining && !isVaultOnly && pending > 0) {
+      btnInspect.textContent = state.panelOpen
+        ? "收起"
+        : conflictCount
+          ? `处理冲突 (${conflictCount})`
+          : failedCount
+            ? `查看失败 (${failedCount})`
+            : `队列 (${pending})`;
+      btnInspect.className = conflictCount ? "warn-btn" : failedCount ? "danger" : "ghost";
+      btnInspect.classList.remove("hidden");
+    }
+
     if (state.lastError) {
       dot.className = "dot err";
       label.textContent = state.lastError;
@@ -254,8 +587,11 @@
         btnSignIn.classList.remove("hidden");
       } else if (state.authorized === false) {
         // Unauthorized account: only allow sign-out
-      } else if (pending > 0) {
-        btnRetry.textContent = isTraining ? "立即上云" : `重试 (${pending})`;
+      } else if (isTraining && pending > 0) {
+        btnRetry.textContent = "立即上云";
+        btnRetry.classList.remove("hidden");
+      } else if (!isTraining && retryableCount > 0) {
+        btnRetry.textContent = `重试 (${retryableCount})`;
         btnRetry.classList.remove("hidden");
       } else if (!isVaultOnly) {
         btnRefresh.classList.remove("hidden");
@@ -299,10 +635,22 @@
     }
 
     if (pending > 0 && !isVaultOnly) {
-      dot.className = "dot warn";
-      label.textContent = isTraining ? "训练记录待上云" : `待写回 Notion（${pending} 项）`;
-      btnRetry.textContent = isTraining ? "立即上云" : "立即同步";
-      btnRetry.classList.remove("hidden");
+      dot.className = conflictCount || failedCount ? "dot err" : "dot warn";
+      if (isTraining) {
+        label.textContent = "训练记录待上云";
+        btnRetry.textContent = "立即上云";
+        btnRetry.classList.remove("hidden");
+      } else if (conflictCount) {
+        label.textContent = `有 ${conflictCount} 项冲突待确认`;
+      } else if (failedCount) {
+        label.textContent = `${failedCount} 项同步失败`;
+        btnRetry.textContent = "全部重试";
+        btnRetry.classList.remove("hidden");
+      } else {
+        label.textContent = `待写回 Notion（${pending} 项）`;
+        btnRetry.textContent = "立即同步";
+        btnRetry.classList.remove("hidden");
+      }
       btnSignOut.classList.remove("hidden");
       return;
     }
@@ -350,7 +698,7 @@
           return;
         }
         state.user = user || null;
-        state.authorized = user ? null : null;
+        state.authorized = null;
         state.authReady = true;
         state.lastError = "";
         renderWidget();
@@ -441,6 +789,7 @@
       state.user = null;
       state.authorized = null;
       state.lastError = "";
+      state.panelOpen = false;
       renderWidget();
       notifyAuthChange();
     } catch {
@@ -518,6 +867,8 @@
       if (isTraining) {
         if (typeof payload.rev === "number") state.trainingRev = payload.rev;
         if (Array.isArray(payload.snapshots)) state.trainingSnapshots = payload.snapshots;
+      } else {
+        indexKnownRecordsFromPayload(payload);
       }
       if (typeof state.handlers?.onLiveState === "function") {
         state.handlers.onLiveState(payload);
@@ -540,30 +891,185 @@
     }
   }
 
+  function buildBeforeSnapshot(entry, existingBefore = {}) {
+    const out = { ...(existingBefore || {}) };
+    const patch = entry?.patch || {};
+    const explicitBefore = entry?.before && typeof entry.before === "object" ? entry.before : null;
+    const known = lookupKnownRecord(entry);
+
+    for (const field of Object.keys(patch)) {
+      if (field === "changedKey" || field === "updated") continue;
+      if (Object.hasOwn(out, field)) continue; // Preserve original before across repeated offline edits
+      if (explicitBefore && Object.hasOwn(explicitBefore, field)) {
+        out[field] = explicitBefore[field];
+      } else if (known && Object.hasOwn(known, field)) {
+        out[field] = known[field];
+      }
+    }
+    return out;
+  }
+
   function enqueue(dashboard, entry) {
     const list = readQueue(dashboard);
-    const key = entry.id || `${entry.collection || ""}:${entry.term || entry.title || ""}`;
-    const idx = list.findIndex((x) => {
-      const k = x.id || `${x.collection || ""}:${x.term || x.title || ""}`;
-      return k === key && x.mode === entry.mode;
-    });
+    const key = entryStableKey(entry);
+    const idx = list.findIndex((x) => entryStableKey(x) === key);
     if (idx >= 0) {
       const prev = list[idx];
+      const mergedBefore = buildBeforeSnapshot(entry, prev.before);
       list[idx] = {
         ...prev,
         ...entry,
+        queueKey: key,
         patch: { ...(prev.patch || {}), ...(entry.patch || {}) },
+        before: mergedBefore,
         item: prev.item || entry.item ? { ...(prev.item || {}), ...(entry.item || {}) } : undefined,
+        status: "pending",
+        error: "",
+        errorCode: "",
+        conflicts: [],
         queuedAt: new Date().toISOString(),
       };
       if (prev.patch?.changedKey && entry.patch?.changedKey && prev.patch.changedKey !== entry.patch.changedKey) {
         delete list[idx].patch.changedKey;
       }
     } else {
-      list.push({ ...entry, queuedAt: new Date().toISOString() });
+      const before = entry.mode === "create" ? undefined : buildBeforeSnapshot(entry, {});
+      list.push({
+        ...entry,
+        queueKey: key,
+        before,
+        status: "pending",
+        error: "",
+        errorCode: "",
+        conflicts: [],
+        queuedAt: new Date().toISOString(),
+      });
     }
     writeQueue(dashboard, list);
     renderWidget();
+  }
+
+  function formatSyncError(err) {
+    if (err?.status === 404) return "Notion 中未找到该条目（可能已删除或改名）";
+    if (err?.status === 400 || err?.status === 422) {
+      const detail = err?.message ? `：${err.message.slice(0, 80)}` : "";
+      return `属性不匹配或格式无效${detail}`;
+    }
+    if (err?.status === 409 && err?.data?.code === "FIELD_CONFLICT") {
+      return "同一字段在本地与云端均有修改";
+    }
+    if (err?.status === 403) return "当前账号无访问权限";
+    return err?.message ? `写入失败：${err.message.slice(0, 80)}` : "网络异常，已保留在本地队列";
+  }
+
+  async function executeSingleNotionOp(dashboard, op, { force = false } = {}) {
+    const isCreate = op.mode === "create";
+    const endpoint = isCreate
+      ? `/api/sync/${dashboard}/create`
+      : `/api/sync/${dashboard}`;
+    const method = isCreate ? "POST" : "PATCH";
+    return apiRequest(method, endpoint, {
+      id: op.id,
+      pageId: op.pageId,
+      title: op.title,
+      zh: op.zh,
+      name: op.name,
+      en: op.en,
+      term: op.term,
+      collection: op.collection,
+      role: op.role,
+      appleId: op.appleId,
+      createIfMissing: op.createIfMissing,
+      item: op.item,
+      patch: op.patch,
+      before: !isCreate && !force && op.before && Object.keys(op.before).length ? op.before : undefined,
+      force: Boolean(force),
+    });
+  }
+
+  async function retrySingleEntry(targetKey, { force = false } = {}) {
+    const dashboard = state.dashboard;
+    if (!dashboard || dashboard === "maoku" || dashboard === "training") return;
+    if (!state.user) {
+      const u = await signIn();
+      if (!u) return;
+    }
+    if (state.authorized === false || state.syncing) return;
+
+    const queue = readQueue(dashboard);
+    const target = queue.find((q) => entryStableKey(q) === targetKey);
+    if (!target) return;
+
+    state.syncing = true;
+    state.lastError = "";
+    renderWidget();
+
+    try {
+      const result = await executeSingleNotionOp(dashboard, target, { force });
+      state.authorized = true;
+      state.lastSyncedAt = result.updated || new Date().toISOString();
+      updateKnownRecordAfterSync(target, result);
+      const nextQueue = readQueue(dashboard).filter((q) => entryStableKey(q) !== targetKey);
+      writeQueue(dashboard, nextQueue);
+      if (!nextQueue.length) state.panelOpen = false;
+      if (typeof state.handlers?.onSynced === "function") {
+        state.handlers.onSynced({ op: target, result });
+      }
+      setFlash(force ? "已按本地版本覆盖写入 Notion" : "已重试写入 Notion");
+    } catch (err) {
+      const nextQueue = readQueue(dashboard).map((q) => {
+        if (entryStableKey(q) !== targetKey) return q;
+        if (err?.status === 409 && err?.data?.code === "FIELD_CONFLICT") {
+          return {
+            ...q,
+            status: "conflict",
+            errorCode: "FIELD_CONFLICT",
+            error: formatSyncError(err),
+            conflicts: err.data.conflicts || [],
+            remoteRecord: err.data.remoteRecord || null,
+          };
+        }
+        return {
+          ...q,
+          status: "failed",
+          errorCode: String(err?.status || "ERR"),
+          error: formatSyncError(err),
+        };
+      });
+      writeQueue(dashboard, nextQueue);
+      if (err?.status === 403) {
+        state.authorized = false;
+        state.lastError = "当前账号无访问权限";
+      }
+    } finally {
+      state.syncing = false;
+      renderWidget();
+    }
+  }
+
+  async function adoptRemoteEntry(targetKey) {
+    const dashboard = state.dashboard;
+    if (!dashboard) return;
+    const nextQueue = readQueue(dashboard).filter((q) => entryStableKey(q) !== targetKey);
+    writeQueue(dashboard, nextQueue);
+    state.confirmDiscardKey = "";
+    if (!nextQueue.length) state.panelOpen = false;
+    renderWidget();
+    await pullLive({ fresh: true, showFeedback: false });
+    setFlash("已采用云端版本");
+  }
+
+  function discardEntry(targetKey) {
+    const dashboard = state.dashboard;
+    if (!dashboard) return;
+    const nextQueue = readQueue(dashboard).filter((q) => entryStableKey(q) !== targetKey);
+    writeQueue(dashboard, nextQueue);
+    state.confirmDiscardKey = "";
+    if (!nextQueue.length) {
+      state.panelOpen = false;
+      state.lastError = "";
+    }
+    setFlash("已放弃该条本地修改");
   }
 
   async function flushTrainingState({ interactive = false, attempt = 0 } = {}) {
@@ -584,7 +1090,6 @@
     }
     if (state.syncing) return;
 
-    // If we have not yet fetched a cloud revision, pull first so we never blindly overwrite
     if (state.trainingRev === null) {
       await pullLive({ fresh: false, showFeedback: false });
       const postPull = readTrainingPending();
@@ -687,6 +1192,13 @@
     let queue = readQueue(dashboard);
     if (!queue.length) return;
 
+    const toProcess = queue.filter((op) => op.status !== "conflict");
+    if (!toProcess.length) {
+      if (interactive) state.panelOpen = true;
+      renderWidget();
+      return;
+    }
+
     if (!state.user) {
       if (!interactive) {
         renderWidget();
@@ -705,64 +1217,72 @@
     state.lastError = "";
     renderWidget();
 
-    const remaining = [];
+    const remaining = queue.filter((op) => op.status === "conflict");
     let syncedCount = 0;
+    let sawConflict = false;
+    let sawFatalAuth = false;
 
     try {
-      queue = readQueue(dashboard);
-      for (const op of queue) {
+      for (const op of toProcess) {
         try {
-          const isCreate = op.mode === "create";
-          const endpoint = isCreate
-            ? `/api/sync/${dashboard}/create`
-            : `/api/sync/${dashboard}`;
-          const method = isCreate ? "POST" : "PATCH";
-          const result = await apiRequest(method, endpoint, {
-            id: op.id,
-            pageId: op.pageId,
-            title: op.title,
-            zh: op.zh,
-            name: op.name,
-            en: op.en,
-            term: op.term,
-            collection: op.collection,
-            role: op.role,
-            createIfMissing: op.createIfMissing,
-            item: op.item,
-            patch: op.patch,
-          });
+          const result = await executeSingleNotionOp(dashboard, op, { force: Boolean(op.force) });
           syncedCount++;
           state.authorized = true;
           state.lastSyncedAt = result.updated || new Date().toISOString();
+          updateKnownRecordAfterSync(op, result);
           if (typeof state.handlers?.onSynced === "function") {
             state.handlers.onSynced({ op, result });
           }
         } catch (err) {
-          remaining.push(op);
           if (err?.status === 403) {
             state.authorized = false;
             state.lastError = "当前账号无访问权限";
+            remaining.push({ ...op, status: "failed", errorCode: "403", error: formatSyncError(err) });
+            sawFatalAuth = true;
             break;
-          } else if (err?.status === 404) {
-            state.lastError = "Notion 中未找到该条目";
+          } else if (err?.status === 409 && err?.data?.code === "FIELD_CONFLICT") {
+            sawConflict = true;
+            remaining.push({
+              ...op,
+              status: "conflict",
+              errorCode: "FIELD_CONFLICT",
+              error: formatSyncError(err),
+              conflicts: err.data.conflicts || [],
+              remoteRecord: err.data.remoteRecord || null,
+            });
           } else {
-            state.lastError = "写入 Notion 失败，已保留本机队列";
+            // Single-item failure does NOT block remaining healthy items!
+            remaining.push({
+              ...op,
+              status: "failed",
+              errorCode: String(err?.status || "ERR"),
+              error: formatSyncError(err),
+            });
           }
         }
       }
     } finally {
       const latest = readQueue(dashboard);
-      const flushedIds = new Set(queue.map((q) => q.queuedAt + ":" + (q.id || q.title || q.term || "")));
-      const newlyAdded = latest.filter((q) => !flushedIds.has(q.queuedAt + ":" + (q.id || q.title || q.term || "")));
+      const processedKeys = new Set(queue.map((q) => q.queuedAt + ":" + entryStableKey(q)));
+      const newlyAdded = latest.filter((q) => !processedKeys.has(q.queuedAt + ":" + entryStableKey(q)));
       writeQueue(dashboard, [...remaining, ...newlyAdded]);
       state.syncing = false;
+
+      if (sawConflict) {
+        state.panelOpen = true;
+        state.lastError = "";
+      }
+
       if (syncedCount > 0 && remaining.length === 0) {
         state.lastError = "";
+        state.panelOpen = false;
         setFlash(syncedCount === 1 ? "已同步写入 Notion" : `已同步 ${syncedCount} 项到 Notion`);
+      } else if (syncedCount > 0 && remaining.length > 0 && !sawFatalAuth) {
+        setFlash(`已同步 ${syncedCount} 项，另有 ${remaining.length} 项待处理`);
       } else {
         renderWidget();
       }
-      if (newlyAdded.length > 0 && remaining.length === 0 && state.user && state.authorized === true) {
+      if (newlyAdded.length > 0 && !sawFatalAuth && state.user && state.authorized === true) {
         scheduleFlush(250);
       }
     }
@@ -816,6 +1336,7 @@
   function register(dashboard, handlers = {}) {
     state.dashboard = dashboard;
     state.handlers = handlers;
+    recordLastVisited(dashboard);
     if (document.readyState === "loading") {
       document.addEventListener("DOMContentLoaded", () => {
         ensureWidget();

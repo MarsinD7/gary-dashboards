@@ -1543,3 +1543,125 @@ export function buildNotionCreateProperties(dashboard, item) {
 
   throw new Error(`Page creation is not supported for dashboard: ${dashboard}`);
 }
+
+// ---------- P1-5: Field-Level Conflict Detection ----------
+
+const FIELD_LABELS = {
+  status: "状态",
+  preference: "快捷喜好",
+  favorite: "喜欢",
+  liked: "喜欢",
+  played: "已玩",
+  done: "已通关",
+  rating: "个人评分",
+  progress: "当前进度",
+  progressText: "当前进度",
+  review: "随手记／读后感",
+  reason: "喜好理由",
+  note: "喜好理由",
+  nextStep: "下一步",
+  shelf: "书架位置",
+  summary: "简介",
+  mastery: "掌握状态",
+  meaning: "中文释义",
+  group: "主题分类",
+  ref: "章节／集数",
+  usage: "使用场景",
+  example: "例句",
+  rank: "抓取等级",
+  kind: "抓取分类",
+  cost: "费用",
+  costUp: "升级费用",
+  effect: "效果",
+  upgraded: "升级效果",
+  version: "历史版本",
+  paths: "流派",
+  tags: "标签",
+  guitarScore: "吉他谱联动",
+  startDate: "开始日期",
+  endDate: "结束日期",
+  lastExperienceDate: "上次体验",
+};
+
+const NON_DATA_PATCH_KEYS = new Set(["changedKey", "updated", "pageId", "id", "createIfMissing"]);
+
+function normalizeConflictValue(val) {
+  if (val === undefined || val === null) return "";
+  if (typeof val === "boolean") return val;
+  if (typeof val === "number") return Number.isFinite(val) ? val : "";
+  if (Array.isArray(val)) return val.map((v) => String(v ?? "").trim()).filter(Boolean).join("、");
+  return String(val).trim();
+}
+
+export function extractLiveRecordByPageId(dashboard, payload, targetPageId) {
+  const norm = normalizeUuid(targetPageId);
+  if (!norm || !payload) return null;
+
+  if (payload.records && typeof payload.records === "object") {
+    for (const rec of Object.values(payload.records)) {
+      if (rec && normalizeUuid(rec.pageId) === norm) return rec;
+    }
+  }
+  if (Array.isArray(payload.extraBooks)) {
+    for (const b of payload.extraBooks) {
+      if (normalizeUuid(b?.notionId || b?.initialRecord?.pageId) === norm) {
+        return b.initialRecord || b;
+      }
+    }
+  }
+  if (Array.isArray(payload.extraTracks)) {
+    for (const t of payload.extraTracks) {
+      if (normalizeUuid(t?.notionId || t?.initialRecord?.pageId) === norm) {
+        return t.initialRecord || t;
+      }
+    }
+  }
+  if (Array.isArray(payload.entries)) {
+    for (const entry of payload.entries) {
+      if (entry && normalizeUuid(entry.pageId) === norm) return entry;
+    }
+  }
+  if (payload.cards && typeof payload.cards === "object") {
+    for (const card of Object.values(payload.cards)) {
+      if (card && normalizeUuid(card.pageId) === norm) return card;
+    }
+  }
+  return null;
+}
+
+export function detectFieldConflicts(dashboard, patch, before, liveRecord) {
+  if (!patch || typeof patch !== "object" || !before || typeof before !== "object" || !liveRecord) {
+    return [];
+  }
+  const conflicts = [];
+  for (const [field, rawLocal] of Object.entries(patch)) {
+    if (NON_DATA_PATCH_KEYS.has(field)) continue;
+    if (!Object.hasOwn(before, field)) continue;
+
+    // Resolve alias in liveRecord (e.g., books progressText vs progress, series note vs reason)
+    let rawRemote = liveRecord[field];
+    if (rawRemote === undefined && field === "note" && liveRecord.reason !== undefined) {
+      rawRemote = liveRecord.reason;
+    }
+    if (rawRemote === undefined && field === "progressText" && liveRecord.progress !== undefined) {
+      rawRemote = liveRecord.progress;
+    }
+
+    const beforeVal = normalizeConflictValue(before[field]);
+    const localVal = normalizeConflictValue(rawLocal);
+    const remoteVal = normalizeConflictValue(rawRemote);
+
+    if (localVal === remoteVal) continue; // Already converged
+    if (remoteVal === beforeVal) continue; // Only local changed this field
+
+    conflicts.push({
+      field,
+      label: FIELD_LABELS[field] || field,
+      before: beforeVal,
+      local: localVal,
+      remote: remoteVal,
+    });
+  }
+  return conflicts;
+}
+
