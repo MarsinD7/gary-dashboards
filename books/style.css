@@ -2367,3 +2367,32 @@ code {
     padding: 18px 16px;
   }
 }
+
+/* P1-7: Backfill toggle & date inputs */
+.backfill-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  color: var(--ink-muted, #6f6a63);
+  cursor: pointer;
+  white-space: nowrap;
+  user-select: none;
+}
+.backfill-toggle input {
+  accent-color: var(--accent, #9a4c2d);
+}
+.backfill-toggle:has(input:checked) {
+  color: var(--accent, #9a4c2d);
+  font-weight: 600;
+}
+.date-input-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.date-input-row input[type="date"] {
+  flex: 1;
+  min-width: 0;
+}
+

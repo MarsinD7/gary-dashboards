@@ -2329,6 +2329,48 @@ a {
   }
 }
 
+/* P1-7: Training slot date badge & editor */
+.tag-date {
+  background: rgba(45, 106, 79, 0.12);
+  color: var(--green, #2d6a4f);
+  border: 1px solid rgba(45, 106, 79, 0.28);
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.tag-date:hover {
+  background: rgba(45, 106, 79, 0.2);
+}
+.user-note-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.user-note-row > input[data-note-slot] {
+  flex: 1 1 220px;
+}
+.slot-date-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: var(--ink-muted, #666);
+  white-space: nowrap;
+}
+.slot-date-edit input[type="date"] {
+  font: inherit;
+  padding: 4px 7px;
+  border: 1px solid var(--border, #d8d1c5);
+  border-radius: 6px;
+  background: var(--surface, #fff);
+  color: var(--ink, #1f1c18);
+}
+.slot-date-empty {
+  font-size: 0.75rem;
+  color: var(--ink-muted, #888);
+}
+
+
 </style>
 </head>
 <body>
@@ -5504,6 +5546,17 @@ window.TRAINING_V2 = (function () {
     return '';
   }
 
+  function todayLocalIso() {
+    const d = new Date();
+    return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+  }
+
+  function stampSlotDate(w, slotId, nowIso) {
+    if (!w.dates || !w.dates[slotId]) {
+      CORE.recordScalarField(w, 'dates', slotId, todayLocalIso(), nowIso);
+    }
+  }
+
   /* ── 渲染课表视图 ── */
   function renderWorkout() {
     const splitCfg = getSplitConfig(state.split);
@@ -5602,6 +5655,7 @@ window.TRAINING_V2 = (function () {
         const isWarmup = item.block === 'warmup';
         const overloadHtml = renderOverloadTagHtml(ev, lastW, isWarmup);
         const userNote = weekData.notes?.[item.slotId] || '';
+        const trainedDate = weekData.dates?.[item.slotId] || '';
         const noteExpanded = openNoteSlots.has(item.slotId) || Boolean(userNote);
         const showRepInputs = !isWarmup && ev.upperBound != null;
 
@@ -5625,6 +5679,7 @@ window.TRAINING_V2 = (function () {
                 <button type="button" class="name-trigger" data-open-demo="${move.id}" data-demo-slot="${item.slotId}">${esc(move.name)}</button>
                 <button type="button" class="tag tag-demo" data-open-demo="${move.id}" data-demo-slot="${item.slotId}">图示 ${move.frames.length}帧</button>
                 <span class="tag">${esc(move.equipment)}</span>
+                ${trainedDate ? `<button type="button" class="tag tag-date" data-toggle-note="${item.slotId}" title="训练日期（点击可修改或清空）">${esc(trainedDate)}</button>` : ''}
                 ${item.isSwapped ? '<span class="tag tag-swapped">已替换</span>' : ''}
                 <span class="overload-slot" data-overload-slot="${item.slotId}">${overloadHtml}</span>
               </div>
@@ -5654,11 +5709,16 @@ window.TRAINING_V2 = (function () {
                 <span>kg</span>
               </label>` : ''}
               <button type="button" class="rest-btn" data-start-rest="${item.rx.rest}" data-rest-name="${esc(move.name)}">休 ${item.rx.rest}s</button>
-              <button type="button" class="note-toggle-btn${userNote ? ' has-note' : ''}" data-toggle-note="${item.slotId}" aria-expanded="${noteExpanded}">备注</button>
+              <button type="button" class="note-toggle-btn${userNote || trainedDate ? ' has-note' : ''}" data-toggle-note="${item.slotId}" aria-expanded="${noteExpanded}">备注/日期</button>
             </div>
           </div>
 
           ${noteExpanded ? `<div class="user-note-row">
+            <label class="slot-date-edit">
+              <span>日期</span>
+              <input type="date" data-date-slot="${item.slotId}" value="${esc(trainedDate)}" aria-label="${esc(move.name)} 训练日期">
+              ${trainedDate ? `<button type="button" class="link-btn" data-clear-date-slot="${item.slotId}">清空</button>` : '<span class="slot-date-empty">未记日期</span>'}
+            </label>
             <input type="text" data-note-slot="${item.slotId}" value="${esc(userNote)}" placeholder="记录安全杆孔位、体感或左右侧差异（自动保存）" aria-label="${esc(move.name)} 个人备注">
           </div>` : ''}
         </article>`;
@@ -6411,6 +6471,7 @@ window.TRAINING_V2 = (function () {
       const upper = String(fillBtn.dataset.upper || '');
       const w = ensureWeek(state.activeWeek);
       stampSlotTarget(w, state.activeSession, slotId, state.mode, nowIso);
+      stampSlotDate(w, slotId, nowIso);
       for (let i = 0; i < setsCount; i++) {
         CORE.recordSetChange(w, slotId, i, true, setsCount, nowIso);
         CORE.recordRepChange(w, slotId, i, upper, setsCount, nowIso);
@@ -6434,6 +6495,7 @@ window.TRAINING_V2 = (function () {
       const arr = getSetChecks(state.activeWeek, slotId, totalDots);
       const nextVal = !arr[setIdx];
       stampSlotTarget(w, state.activeSession, slotId, state.mode, nowIso);
+      if (nextVal) stampSlotDate(w, slotId, nowIso);
       CORE.recordSetChange(w, slotId, setIdx, nextVal, totalDots, nowIso);
 
       const moveId = row.dataset.moveId;
@@ -6445,6 +6507,17 @@ window.TRAINING_V2 = (function () {
       if (nextVal && state.autoTimer) {
         startRestTimer(Number(dot.dataset.rest) || 90, dot.dataset.moveName);
       }
+      return;
+    }
+
+    const clearDateBtn = e.target.closest('[data-clear-date-slot]');
+    if (clearDateBtn) {
+      const slotId = clearDateBtn.dataset.clearDateSlot;
+      const w = ensureWeek(state.activeWeek);
+      CORE.recordScalarField(w, 'dates', slotId, '');
+      saveState();
+      renderWorkout();
+      showToast('已清空该动作记录日期');
       return;
     }
 
@@ -6485,6 +6558,7 @@ window.TRAINING_V2 = (function () {
 
       // 输入有效次数时自动勾选对应组（保持输入焦点不重绘整行）
       if (cleanVal) {
+        stampSlotDate(w, slotId, nowIso);
         const checks = getSetChecks(state.activeWeek, slotId, totalDots);
         if (!checks[setIdx]) {
           CORE.recordSetChange(w, slotId, setIdx, true, totalDots, nowIso);
@@ -6516,6 +6590,16 @@ window.TRAINING_V2 = (function () {
       wInput.placeholder = lastW ? `上次 ${lastW.weight}` : '参考';
       refreshRowOverloadBadge(wInput.closest('.ex-row'), slotId, moveId);
       saveState();
+      return;
+    }
+
+    const dInput = e.target.closest('[data-date-slot]');
+    if (dInput) {
+      const slotId = dInput.dataset.dateSlot;
+      const w = ensureWeek(state.activeWeek);
+      CORE.recordScalarField(w, 'dates', slotId, dInput.value || '');
+      saveState();
+      renderWorkout();
       return;
     }
 

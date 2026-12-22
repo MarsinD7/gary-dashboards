@@ -10,10 +10,15 @@ const GAME_STATUSES = ['未确认', '未玩', '游玩中', '已玩', '已通关'
 const PLAYED_STATUSES = new Set(['游玩中', '已玩', '已通关', '搁置']);
 const GAME_PREFS = ['喜欢', '一般', '不喜欢'];
 const by = id => document.getElementById(id);
-const state = {view:'library',recordGroup:'played',status:'all',count:pageSize,pick:'short',aaaGenre:'all'};
+const state = {view:'library',recordGroup:'played',status:'all',count:pageSize,pick:'short',aaaGenre:'all',backfillMode:false};
 let records = readRecords();
 let activeGame = null;
 let activeDevice = null;
+
+function todayLocalIso() {
+  const d = new Date();
+  return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+}
 
 const picks = {
   short:[
@@ -401,6 +406,11 @@ function openGame(id, device) {
       <h3>${game.score ? 'APEX 388 怎么玩' : '条目说明'}</h3>
       <p>${escapeHtml(game.advice)}</p>
       ${notionDetailHtml}
+      ${game.score ? `<div class="detail-date-row">
+        <label class="detail-date-label">上次体验<input type="date" class="detail-date-input" data-last-date="${escapeHtml(game.id)}" value="${escapeHtml(rec?.lastExperienceDate || '')}" aria-label="${escapeHtml(game.name)} 上次体验日期"></label>
+        <span class="detail-date-hint">${rec?.lastExperienceDate ? '' : '日期不详（不自动补录）'}</span>
+        ${rec?.lastExperienceDate ? `<button type="button" class="mark detail-date-clear" data-clear-date="${escapeHtml(game.id)}">清空</button>` : ''}
+      </div>` : ''}
       <div class="bottom">${markButtons(game)}</div>
       <div class="sources">${link(store,steamLabel)}${link(large?.source,'官方 PC 配置')}${link(review?.[1],review?.[2] || '媒体来源')}${link(player?.[2],player?.[3])}${link(reviewStatus?.[0],'媒体评测页')}${link(story?.[2],storyLabel || '时长来源')}</div>
       <p class="detail-note">${notes.map(escapeHtml).join('　·　')}</p>
@@ -409,10 +419,21 @@ function openGame(id, device) {
   if (!by('detail').open) by('detail').showModal();
 }
 
-function updateGameMark(id, changes, focusInfo, inDialog) {
+function updateGameMark(id, rawChanges, focusInfo, inDialog) {
   const game = byId.get(id);
   if (!game?.score) return;
   const prev = recordFor(id) || deriveMark({});
+  const changes = { ...rawChanges };
+  // P1-7: auto-record 上次体验 = today when moving into an active/played status unless in backfill mode
+  if (
+    Object.hasOwn(changes, 'status') &&
+    PLAYED_STATUSES.has(changes.status) &&
+    changes.status !== prev.status &&
+    !Object.hasOwn(changes, 'lastExperienceDate') &&
+    !state.backfillMode
+  ) {
+    changes.lastExperienceDate = todayLocalIso();
+  }
   const next = deriveMark({
     ...prev,
     ...changes,
@@ -431,7 +452,7 @@ function updateGameMark(id, changes, focusInfo, inDialog) {
     before.preference = prev.preference;
   }
   if (Object.hasOwn(changes, 'lastExperienceDate')) {
-    patch.lastExperienceDate = changes.lastExperienceDate;
+    patch.lastExperienceDate = changes.lastExperienceDate || '';
     before.lastExperienceDate = prev.lastExperienceDate || '';
   }
 
@@ -538,7 +559,17 @@ for (const dialog of document.querySelectorAll('dialog')) {
     if (event.target === dialog) dialog.close();
   });
 }
+by('backfill-mode')?.addEventListener('change', event => {
+  state.backfillMode = Boolean(event.target.checked);
+  updateSyncFooter(state.backfillMode ? '已开启补录模式：更新游戏状态时不自动填写今天日期' : '');
+});
 document.addEventListener('change', event => {
+  const dateInput = event.target.closest('[data-last-date]');
+  if (dateInput) {
+    const id = dateInput.dataset.lastDate;
+    updateGameMark(id, { lastExperienceDate: dateInput.value || '' }, null, true);
+    return;
+  }
   const sel = event.target.closest('[data-status-select]');
   if (!sel) return;
   const id = sel.dataset.statusSelect;
@@ -548,6 +579,10 @@ document.addEventListener('change', event => {
 document.addEventListener('click',event => {
   const hit = event.target.closest('button');
   if (!hit) return;
+  if (hit.dataset.clearDate) {
+    updateGameMark(hit.dataset.clearDate, { lastExperienceDate: '' }, null, true);
+    return;
+  }
   if (hit.dataset.pref && hit.dataset.id) {
     const id = hit.dataset.id;
     const prev = recordFor(id);

@@ -80,6 +80,13 @@ export function getMultiSelect(prop) {
   return prop.multi_select.map((o) => String(o?.name || "").trim()).filter(Boolean);
 }
 
+export function getDate(prop) {
+  if (!prop || typeof prop !== "object") return "";
+  const raw = String(prop.date?.start || "").trim();
+  const match = raw.match(/^(\d{4}-\d{2}-\d{2})/);
+  return match ? match[1] : "";
+}
+
 export function getUpdated(page) {
   const props = page?.properties || {};
   const propTime =
@@ -233,6 +240,21 @@ export function urlProp(val) {
     // invalid URL ignored
   }
   return { url: null };
+}
+
+export function normalizeIsoDate(val) {
+  const clean = String(val ?? "").trim();
+  if (!clean) return "";
+  const match = clean.match(/^(\d{4}-\d{2}-\d{2})/);
+  if (!match) return "";
+  const iso = match[1];
+  const parsed = Date.parse(`${iso}T00:00:00Z`);
+  return Number.isNaN(parsed) ? "" : iso;
+}
+
+export function dateProp(val) {
+  const clean = normalizeIsoDate(val);
+  return { date: clean ? { start: clean } : null };
 }
 
 // ---------- Constants & Mappings ----------
@@ -437,6 +459,9 @@ function transformBooksLibrary(pages, baseBooks, syncedAt) {
     const extUrl = getUrl(props["评分出处"]);
     const parsedRatings = parseExternalRatings(extText, extUrl);
     const safeExtUrl = isSafePublicReferenceUrl(extUrl) ? extUrl : "";
+    const startDate = getDate(props["开始日期"]);
+    const endDate = getDate(props["结束日期"]);
+    const lastExperienceDate = getDate(props["上次体验"]);
     const updated = getUpdated(page) || syncedAt;
 
     const meta = { pageId, rawStatus, rawPreference: preference, rawProgress: progressText, rawReason: reason, title: zh || en };
@@ -460,6 +485,9 @@ function transformBooksLibrary(pages, baseBooks, syncedAt) {
         versionScope,
         tags,
         summary,
+        startDate,
+        endDate,
+        lastExperienceDate,
         updated,
       };
       if (coverUrl) rec.cover = coverUrl;
@@ -529,6 +557,9 @@ function transformBooksLibrary(pages, baseBooks, syncedAt) {
           reason,
           nextStep,
           shelf,
+          startDate,
+          endDate,
+          lastExperienceDate,
           updated,
         },
       });
@@ -582,6 +613,9 @@ function transformCosmic(pages, catalogBooks, syncedAt) {
     const reviewOnly = getText(props["读后感"]).slice(0, 12000);
     // Use 读后感 directly when present; fall back to joined note only for display when 读后感 is empty
     const review = reviewOnly || joinUniqueNotes([rawReason], 12000);
+    const startDate = getDate(props["开始日期"]);
+    const endDate = getDate(props["结束日期"]);
+    const lastExperienceDate = getDate(props["上次体验"]);
 
     records[id] = {
       pageId,
@@ -591,6 +625,9 @@ function transformCosmic(pages, catalogBooks, syncedAt) {
       rating,
       progress,
       review,
+      startDate,
+      endDate,
+      lastExperienceDate,
       updated: getUpdated(page) || syncedAt,
     };
     pageIndex.set(id, meta);
@@ -776,6 +813,7 @@ function transformSeries(pages, catalogShows, syncedAt) {
     const status = SERIES_STATUS_TO_FRONT[rawStatus] || "none";
     const favorite = preference === "喜欢";
     const rating = clampRating10(getNumber(props["个人评分（10分）"]));
+    const lastExperienceDate = getDate(props["上次体验"]);
     const updated = getUpdated(page) || syncedAt;
 
     const meta = {
@@ -799,6 +837,7 @@ function transformSeries(pages, catalogShows, syncedAt) {
       reason: reasonText,
       note: reasonText,
       nextStep,
+      lastExperienceDate,
       updated,
     };
 
@@ -905,6 +944,7 @@ function transformSteam(pages, steamGames, syncedAt) {
     const rating = clampRating10(getNumber(props["个人评分（10分）"]));
     const progress = getText(props["当前进度"]).slice(0, 2000);
     const reason = getText(props["喜好理由"]).slice(0, 4000);
+    const lastExperienceDate = getDate(props["上次体验"]);
 
     records[id] = {
       pageId,
@@ -916,6 +956,7 @@ function transformSteam(pages, steamGames, syncedAt) {
       rating,
       progress,
       reason,
+      lastExperienceDate,
       updated: getUpdated(page) || syncedAt,
     };
     pageIndex.set(id, meta);
@@ -1109,6 +1150,15 @@ export function buildNotionPatch(dashboard, patch, existingMeta = {}) {
     if (Object.hasOwn(patch, "summary")) {
       properties["无剧透简介"] = richTextProp(patch.summary, 1000);
     }
+    if (Object.hasOwn(patch, "startDate")) {
+      properties["开始日期"] = dateProp(patch.startDate);
+    }
+    if (Object.hasOwn(patch, "endDate")) {
+      properties["结束日期"] = dateProp(patch.endDate);
+    }
+    if (Object.hasOwn(patch, "lastExperienceDate")) {
+      properties["上次体验"] = dateProp(patch.lastExperienceDate);
+    }
     return properties;
   }
 
@@ -1145,6 +1195,15 @@ export function buildNotionPatch(dashboard, patch, existingMeta = {}) {
     if (Object.hasOwn(patch, "review")) {
       properties["读后感"] = richTextProp(patch.review, 12000);
     }
+    if (Object.hasOwn(patch, "startDate")) {
+      properties["开始日期"] = dateProp(patch.startDate);
+    }
+    if (Object.hasOwn(patch, "endDate")) {
+      properties["结束日期"] = dateProp(patch.endDate);
+    }
+    if (Object.hasOwn(patch, "lastExperienceDate")) {
+      properties["上次体验"] = dateProp(patch.lastExperienceDate);
+    }
     return properties;
   }
 
@@ -1175,6 +1234,9 @@ export function buildNotionPatch(dashboard, patch, existingMeta = {}) {
     }
     if (Object.hasOwn(patch, "nextStep")) {
       properties["下一步"] = richTextProp(patch.nextStep, 1000);
+    }
+    if (Object.hasOwn(patch, "lastExperienceDate")) {
+      properties["上次体验"] = dateProp(patch.lastExperienceDate);
     }
     return properties;
   }
@@ -1230,6 +1292,9 @@ export function buildNotionPatch(dashboard, patch, existingMeta = {}) {
     }
     if (Object.hasOwn(patch, "reason")) {
       properties["喜好理由"] = richTextProp(patch.reason, 4000);
+    }
+    if (Object.hasOwn(patch, "lastExperienceDate")) {
+      properties["上次体验"] = dateProp(patch.lastExperienceDate);
     }
     return properties;
   }
@@ -1405,6 +1470,15 @@ export function buildNotionCreateProperties(dashboard, item) {
         };
       }
     }
+    if (normalizeIsoDate(item.startDate)) {
+      properties["开始日期"] = dateProp(item.startDate);
+    }
+    if (normalizeIsoDate(item.endDate)) {
+      properties["结束日期"] = dateProp(item.endDate);
+    }
+    if (normalizeIsoDate(item.lastExperienceDate)) {
+      properties["上次体验"] = dateProp(item.lastExperienceDate);
+    }
     return properties;
   }
 
@@ -1421,6 +1495,7 @@ export function buildNotionCreateProperties(dashboard, item) {
       properties["Steam App ID"] = numberProp(Number(item.app));
     }
     const patchProps = buildNotionPatch("steam", item, {});
+    if (patchProps["上次体验"] && !patchProps["上次体验"].date) delete patchProps["上次体验"];
     Object.assign(properties, patchProps);
     return properties;
   }
@@ -1460,6 +1535,7 @@ export function buildNotionCreateProperties(dashboard, item) {
       properties["来源"] = urlProp(item.source);
     }
     const patchProps = buildNotionPatch("series", item, {});
+    if (patchProps["上次体验"] && !patchProps["上次体验"].date) delete patchProps["上次体验"];
     Object.assign(properties, patchProps);
     return properties;
   }

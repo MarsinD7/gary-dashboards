@@ -308,4 +308,11 @@ dialog::backdrop{background:#070e0cbd;backdrop-filter:blur(4px)}
   .status-select{min-width:78px;font-size:.79rem}
   .pref-btn{padding:4px 6px;font-size:.76rem}
 }
+.backfill-toggle:has(input:checked){color:var(--accent);font-weight:700}
+.detail-date-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:14px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#131919}
+.detail-date-label{display:inline-flex;align-items:center;gap:8px;font-size:.86rem;color:var(--muted)}
+.detail-date-input{background:#0e1414;color:var(--text);border:1px solid #44524e;border-radius:7px;padding:5px 8px;font-size:.85rem}
+.detail-date-hint{font-size:.8rem;color:var(--muted)}
+.detail-date-clear{min-height:30px!important;padding:3px 9px!important;font-size:.8rem!important}
+
 

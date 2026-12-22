@@ -674,6 +674,17 @@
     return '';
   }
 
+  function todayLocalIso() {
+    const d = new Date();
+    return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+  }
+
+  function stampSlotDate(w, slotId, nowIso) {
+    if (!w.dates || !w.dates[slotId]) {
+      CORE.recordScalarField(w, 'dates', slotId, todayLocalIso(), nowIso);
+    }
+  }
+
   /* ── 渲染课表视图 ── */
   function renderWorkout() {
     const splitCfg = getSplitConfig(state.split);
@@ -772,6 +783,7 @@
         const isWarmup = item.block === 'warmup';
         const overloadHtml = renderOverloadTagHtml(ev, lastW, isWarmup);
         const userNote = weekData.notes?.[item.slotId] || '';
+        const trainedDate = weekData.dates?.[item.slotId] || '';
         const noteExpanded = openNoteSlots.has(item.slotId) || Boolean(userNote);
         const showRepInputs = !isWarmup && ev.upperBound != null;
 
@@ -795,6 +807,7 @@
                 <button type="button" class="name-trigger" data-open-demo="${move.id}" data-demo-slot="${item.slotId}">${esc(move.name)}</button>
                 <button type="button" class="tag tag-demo" data-open-demo="${move.id}" data-demo-slot="${item.slotId}">图示 ${move.frames.length}帧</button>
                 <span class="tag">${esc(move.equipment)}</span>
+                ${trainedDate ? `<button type="button" class="tag tag-date" data-toggle-note="${item.slotId}" title="训练日期（点击可修改或清空）">${esc(trainedDate)}</button>` : ''}
                 ${item.isSwapped ? '<span class="tag tag-swapped">已替换</span>' : ''}
                 <span class="overload-slot" data-overload-slot="${item.slotId}">${overloadHtml}</span>
               </div>
@@ -824,11 +837,16 @@
                 <span>kg</span>
               </label>` : ''}
               <button type="button" class="rest-btn" data-start-rest="${item.rx.rest}" data-rest-name="${esc(move.name)}">休 ${item.rx.rest}s</button>
-              <button type="button" class="note-toggle-btn${userNote ? ' has-note' : ''}" data-toggle-note="${item.slotId}" aria-expanded="${noteExpanded}">备注</button>
+              <button type="button" class="note-toggle-btn${userNote || trainedDate ? ' has-note' : ''}" data-toggle-note="${item.slotId}" aria-expanded="${noteExpanded}">备注/日期</button>
             </div>
           </div>
 
           ${noteExpanded ? `<div class="user-note-row">
+            <label class="slot-date-edit">
+              <span>日期</span>
+              <input type="date" data-date-slot="${item.slotId}" value="${esc(trainedDate)}" aria-label="${esc(move.name)} 训练日期">
+              ${trainedDate ? `<button type="button" class="link-btn" data-clear-date-slot="${item.slotId}">清空</button>` : '<span class="slot-date-empty">未记日期</span>'}
+            </label>
             <input type="text" data-note-slot="${item.slotId}" value="${esc(userNote)}" placeholder="记录安全杆孔位、体感或左右侧差异（自动保存）" aria-label="${esc(move.name)} 个人备注">
           </div>` : ''}
         </article>`;
@@ -1581,6 +1599,7 @@
       const upper = String(fillBtn.dataset.upper || '');
       const w = ensureWeek(state.activeWeek);
       stampSlotTarget(w, state.activeSession, slotId, state.mode, nowIso);
+      stampSlotDate(w, slotId, nowIso);
       for (let i = 0; i < setsCount; i++) {
         CORE.recordSetChange(w, slotId, i, true, setsCount, nowIso);
         CORE.recordRepChange(w, slotId, i, upper, setsCount, nowIso);
@@ -1604,6 +1623,7 @@
       const arr = getSetChecks(state.activeWeek, slotId, totalDots);
       const nextVal = !arr[setIdx];
       stampSlotTarget(w, state.activeSession, slotId, state.mode, nowIso);
+      if (nextVal) stampSlotDate(w, slotId, nowIso);
       CORE.recordSetChange(w, slotId, setIdx, nextVal, totalDots, nowIso);
 
       const moveId = row.dataset.moveId;
@@ -1615,6 +1635,17 @@
       if (nextVal && state.autoTimer) {
         startRestTimer(Number(dot.dataset.rest) || 90, dot.dataset.moveName);
       }
+      return;
+    }
+
+    const clearDateBtn = e.target.closest('[data-clear-date-slot]');
+    if (clearDateBtn) {
+      const slotId = clearDateBtn.dataset.clearDateSlot;
+      const w = ensureWeek(state.activeWeek);
+      CORE.recordScalarField(w, 'dates', slotId, '');
+      saveState();
+      renderWorkout();
+      showToast('已清空该动作记录日期');
       return;
     }
 
@@ -1655,6 +1686,7 @@
 
       // 输入有效次数时自动勾选对应组（保持输入焦点不重绘整行）
       if (cleanVal) {
+        stampSlotDate(w, slotId, nowIso);
         const checks = getSetChecks(state.activeWeek, slotId, totalDots);
         if (!checks[setIdx]) {
           CORE.recordSetChange(w, slotId, setIdx, true, totalDots, nowIso);
@@ -1686,6 +1718,16 @@
       wInput.placeholder = lastW ? `上次 ${lastW.weight}` : '参考';
       refreshRowOverloadBadge(wInput.closest('.ex-row'), slotId, moveId);
       saveState();
+      return;
+    }
+
+    const dInput = e.target.closest('[data-date-slot]');
+    if (dInput) {
+      const slotId = dInput.dataset.dateSlot;
+      const w = ensureWeek(state.activeWeek);
+      CORE.recordScalarField(w, 'dates', slotId, dInput.value || '');
+      saveState();
+      renderWorkout();
       return;
     }
 

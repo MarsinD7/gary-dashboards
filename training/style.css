@@ -2316,3 +2316,45 @@ a {
     border-color: #CCC;
   }
 }
+
+/* P1-7: Training slot date badge & editor */
+.tag-date {
+  background: rgba(45, 106, 79, 0.12);
+  color: var(--green, #2d6a4f);
+  border: 1px solid rgba(45, 106, 79, 0.28);
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.tag-date:hover {
+  background: rgba(45, 106, 79, 0.2);
+}
+.user-note-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.user-note-row > input[data-note-slot] {
+  flex: 1 1 220px;
+}
+.slot-date-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: var(--ink-muted, #666);
+  white-space: nowrap;
+}
+.slot-date-edit input[type="date"] {
+  font: inherit;
+  padding: 4px 7px;
+  border: 1px solid var(--border, #d8d1c5);
+  border-radius: 6px;
+  background: var(--surface, #fff);
+  color: var(--ink, #1f1c18);
+}
+.slot-date-empty {
+  font-size: 0.75rem;
+  color: var(--ink-muted, #888);
+}
+

@@ -195,6 +195,9 @@
           <label class="check" id="extra-only-wrap" hidden>
             <input id="extra-only" type="checkbox"> 只看榜单外剧集
           </label>
+          <label class="check backfill-toggle" title="补录过往剧集时开启：改状态或进度不自动填今天">
+            <input id="backfill-mode" type="checkbox"> 补录旧作品（不自动记今天）
+          </label>
           <button class="text-btn" id="reset-filters" type="button">重置筛选</button>
         </div>
       </div>
@@ -304,7 +307,10 @@
           <label>类型（逗号分隔）<input name="genres" type="text" maxlength="120" placeholder="如：悬疑, 剧情, 犯罪"></label>
           <label>IMDb ID（选填）<input name="imdbId" type="text" maxlength="20" placeholder="如 tt11280740"></label>
         </div>
-        <label class="check inline-check"><input name="finished" type="checkbox" checked> 该剧已完结</label>
+        <div class="form-grid-2">
+          <label>上次体验日期（选填 · 默认留空 = 日期不详）<input name="lastExperienceDate" type="date"></label>
+          <label class="check inline-check" style="align-self:end;padding-bottom:8px"><input name="finished" type="checkbox" checked> 该剧已完结</label>
+        </div>
         <label>简介或一句话短评<textarea name="reason" rows="3" maxlength="2000" placeholder="记一下这部剧为什么吸引你，或看完后的第一印象"></textarea></label>
         <div class="form-footer">
           <button type="button" class="action" data-close>取消</button>

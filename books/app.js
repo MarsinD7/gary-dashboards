@@ -60,6 +60,7 @@
     popoverBookId: null,
     activeModalBookId: null,
     activeModalIsDiscovery: false,
+    backfillMode: false,
   };
 
   // ==================== Helpers ====================
@@ -192,12 +193,15 @@
       review: '',
       reason: '',
       nextStep: '',
+      startDate: '',
+      endDate: '',
+      lastExperienceDate: '',
       updated: '',
     };
     const notionRec = state.notionSync.records[book.id] || (book.notionId ? state.notionSync.records[book.notionId] : null);
     const localRec = state.localStore.records[book.id];
 
-    let rec = { ...init };
+    let rec = { startDate: '', endDate: '', lastExperienceDate: '', ...init };
     let tags = Array.isArray(book.tags) ? book.tags.slice() : [];
     let shelf = book.shelf || '';
     let collectionSources = Array.isArray(book.collectionSources) ? book.collectionSources.slice() : [];
@@ -218,6 +222,9 @@
         review: notionRec.review !== undefined ? notionRec.review : rec.review,
         reason: notionRec.reason !== undefined ? notionRec.reason : rec.reason,
         nextStep: notionRec.nextStep !== undefined ? notionRec.nextStep : rec.nextStep,
+        startDate: notionRec.startDate !== undefined ? notionRec.startDate : (rec.startDate || ''),
+        endDate: notionRec.endDate !== undefined ? notionRec.endDate : (rec.endDate || ''),
+        lastExperienceDate: notionRec.lastExperienceDate !== undefined ? notionRec.lastExperienceDate : (rec.lastExperienceDate || ''),
         updated: notionRec.updated || rec.updated,
       };
       if (Array.isArray(notionRec.tags) && notionRec.tags.length > 0) {
@@ -300,11 +307,31 @@
     return { externalRatingsText: parts.join(' / '), ratingSourceUrl: sourceUrl };
   }
 
-  function updateBookRecord(bookId, patch) {
+  function todayLocalIso() {
+    const d = new Date();
+    return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+  }
+
+  function updateBookRecord(bookId, rawPatch) {
     const all = getAllLibraryBooks();
     const book = all.find((b) => b.id === bookId);
     if (!book) return;
     const current = getBookEffective(book).record;
+    const patch = { ...rawPatch };
+
+    // P1-7: auto-record 开始日期 (on -> reading, if empty) and 结束日期 (on -> read, if empty), unless backfillMode is on
+    if (!state.backfillMode) {
+      if (patch.status === 'reading' && !Object.hasOwn(patch, 'startDate') && !current.startDate) {
+        patch.startDate = todayLocalIso();
+      }
+      if (patch.status === 'read' && !Object.hasOwn(patch, 'endDate') && !current.endDate) {
+        patch.endDate = todayLocalIso();
+        if (!Object.hasOwn(patch, 'lastExperienceDate')) {
+          patch.lastExperienceDate = patch.endDate;
+        }
+      }
+    }
+
     const next = {
       ...current,
       ...patch,
@@ -331,6 +358,10 @@
     const remotePatch = { ...patch };
     if (patch.preference !== undefined) remotePatch.preference = next.preference;
     else if (patch.favorite !== undefined) remotePatch.favorite = next.favorite;
+    const before = {};
+    for (const k of Object.keys(remotePatch)) {
+      if (Object.hasOwn(current, k)) before[k] = current[k];
+    }
     const pageId = book.notionId || state.notionSync.records[book.id]?.pageId || '';
     const ext = buildExternalRatingMeta(book);
     window.GaryNotionSync?.push('books', {
@@ -353,6 +384,7 @@
           }
         : undefined,
       patch: remotePatch,
+      before,
     });
   }
 
@@ -1681,6 +1713,23 @@
             </label>
           </div>
 
+          <div class="field-row field-row-2">
+            <div class="field">
+              <span class="field-label"><span>开始日期</span>${rec.startDate ? '' : '<span class="muted-text">日期不详</span>'}</span>
+              <div class="date-input-row">
+                <input type="date" name="startDate" value="${esc(rec.startDate || '')}">
+                <button type="button" class="btn btn-ghost btn-xs" data-clear-modal-date="startDate">清空</button>
+              </div>
+            </div>
+            <div class="field">
+              <span class="field-label"><span>结束日期</span>${rec.endDate ? '' : '<span class="muted-text">日期不详</span>'}</span>
+              <div class="date-input-row">
+                <input type="date" name="endDate" value="${esc(rec.endDate || '')}">
+                <button type="button" class="btn btn-ghost btn-xs" data-clear-modal-date="endDate">清空</button>
+              </div>
+            </div>
+          </div>
+
           <label class="field">
             <span class="field-label">评论 · 喜好理由${canJournal ? '' : '（登录同步后可编辑）'}</span>
             <input type="text" name="reason" maxlength="4000" ${canJournal ? '' : 'disabled'} placeholder="例如：多线伏笔收束极爽，合上书后劲很足" value="${esc(rec.reason || '')}">
@@ -1773,6 +1822,16 @@
         });
       });
 
+      form.querySelectorAll('[data-clear-modal-date]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const field = btn.dataset.clearModalDate;
+          if (form.elements[field]) {
+            form.elements[field].value = '';
+            form.elements[field].dataset.explicitClear = '1';
+          }
+        });
+      });
+
       const ta = document.getElementById('modalReviewTextarea');
       const cnt = document.getElementById('reviewCharCount');
       if (ta && cnt) {
@@ -1805,7 +1864,7 @@
         const rawRating = String(form.elements.rating.value || '').trim();
         const parsedRating = rawRating === '' ? null : Math.max(0, Math.min(10, Math.round(Number(rawRating) * 2) / 2));
         const pref = form.elements.preference.value;
-        updateBookRecord(book.id, {
+        const submitPatch = {
           status: form.elements.status.value || 'unknown',
           preference: pref,
           favorite: pref === '喜欢',
@@ -1815,7 +1874,16 @@
           ...(canJournal && form.elements.reason.value !== form.elements.reason.defaultValue ? {reason: form.elements.reason.value.trim()} : {}),
           ...(canJournal && form.elements.review.value !== form.elements.review.defaultValue ? {review: form.elements.review.value.trim()} : {}),
           nextStep: form.elements.nextStep.value.trim(),
-        });
+        };
+        const sdEl = form.elements.startDate;
+        if (sdEl && (sdEl.value !== sdEl.defaultValue || sdEl.dataset.explicitClear === '1')) {
+          submitPatch.startDate = sdEl.value || '';
+        }
+        const edEl = form.elements.endDate;
+        if (edEl && (edEl.value !== edEl.defaultValue || edEl.dataset.explicitClear === '1')) {
+          submitPatch.endDate = edEl.value || '';
+        }
+        updateBookRecord(book.id, submitPatch);
         dlg.close();
         showToast(`已保存《${book.title}》的阅读记录`);
       });
@@ -2296,6 +2364,8 @@
       const rating = ratingRaw !== '' ? Math.max(0, Math.min(10, Math.round(Number(ratingRaw) * 2) / 2)) : null;
       const pref = addForm.elements.preference.value;
       const review = addForm.elements.review.value.trim();
+      const startDate = String(addForm.elements.startDate?.value || '').trim();
+      const endDate = String(addForm.elements.endDate?.value || '').trim();
       if (review && !window.GaryNotionSync.journalReady()) return showToast('请先登录并同步，再填写感受');
 
       const ratings = {};
@@ -2342,6 +2412,9 @@
           review,
           reason: '',
           nextStep: '',
+          startDate,
+          endDate,
+          lastExperienceDate: endDate || '',
           updated: new Date().toISOString(),
         },
       };
@@ -2352,27 +2425,35 @@
       renderAll();
 
       const ext = buildExternalRatingMeta(newBook);
+      const createItem = {
+        id,
+        title,
+        author,
+        year,
+        partition,
+        tags: newBook.tags,
+        summary,
+        status,
+        preference: pref,
+        favorite: pref === '喜欢',
+        rating,
+        review,
+        ...ext,
+      };
+      if (startDate) createItem.startDate = startDate;
+      if (endDate) createItem.endDate = endDate;
       window.GaryNotionSync?.create('books', {
         id,
         title,
         en: '',
-        item: {
-          id,
-          title,
-          author,
-          year,
-          partition,
-          tags: newBook.tags,
-          summary,
-          status,
-          preference: pref,
-          favorite: pref === '喜欢',
-          rating,
-          review,
-          ...ext,
-        },
+        item: createItem,
       });
       showToast(`已将《${title}》加入个人阅读书库`);
+    });
+
+    document.getElementById('backfillModeToggle')?.addEventListener('change', (e) => {
+      state.backfillMode = Boolean(e.target.checked);
+      showToast(state.backfillMode ? '已开启补录模式：改状态不自动填写今天日期' : '已关闭补录模式');
     });
 
     // Backup Modal

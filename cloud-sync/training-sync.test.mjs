@@ -245,3 +245,19 @@ test("P0-3: short mode completion hits overload, full mode missing 1 set does no
   assert.equal(evLegacy.hitOverload, false);
 });
 
+test("P1-7: training slot dates sync across devices and clearing date writes tombstone without resurrecting", () => {
+  const base = CORE.normalizeWeekObj({});
+  CORE.recordScalarField(base, "dates", "ch-p1", "2026-12-21", "2026-12-21T10:00:00.000Z");
+
+  const devA = { updatedAt: "2026-12-22T02:00:00.000Z", weeks: { "2026-W52": structuredClone(base) } };
+  CORE.recordScalarField(devA.weeks["2026-W52"], "dates", "ch-p1", "", "2026-12-22T02:00:00.000Z");
+
+  const devB = { updatedAt: "2026-12-22T01:00:00.000Z", weeks: { "2026-W52": structuredClone(base) } };
+  CORE.recordScalarField(devB.weeks["2026-W52"], "dates", "bk-p1", "2026-12-22", "2026-12-22T01:00:00.000Z");
+
+  const merged = CORE.mergeTrainingStates(devB, devA);
+  assert.equal(merged.weeks["2026-W52"].dates["ch-p1"], undefined);
+  assert.equal(merged.weeks["2026-W52"].dates["bk-p1"], "2026-12-22");
+});
+
+
