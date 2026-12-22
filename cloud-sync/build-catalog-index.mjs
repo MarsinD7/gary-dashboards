@@ -1,18 +1,9 @@
-import { execFileSync } from "node:child_process";
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, "..");
-const TARBALL = path.join(REPO_ROOT, "dashboards-site.tar.gz");
-
-function extractFromTar(entryPath) {
-  return execFileSync("tar", ["-xOzf", TARBALL, entryPath], {
-    encoding: "utf8",
-    maxBuffer: 20 * 1024 * 1024,
-  });
-}
 
 function parseJsAssignment(raw, regex, label) {
   const m = raw.match(regex);
@@ -28,10 +19,10 @@ async function main() {
   } catch {
     musicData = { tracks: [] };
   }
-  const cosmicRaw = extractFromTar("site/cosmic/data.js");
-  const seriesRaw = extractFromTar("site/series/catalog.js");
-  const steamRaw = extractFromTar("site/steam/games.js");
-  const spireRaw = extractFromTar("site/spire/cards.json");
+  const cosmicRaw = await readFile(path.join(REPO_ROOT, "cosmic", "data.js"), "utf8");
+  const seriesRaw = await readFile(path.join(REPO_ROOT, "series", "catalog.js"), "utf8");
+  const steamRaw = await readFile(path.join(REPO_ROOT, "steam", "games.js"), "utf8");
+  const spireRaw = await readFile(path.join(REPO_ROOT, "spire", "cards.json"), "utf8");
 
   const cosmicCatalog = parseJsAssignment(cosmicRaw, /const\s+catalog\s*=\s*(\{[\s\S]*\})\s*;?\s*$/, "cosmic/data.js");
   const seriesCatalog = parseJsAssignment(seriesRaw, /const\s+CATALOG\s*=\s*(\[[\s\S]*\])\s*;?\s*$/, "series/catalog.js");
