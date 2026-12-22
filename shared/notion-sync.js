@@ -151,6 +151,7 @@
     try {
       localStorage.setItem(LAST_VISITED_KEY, JSON.stringify({
         id: dashboard,
+        slug: dashboard,
         path: location.pathname,
         title: document.title || dashboard,
         visitedAt: new Date().toISOString(),

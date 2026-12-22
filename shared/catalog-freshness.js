@@ -22,7 +22,7 @@
   function recordVisit(slug) {
     if (!slug || HIDDEN_SLUGS.has(slug)) return;
     try {
-      localStorage.setItem(LAST_VISITED_KEY, JSON.stringify({ slug, visitedAt: new Date().toISOString() }));
+      localStorage.setItem(LAST_VISITED_KEY, JSON.stringify({ id: slug, slug, visitedAt: new Date().toISOString() }));
     } catch {
       // ignore storage restrictions
     }
