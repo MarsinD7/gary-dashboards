@@ -16,6 +16,7 @@ const coreAssets = [
   './index.html',
   './style.css',
   './data.js',
+  './state-core.js',
   './app.js',
   './manifest.json',
   './icon.svg'
@@ -23,7 +24,7 @@ const coreAssets = [
 const mediaAssets = mediaFiles.map(f => `./media/${f}`);
 
 const swCode = `/* 力量训练手册 V3 · 全量离线缓存 Service Worker（由 build-offline.mjs 自动生成） */
-const CACHE_NAME = 'gary-strength-v3-20261219';
+const CACHE_NAME = 'gary-strength-v3-20261222';
 const CORE_ASSETS = ${JSON.stringify(coreAssets, null, 2)};
 const MEDIA_ASSETS = ${JSON.stringify(mediaAssets, null, 2)};
 
@@ -87,6 +88,7 @@ fs.writeFileSync(path.join(__dirname, 'sw.js'), swCode, 'utf8');
 const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
 const css = fs.readFileSync(path.join(__dirname, 'style.css'), 'utf8');
 const dataJs = fs.readFileSync(path.join(__dirname, 'data.js'), 'utf8');
+const stateCoreJs = fs.readFileSync(path.join(__dirname, 'state-core.js'), 'utf8');
 const appJs = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
 const iconSvg = fs.readFileSync(path.join(__dirname, 'icon.svg'), 'utf8');
 
@@ -106,8 +108,8 @@ let offlineHtml = html
   .replace(/<link rel="stylesheet" href="\.\/style\.css">/i, `<style>\n${css}\n</style>`)
   .replace(/<script defer src="\.\.\/shared\/notion-sync\.js(?:\?[^"]*)?"><\/script>\s*/i, '')
   .replace(
-    /<script defer src="\.\/data\.js"><\/script>\s*<script defer src="\.\/app\.js"><\/script>/i,
-    `<script>\nwindow.TRAINING_OFFLINE_SINGLEFILE = true;\nwindow.TRAINING_INLINE_MEDIA = ${JSON.stringify(inlineMedia)};\n</script>\n<script>\n${safeInlineScript(dataJs)}\n</script>\n<script>\n${safeInlineScript(appJs)}\n</script>`
+    /<script defer src="\.\/data\.js"><\/script>\s*<script defer src="\.\/state-core\.js"><\/script>\s*<script defer src="\.\/app\.js"><\/script>/i,
+    `<script>\nwindow.TRAINING_OFFLINE_SINGLEFILE = true;\nwindow.TRAINING_INLINE_MEDIA = ${JSON.stringify(inlineMedia)};\n</script>\n<script>\n${safeInlineScript(dataJs)}\n</script>\n<script>\n${safeInlineScript(stateCoreJs)}\n</script>\n<script>\n${safeInlineScript(appJs)}\n</script>`
   );
 
 const offlinePath = path.join(__dirname, 'training-offline.html');

@@ -66,7 +66,7 @@ jobs:
           cp legobank/index.html site/legobank/index.html
           rm -rf site/training
           mkdir -p site/training/media
-          cp training/index.html training/style.css training/app.js training/data.js training/manifest.json training/sw.js training/icon.svg training/training-offline.html site/training/
+          cp training/index.html training/style.css training/app.js training/data.js training/state-core.js training/manifest.json training/sw.js training/icon.svg training/training-offline.html site/training/
           cp -R training/media/. site/training/media/
           test -f site/.nojekyll
           test -f site/index.html
@@ -78,7 +78,7 @@ jobs:
           test -f site/training/index.html
           test -f site/training/training-offline.html
           test -f site/markets/treasury-yields.json
-          node --test tools/sync-notion.test.mjs cloud-sync/notion-codec.test.mjs
+          node --test tools/sync-notion.test.mjs cloud-sync/notion-codec.test.mjs cloud-sync/training-sync.test.mjs
           node books/build-data.mjs --check
           node music/build-data.mjs --check
           node maoku/build-data.mjs --check

@@ -39,6 +39,9 @@
     flushTimer: null,
     widget: null,
     isEmbedded: false,
+    trainingRev: null,
+    trainingSnapshots: [],
+    lastAutoPullMs: 0,
   };
 
   try {
@@ -481,6 +484,7 @@
     if (!res.ok) {
       const err = new Error(data?.error || `HTTP ${res.status}`);
       err.status = res.status;
+      err.data = data;
       throw err;
     }
     return data;
@@ -511,6 +515,10 @@
       state.authorized = true;
       liveUser = owner;
       state.lastSyncedAt = payload.syncedAt || payload.updatedAt || new Date().toISOString();
+      if (isTraining) {
+        if (typeof payload.rev === "number") state.trainingRev = payload.rev;
+        if (Array.isArray(payload.snapshots)) state.trainingSnapshots = payload.snapshots;
+      }
       if (typeof state.handlers?.onLiveState === "function") {
         state.handlers.onLiveState(payload);
       }
@@ -558,7 +566,7 @@
     renderWidget();
   }
 
-  async function flushTrainingState({ interactive = false } = {}) {
+  async function flushTrainingState({ interactive = false, attempt = 0 } = {}) {
     const snapshot = readTrainingPending();
     if (!snapshot) return;
 
@@ -576,14 +584,30 @@
     }
     if (state.syncing) return;
 
+    // If we have not yet fetched a cloud revision, pull first so we never blindly overwrite
+    if (state.trainingRev === null) {
+      await pullLive({ fresh: false, showFeedback: false });
+      const postPull = readTrainingPending();
+      if (!postPull) return;
+    }
+
+    const activeSnapshot = readTrainingPending();
+    if (!activeSnapshot) return;
+
     state.syncing = true;
     state.lastError = "";
     renderWidget();
 
-    const sentUpdatedAt = snapshot.updatedAt || "";
+    const sentUpdatedAt = activeSnapshot.updatedAt || "";
+    let retryAfterConflict = false;
     try {
-      const result = await apiRequest("PUT", "/api/training/state", snapshot);
+      const body = state.trainingRev !== null
+        ? { ...activeSnapshot, baseRev: state.trainingRev }
+        : activeSnapshot;
+      const result = await apiRequest("PUT", "/api/training/state", body);
       state.authorized = true;
+      if (typeof result.rev === "number") state.trainingRev = result.rev;
+      if (Array.isArray(result.snapshots)) state.trainingSnapshots = result.snapshots;
       state.lastSyncedAt = result.updatedAt || new Date().toISOString();
       const latestPending = readTrainingPending();
       if (!latestPending || (latestPending.updatedAt || "") === sentUpdatedAt) {
@@ -593,9 +617,24 @@
         state.handlers.onSynced({ result });
       }
       state.lastError = "";
-      setFlash("训练记录已同步到云端");
+      setFlash(attempt > 0 ? "已合并云端新版并同步" : "训练记录已同步到云端");
     } catch (err) {
-      if (err?.status === 403) {
+      if (err?.status === 409 && err?.data?.code === "VERSION_CONFLICT") {
+        if (typeof err.data.rev === "number") state.trainingRev = err.data.rev;
+        if (typeof state.handlers?.onConflict === "function") {
+          const merged = state.handlers.onConflict(err.data);
+          if (merged && typeof merged === "object") {
+            writeTrainingPending(merged);
+            if (attempt < 3) {
+              retryAfterConflict = true;
+            } else {
+              state.lastError = "多端同时修改，请点立即上云重试";
+            }
+          }
+        } else {
+          state.lastError = "云端有新版本，请先刷新后再同步";
+        }
+      } else if (err?.status === 403) {
         state.authorized = false;
         state.lastError = "当前账号无访问权限";
       } else {
@@ -604,10 +643,38 @@
     } finally {
       state.syncing = false;
       renderWidget();
+      if (retryAfterConflict) {
+        await flushTrainingState({ interactive: false, attempt: attempt + 1 });
+        return;
+      }
       const stillPending = readTrainingPending();
       if (stillPending && (stillPending.updatedAt || "") !== sentUpdatedAt && state.user && state.authorized === true) {
         scheduleFlush(600);
       }
+    }
+  }
+
+  async function rollbackTrainingSnapshot(snapshotId) {
+    if (!state.user || state.authorized !== true) {
+      throw Object.assign(new Error("请先使用本人 Google 账号登录"), { status: 401 });
+    }
+    state.syncing = true;
+    state.lastError = "";
+    renderWidget();
+    try {
+      const result = await apiRequest("POST", "/api/training/rollback", { snapshotId });
+      if (typeof result.rev === "number") state.trainingRev = result.rev;
+      if (Array.isArray(result.snapshots)) state.trainingSnapshots = result.snapshots;
+      state.lastSyncedAt = result.updatedAt || new Date().toISOString();
+      writeTrainingPending(null);
+      if (typeof state.handlers?.onRollback === "function") {
+        state.handlers.onRollback(result);
+      }
+      setFlash("已恢复云端历史快照");
+      return result;
+    } finally {
+      state.syncing = false;
+      renderWidget();
     }
   }
 
@@ -729,6 +796,23 @@
     if (state.user && state.authorized === true) scheduleFlush(150);
   }
 
+  function triggerResumeSync() {
+    if (!state.user || state.authorized !== true || navigator.onLine === false) return;
+    const now = Date.now();
+    if (now - state.lastAutoPullMs < 8000) {
+      flushQueue({ interactive: false });
+      return;
+    }
+    state.lastAutoPullMs = now;
+    if (state.dashboard === "training") {
+      pullLive({ fresh: false, showFeedback: false }).then(() => {
+        flushQueue({ interactive: false });
+      });
+    } else if (state.dashboard && state.dashboard !== "maoku") {
+      flushQueue({ interactive: false });
+    }
+  }
+
   function register(dashboard, handlers = {}) {
     state.dashboard = dashboard;
     state.handlers = handlers;
@@ -742,7 +826,13 @@
       initFirebase();
     }
     window.addEventListener("online", () => {
-      if (state.user && state.authorized === true) flushQueue({ interactive: false });
+      triggerResumeSync();
+    });
+    window.addEventListener("focus", () => {
+      if (state.dashboard === "training") triggerResumeSync();
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && state.dashboard === "training") triggerResumeSync();
     });
   }
 
@@ -768,6 +858,9 @@
     },
     fetchMaokuKey,
     pushTrainingState,
+    rollbackTrainingSnapshot,
+    getTrainingSnapshots: () => state.trainingSnapshots.slice(),
+    getTrainingRev: () => state.trainingRev,
     register,
     push,
     create,

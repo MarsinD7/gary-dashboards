@@ -1531,6 +1531,45 @@ a {
   line-height: 1.55;
 }
 
+.snapshots-panel {
+  margin-bottom: 16px;
+}
+
+.snapshots-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.snapshot-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 4px;
+  border-top: 1px solid var(--rule);
+  font-size: 0.85rem;
+}
+
+.snapshot-row:first-child {
+  border-top: 0;
+}
+
+.snapshot-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.snapshot-title {
+  font: 700 12.5px/1.2 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.snapshot-sub {
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
 .backup-desc {
   margin: 0 0 12px;
   font-size: 0.86rem;
