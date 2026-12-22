@@ -439,4 +439,94 @@ test("P1-6: steam six-status menu, independent preference, and uncheck -> 未确
   assert.equal(res.payload.records.hades.liked, true);
 });
 
+test("P1-7: date properties read, patch, clear to null, and omit empty dates on backfill create", () => {
+  // Books patch: set startDate/endDate, clear endDate to null
+  const bPatch = buildNotionPatch("books", { startDate: "2026-12-22", endDate: "" });
+  assert.deepEqual(bPatch["开始日期"], { date: { start: "2026-12-22" } });
+  assert.deepEqual(bPatch["结束日期"], { date: null });
+
+  // Cosmic patch: set endDate & lastExperienceDate
+  const cPatch = buildNotionPatch("cosmic", { endDate: "2026-12-22", lastExperienceDate: "2026-12-22" });
+  assert.deepEqual(cPatch["结束日期"], { date: { start: "2026-12-22" } });
+  assert.deepEqual(cPatch["上次体验"], { date: { start: "2026-12-22" } });
+
+  // Series & Steam patch: set and clear 上次体验
+  const sPatch = buildNotionPatch("series", { lastExperienceDate: "2026-12-22" });
+  assert.deepEqual(sPatch["上次体验"], { date: { start: "2026-12-22" } });
+  const gClear = buildNotionPatch("steam", { lastExperienceDate: "" });
+  assert.deepEqual(gClear["上次体验"], { date: null });
+
+  // Backfill creation without dates MUST NOT set date properties
+  const bCreate = buildNotionCreateProperties("books", { title: "旧书补录", status: "read", startDate: "", endDate: "" });
+  assert.equal("开始日期" in bCreate, false);
+  assert.equal("结束日期" in bCreate, false);
+  const sCreate = buildNotionCreateProperties("series", { zh: "旧剧补录", status: "watched", lastExperienceDate: "" });
+  assert.equal("上次体验" in sCreate, false);
+
+  // Explicit dates on creation are preserved
+  const bCreateWithDate = buildNotionCreateProperties("books", { title: "有日期新书", status: "read", startDate: "2025-05-01", endDate: "2025-05-12" });
+  assert.deepEqual(bCreateWithDate["开始日期"], { date: { start: "2025-05-01" } });
+  assert.deepEqual(bCreateWithDate["结束日期"], { date: { start: "2025-05-12" } });
+
+  // Read transformers extract ISO dates cleanly
+  const catalogIndex = {
+    books: [{ id: "b1", title: "三体" }],
+    series: [{ imdbId: "tt0903747", zh: "绝命毒师" }],
+    steam: [{ id: "hades", name: "哈迪斯" }],
+  };
+  const bRead = transformDashboard(
+    "books",
+    [{
+      id: "11111111-1111-1111-1111-111111111111",
+      last_edited_time: "2026-12-22T01:00:00.000Z",
+      properties: {
+        "中文名": { title: [{ plain_text: "三体" }] },
+        "阅读状态": { select: { name: "已读" } },
+        "开始日期": { date: { start: "2026-01-10" } },
+        "结束日期": { date: { start: "2026-01-20" } },
+        "上次体验": { date: { start: "2026-01-20" } },
+      },
+    }],
+    catalogIndex,
+    "2026-12-22T01:00:00.000Z"
+  );
+  assert.equal(bRead.payload.records.b1.startDate, "2026-01-10");
+  assert.equal(bRead.payload.records.b1.endDate, "2026-01-20");
+  assert.equal(bRead.payload.records.b1.lastExperienceDate, "2026-01-20");
+
+  const sRead = transformDashboard(
+    "series",
+    [{
+      id: "22222222-2222-2222-2222-222222222222",
+      last_edited_time: "2026-12-22T01:00:00.000Z",
+      properties: {
+        "中文名": { title: [{ plain_text: "绝命毒师" }] },
+        "IMDb ID": { rich_text: [{ plain_text: "tt0903747" }] },
+        "观看状态": { select: { name: "观看中" } },
+        "上次体验": { date: { start: "2026-12-21" } },
+      },
+    }],
+    catalogIndex,
+    "2026-12-22T01:00:00.000Z"
+  );
+  assert.equal(sRead.payload.records.tt0903747.lastExperienceDate, "2026-12-21");
+
+  const gRead = transformDashboard(
+    "steam",
+    [{
+      id: "33333333-3333-3333-3333-333333333333",
+      last_edited_time: "2026-12-22T01:00:00.000Z",
+      properties: {
+        "历史条目 ID": { rich_text: [{ plain_text: "hades" }] },
+        "游戏状态": { select: { name: "游玩中" } },
+        "上次体验": { date: { start: "2026-12-22" } },
+      },
+    }],
+    catalogIndex,
+    "2026-12-22T01:00:00.000Z"
+  );
+  assert.equal(gRead.payload.records.hades.lastExperienceDate, "2026-12-22");
+});
+
+
 

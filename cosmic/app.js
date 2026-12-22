@@ -14,7 +14,7 @@ const ideas = [
 ];
 const views = ["library", "discover", "concepts", "sandbox", "notes"];
 const blankState = () => ({ version: 1, books: [], records: {}, notes: [] });
-const blankRecord = () => ({ status: "unknown", previous: "unknown", favorite: false, rating: 0, progress: 0, undoProgress: 0, review: "", updated: "" });
+const blankRecord = () => ({ status: "unknown", previous: "unknown", favorite: false, rating: 0, progress: 0, undoProgress: 0, review: "", startDate: "", endDate: "", lastExperienceDate: "", updated: "" });
 const view = document.querySelector("#view");
 const modal = document.querySelector("#dialog");
 const filters = { q: "", genre: "", tag: "", series: "", status: "", sort: "recommended" };
@@ -25,6 +25,7 @@ let notesQuery = "";
 let importedFile;
 let state;
 let storageProblem = false;
+let backfillMode = false;
 let notionSync = { syncedAt: "", records: {} };
 
 try {
@@ -98,13 +99,36 @@ function notify(message) {
   toastTimeout = setTimeout(() => { messageBox.hidden = true; }, 3600);
 }
 
-function updateRecord(id, changes) {
-  state.records[id] = { ...recordFor(id), ...changes, updated: now() };
+function todayLocalIso() {
+  const d = new Date();
+  return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-");
+}
+
+function updateRecord(id, rawChanges) {
+  const prev = recordFor(id);
+  const changes = { ...rawChanges };
+  // P1-7: auto-record 开始日期 (on -> reading, if empty) and 结束日期 (on -> read, if empty), unless backfillMode is on
+  if (!backfillMode) {
+    if (changes.status === "reading" && !Object.hasOwn(changes, "startDate") && !prev.startDate) {
+      changes.startDate = todayLocalIso();
+    }
+    if (changes.status === "read" && !Object.hasOwn(changes, "endDate") && !prev.endDate) {
+      changes.endDate = todayLocalIso();
+      if (!Object.hasOwn(changes, "lastExperienceDate")) {
+        changes.lastExperienceDate = changes.endDate;
+      }
+    }
+  }
+  state.records[id] = { ...prev, ...changes, updated: now() };
   save("阅读记录已更新");
   const book = bookById(id);
   const remotePatch = {};
-  for (const key of ["status", "favorite", "rating", "progress", "review"]) {
-    if (Object.hasOwn(changes, key)) remotePatch[key] = changes[key];
+  const before = {};
+  for (const key of ["status", "favorite", "rating", "progress", "review", "startDate", "endDate", "lastExperienceDate"]) {
+    if (Object.hasOwn(changes, key)) {
+      remotePatch[key] = changes[key];
+      if (Object.hasOwn(prev, key)) before[key] = prev[key];
+    }
   }
   if (Object.keys(remotePatch).length > 0) {
     window.GaryNotionSync?.push("cosmic", {
@@ -113,6 +137,7 @@ function updateRecord(id, changes) {
       title: book?.title || "",
       en: book?.en || "",
       patch: remotePatch,
+      before,
     });
   }
 }
@@ -191,6 +216,7 @@ function renderBooks() {
   books.sort(sorters[filters.sort]);
   const hasFilter = filters.q || filters.genre || filters.tag || filters.status || filters.series || filters.sort !== "recommended";
   document.querySelector("#book-results").innerHTML = `<div class="results-heading"><span>${books.length} 部作品${filters.tag ? " · " + escape(filters.tag) : ""}</span>
+    <label class="backfill-toggle" title="补录过往科幻书时开启：改在读/已读不自动填今天"><input type="checkbox" id="cosmic-backfill"${backfillMode ? " checked" : ""}> 补录旧作品（不自动记今天）</label>
     ${hasFilter ? dataButton("reset", "重置筛选", "", "text-button") : "<span>点书名查看详情和记录进度</span>"}</div>
     ${books.length ? `<div class="book-grid">${books.slice(0, bookLimit).map(book => card(book)).join("")}</div>` : '<div class="empty">没有符合条件的作品。</div>'}
     ${books.length > bookLimit ? `<div class="more">${dataButton("more", `显示更多（剩余 ${books.length - bookLimit} 部）`)}</div>` : ""}`;
@@ -377,6 +403,10 @@ function showBook(id) {
         <label class="field">阅读状态<select name="status">${options(Object.entries(statuses), record.status)}</select></label>
         <label class="field" data-progress${record.status !== "reading" ? " hidden" : ""}>阅读进度（%）<input type="number" name="progress" min="0" max="99" value="${record.progress === 100 ? 0 : record.progress}"></label>
         <label class="field">我的评分（0–10）<input type="number" name="rating" min="0" max="10" step="any" placeholder="0–10" value="${record.rating || ""}"></label>
+      </div>
+      <div class="grid-fields">
+        <div class="field"><span>开始日期${record.startDate ? "" : "（日期不详）"}</span><div class="date-input-row"><input type="date" name="startDate" value="${escape(record.startDate || "")}"><button type="button" class="button compact" data-action="clear-cosmic-date" data-field="startDate">清空</button></div></div>
+        <div class="field"><span>结束日期${record.endDate ? "" : "（日期不详）"}</span><div class="date-input-row"><input type="date" name="endDate" value="${escape(record.endDate || "")}"><button type="button" class="button compact" data-action="clear-cosmic-date" data-field="endDate">清空</button></div></div>
       </div>
       <label class="field">读后感<textarea name="review" maxlength="12000" placeholder="写下读完后想留下的内容">${escape(record.review)}</textarea></label>
       <div class="dialog-actions">
@@ -586,6 +616,15 @@ document.addEventListener("click", event => {
     view.querySelector('[data-filter="tag"]').value = filters.tag;
     renderBooks();
   }
+  if (action === "clear-cosmic-date") {
+    const field = button.dataset.field;
+    const input = button.closest("form")?.elements?.[field];
+    if (input) {
+      input.value = "";
+      input.dataset.explicitClear = "1";
+    }
+    return;
+  }
   if (action === "read" || action === "favorite") {
     const record = recordFor(id);
     if (action === "favorite") updateRecord(id, { favorite: !record.favorite });
@@ -613,6 +652,11 @@ document.addEventListener("input", event => {
 
 document.addEventListener("change", event => {
   const element = event.target;
+  if (element.id === "cosmic-backfill") {
+    backfillMode = Boolean(element.checked);
+    notify(backfillMode ? "已开启补录模式：改在读/已读不自动填写今天日期" : "已关闭补录模式");
+    return;
+  }
   if (element.dataset.filter) {
     filters[element.dataset.filter] = element.value;
     bookLimit = 12;
@@ -638,10 +682,19 @@ document.addEventListener("submit", async event => {
     const rawRating = value("rating");
     const parsedRating = rawRating === "" ? 0 : Number(rawRating);
     const safeRating = Number.isFinite(parsedRating) ? Math.max(0, Math.min(10, Math.round(parsedRating * 100) / 100)) : 0;
-    updateRecord(id, {
+    const patch = {
       status, previous: previous.status === "read" ? previous.previous : previous.status, undoProgress: previous.status === "read" ? previous.undoProgress : previous.progress,
       rating: safeRating, progress: status === "read" ? 100 : status === "reading" ? Number(value("progress")) : 0, review: value("review")
-    });
+    };
+    const sdEl = form.elements.startDate;
+    if (sdEl && (sdEl.value !== sdEl.defaultValue || sdEl.dataset.explicitClear === "1")) {
+      patch.startDate = sdEl.value || "";
+    }
+    const edEl = form.elements.endDate;
+    if (edEl && (edEl.value !== edEl.defaultValue || edEl.dataset.explicitClear === "1")) {
+      patch.endDate = edEl.value || "";
+    }
+    updateRecord(id, patch);
   }
   if (type === "book") {
     if (!value("title") || !value("author")) {
@@ -726,6 +779,9 @@ function applyNotionPayload(data) {
       progress,
       undoProgress: 0,
       review: typeof rec.review === "string" ? rec.review.slice(0, 12000) : "",
+      startDate: typeof rec.startDate === "string" ? rec.startDate.slice(0, 10) : "",
+      endDate: typeof rec.endDate === "string" ? rec.endDate.slice(0, 10) : "",
+      lastExperienceDate: typeof rec.lastExperienceDate === "string" ? rec.lastExperienceDate.slice(0, 10) : "",
       updated: typeof rec.updated === "string" ? rec.updated : (data.syncedAt || "")
     };
   }

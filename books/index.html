@@ -166,6 +166,7 @@
         <div class="filter-summary-bar">
           <div class="filter-result-meta" id="libraryResultMeta">共 118 本书</div>
           <div class="active-filter-chips" id="activeFilterChips"></div>
+          <label class="backfill-toggle" title="补录以前读过的书时开启：改在读/已读不自动填今天"><input type="checkbox" id="backfillModeToggle"> 补录旧作品（不自动记今天）</label>
           <button type="button" class="link-btn" id="btnResetFilters" hidden>重置全部筛选</button>
         </div>
       </div>
@@ -433,6 +434,16 @@
               <option value="一般">一般</option>
               <option value="不喜欢">不喜欢</option>
             </select>
+          </label>
+        </div>
+        <div class="field-row field-row-2">
+          <label class="field">
+            <span class="field-label">开始日期（选填 · 留空 = 日期不详）</span>
+            <input type="date" name="startDate">
+          </label>
+          <label class="field">
+            <span class="field-label">结束日期（选填 · 留空 = 日期不详）</span>
+            <input type="date" name="endDate">
           </label>
         </div>
         <label class="field">
