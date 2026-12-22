@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 420" fill="none">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#232724"/><stop offset="1" stop-color="#151815"/></linearGradient>
+ <radialGradient id="sun"><stop stop-color="#db7c59" stop-opacity=".49"/><stop offset=".77" stop-color="#b45e3e" stop-opacity=".29"/><stop offset="1" stop-color="#b45e3e" stop-opacity=".06"/></radialGradient>
+ <linearGradient id="rock" x1="0" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#c58c68"/><stop offset=".45" stop-color="#654838"/><stop offset="1" stop-color="#302c25"/></linearGradient>
+ <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M0 24V0H24" stroke="#af9a7e" opacity=".11" stroke-width=".6"/></pattern>
+ <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(24)"><path d="M0 0V5" stroke="#e5ad85" opacity=".18"/></pattern>
+</defs>
+<path fill="url(#sky)" d="M0 0h680v420H0z"/><path fill="url(#grid)" d="M0 0h680v420H0z"/>
+<g transform="translate(54 -2)">
+<circle cx="376" cy="189" r="138" fill="url(#sun)" stroke="#d49b71" stroke-opacity=".32"/>
+<circle cx="376" cy="189" r="160" stroke="#d49b71" stroke-opacity=".19" stroke-dasharray="2 6"/>
+<circle cx="376" cy="189" r="173" stroke="#d49b71" stroke-opacity=".19"/>
+<path d="M197 189h359M376 10v362M255 68l244 244m0-244L255 312" stroke="#d49b71" opacity=".19"/>
+<path d="M150 377l67-52 18 7 37-27 27 23 40-33 51 38 49-38 26 14 35-15 82 74 41 34H103Z" fill="#242620" stroke="#8c6d51" stroke-opacity=".31"/>
+<path d="M276 390l43-54 22-16-9-18 14-9 5-31 16-31-11-11 13-9 7-38-7-8 13-10 4-32-5-7 10-11 5-46 5 46 13 16-8 5 6 32 14 15-7 10 7 34 16 17-7 13 5 24 23 26-9 14 37 21 28 52Z" fill="#28251f" stroke="#bd8861" stroke-opacity=".83"/>
+<path d="M396 59l-5 46-10 11 5 7-4 32-13 10 7 8-7 38-13 9 11 11-16 31-5 31-14 9 9 18-22 16-43 54 70-32 23-32 2-24 12-43 5-26-5-14 7-48 7-53 5-15Z" fill="url(#rock)"/>
+<path d="M396 59l-5 46-10 11 5 7-4 32-13 10 7 8-7 38-13 9 11 11-16 31-5 31-14 9 9 18-22 16-43 54 70-32 23-32 2-24 12-43 5-26-5-14 7-48 7-53 5-15Z" fill="url(#hatch)"/>
+<g stroke="#ce926a" stroke-opacity=".65"><path d="M381 116l33 5-17 3m-28 41 57 8-36 1m-34 46 86 14-54-1m-56 69 123 10-84-10"/><path d="M394 193v19m18-24v21m-13 44v30m20-37v38m-37 37v27m31-30v42m22-40v28"/></g>
+<path d="M67 400l89-33 44 14 69-22 41 10 62-11 69 17 38-6 29 17 47-13 64 22v25H67Z" fill="#161915" stroke="#8c6d51" stroke-opacity=".33"/>
+<g fill="#dfb588" opacity=".75"><path d="m229 155 3 5-3 5-3-5Zm282-27 3 5-3 5-3-5Zm20 122 3 5-3 5-3-5ZM283 258l3 5-3 5-3-5Zm29-144 2 3-2 3-2-3Z"/><circle cx="220" cy="215" r="1.4"/><circle cx="493" cy="209" r="1.6"/><circle cx="320" cy="247" r="1.3"/></g>
+</g>
+</svg>

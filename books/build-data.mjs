@@ -78,7 +78,10 @@ for (const rec of data.discoveryPool) {
   validateBook(rec, "discoveryPool", seenIds, seenTitles);
 }
 
-// Privacy guard: ensure public book catalog never commits personal records, shelf numbers, or Notion links
+// Privacy guard: ensure public book catalog never commits personal records, shelf numbers, taste notes, or Notion links
+assert(!(data.tasteNotes?.summary || "").trim(), "Privacy guard: tasteNotes.summary must be empty");
+assert(!Array.isArray(data.tasteNotes?.authors) || data.tasteNotes.authors.length === 0, "Privacy guard: tasteNotes.authors must be empty");
+assert(!Array.isArray(data.tasteNotes?.seedFavoriteAuthors) || data.tasteNotes.seedFavoriteAuthors.length === 0, "Privacy guard: tasteNotes.seedFavoriteAuthors must be empty");
 for (const book of data.books) {
   assert(!book.shelf, `Privacy guard: ${book.id} must not commit physical shelf coordinate`);
   assert(!Array.isArray(book.collectionSources) || book.collectionSources.length === 0, `Privacy guard: ${book.id} must not commit personal collectionSources`);

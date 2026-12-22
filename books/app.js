@@ -1406,21 +1406,27 @@
       }).join('');
     }
 
-    // Render collapsible Notion taste notes once
     const refBody = document.getElementById('tasteReferenceBody');
     if (refBody && !refBody.dataset.rendered) {
       const notes = DATA.tasteNotes || {};
-      refBody.innerHTML = `
-        <p style="margin:0;color:var(--ink-secondary)">${esc(notes.summary || '')}</p>
-        <div class="taste-author-grid">
-          ${(notes.authors || []).map((a) => `
-            <div class="taste-author-item">
-              <strong>${esc(a.name)}</strong>
-              <span style="color:var(--ink-secondary)">${esc(a.note)}</span>
-            </div>
-          `).join('')}
-        </div>
-      `;
+      const hasNotes = Boolean((notes.summary || '').trim() || (notes.authors || []).length);
+      const refDetails = refBody.closest('details');
+      if (!hasNotes) {
+        if (refDetails) refDetails.hidden = true;
+      } else {
+        if (refDetails) refDetails.hidden = false;
+        refBody.innerHTML = `
+          <p style="margin:0;color:var(--ink-secondary)">${esc(notes.summary || '')}</p>
+          <div class="taste-author-grid">
+            ${(notes.authors || []).map((a) => `
+              <div class="taste-author-item">
+                <strong>${esc(a.name)}</strong>
+                <span style="color:var(--ink-secondary)">${esc(a.note)}</span>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
       refBody.dataset.rendered = '1';
     }
   }

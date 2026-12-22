@@ -25,9 +25,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Prepare dashboard files
         run: |
-          if [ ! -d site ]; then
-            tar -xzf dashboards-site.tar.gz
-          fi
+          rm -rf site
+          mkdir -p site
+          cp .nojekyll index.html site/
           mkdir -p site/shared
           cp -R shared/. site/shared/
           mkdir -p site/cosmic site/series site/steam site/spire
@@ -62,16 +62,13 @@ jobs:
           mkdir -p site/maoku/vault
           cp maoku/index.html maoku/style.css maoku/app.js site/maoku/
           cp -R maoku/vault/. site/maoku/vault/
-          if [ -d maoku/img/lego-bank ]; then
-            mkdir -p site/maoku/img/lego-bank
-            cp -R maoku/img/lego-bank/. site/maoku/img/lego-bank/
-          fi
           mkdir -p site/legobank
           cp legobank/index.html site/legobank/index.html
           rm -rf site/training
           mkdir -p site/training/media
           cp training/index.html training/style.css training/app.js training/data.js training/manifest.json training/sw.js training/icon.svg training/training-offline.html site/training/
           cp -R training/media/. site/training/media/
+          test -f site/.nojekyll
           test -f site/index.html
           test -f site/shared/notion-sync.js
           test -f site/books/index.html
