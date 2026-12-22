@@ -361,10 +361,123 @@
     };
   }
 
+  function parseRepUpperBound(repsText) {
+    const text = String(repsText || '');
+    if (!text || /秒|分钟|米/.test(text)) return null;
+    const rangeMatch = /(\d+)\s*[–\-~至到]\s*(\d+)/.exec(text);
+    if (rangeMatch) return Number(rangeMatch[2]);
+    const singleMatch = /(\d+)/.exec(text);
+    if (singleMatch) return Number(singleMatch[1]);
+    return null;
+  }
+
+  /**
+   * Resolves target sets & rep upper bound for a slot in a recorded week.
+   * For historical evaluation (`strictRecorded = true`):
+   * - Uses explicit slotTargets[slotId] first
+   * - Falls back to sessionModes[sessionId] if recorded
+   * - If neither exists (legacy pre-P0-3 data), returns modeUnknown: true without guessing.
+   */
+  function resolveSlotTarget(weekObj, slot, sessionId, { strictRecorded = false, displayMode = 'm45' } = {}) {
+    if (!strictRecorded) {
+      const rx = slot.rx || slot[displayMode] || slot.m45;
+      return {
+        sets: Number(rx?.sets) || 0,
+        upperBound: parseRepUpperBound(rx?.reps),
+        mode: displayMode === 'm30' ? 'm30' : 'm45',
+        modeUnknown: false,
+      };
+    }
+
+    const w = normalizeWeekObj(weekObj);
+    const savedTarget = w.slotTargets?.[slot.slotId];
+    if (savedTarget && Number(savedTarget.sets) > 0) {
+      return {
+        sets: Number(savedTarget.sets),
+        upperBound: savedTarget.upperBound == null ? null : Number(savedTarget.upperBound),
+        mode: savedTarget.mode === 'm30' ? 'm30' : 'm45',
+        modeUnknown: false,
+      };
+    }
+
+    const savedMode = w.sessionModes?.[sessionId];
+    if (savedMode === 'm30' || savedMode === 'm45') {
+      const rx = slot[savedMode] || slot.rx || slot.m45;
+      return {
+        sets: Number(rx?.sets) || 0,
+        upperBound: parseRepUpperBound(rx?.reps),
+        mode: savedMode,
+        modeUnknown: false,
+      };
+    }
+
+    const rx = slot.rx || slot.m45 || slot.m30;
+    return {
+      sets: Number(rx?.sets) || 0,
+      upperBound: parseRepUpperBound(rx?.reps),
+      mode: null,
+      modeUnknown: true,
+    };
+  }
+
+  function evaluateSlotProgression(weekObj, slot, sessionId, { strictRecorded = false, displayMode = 'm45' } = {}) {
+    const w = normalizeWeekObj(weekObj);
+    const target = resolveSlotTarget(w, slot, sessionId, { strictRecorded, displayMode });
+    const setCount = target.sets;
+    const rawSets = Array.isArray(w.sets?.[slot.slotId]) ? w.sets[slot.slotId] : [];
+    const rawReps = Array.isArray(w.reps?.[slot.slotId]) ? w.reps[slot.slotId] : [];
+    const checks = Array.from({ length: setCount }, (_, i) => Boolean(rawSets[i]));
+    const reps = Array.from({ length: setCount }, (_, i) => (rawReps[i] != null ? String(rawReps[i]) : ''));
+    const weightVal = (w.weights?.[slot.slotId] || '').trim();
+    const upperBound = target.upperBound;
+    const allDone = !target.modeUnknown && setCount > 0 && checks.every(Boolean);
+
+    const parsedReps = reps.map((v) => {
+      const n = Number(String(v).trim());
+      return Number.isFinite(n) && n > 0 ? n : null;
+    });
+    const recordedCount = parsedReps.filter((n) => n != null).length;
+    const allRepsRecorded = upperBound != null && setCount > 0 && recordedCount === setCount;
+    const allRepsHitTarget = allRepsRecorded && parsedReps.every((n) => n >= upperBound);
+    const repsSummary = recordedCount > 0 ? parsedReps.map((n) => (n == null ? '-' : String(n))).join('/') : '';
+
+    const isWorking = slot.block !== 'warmup';
+    const hitOverload = Boolean(
+      isWorking && !target.modeUnknown && weightVal && allDone && (upperBound == null || allRepsHitTarget)
+    );
+    const needsRepsHint = Boolean(
+      isWorking && !target.modeUnknown && weightVal && allDone && upperBound != null && !allRepsRecorded
+    );
+    const shortRepsHint = Boolean(
+      isWorking && !target.modeUnknown && weightVal && allDone && upperBound != null && allRepsRecorded && !allRepsHitTarget
+    );
+
+    return {
+      checks,
+      reps,
+      parsedReps,
+      weightVal,
+      upperBound,
+      targetSets: setCount,
+      mode: target.mode,
+      modeUnknown: target.modeUnknown,
+      allDone,
+      allRepsRecorded,
+      allRepsHitTarget,
+      repsSummary,
+      hitOverload,
+      needsRepsHint,
+      shortRepsHint,
+    };
+  }
+
   return {
     EPOCH_ISO,
     ensureMeta,
     normalizeWeekObj,
+    parseRepUpperBound,
+    resolveSlotTarget,
+    evaluateSlotProgression,
     recordSetChange,
     recordRepChange,
     recordScalarField,

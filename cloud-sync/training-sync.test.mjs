@@ -194,3 +194,54 @@ test("P0-2: two-device LWW merge preserves independent edits and tombstones prev
   assert.equal(w.reps["ch-p1"][1], "");
   assert.equal(w.extras["chest"], undefined);
 });
+
+test("P0-3: short mode completion hits overload, full mode missing 1 set does not, legacy unknown does not guess, and switching mode preserves history", () => {
+  const benchSlot = {
+    slotId: "ch-p1",
+    block: "primary",
+    moveId: "bench-press",
+    m30: { sets: 3, reps: "5–8 次", rest: 150, rir: "2" },
+    m45: { sets: 4, reps: "5–8 次", rest: 150, rir: "2" },
+  };
+
+  // Case 1: Logged in 30-min mode (3 sets x 8 reps @ 70kg) -> hitOverload must be true even when displayMode is switched to m45
+  const wShort = CORE.normalizeWeekObj({});
+  CORE.recordSessionMode(wShort, "chest", "m30", "2026-12-22T01:00:00.000Z");
+  CORE.recordSlotTarget(wShort, "ch-p1", { sets: 3, upperBound: 8, mode: "m30" }, "2026-12-22T01:00:00.000Z");
+  for (let i = 0; i < 3; i++) {
+    CORE.recordSetChange(wShort, "ch-p1", i, true, 3, "2026-12-22T01:00:00.000Z");
+    CORE.recordRepChange(wShort, "ch-p1", i, "8", 3, "2026-12-22T01:00:00.000Z");
+  }
+  CORE.recordScalarField(wShort, "weights", "ch-p1", "70", "2026-12-22T01:00:00.000Z");
+  const evShortUnderM45 = CORE.evaluateSlotProgression(wShort, benchSlot, "chest", { strictRecorded: true, displayMode: "m45" });
+  assert.equal(evShortUnderM45.modeUnknown, false);
+  assert.equal(evShortUnderM45.mode, "m30");
+  assert.equal(evShortUnderM45.targetSets, 3);
+  assert.equal(evShortUnderM45.hitOverload, true);
+
+  // Case 2: Logged in 45-min mode (4 sets target), only completed 3 sets -> must NOT trigger hitOverload even if UI switches to m30
+  const wFullShorted = CORE.normalizeWeekObj({});
+  CORE.recordSessionMode(wFullShorted, "chest", "m45", "2026-12-22T02:00:00.000Z");
+  CORE.recordSlotTarget(wFullShorted, "ch-p1", { sets: 4, upperBound: 8, mode: "m45" }, "2026-12-22T02:00:00.000Z");
+  for (let i = 0; i < 3; i++) {
+    CORE.recordSetChange(wFullShorted, "ch-p1", i, true, 4, "2026-12-22T02:00:00.000Z");
+    CORE.recordRepChange(wFullShorted, "ch-p1", i, "8", 4, "2026-12-22T02:00:00.000Z");
+  }
+  CORE.recordScalarField(wFullShorted, "weights", "ch-p1", "70", "2026-12-22T02:00:00.000Z");
+  const evFullUnderM30 = CORE.evaluateSlotProgression(wFullShorted, benchSlot, "chest", { strictRecorded: true, displayMode: "m30" });
+  assert.equal(evFullUnderM30.modeUnknown, false);
+  assert.equal(evFullUnderM30.mode, "m45");
+  assert.equal(evFullUnderM30.targetSets, 4);
+  assert.equal(evFullUnderM30.hitOverload, false);
+
+  // Case 3: Legacy record with NO sessionModes and NO slotTargets -> marked modeUnknown, must NOT guess or trigger hitOverload
+  const wLegacy = CORE.normalizeWeekObj({
+    sets: { "ch-p1": [true, true, true] },
+    reps: { "ch-p1": ["8", "8", "8"] },
+    weights: { "ch-p1": "70" },
+  });
+  const evLegacy = CORE.evaluateSlotProgression(wLegacy, benchSlot, "chest", { strictRecorded: true, displayMode: "m30" });
+  assert.equal(evLegacy.modeUnknown, true);
+  assert.equal(evLegacy.hitOverload, false);
+});
+
