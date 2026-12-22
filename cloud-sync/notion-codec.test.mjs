@@ -302,6 +302,15 @@ test("music dashboard transform, partial journal patch, and create map Notion pr
   assert.equal("听歌状态" in jPatch, false);
   assert.equal("快捷喜好" in jPatch, false);
 
+  // Distinguish 0 score, explicit clear (null), and untouched (omitted)
+  const zeroPatch = buildNotionPatch("music", { rating: 0 });
+  assert.equal(zeroPatch["个人评分（10分）"].number, 0);
+  const clearPatch = buildNotionPatch("music", { rating: null });
+  assert.equal(clearPatch["个人评分（10分）"].number, null);
+  const untouchedPatch = buildNotionPatch("music", { preference: "喜欢" });
+  assert.equal("个人评分（10分）" in untouchedPatch, false);
+  assert.equal("听歌状态" in untouchedPatch, false);
+
   const mCreate = buildNotionCreateProperties("music", {
     appleId: "1464877105",
     title: "人生有限公司 (Life Live)",
@@ -312,14 +321,88 @@ test("music dashboard transform, partial journal patch, and create map Notion pr
     version: "Live 现场",
     playlistStatus: "推荐池收录",
     status: "待听",
-    preference: "喜欢",
+    recommendCue: "现场器乐 Solo 分工清晰。",
     tags: ["现场 Live", "贝斯律动"],
     previewUrl: "https://audio-ssl.itunes.apple.com/preview.m4a",
   });
   assert.equal(mCreate["曲目"].title[0].text.content, "人生有限公司 (Life Live)");
   assert.equal(mCreate["歌单状态"].select.name, "推荐池收录");
   assert.equal(mCreate["听歌状态"].select.name, "待听");
-  assert.equal(mCreate["快捷喜好"].select.name, "喜欢");
+  assert.equal(mCreate["推荐线索"].rich_text[0].text.content, "现场器乐 Solo 分工清晰。");
+  assert.equal("喜好理由" in mCreate, false);
+  assert.equal("听感随手记" in mCreate, false);
+});
+
+test("music transform parses private Notion guitar score links (multi-line rich_text, url, relation) and rejects non-Notion URLs", () => {
+  const catalogIndex = {
+    music: [
+      { id: "am-1158763993", appleId: "1158763993", notionId: "11111111-1111-1111-1111-111111111111", title: "好好 (想把你写成一首歌)", artist: "五月天" },
+      { id: "am-1464877102", appleId: "1464877102", notionId: "22222222-2222-2222-2222-222222222222", title: "好好 (想把你写成一首歌) [Life Live]", artist: "五月天" },
+      { id: "am-220365871", appleId: "220365871", notionId: "33333333-3333-3333-3333-333333333333", title: "爱爱爱", artist: "方大同" },
+    ],
+  };
+  const pages = [
+    {
+      id: "11111111-1111-1111-1111-111111111111",
+      last_edited_time: "2026-12-20T10:00:00.000Z",
+      properties: {
+        "曲目": { title: [{ plain_text: "好好 (想把你写成一首歌)" }] },
+        "艺人": { rich_text: [{ plain_text: "五月天" }] },
+        "Apple ID": { rich_text: [{ plain_text: "1158763993" }] },
+        "吉他谱联动": { select: { name: "弹唱+指弹" } },
+        "弹唱谱链接": {
+          type: "rich_text",
+          rich_text: [
+            {
+              plain_text:
+                "木鸣吉他教室版（C调夹1品·72BPM）| https://app.notion.com/p/aaaa1111aaaa1111aaaa1111aaaa1111\n和弦简谱 3′37″ 版 | https://app.notion.com/p/bbbb2222bbbb2222bbbb2222bbbb2222\n忽略外站 | https://evil.example.com/phish",
+            },
+          ],
+        },
+        "指弹谱链接": { type: "url", url: "https://app.notion.com/p/cccc3333cccc3333cccc3333cccc3333" },
+        "吉他谱备注": { rich_text: [{ plain_text: "适用录音室原版（原调 D♭，C调夹1品 72 BPM；指弹为标准调弦 67 BPM）。" }] },
+      },
+    },
+    {
+      id: "22222222-2222-2222-2222-222222222222",
+      last_edited_time: "2026-12-20T10:00:00.000Z",
+      properties: {
+        "曲目": { title: [{ plain_text: "好好 (想把你写成一首歌) [Life Live]" }] },
+        "艺人": { rich_text: [{ plain_text: "五月天" }] },
+        "Apple ID": { rich_text: [{ plain_text: "1464877102" }] },
+        "吉他谱联动": { select: { name: "弹唱+指弹" } },
+        "弹唱谱链接": { type: "relation", relation: [{ id: "aaaa1111-aaaa-1111-aaaa-1111aaaa1111" }] },
+        "指弹谱链接": { type: "relation", relation: [{ id: "cccc3333-cccc-3333-cccc-3333cccc3333" }] },
+        "吉他谱备注": { rich_text: [{ plain_text: "Life Live 现场版含前奏与尾奏延长，以下为录音室标准谱，可供和声与副歌参考。" }] },
+      },
+    },
+    {
+      id: "33333333-3333-3333-3333-333333333333",
+      last_edited_time: "2026-12-20T10:00:00.000Z",
+      properties: {
+        "曲目": { title: [{ plain_text: "爱爱爱" }] },
+        "艺人": { rich_text: [{ plain_text: "方大同" }] },
+        "Apple ID": { rich_text: [{ plain_text: "220365871" }] },
+        "吉他谱联动": { select: { name: "弹唱谱" } },
+      },
+    },
+  ];
+
+  const transformed = transformDashboard("music", pages, catalogIndex, "2026-12-20T11:00:00.000Z");
+  const studio = transformed.payload.records["am-1158763993"];
+  assert.equal(studio.guitarLinks.strum.length, 2);
+  assert.equal(studio.guitarLinks.strum[0].label, "木鸣吉他教室版（C调夹1品·72BPM）");
+  assert.equal(studio.guitarLinks.finger.length, 1);
+  assert.match(studio.guitarLinks.note, /录音室原版/);
+
+  const live = transformed.payload.records["am-1464877102"];
+  assert.equal(live.guitarLinks.strum[0].url, "https://app.notion.com/p/aaaa1111aaaa1111aaaa1111aaaa1111");
+  assert.equal(live.guitarLinks.finger[0].url, "https://app.notion.com/p/cccc3333cccc3333cccc3333cccc3333");
+  assert.match(live.guitarLinks.note, /Life Live/);
+
+  const unmatched = transformed.payload.records["am-220365871"];
+  assert.equal(unmatched.guitarScore, "弹唱谱");
+  assert.equal(unmatched.guitarLinks, undefined);
 });
 
 test("P1-5: detectFieldConflicts auto-merges disjoint field edits and flags same-field dual edits", () => {

@@ -6,16 +6,24 @@
 
   const THEME_KEY = 'gary_music_theme_v1';
   const CACHE_KEY = 'gary_music_cache_v1';
+  const DRAFTS_KEY = 'gary_music_drafts_v1';
+  const RECOVERY_KEY = 'gary_music_recovery_v1';
+  const SYNC_QUEUE_KEY = 'gary.notion-sync.queue.v1.music';
+  const CACHE_SCHEMA_VERSION = 2;
   const PAGE_CHUNK = 60;
 
   const STATUS_OPTIONS = ['未表态', '常听循环', '在听', '待听', '暂别'];
   const PREF_OPTIONS = ['喜欢', '一般', '不喜欢'];
+  const TRIAGED_PREFS = new Set(PREF_OPTIONS);
+  const VALID_STATUS_SET = new Set(STATUS_OPTIONS);
 
   const state = {
     view: 'library',
     craftTab: 'guitar',
     activePresetId: DATA.tastePresets?.[0]?.id || 'mayday-live',
     recSeed: 0,
+    recHistory: {},
+    recCache: {},
     density: 'grid',
     libraryLimit: PAGE_CHUNK,
     filters: {
@@ -43,12 +51,25 @@
       duration: 30,
     },
     modalTrackId: null,
+    modalSaving: false,
     live: {
       signedIn: false,
       syncedAt: null,
+      cloudRecords: {},
+      cloudExtraTracks: [],
       records: {},
       extraTracks: [],
       hiddenIds: new Set(),
+    },
+    syncMeta: {
+      failedById: {},
+      lastError: '',
+      pendingQueue: [],
+    },
+    drafts: {},
+    recovery: {
+      items: [],
+      dismissed: false,
     },
   };
 
@@ -79,15 +100,176 @@
     return `${m}:${String(rem).padStart(2, '0')}`;
   }
 
+  function formatBeijingStamp(date = new Date()) {
+    return new Intl.DateTimeFormat('sv-SE', {
+      timeZone: 'Asia/Shanghai',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    })
+      .format(date)
+      .slice(0, 16);
+  }
+
   function normalizeSongTitle(title) {
     let s = String(title || '').toLowerCase();
     s = s.replace(/\([^)]*(live|版本|新版|重录|reimagined|taylor|single|remaster|acoustic|demo|电影|电视|插曲|主题曲|片头|片尾|加长|remix|feat\.[^)]*)[^)]*\)/gi, '');
-    s = s.replace(/\[[^\]]*(live|life live)[^\]]*\]/gi, '');
+    s = s.replace(/\[[^\]]*(live|life live|版|版本|reimagined|acoustic|demo|remaster)[^\]]*\]/gi, '');
     s = s.replace(/#maydayblue20th/gi, '');
     s = s.replace(/（[^）]*）/g, '');
     s = s.replace(/[-–—]\s*(live|single|新版|重录版).*$/i, '');
     s = s.replace(/\s+/g, ' ').trim();
     return s;
+  }
+
+  function normalizeArtistKey(artist) {
+    return String(artist || '')
+      .normalize('NFKC')
+      .toLowerCase()
+      .replace(/[\s·•:：\-—–_'"`’‘“”《》【】()（）!?！？,，.。/]/g, '')
+      .trim();
+  }
+
+  function songDedupKey(track) {
+    return `${normalizeSongTitle(track?.title)}::${normalizeArtistKey(track?.artist)}`;
+  }
+
+  function stableHash(str) {
+    let h = 2166136261;
+    const s = String(str || '');
+    for (let i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return (h >>> 0).toString(36);
+  }
+
+  function normalizeRatingValue(raw) {
+    if (raw === undefined) return undefined;
+    if (raw === null) return null;
+    const str = String(raw).trim();
+    if (str === '') return null;
+    const num = Number(str);
+    if (!Number.isFinite(num) || num < 0 || num > 10) return null;
+    return Math.round(num * 100) / 100;
+  }
+
+  function parseTimelineEntries(reviewText) {
+    const raw = String(reviewText || '').trim();
+    if (!raw) return [];
+    const blocks = raw.split(/\n{2,}(?=〔\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}〕)/);
+    return blocks
+      .map((block) => {
+        const m = block.match(/^〔(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2})〕\n?([\s\S]*)$/);
+        if (m) return { stamp: m[1], body: m[2].trim() };
+        return { stamp: '', body: block.trim() };
+      })
+      .filter((x) => x.body);
+  }
+
+  function appendTimelineEntry(existingReview, noteText, timestamp) {
+    const cleanNote = String(noteText || '').trim();
+    const base = String(existingReview || '').trim();
+    if (!cleanNote) return { nextReview: base, appended: false, deduplicated: false };
+
+    const entries = parseTimelineEntries(base);
+    const last = entries.at(-1);
+    if (last && last.body === cleanNote) {
+      return { nextReview: base, appended: false, deduplicated: true };
+    }
+
+    const stamp = timestamp || formatBeijingStamp();
+    const block = `〔${stamp}〕\n${cleanNote}`;
+    const nextReview = [base, block].filter(Boolean).join('\n\n');
+    if (nextReview.length > 12000) {
+      throw new Error('听感历史总字数超过 12000 字上限，请缩短本次内容。');
+    }
+    return { nextReview, appended: true, deduplicated: false };
+  }
+
+  function buildTrackDiffPatch(prevRec, nextInput) {
+    const prev = prevRec || defaultRecord();
+    const patch = {};
+
+    if (Object.hasOwn(nextInput, 'status')) {
+      const nextStatus = VALID_STATUS_SET.has(nextInput.status) ? nextInput.status : prev.status || '未表态';
+      if (nextStatus !== (prev.status || '未表态')) {
+        patch.status = nextStatus;
+      }
+    }
+
+    if (Object.hasOwn(nextInput, 'preference')) {
+      const nextPref = TRIAGED_PREFS.has(nextInput.preference) ? nextInput.preference : '';
+      if (nextPref !== (prev.preference || '')) {
+        patch.preference = nextPref;
+      }
+    }
+
+    if (Object.hasOwn(nextInput, 'rating')) {
+      const nextRating = normalizeRatingValue(nextInput.rating);
+      const prevRating = normalizeRatingValue(prev.rating ?? null);
+      if (nextRating !== prevRating) {
+        patch.rating = nextRating;
+      }
+    }
+
+    if (Object.hasOwn(nextInput, 'reason')) {
+      const nextReason = String(nextInput.reason ?? '').trim();
+      if (nextReason.length > 4000) {
+        throw new Error('一句话喜好理由不能超过 4000 字。');
+      }
+      if (nextReason !== String(prev.reason || '').trim()) {
+        patch.reason = nextReason;
+      }
+    }
+
+    if (Object.hasOwn(nextInput, 'review')) {
+      const nextReview = String(nextInput.review ?? '');
+      if (nextReview.length > 12000) {
+        throw new Error('听感随手记合计上限为 12000 字。');
+      }
+      if (nextReview !== String(prev.review || '')) {
+        patch.review = nextReview;
+      }
+    }
+
+    if (Object.hasOwn(nextInput, 'tags') && Array.isArray(nextInput.tags)) {
+      const prevTags = Array.isArray(prev.tags) ? prev.tags : [];
+      if (JSON.stringify(nextInput.tags) !== JSON.stringify(prevTags)) {
+        patch.tags = [...nextInput.tags];
+      }
+    }
+
+    if (Object.hasOwn(nextInput, 'guitarScore')) {
+      const nextGs = String(nextInput.guitarScore || '').trim();
+      if (nextGs !== String(prev.guitarScore || '').trim()) {
+        patch.guitarScore = nextGs;
+      }
+    }
+
+    return patch;
+  }
+
+  // ==================== Single Source of Truth Predicates ====================
+  function isTrackTriaged(track) {
+    const rec = track?.record || defaultRecord(track);
+    return TRIAGED_PREFS.has(rec.preference) || (rec.rating !== null && rec.rating !== undefined);
+  }
+
+  function isInSourcePlaylist(track) {
+    return track?.playlistStatus === 'All in 在列';
+  }
+
+  function countUniqueGuitarSongs(lib, disc) {
+    const seen = new Set();
+    for (const item of [...(lib || []), ...(disc || []).filter((d) => !d.inLibrary)]) {
+      if (!item?.guitarScore) continue;
+      seen.add(songDedupKey(item));
+    }
+    return seen.size;
   }
 
   function hexToAmbientRgb(hex) {
@@ -98,7 +280,6 @@
     let b = parseInt(clean.slice(4, 6), 16);
     const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
     if (luma < 36 || luma > 228) return '224, 122, 60';
-    // Gently saturate dark/mid colors so ambient glow feels rich
     const factor = luma < 90 ? 1.45 : 1.0;
     r = Math.min(235, Math.round(r * factor));
     g = Math.min(220, Math.round(g * factor));
@@ -120,7 +301,231 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
       el.hidden = true;
-    }, 3200);
+    }, 3400);
+  }
+
+  // ==================== Drafts & Legacy Queue Quarantine ====================
+  function loadDrafts() {
+    try {
+      const raw = localStorage.getItem(DRAFTS_KEY);
+      const parsed = raw ? JSON.parse(raw) : {};
+      state.drafts = parsed && typeof parsed === 'object' ? parsed : {};
+    } catch {
+      state.drafts = {};
+    }
+  }
+
+  function persistDrafts() {
+    try {
+      const keys = Object.keys(state.drafts || {});
+      if (!keys.length) localStorage.removeItem(DRAFTS_KEY);
+      else localStorage.setItem(DRAFTS_KEY, JSON.stringify(state.drafts));
+    } catch {
+      // ignore quota
+    }
+  }
+
+  function setTrackDraft(trackId, draft) {
+    if (!trackId) return;
+    if (!draft) {
+      delete state.drafts[trackId];
+    } else {
+      state.drafts[trackId] = {
+        ...draft,
+        updatedAt: new Date().toISOString(),
+      };
+    }
+    persistDrafts();
+    renderSyncAlerts();
+  }
+
+  function loadRecovery() {
+    try {
+      const raw = localStorage.getItem(RECOVERY_KEY);
+      const parsed = raw ? JSON.parse(raw) : null;
+      if (parsed && Array.isArray(parsed.items)) {
+        state.recovery.items = parsed.items;
+      }
+    } catch {
+      state.recovery.items = [];
+    }
+  }
+
+  function persistRecovery() {
+    try {
+      if (!state.recovery.items.length) localStorage.removeItem(RECOVERY_KEY);
+      else localStorage.setItem(RECOVERY_KEY, JSON.stringify({ items: state.recovery.items }));
+    } catch {
+      // ignore quota
+    }
+  }
+
+  function quarantineLegacyStorageOnBoot() {
+    loadDrafts();
+    loadRecovery();
+    const quarantined = [...state.recovery.items];
+    const seenKeys = new Set(quarantined.map((x) => `${x.source}:${x.id}`));
+
+    // 1. Inspect shared Notion sync queue BEFORE GaryNotionSync.register() auto-flushes it
+    try {
+      const rawQueue = localStorage.getItem(SYNC_QUEUE_KEY);
+      const queue = rawQueue ? JSON.parse(rawQueue) : [];
+      if (Array.isArray(queue) && queue.length) {
+        const cleanQueue = [];
+        for (const op of queue) {
+          if (!op || typeof op !== 'object') continue;
+          const isLegacyPatch =
+            op.mode === 'patch' &&
+            (!op.patch || typeof op.patch !== 'object' || Object.keys(op.patch).length === 0);
+          const isLegacyCreate =
+            op.mode === 'create' &&
+            (!op.item || typeof op.item !== 'object' || !op.item.title);
+          if (isLegacyPatch || isLegacyCreate) {
+            const fields = {};
+            for (const k of ['status', 'preference', 'rating', 'reason', 'review', 'tags', 'guitarScore']) {
+              if (op[k] !== undefined && op[k] !== '' && op[k] !== null) {
+                fields[k] = op[k];
+              } else if (k === 'rating' && op[k] === 0) {
+                fields[k] = 0;
+              }
+            }
+            const recKey = `legacy-queue:${op.id || op.title || 'unknown'}`;
+            if ((Object.keys(fields).length > 0 || isLegacyCreate) && !seenKeys.has(recKey)) {
+              seenKeys.add(recKey);
+              quarantined.push({
+                id: op.id || `legacy-${stableHash(op.title || '')}`,
+                appleId: op.appleId || '',
+                pageId: op.pageId || '',
+                title: op.title || '未命名曲目',
+                artist: op.artist || '',
+                mode: op.mode,
+                source: 'legacy-queue',
+                capturedAt: op.queuedAt || new Date().toISOString(),
+                fields,
+                rawItem: isLegacyCreate ? op : null,
+              });
+            }
+          } else {
+            cleanQueue.push(op);
+          }
+        }
+        if (cleanQueue.length !== queue.length) {
+          if (cleanQueue.length) localStorage.setItem(SYNC_QUEUE_KEY, JSON.stringify(cleanQueue));
+          else localStorage.removeItem(SYNC_QUEUE_KEY);
+        }
+      }
+    } catch {
+      // ignore malformed storage
+    }
+
+    // 2. Inspect legacy v1 cache (from a2b6e27 where failed PATCHes were still cached locally)
+    try {
+      const rawCache = localStorage.getItem(CACHE_KEY);
+      const cache = rawCache ? JSON.parse(rawCache) : null;
+      if (cache && typeof cache === 'object' && (!cache.schemaVersion || cache.schemaVersion < CACHE_SCHEMA_VERSION)) {
+        const records = cache.records || {};
+        const extraTracks = Array.isArray(cache.extraTracks) ? cache.extraTracks : [];
+        const baseById = new Map((DATA.tracks || []).map((t) => [t.id, t]));
+        const extraById = new Map(extraTracks.map((t) => [t.id, t]));
+
+        for (const [key, rec] of Object.entries(records)) {
+          if (!rec || typeof rec !== 'object') continue;
+          if (key.startsWith('aid:') || /^[0-9a-f-]{32,36}$/i.test(key)) continue;
+          const track = baseById.get(key) || extraById.get(key);
+          const hasData =
+            (rec.status && rec.status !== '未表态') ||
+            Boolean(rec.preference) ||
+            rec.rating != null ||
+            Boolean(rec.reason) ||
+            Boolean(rec.review);
+          if (!hasData) continue;
+          const recKey = `legacy-cache:${key}`;
+          if (seenKeys.has(recKey)) continue;
+          seenKeys.add(recKey);
+          quarantined.push({
+            id: key,
+            appleId: track?.appleId || '',
+            pageId: rec.pageId || track?.notionId || '',
+            title: track?.title || key,
+            artist: track?.artist || '',
+            mode: extraById.has(key) ? 'create' : 'patch',
+            source: 'legacy-cache',
+            capturedAt: rec.updatedAt || cache.syncedAt || new Date().toISOString(),
+            fields: {
+              ...(rec.status ? { status: rec.status } : {}),
+              ...(rec.preference ? { preference: rec.preference } : {}),
+              ...(rec.rating != null ? { rating: rec.rating } : {}),
+              ...(rec.reason ? { reason: rec.reason } : {}),
+              ...(rec.review ? { review: rec.review } : {}),
+            },
+            rawItem: extraById.get(key) || null,
+          });
+        }
+        // Upgrade cache marker without discarding user recovery snapshot
+        localStorage.setItem(
+          CACHE_KEY,
+          JSON.stringify({ ...cache, schemaVersion: CACHE_SCHEMA_VERSION })
+        );
+      }
+    } catch {
+      // ignore
+    }
+
+    state.recovery.items = quarantined;
+    persistRecovery();
+  }
+
+  function getRecoveryDiffEntries() {
+    const results = [];
+    for (const item of state.recovery.items || []) {
+      const cloud =
+        state.live.cloudRecords[item.id] ||
+        (item.pageId && state.live.cloudRecords[item.pageId]) ||
+        (item.appleId && state.live.cloudRecords[`aid:${item.appleId}`]) ||
+        null;
+
+      const diffs = [];
+      const labels = {
+        status: '听歌状态',
+        preference: '快捷喜好',
+        rating: '个人评分',
+        reason: '喜好理由',
+        review: '听感随手记',
+      };
+
+      for (const field of ['status', 'preference', 'rating', 'reason', 'review']) {
+        if (!Object.hasOwn(item.fields || {}, field)) continue;
+        const localVal = item.fields[field];
+        const cloudVal = cloud ? cloud[field] : field === 'status' ? '未表态' : field === 'rating' ? null : '';
+        const normLocal = field === 'rating' ? normalizeRatingValue(localVal) : String(localVal ?? '').trim();
+        const normCloud = field === 'rating' ? normalizeRatingValue(cloudVal) : String(cloudVal ?? '').trim();
+        if (normLocal !== normCloud) {
+          diffs.push({
+            field,
+            label: labels[field] || field,
+            localVal: normLocal === null || normLocal === '' ? '（空）' : String(normLocal),
+            cloudVal: normCloud === null || normCloud === '' ? '（空）' : String(normCloud),
+            rawLocal: localVal,
+            rawCloud: cloudVal,
+          });
+        }
+      }
+
+      if (diffs.length > 0 || (item.mode === 'create' && !cloud)) {
+        results.push({ item, cloud, diffs });
+      }
+    }
+    return results;
+  }
+
+  function pruneResolvedRecoveryItems() {
+    if (!state.recovery.items.length || !state.live.signedIn) return;
+    const activeIds = new Set(getRecoveryDiffEntries().map((e) => `${e.item.source}:${e.item.id}`));
+    const next = state.recovery.items.filter((x) => activeIds.has(`${x.source}:${x.id}`));
+    if (next.length !== state.recovery.items.length) {
+      state.recovery.items = next;
+      persistRecovery();
+    }
   }
 
   // ==================== Data & Live Merge ====================
@@ -131,10 +536,81 @@
       rating: null,
       reason: '',
       review: '',
+      recommendCue: track?.why || track?.recommendCue || '',
       tags: Array.isArray(track?.tags) ? [...track.tags] : [],
+      guitarScore: track?.guitarScore || '',
       pageId: track?.notionId || '',
+      updated: '',
       updatedAt: '',
     };
+  }
+
+  function getPendingQueue() {
+    return window.GaryNotionSync?.getQueue?.('music') || state.syncMeta.pendingQueue || [];
+  }
+
+  function rebuildEffectiveLiveState() {
+    const records = {};
+    for (const [k, v] of Object.entries(state.live.cloudRecords || {})) {
+      records[k] = { ...v, tags: Array.isArray(v.tags) ? [...v.tags] : [] };
+    }
+    const extraTracks = (state.live.cloudExtraTracks || []).map((t) => ({ ...t }));
+    const existingExtraIds = new Set(extraTracks.map((t) => t.id));
+    const baseIds = new Set((DATA.tracks || []).map((t) => t.id));
+
+    const queue = getPendingQueue();
+    state.syncMeta.pendingQueue = queue;
+
+    for (const op of queue) {
+      if (!op || !op.id) continue;
+      if (op.mode === 'create' && op.item) {
+        const it = op.item;
+        const rec = {
+          status: VALID_STATUS_SET.has(it.status) ? it.status : '未表态',
+          preference: TRIAGED_PREFS.has(it.preference) ? it.preference : '',
+          rating: normalizeRatingValue(it.rating ?? null),
+          reason: String(it.reason || ''),
+          review: String(it.review || ''),
+          recommendCue: String(it.recommendCue || it.why || ''),
+          tags: Array.isArray(it.tags) ? [...it.tags] : [],
+          guitarScore: String(it.guitarScore || ''),
+          playlistStatus: it.playlistStatus || '推荐池收录',
+          pageId: op.pageId || records[op.id]?.pageId || '',
+          updated: op.queuedAt || new Date().toISOString(),
+          updatedAt: op.queuedAt || new Date().toISOString(),
+        };
+        if (!baseIds.has(op.id) && !existingExtraIds.has(op.id)) {
+          existingExtraIds.add(op.id);
+          extraTracks.unshift({
+            ...it,
+            id: op.id,
+            appleId: String(it.appleId || op.id),
+            notionId: op.pageId || '',
+            initialRecord: rec,
+          });
+        }
+        records[op.id] = { ...(records[op.id] || {}), ...rec };
+        if (it.appleId) records[`aid:${it.appleId}`] = records[op.id];
+      } else if (op.mode === 'patch' && op.patch && typeof op.patch === 'object') {
+        const prev =
+          records[op.id] ||
+          (op.pageId && records[op.pageId]) ||
+          defaultRecord((DATA.tracks || []).find((t) => t.id === op.id));
+        const nextRec = {
+          ...prev,
+          ...op.patch,
+          updated: op.queuedAt || prev.updated || new Date().toISOString(),
+          updatedAt: op.queuedAt || prev.updatedAt || new Date().toISOString(),
+        };
+        records[op.id] = nextRec;
+        if (nextRec.pageId) records[nextRec.pageId] = nextRec;
+        const matchedTrack = (DATA.tracks || []).find((t) => t.id === op.id) || extraTracks.find((t) => t.id === op.id);
+        if (matchedTrack?.appleId) records[`aid:${matchedTrack.appleId}`] = nextRec;
+      }
+    }
+
+    state.live.records = records;
+    state.live.extraTracks = extraTracks;
   }
 
   function findLiveRecord(track) {
@@ -146,27 +622,43 @@
     return null;
   }
 
+  function findCloudRecord(track) {
+    if (!track) return null;
+    const recs = state.live.cloudRecords || {};
+    if (track.id && recs[track.id]) return recs[track.id];
+    if (track.notionId && recs[track.notionId]) return recs[track.notionId];
+    if (track.appleId && recs[`aid:${track.appleId}`]) return recs[`aid:${track.appleId}`];
+    return null;
+  }
+
   function mergeTrack(raw, isExtra = false) {
     const base = defaultRecord(raw);
     const live = findLiveRecord(raw) || raw.initialRecord || null;
     const rec = live
       ? {
-          status: live.status || base.status,
-          preference: live.preference || base.preference,
-          rating: live.rating != null ? Number(live.rating) : null,
-          reason: live.reason || '',
-          review: live.review || '',
+          status: VALID_STATUS_SET.has(live.status) ? live.status : base.status,
+          preference: TRIAGED_PREFS.has(live.preference) ? live.preference : '',
+          rating: normalizeRatingValue(live.rating ?? null),
+          reason: String(live.reason || ''),
+          review: String(live.review || ''),
+          recommendCue: String(live.recommendCue || raw.why || raw.recommendCue || ''),
           tags: Array.isArray(live.tags) && live.tags.length ? [...live.tags] : base.tags,
+          guitarScore: live.guitarScore !== undefined ? String(live.guitarScore || '') : base.guitarScore,
+          guitarLinks: live.guitarLinks && typeof live.guitarLinks === 'object' ? live.guitarLinks : null,
           pageId: live.pageId || raw.notionId || '',
-          updatedAt: live.updatedAt || '',
+          updated: live.updated || live.updatedAt || '',
+          updatedAt: live.updatedAt || live.updated || '',
         }
-      : base;
+      : { ...base, guitarLinks: null };
 
     return {
       ...raw,
       notionId: rec.pageId || raw.notionId || '',
       playlistStatus: live?.playlistStatus || raw.playlistStatus || (isExtra ? '手动补充' : 'All in 在列'),
       tags: rec.tags.length ? rec.tags : raw.tags || [],
+      guitarScore: rec.guitarScore || raw.guitarScore || '',
+      guitarLinks: rec.guitarLinks || null,
+      recommendCue: rec.recommendCue || raw.why || raw.recommendCue || '',
       isExtra,
       record: rec,
     };
@@ -196,12 +688,12 @@
   function getMergedDiscovery() {
     const lib = getMergedLibrary();
     const libAppleIds = new Set(lib.map((t) => String(t.appleId || '')).filter(Boolean));
-    const libKeys = new Set(lib.map((t) => `${normalizeSongTitle(t.title)}::${String(t.artist || '').toLowerCase()}`));
+    const libKeys = new Set(lib.map((t) => songDedupKey(t)));
 
     return (DATA.discoveryPool || []).map((d) => {
       const inLib =
         (d.appleId && libAppleIds.has(String(d.appleId))) ||
-        libKeys.has(`${normalizeSongTitle(d.title)}::${String(d.artist || '').toLowerCase()}`);
+        libKeys.has(songDedupKey(d));
       return {
         ...d,
         inLibrary: inLib,
@@ -224,8 +716,9 @@
       localStorage.setItem(
         CACHE_KEY,
         JSON.stringify({
-          records: state.live.records,
-          extraTracks: state.live.extraTracks,
+          schemaVersion: CACHE_SCHEMA_VERSION,
+          records: state.live.cloudRecords,
+          extraTracks: state.live.cloudExtraTracks,
           syncedAt: state.live.syncedAt,
         })
       );
@@ -237,18 +730,21 @@
   function applyNotionPayload(payload) {
     if (!payload || typeof payload !== 'object') return;
     if (payload.records && typeof payload.records === 'object') {
-      state.live.records = { ...payload.records };
+      state.live.cloudRecords = { ...payload.records };
     }
     if (Array.isArray(payload.extraTracks)) {
-      state.live.extraTracks = payload.extraTracks.slice();
+      state.live.cloudExtraTracks = payload.extraTracks.slice();
     }
     if (Array.isArray(payload.removedIds)) {
       state.live.hiddenIds = new Set(payload.removedIds);
     }
     state.live.syncedAt = payload.syncedAt || new Date().toISOString();
     state.live.signedIn = true;
+    rebuildEffectiveLiveState();
+    pruneResolvedRecoveryItems();
     saveCache();
     updateSyncStatusPill();
+    renderSyncAlerts();
     renderAll();
   }
 
@@ -262,112 +758,160 @@
     return false;
   }
 
-  function updateTrackMutation(track, nextPatch, changedKey) {
-    if (!canMutateNotion()) return false;
-    const prev = { ...track.record };
-    const mergedRec = {
-      status: nextPatch.status !== undefined ? nextPatch.status : prev.status,
-      preference: nextPatch.preference !== undefined ? nextPatch.preference : prev.preference,
-      rating: nextPatch.rating !== undefined ? nextPatch.rating : prev.rating,
-      reason: nextPatch.reason !== undefined ? nextPatch.reason : prev.reason,
-      review: nextPatch.review !== undefined ? nextPatch.review : prev.review,
-      tags: nextPatch.tags !== undefined ? nextPatch.tags : prev.tags,
-      pageId: track.notionId || prev.pageId || '',
-      updatedAt: new Date().toISOString(),
-    };
+  function getTrackSyncBadge(trackId) {
+    if (state.syncMeta.failedById[trackId]) return 'error';
+    if (state.drafts[trackId]) return 'draft';
+    if (getPendingQueue().some((op) => op.id === trackId)) return 'pending';
+    return '';
+  }
 
-    const key = track.id;
-    state.live.records[key] = mergedRec;
-    if (track.notionId) state.live.records[track.notionId] = mergedRec;
-    if (track.appleId) state.live.records[`aid:${track.appleId}`] = mergedRec;
-    saveCache();
+  function enqueueTrackPatch(track, nextInput) {
+    if (!canMutateNotion()) return { ok: false, reason: 'auth' };
+    let patch;
+    try {
+      patch = buildTrackDiffPatch(track.record, nextInput);
+    } catch (err) {
+      showToast(err.message || '输入校验失败');
+      return { ok: false, reason: 'validation' };
+    }
+    if (Object.keys(patch).length === 0) {
+      return { ok: false, reason: 'no-change' };
+    }
+
+    const pageId = track.notionId || track.record?.pageId || '';
+    delete state.syncMeta.failedById[track.id];
 
     window.GaryNotionSync?.push('music', {
       id: track.id,
-      appleId: track.appleId,
-      pageId: mergedRec.pageId,
+      pageId,
+      appleId: track.appleId || '',
       title: track.title,
-      artist: track.artist,
-      status: mergedRec.status,
-      preference: mergedRec.preference,
-      rating: mergedRec.rating,
-      reason: mergedRec.reason,
-      review: mergedRec.review,
-      tags: mergedRec.tags,
-      guitarScore: track.guitarScore || '',
-      rawStatus: prev.status,
-      rawPreference: prev.preference,
-      changedKey: changedKey || '',
+      artist: track.artist || '',
+      patch,
     });
 
+    rebuildEffectiveLiveState();
+    updateSyncStatusPill();
+    renderSyncAlerts();
     renderAll();
-    return true;
+    showToast(`《${track.title}》已加入待同步队列（待同步）`);
+    return { ok: true, patch };
   }
 
   function addTrackToNotion(trackInput, initialPatch = {}) {
     if (!canMutateNotion()) return false;
-    const id = trackInput.id || `custom-${Date.now()}`;
-    const newItem = {
-      id,
-      appleId: String(trackInput.appleId || id),
-      title: String(trackInput.title || '').trim(),
-      artist: String(trackInput.artist || '').trim(),
+    const title = String(trackInput.title || '').trim();
+    const artist = String(trackInput.artist || '').trim();
+    if (!title || !artist) {
+      showToast('曲目名称和艺人为必填项');
+      return false;
+    }
+
+    const deterministicId =
+      trackInput.id ||
+      (trackInput.appleId
+        ? `am-${String(trackInput.appleId).trim()}`
+        : `manual-${stableHash(`${normalizeSongTitle(title)}::${normalizeArtistKey(artist)}`)}`);
+
+    // Check existing in library or already queued for create (idempotent retry!)
+    const existingQueued = getPendingQueue().find(
+      (op) => op.mode === 'create' && (op.id === deterministicId || (trackInput.appleId && op.item?.appleId === String(trackInput.appleId)))
+    );
+    if (existingQueued) {
+      if (state.syncMeta.failedById[existingQueued.id]) {
+        delete state.syncMeta.failedById[existingQueued.id];
+        window.GaryNotionSync?.flushQueue?.({ interactive: false });
+        showToast(`正在重试收录《${title}》（待同步）`);
+        renderSyncAlerts();
+        return true;
+      }
+      showToast(`《${title}》已在待同步队列中，请勿重复收录`);
+      return false;
+    }
+
+    const existingInLib = getMergedLibrary().find(
+      (t) =>
+        t.id === deterministicId ||
+        (trackInput.appleId && String(t.appleId) === String(trackInput.appleId))
+    );
+    if (existingInLib) {
+      showToast(`《${title}》已在你的曲库中`);
+      return false;
+    }
+
+    const recommendCue = String(trackInput.recommendCue || trackInput.why || '').trim();
+    const status = VALID_STATUS_SET.has(initialPatch.status) ? initialPatch.status : '待听';
+    const preference = TRIAGED_PREFS.has(initialPatch.preference) ? initialPatch.preference : '';
+    const rating = normalizeRatingValue(initialPatch.rating ?? null);
+    const reason = String(initialPatch.reason || '').trim();
+    const review = String(initialPatch.review || '').trim();
+
+    const fullItem = {
+      id: deterministicId,
+      appleId: String(trackInput.appleId || '').trim(),
+      title,
+      artist,
       album: String(trackInput.album || '').trim(),
       partition: trackInput.partition || '华语流行与民谣',
       language: trackInput.language || '国语',
       version: trackInput.version || '录音室版',
       playlistStatus: trackInput.playlistStatus || '推荐池收录',
-      year: trackInput.year || null,
-      genre: trackInput.genre || '',
-      durationSec: trackInput.durationSec || 0,
-      tags: Array.isArray(trackInput.tags) ? trackInput.tags : [],
-      guitarScore: trackInput.guitarScore || '',
-      previewUrl: trackInput.previewUrl || '',
-      appleUrl: trackInput.appleUrl || '',
-      artwork: trackInput.artwork || '',
+      year: trackInput.year != null && trackInput.year !== '' ? Number(trackInput.year) : null,
+      genre: String(trackInput.genre || '').trim(),
+      durationSec: Number(trackInput.durationSec) || 0,
+      tags: Array.isArray(trackInput.tags) ? [...trackInput.tags] : [],
+      guitarScore: String(trackInput.guitarScore || '').trim(),
+      previewUrl: safeUrl(trackInput.previewUrl),
+      appleUrl: safeUrl(trackInput.appleUrl),
+      artwork: safeUrl(trackInput.artwork),
       bgColor: trackInput.bgColor || '#241d18',
+      recommendCue,
+      status,
+      ...(preference ? { preference } : {}),
+      ...(rating != null ? { rating } : {}),
+      ...(reason ? { reason } : {}),
+      ...(review ? { review } : {}),
     };
 
-    const rec = {
-      status: initialPatch.status || '待听',
-      preference: initialPatch.preference || '',
-      rating: initialPatch.rating != null ? initialPatch.rating : null,
-      reason: initialPatch.reason || '',
-      review: initialPatch.review || '',
-      tags: newItem.tags,
-      pageId: '',
-      updatedAt: new Date().toISOString(),
-    };
-
-    state.live.extraTracks = [newItem, ...(state.live.extraTracks || []).filter((x) => x.id !== newItem.id)];
-    state.live.records[newItem.id] = rec;
-    if (newItem.appleId) state.live.records[`aid:${newItem.appleId}`] = rec;
-    saveCache();
+    delete state.syncMeta.failedById[deterministicId];
 
     window.GaryNotionSync?.create('music', {
-      ...newItem,
-      status: rec.status,
-      preference: rec.preference,
-      rating: rec.rating,
-      reason: rec.reason,
-      review: rec.review,
+      id: deterministicId,
+      title,
+      createIfMissing: true,
+      item: fullItem,
     });
 
-    showToast(`已将《${newItem.title}》加入 Notion 曲库`);
+    rebuildEffectiveLiveState();
+    updateSyncStatusPill();
+    renderSyncAlerts();
     renderAll();
+    showToast(`《${title}》已加入待同步队列（待同步）`);
     return true;
   }
 
-  // ==================== Sync Status UI ====================
+  // ==================== Sync Status UI & Retry ====================
   function updateSyncStatusPill() {
     const pill = document.getElementById('syncStatusPill');
     const text = document.getElementById('syncStatusText');
     const heroTag = document.getElementById('heroSyncTag');
     const signedIn = window.GaryNotionSync?.isSignedIn?.();
     const ready = window.GaryNotionSync?.journalReady?.();
+    const pendingCount = getPendingQueue().length;
+    const draftCount = Object.keys(state.drafts || {}).length;
+    const errorCount = Object.keys(state.syncMeta.failedById || {}).length;
 
-    pill?.classList.remove('is-live', 'is-syncing');
-    if (ready) {
+    pill?.classList.remove('is-live', 'is-syncing', 'is-pending', 'is-error');
+    if (errorCount > 0) {
+      pill?.classList.add('is-error');
+      if (text) text.textContent = `同步失败 · 待重试 (${errorCount})`;
+      if (heroTag) heroTag.textContent = '存在未成功写入项，草稿已保留';
+    } else if (pendingCount > 0 || draftCount > 0) {
+      pill?.classList.add('is-pending');
+      const total = pendingCount + draftCount;
+      if (text) text.textContent = `待同步 · ${total} 项`;
+      if (heroTag) heroTag.textContent = '已保存在本地，等待 Notion 确认写入';
+    } else if (ready) {
       pill?.classList.add('is-live');
       const shortDate = state.live.syncedAt
         ? new Date(state.live.syncedAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
@@ -382,6 +926,294 @@
       if (text) text.textContent = '公开曲库 · 只读浏览';
       if (heroTag) heroTag.textContent = '登录后可实时表态写回 Notion';
     }
+  }
+
+  function renderSyncAlerts() {
+    const host = document.getElementById('syncAlertHost');
+    if (!host) return;
+    const banners = [];
+    const queue = getPendingQueue();
+    const failedList = Object.values(state.syncMeta.failedById || {});
+    const draftEntries = Object.entries(state.drafts || {});
+    const recoveryDiffs = state.live.signedIn ? getRecoveryDiffEntries() : state.recovery.items.map((item) => ({ item, diffs: [] }));
+
+    if (failedList.length > 0 || queue.length > 0 || draftEntries.length > 0) {
+      const isErr = failedList.length > 0 || draftEntries.some(([, d]) => d.lastError);
+      const parts = [];
+      if (queue.length > 0) parts.push(`${queue.length} 项待同步队列`);
+      if (draftEntries.length > 0) parts.push(`${draftEntries.length} 份未同步听感草稿`);
+      const detailMsg = failedList[0]?.message || draftEntries.find(([, d]) => d.lastError)?.[1]?.lastError || '网络恢复或点击重试后会核对 Notion 并完成写入。';
+      banners.push(`
+        <div class="sync-banner ${isErr ? 'is-error' : ''}" role="alert">
+          <div>
+            <strong>${isErr ? '同步未完成，已保留本地草稿' : '待同步到本地队列'}：</strong>
+            <span>${esc(parts.join(' + '))}。${esc(detailMsg)}</span>
+          </div>
+          <div class="sync-banner-actions">
+            <button class="btn-copper btn-xs" type="button" id="retryAllSyncBtn">立即重试同步</button>
+            <button class="btn-ghost btn-xs" type="button" id="exportPendingDraftsBtn">导出待同步备份</button>
+          </div>
+        </div>
+      `);
+    }
+
+    if (recoveryDiffs.length > 0 && !state.recovery.dismissed) {
+      banners.push(`
+        <div class="sync-banner is-recovery" role="status">
+          <div>
+            <strong>发现 ${recoveryDiffs.length} 条旧版未同步本地记录：</strong>
+            <span>已隔离保护，不会自动覆盖 Notion 云端最新内容。</span>
+          </div>
+          <div class="sync-banner-actions">
+            <button class="btn-copper btn-xs" type="button" id="openRecoveryModalBtn">查看差异并备份</button>
+            <button class="btn-ghost btn-xs" type="button" id="dismissRecoveryBannerBtn">稍后处理</button>
+          </div>
+        </div>
+      `);
+    }
+
+    host.innerHTML = banners.join('');
+
+    document.getElementById('retryAllSyncBtn')?.addEventListener('click', () => {
+      retryAllPendingAndDrafts();
+    });
+    document.getElementById('exportPendingDraftsBtn')?.addEventListener('click', () => {
+      handleExportPendingBackup();
+    });
+    document.getElementById('openRecoveryModalBtn')?.addEventListener('click', () => {
+      openRecoveryModal();
+    });
+    document.getElementById('dismissRecoveryBannerBtn')?.addEventListener('click', () => {
+      state.recovery.dismissed = true;
+      renderSyncAlerts();
+    });
+  }
+
+  function handleExportPendingBackup() {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      type: 'music-pending-and-recovery-backup',
+      pendingQueue: getPendingQueue(),
+      drafts: state.drafts,
+      recoveryItems: state.recovery.items,
+    };
+    downloadFile(
+      `music-pending-backup-${new Date().toISOString().slice(0, 10)}.json`,
+      JSON.stringify(payload, null, 2),
+      'application/json'
+    );
+    showToast('已导出待同步与恢复草稿 JSON 备份');
+  }
+
+  async function retrySingleDraft(trackId) {
+    const draft = state.drafts[trackId];
+    if (!draft) return { ok: true };
+    const track = getAllPlayableMap().get(trackId);
+    if (!track) return { ok: false, error: '找不到对应曲目' };
+
+    try {
+      const fresh = await window.GaryNotionSync.freshJournal({
+        id: track.id,
+        pageId: track.notionId || track.record?.pageId || '',
+        appleId: track.appleId || '',
+      });
+      const cloudRec =
+        fresh?.records?.[trackId] ||
+        (track.notionId && fresh?.records?.[track.notionId]) ||
+        (track.appleId && fresh?.records?.[`aid:${track.appleId}`]) ||
+        null;
+      if (!cloudRec?.pageId) {
+        throw new Error('未在 Notion 找到该曲目，请先完成收录同步。');
+      }
+
+      const baseSnap = draft.snapshot || {};
+      const conflicts = [];
+      for (const field of ['status', 'preference', 'rating', 'reason', 'review']) {
+        if (!draft.touchedFields?.includes(field)) continue;
+        const baseVal = field === 'rating' ? normalizeRatingValue(baseSnap[field] ?? null) : String(baseSnap[field] || '');
+        const cloudVal = field === 'rating' ? normalizeRatingValue(cloudRec[field] ?? null) : String(cloudRec[field] || '');
+        if (baseVal !== cloudVal) conflicts.push(field);
+      }
+
+      if (conflicts.length > 0) {
+        await window.GaryNotionSync.pullLive({ fresh: true });
+        setTrackDraft(trackId, {
+          ...draft,
+          snapshot: {
+            status: cloudRec.status || '未表态',
+            preference: cloudRec.preference || '',
+            rating: normalizeRatingValue(cloudRec.rating ?? null),
+            reason: cloudRec.reason || '',
+            review: cloudRec.review || '',
+          },
+          lastError: '检测到另一端已更新记录，请打开该曲目核对最新历史后再次保存。',
+        });
+        showToast(`《${track.title}》另一端已有新记录，已保留草稿，请打开确认后保存`);
+        return { ok: false, conflict: true };
+      }
+
+      const nextInput = {};
+      if (draft.touchedFields?.includes('status')) nextInput.status = draft.status;
+      if (draft.touchedFields?.includes('preference')) nextInput.preference = draft.preference;
+      if (draft.touchedFields?.includes('rating')) nextInput.rating = normalizeRatingValue(draft.ratingRaw);
+      if (draft.touchedFields?.includes('reason')) nextInput.reason = draft.reason;
+
+      const patch = buildTrackDiffPatch(cloudRec, nextInput);
+      if (draft.note) {
+        const res = appendTimelineEntry(cloudRec.review || '', draft.note, draft.noteStamp || formatBeijingStamp());
+        if (res.appended) {
+          patch.review = res.nextReview;
+        }
+      }
+
+      if (Object.keys(patch).length > 0) {
+        await window.GaryNotionSync.writeJournal({
+          id: track.id,
+          pageId: cloudRec.pageId,
+          patch,
+        });
+      }
+
+      setTrackDraft(trackId, null);
+      await window.GaryNotionSync.pullLive({ fresh: true });
+      showToast(`《${track.title}》草稿已核对并保存到 Notion`);
+      return { ok: true };
+    } catch (err) {
+      setTrackDraft(trackId, {
+        ...draft,
+        lastError: err?.message || '重试写入失败，草稿仍在',
+      });
+      showToast(err?.message || '重试写入失败，草稿仍在');
+      return { ok: false, error: err?.message };
+    }
+  }
+
+  async function retryAllPendingAndDrafts() {
+    if (!canMutateNotion()) return;
+    if (navigator.onLine === false) {
+      showToast('当前处于离线状态，恢复联网后可立即重试');
+      return;
+    }
+
+    state.syncMeta.failedById = {};
+    renderSyncAlerts();
+    updateSyncStatusPill();
+
+    if (getPendingQueue().length > 0) {
+      await window.GaryNotionSync.flushQueue({ interactive: false });
+    }
+
+    if (getPendingQueue().length === 0) {
+      for (const trackId of Object.keys(state.drafts || {})) {
+        await retrySingleDraft(trackId);
+      }
+    }
+    updateSyncStatusPill();
+    renderSyncAlerts();
+    renderAll();
+  }
+
+  function openRecoveryModal() {
+    const modal = document.getElementById('recoveryModal');
+    const body = document.getElementById('recoveryModalBody');
+    if (!modal || !body) return;
+
+    const entries = getRecoveryDiffEntries();
+    if (!entries.length) {
+      body.innerHTML = `<p class="muted" style="margin-top:12px">所有旧版记录均已与 Notion 云端一致，没有需要处理的冲突项。</p>`;
+      modal.hidden = false;
+      return;
+    }
+
+    body.innerHTML = `
+      <div class="recovery-toolbar">
+        <button class="btn-copper btn-sm" type="button" id="recoveryBackupJsonBtn">1. 先导出本地备份 JSON</button>
+        <button class="btn-ghost btn-sm" type="button" id="recoveryIgnoreAllBtn">全部保留云端并清空提示</button>
+      </div>
+      <div class="recovery-list">
+        ${entries
+          .map(
+            ({ item, diffs }) => `
+          <div class="recovery-card" data-recovery-key="${esc(`${item.source}:${item.id}`)}">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+              <strong>${esc(item.title)}${item.artist ? ` · ${esc(item.artist)}` : ''}</strong>
+              <span class="badge">${item.source === 'legacy-queue' ? '旧版未发送队列' : '旧版未确认缓存'}</span>
+            </div>
+            ${
+              diffs.length
+                ? `
+              <table class="recovery-diff-table">
+                <thead><tr><th>字段</th><th>本地旧值</th><th>Notion 云端当前值</th></tr></thead>
+                <tbody>
+                  ${diffs
+                    .map(
+                      (d) =>
+                        `<tr><td>${esc(d.label)}</td><td>${esc(d.localVal)}</td><td>${esc(d.cloudVal)}</td></tr>`
+                    )
+                    .join('')}
+                </tbody>
+              </table>
+            `
+                : `<p class="muted" style="font-size:12px;margin:6px 0">待新建曲目（云端尚无记录）。</p>`
+            }
+            <div class="sync-banner-actions">
+              <button class="btn-copper btn-xs" type="button" data-recovery-apply="${esc(`${item.source}:${item.id}`)}">采用本地值同步</button>
+              <button class="btn-ghost btn-xs" type="button" data-recovery-drop="${esc(`${item.source}:${item.id}`)}">保留云端值并忽略</button>
+            </div>
+          </div>
+        `
+          )
+          .join('')}
+      </div>
+    `;
+
+    modal.hidden = false;
+
+    document.getElementById('recoveryBackupJsonBtn')?.addEventListener('click', () => {
+      handleExportPendingBackup();
+    });
+
+    document.getElementById('recoveryIgnoreAllBtn')?.addEventListener('click', () => {
+      state.recovery.items = [];
+      persistRecovery();
+      modal.hidden = true;
+      renderSyncAlerts();
+      showToast('已保留 Notion 云端记录并清空旧版提示');
+    });
+
+    body.querySelectorAll('[data-recovery-drop]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.getAttribute('data-recovery-drop');
+        state.recovery.items = state.recovery.items.filter((x) => `${x.source}:${x.id}` !== key);
+        persistRecovery();
+        openRecoveryModal();
+        renderSyncAlerts();
+      });
+    });
+
+    body.querySelectorAll('[data-recovery-apply]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!canMutateNotion()) return;
+        const key = btn.getAttribute('data-recovery-apply');
+        const entry = entries.find((e) => `${e.item.source}:${e.item.id}` === key);
+        if (!entry) return;
+        const { item, diffs } = entry;
+        if (item.mode === 'create' && item.rawItem) {
+          addTrackToNotion(item.rawItem, item.fields || {});
+        } else {
+          const track = getAllPlayableMap().get(item.id);
+          if (track) {
+            const patchInput = {};
+            for (const d of diffs) patchInput[d.field] = d.rawLocal;
+            enqueueTrackPatch(track, patchInput);
+          }
+        }
+        state.recovery.items = state.recovery.items.filter((x) => `${x.source}:${x.id}` !== key);
+        persistRecovery();
+        openRecoveryModal();
+        renderSyncAlerts();
+      });
+    });
   }
 
   // ==================== Audio Player Engine ====================
@@ -401,7 +1233,10 @@
     const fillEl = document.getElementById('playerProgressFill');
     const scrubber = document.getElementById('playerScrubber');
 
+    const miniPlayerEl = document.getElementById('miniPlayer');
     document.body.classList.toggle('is-playing', Boolean(state.player.playing));
+    document.body.classList.toggle('player-idle', !track);
+    miniPlayerEl?.classList.toggle('is-idle', !track);
 
     if (track) {
       titleEl.textContent = track.title;
@@ -526,9 +1361,70 @@
     showToast('音频预览拉取失败，可直接点击 Apple Music ↗ 收听完整版');
   });
 
+  function renderGuitarLinksBox(track, { compact = false } = {}) {
+    const scoreTag = String(track?.guitarScore || '').trim();
+    const links = track?.guitarLinks || track?.record?.guitarLinks || null;
+    const strum = Array.isArray(links?.strum) ? links.strum.filter((l) => safeUrl(l?.url)) : [];
+    const finger = Array.isArray(links?.finger) ? links.finger.filter((l) => safeUrl(l?.url)) : [];
+    const note = String(links?.note || '').trim();
+    const hasAnyLink = strum.length > 0 || finger.length > 0;
+    if (!scoreTag && !hasAnyLink) return '';
+
+    const signedIn = Boolean(window.GaryNotionSync?.journalReady?.());
+    if (!signedIn) {
+      return `
+        <div class="guitar-links-box ${compact ? 'is-compact' : ''}">
+          <div class="guitar-links-head">
+            <span>🎸 Notion 吉他谱（${esc(scoreTag || '已关联')}）</span>
+            <span class="badge">登录后直达私人谱页</span>
+          </div>
+        </div>
+      `;
+    }
+
+    const wantsStrum = scoreTag.includes('弹唱') || strum.length > 0;
+    const wantsFinger = scoreTag.includes('指弹') || finger.length > 0;
+    const pills = [];
+
+    if (strum.length > 0) {
+      for (const l of strum) {
+        pills.push(
+          `<a class="guitar-link-pill" href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener noreferrer">🎤 弹唱谱：${esc(l.label)} ↗</a>`
+        );
+      }
+    } else if (wantsStrum) {
+      pills.push(`<span class="badge badge-pending">弹唱谱：待匹配</span>`);
+    }
+
+    if (finger.length > 0) {
+      for (const l of finger) {
+        pills.push(
+          `<a class="guitar-link-pill" href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener noreferrer">🎸 指弹谱：${esc(l.label)} ↗</a>`
+        );
+      }
+    } else if (wantsFinger) {
+      pills.push(`<span class="badge badge-pending">指弹谱：待匹配</span>`);
+    }
+
+    const statusBadge = hasAnyLink
+      ? `<span class="badge badge-guitar">已核验直达</span>`
+      : `<span class="badge badge-pending">待匹配</span>`;
+
+    return `
+      <div class="guitar-links-box ${compact ? 'is-compact' : ''}" data-guitar-links-for="${esc(track.id)}">
+        <div class="guitar-links-head">
+          <span>🎸 Notion 吉他谱直达（${esc(scoreTag || '谱页联动')}）</span>
+          ${statusBadge}
+        </div>
+        <div class="guitar-links-row">${pills.join('')}</div>
+        ${note ? `<p class="guitar-links-note">${esc(note)}</p>` : ''}
+      </div>
+    `;
+  }
+
   // ==================== Card Rendering ====================
   function renderTrackCard(track, options = {}) {
-    const { showWhy = false, showAddBtn = false, listQueueIds = null } = options;
+    const { showWhy = false, showAddBtn = false, showGuitarLinks = false, listQueueIds = null } = options;
     const isPlaying = Boolean(state.player.playing && state.player.trackId === track.id);
     const rec = track.record || defaultRecord(track);
     const art = safeUrl(track.artwork);
@@ -550,6 +1446,15 @@
 
     const likedClass = rec.preference === '喜欢' ? 'is-liked' : rec.preference === '不喜欢' ? 'is-disliked' : '';
     const likeText = rec.preference === '喜欢' ? '❤ 已喜欢' : rec.preference === '不喜欢' ? '✕ 不喜欢' : '♡ 喜欢';
+    const syncBadge = !showAddBtn ? getTrackSyncBadge(track.id) : '';
+    const syncChipHtml =
+      syncBadge === 'error'
+        ? `<span class="badge badge-error" title="写入失败，草稿已保留">同步失败</span>`
+        : syncBadge === 'draft'
+          ? `<span class="badge badge-pending" title="有未同步听感草稿">有草稿</span>`
+          : syncBadge === 'pending'
+            ? `<span class="badge badge-pending" title="待写入 Notion">待同步</span>`
+            : '';
 
     const footRight = showAddBtn
       ? track.inLibrary
@@ -559,6 +1464,7 @@
         <button class="like-pill ${likedClass}" type="button" data-quick-like="${esc(track.id)}">${likeText}</button>
         <button class="status-chip" type="button" data-open-detail="${esc(track.id)}">${esc(rec.status)}</button>
         ${rec.rating != null ? `<span class="rating-chip">${Number(rec.rating).toFixed(1)}</span>` : ''}
+        ${syncChipHtml}
       `;
 
     return `
@@ -581,6 +1487,7 @@
         </div>
         <div class="tag-row">${badges.slice(0, 6).join('')}</div>
         ${showWhy && track.why ? `<p class="track-why">${esc(track.why)}</p>` : ''}
+        ${showGuitarLinks ? renderGuitarLinksBox(track, { compact: true }) : ''}
         <div class="track-foot">
           <div class="quick-actions">${footRight}</div>
           ${safeUrl(track.appleUrl) ? `<a class="apple-link-xs" href="${esc(safeUrl(track.appleUrl))}" target="_blank" rel="noopener noreferrer">Apple ↗</a>` : ''}
@@ -593,23 +1500,34 @@
   function renderHeroAndStats() {
     const lib = getMergedLibrary();
     const disc = getMergedDiscovery();
+    const sourcePlaylist = lib.filter(isInSourcePlaylist);
     const activeLib = lib.filter((t) => t.playlistStatus !== '已移出歌单');
-    const triaged = lib.filter((t) => t.record.status !== '未表态' || t.record.preference || t.record.rating != null);
-    const liked = lib.filter((t) => t.record.preference === '喜欢');
-    const notesCount = lib.filter((t) => t.record.reason || t.record.review).length;
-    const guitarAll = lib.filter((t) => t.guitarScore).length + disc.filter((d) => d.guitarScore).length;
-    const pendingTriage = activeLib.filter((t) => t.record.status === '未表态').length;
+    const triaged = activeLib.filter(isTrackTriaged);
+    const pendingTriage = activeLib.filter((t) => !isTrackTriaged(t));
+    const liked = activeLib.filter((t) => t.record.preference === '喜欢');
+    const notesCount = activeLib.filter((t) => t.record.reason || t.record.review).length;
+    const guitarUniqueCount = countUniqueGuitarSongs(activeLib, disc);
+    const remainingDiscoveryCount = disc.filter((d) => !d.inLibrary).length;
 
-    document.getElementById('statPlaylistCount').textContent = String(activeLib.length);
+    document.getElementById('statPlaylistCount').textContent = String(sourcePlaylist.length);
     document.getElementById('statTriagedCount').textContent = String(triaged.length);
     document.getElementById('statLikedCount').textContent = String(liked.length);
-    document.getElementById('statGuitarCount').textContent = String(guitarAll);
-    document.getElementById('statDiscoveryCount').textContent = String(disc.length);
+    document.getElementById('statGuitarCount').textContent = String(guitarUniqueCount);
+    document.getElementById('statDiscoveryCount').textContent = String(remainingDiscoveryCount);
 
-    document.getElementById('navLibraryCount').textContent = String(lib.length);
-    document.getElementById('navDiscoveryCount').textContent = String(disc.length);
-    document.getElementById('navTriageCount').textContent = String(pendingTriage);
+    document.getElementById('navLibraryCount').textContent = String(activeLib.length);
+    document.getElementById('navDiscoveryCount').textContent = String(remainingDiscoveryCount);
+    document.getElementById('navTriageCount').textContent = String(pendingTriage.length);
     document.getElementById('navNotesCount').textContent = String(notesCount);
+
+    const mobileSummary = document.getElementById('mobileHeroSummary');
+    if (mobileSummary) {
+      mobileSummary.textContent = `All in ${sourcePlaylist.length} · 已表态 ${triaged.length}`;
+    }
+    const mobileTriageBadge = document.getElementById('mobileTriageBadge');
+    if (mobileTriageBadge) {
+      mobileTriageBadge.textContent = String(pendingTriage.length);
+    }
 
     renderSpotlight(lib);
   }
@@ -693,7 +1611,15 @@
 
     const filtered = lib.filter((t) => {
       if (f.partition !== 'all' && t.partition !== f.partition) return false;
-      if (f.status !== 'all' && t.record.status !== f.status) return false;
+      if (f.status !== 'all') {
+        if (f.status === '未表态') {
+          if (isTrackTriaged(t)) return false;
+        } else if (f.status === '__triaged__') {
+          if (!isTrackTriaged(t)) return false;
+        } else if (t.record.status !== f.status) {
+          return false;
+        }
+      }
       if (f.preference !== 'all' && t.record.preference !== f.preference) return false;
       if (f.language !== 'all' && t.language !== f.language) return false;
       if (f.feature !== 'all') {
@@ -741,13 +1667,24 @@
     const resetBtn = document.getElementById('resetFiltersBtn');
     const loadMoreWrap = document.getElementById('libraryLoadMoreWrap');
 
+    const activeDropdownCount = [
+      state.filters.status !== 'all',
+      state.filters.preference !== 'all',
+      state.filters.feature !== 'all',
+      state.filters.language !== 'all',
+      state.filters.sort !== 'index',
+    ].filter(Boolean).length;
+
+    const filterBadge = document.getElementById('mobileFilterBadge');
+    if (filterBadge) {
+      filterBadge.textContent = String(activeDropdownCount);
+      filterBadge.hidden = activeDropdownCount === 0;
+    }
+
     const hasActiveFilter =
       state.filters.search ||
       state.filters.partition !== 'all' ||
-      state.filters.status !== 'all' ||
-      state.filters.preference !== 'all' ||
-      state.filters.feature !== 'all' ||
-      state.filters.language !== 'all';
+      activeDropdownCount > 0;
 
     if (resetBtn) resetBtn.hidden = !hasActiveFilter;
     if (countLabel) {
@@ -767,33 +1704,225 @@
     window.__MUSIC_LIB_QUEUE = filtered;
   }
 
-  // ==================== Dual-Pool Recommender ====================
-  function scoreTrackForPreset(track, preset, likedProfile) {
+  // ==================== Dual-Pool Diversified Recommender (P1-2) ====================
+  const ADJACENT_PARTITIONS = {
+    华语青春摇滚: ['华语流行与民谣', '欧美摇滚与另类', '日韩与原声器乐'],
+    华语流行与民谣: ['华语青春摇滚', '欧美流行与律动', '日韩与原声器乐'],
+    欧美流行与律动: ['欧美摇滚与另类', '华语流行与民谣', '英文说唱'],
+    欧美摇滚与另类: ['华语青春摇滚', '欧美流行与律动', '日韩与原声器乐'],
+    英文说唱: ['欧美流行与律动', '欧美摇滚与另类'],
+    日韩与原声器乐: ['华语流行与民谣', '华语青春摇滚', '欧美摇滚与另类'],
+  };
+
+  function scoreTrackBaseRelevance(track, preset, likedProfile) {
     let score = 0;
     const normTitle = normalizeSongTitle(track.title);
     if (preset) {
-      if (preset.partitions?.includes(track.partition)) score += 32;
-      if (preset.artists?.some((a) => String(track.artist).includes(a))) score += 40;
-      if (preset.hasGuitarScore && track.guitarScore) score += 44;
+      if (preset.partitions?.includes(track.partition)) score += 30;
+      if (preset.artists?.some((a) => String(track.artist).includes(a))) score += 38;
+      if (preset.hasGuitarScore && track.guitarScore) score += 42;
       for (const tag of preset.tags || []) {
-        if ((track.tags || []).includes(tag)) score += 18;
+        if ((track.tags || []).includes(tag)) score += 16;
       }
     }
     if (likedProfile) {
-      if (likedProfile.artists.has(track.artist)) score += 26;
+      if (likedProfile.artists.has(track.artist)) score += 24;
       const pWeight = likedProfile.partitions.get(track.partition) || 0;
-      score += Math.min(24, pWeight * 6);
+      score += Math.min(20, pWeight * 5);
       for (const t of track.tags || []) {
-        score += Math.min(14, (likedProfile.tags.get(t) || 0) * 4);
+        score += Math.min(12, (likedProfile.tags.get(t) || 0) * 3);
       }
-      if (likedProfile.dislikedTitles.has(normTitle)) score -= 60;
+      if (likedProfile.dislikedTitles.has(normTitle)) score -= 80;
     }
-    if (track.guitarScore) score += 6;
+    if (track.guitarScore) score += 5;
     if (track.previewUrl) score += 4;
-    // Slight deterministic jitter from recSeed for "换一批思路"
-    const hash = Array.from(String(track.appleId || track.id)).reduce((acc, c) => acc + c.charCodeAt(0), 0);
-    score += ((hash + state.recSeed * 17) % 11);
     return score;
+  }
+
+  function dedupePoolBySong(tracks, preset, likedProfile) {
+    const groups = new Map();
+    for (const track of tracks || []) {
+      const key = songDedupKey(track);
+      const score = scoreTrackBaseRelevance(track, preset, likedProfile);
+      const existing = groups.get(key);
+      if (!existing) {
+        groups.set(key, { track, score, key });
+      } else {
+        const curBetter =
+          score > existing.score ||
+          (score === existing.score && Boolean(track.previewUrl) && !existing.track.previewUrl);
+        if (curBetter) groups.set(key, { track, score, key });
+      }
+    }
+    return Array.from(groups.values());
+  }
+
+  function classifyRecTier(track, preset, likedProfile) {
+    const presetPartitions = preset?.partitions || [];
+    const presetArtists = preset?.artists || [];
+    const presetTags = preset?.tags || [];
+
+    const matchesArtist = presetArtists.some((a) => String(track.artist).includes(a));
+    const matchesPartition = presetPartitions.includes(track.partition);
+    const matchesGuitar = Boolean(preset?.hasGuitarScore && track.guitarScore);
+    const matchedTagCount = presetTags.filter((tg) => (track.tags || []).includes(tg)).length;
+    const matchesLikedArtist = Boolean(likedProfile?.artists?.has(track.artist));
+
+    if (
+      matchesArtist ||
+      matchesPartition ||
+      matchesGuitar ||
+      (!presetPartitions.length && !presetArtists.length && matchedTagCount > 0) ||
+      matchesLikedArtist
+    ) {
+      return 'familiar';
+    }
+
+    const adjacentParts = new Set();
+    for (const p of presetPartitions) {
+      for (const adj of ADJACENT_PARTITIONS[p] || []) adjacentParts.add(adj);
+    }
+    if (
+      adjacentParts.has(track.partition) ||
+      matchedTagCount > 0 ||
+      (track.tags || []).some((tg) => likedProfile?.tags?.has(tg)) ||
+      (preset?.hasGuitarScore && (track.tags || []).includes('吉他 Solo'))
+    ) {
+      return 'adjacent';
+    }
+
+    return 'explore';
+  }
+
+  function seededOrderKey(track, seed, poolKey) {
+    const raw = `${poolKey}:${seed}:${track.id}:${track.appleId || ''}`;
+    let h = 2166136261;
+    for (let i = 0; i < raw.length; i++) {
+      h ^= raw.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return (h >>> 0) / 4294967295;
+  }
+
+  function selectDiversifiedBatch(rawPool, { preset, profile, targetCount, poolKey }) {
+    const presetId = preset?.id || 'default';
+    const historyKey = `${presetId}::${poolKey}`;
+    const deduped = dedupePoolBySong(rawPool, preset, profile).filter((e) => e.score > -40);
+    const cacheKey = `${historyKey}::${state.recSeed}`;
+
+    if (state.recCache[cacheKey]) {
+      const cached = state.recCache[cacheKey];
+      const byId = new Map(rawPool.map((t) => [t.id, t]));
+      const freshTracks = cached.trackIds.map((id) => byId.get(id)).filter(Boolean);
+      if (freshTracks.length > 0 || deduped.length === 0) {
+        return {
+          ...cached,
+          tracks: freshTracks,
+          dedupedTotal: deduped.length,
+        };
+      }
+    }
+
+    let hist = state.recHistory[historyKey];
+    if (!hist) {
+      hist = { lastKeys: new Set(), shownKeys: new Set(), cycle: 1 };
+      state.recHistory[historyKey] = hist;
+    }
+
+    // Prefer completely unseen songs in current cycle; exclude previous batch strictly when possible
+    let candidates = deduped.filter((x) => !hist.shownKeys.has(x.key) && !hist.lastKeys.has(x.key));
+    let shortageNote = '';
+    let cycled = false;
+
+    if (candidates.length === 0 && deduped.length > 0) {
+      // Full rotation completed -> start new cycle while STILL excluding previous batch
+      hist.shownKeys = new Set(hist.lastKeys);
+      hist.cycle += 1;
+      cycled = true;
+      candidates = deduped.filter((x) => !hist.lastKeys.has(x.key));
+      if (candidates.length === 0) {
+        // Pool is smaller than or equal to previous batch size
+        candidates = deduped.slice();
+        shortageNote = `候选池去重后仅剩 ${deduped.length} 首，已展示全部候选`;
+      }
+    }
+
+    if (candidates.length < targetCount && !shortageNote) {
+      shortageNote =
+        hist.shownKeys.size > 0
+          ? `本轮未重复新候选仅剩 ${candidates.length} 首，已缩短列表避免与上批重复（再换一批将开启新一轮轮换）`
+          : `当前条件下按曲目去重后仅 ${candidates.length} 首可用，已缩短列表`;
+    }
+
+    const buckets = { familiar: [], adjacent: [], explore: [] };
+    for (const item of candidates) {
+      const tier = classifyRecTier(item.track, preset, profile);
+      const jitter = seededOrderKey(item.track, state.recSeed + hist.cycle * 31, poolKey);
+      // Balanced stochastic order within each tier so each shuffle surfaces genuinely new songs
+      buckets[tier].push({ ...item, tier, rank: jitter * 100 + Math.min(25, Math.max(0, item.score) * 0.25) });
+    }
+    for (const tier of ['familiar', 'adjacent', 'explore']) {
+      buckets[tier].sort((a, b) => b.rank - a.rank);
+    }
+
+    const effectiveTarget = Math.min(targetCount, candidates.length);
+    const quotaFamiliar = Math.round(effectiveTarget * 0.6);
+    const quotaExplore = effectiveTarget >= 5 ? Math.max(1, Math.round(effectiveTarget * 0.1)) : 0;
+    const quotaAdjacent = Math.max(0, effectiveTarget - quotaFamiliar - quotaExplore);
+
+    const picked = [];
+    const pickedKeys = new Set();
+    const tierCounts = { familiar: 0, adjacent: 0, explore: 0 };
+
+    const takeFrom = (tier, count) => {
+      for (const entry of buckets[tier]) {
+        if (tierCounts[tier] >= count && picked.length >= effectiveTarget) break;
+        if (picked.length >= effectiveTarget) break;
+        if (pickedKeys.has(entry.key)) continue;
+        picked.push(entry);
+        pickedKeys.add(entry.key);
+        tierCounts[tier] += 1;
+        if (tierCounts[tier] >= count) break;
+      }
+    };
+
+    takeFrom('familiar', quotaFamiliar);
+    takeFrom('adjacent', quotaAdjacent);
+    takeFrom('explore', quotaExplore);
+
+    // Spill any remaining slots (within unseen non-last-batch candidates only!) across tiers
+    if (picked.length < effectiveTarget) {
+      const spillPool = [...buckets.familiar, ...buckets.adjacent, ...buckets.explore].filter(
+        (e) => !pickedKeys.has(e.key)
+      );
+      spillPool.sort((a, b) => b.rank - a.rank);
+      for (const entry of spillPool) {
+        if (picked.length >= effectiveTarget) break;
+        picked.push(entry);
+        pickedKeys.add(entry.key);
+        tierCounts[entry.tier] += 1;
+      }
+    }
+
+    const nextKeys = new Set(picked.map((x) => x.key));
+    hist.lastKeys = nextKeys;
+    for (const k of nextKeys) hist.shownKeys.add(k);
+
+    const result = {
+      tracks: picked.map((x) => x.track),
+      trackIds: picked.map((x) => x.track.id),
+      dedupedTotal: deduped.length,
+      tierCounts,
+      shortageNote,
+      cycled,
+    };
+
+    // Keep cache bounded to current seed
+    for (const k of Object.keys(state.recCache)) {
+      if (k.startsWith(`${historyKey}::`)) delete state.recCache[k];
+    }
+    state.recCache[cacheKey] = result;
+    return result;
   }
 
   function buildLikedProfile(lib) {
@@ -836,32 +1965,41 @@
       )
       .join('');
 
-    const libCandidates = lib
-      .filter((t) => t.record.status === '未表态' && t.record.preference !== '不喜欢' && t.playlistStatus !== '已移出歌单')
-      .map((t) => ({ track: t, score: scoreTrackForPreset(t, activePreset, profile) }))
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 12)
-      .map((x) => x.track);
+    const untriagedActive = lib.filter((t) => !isTrackTriaged(t) && t.playlistStatus !== '已移出歌单');
+    const libBatch = selectDiversifiedBatch(untriagedActive, {
+      preset: activePreset,
+      profile,
+      targetCount: 12,
+      poolKey: 'lib',
+    });
 
-    const discCandidates = disc
-      .filter((d) => !d.inLibrary)
-      .map((d) => ({ track: d, score: scoreTrackForPreset(d, activePreset, profile) }))
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 15)
-      .map((x) => x.track);
+    const remainingDisc = disc.filter((d) => !d.inLibrary);
+    const discBatch = selectDiversifiedBatch(remainingDisc, {
+      preset: activePreset,
+      profile,
+      targetCount: 15,
+      poolKey: 'disc',
+    });
 
-    document.getElementById('recLibraryMeta').textContent = `从 ${lib.filter((t) => t.record.status === '未表态').length} 首未表态中精选 Top ${libCandidates.length}`;
-    document.getElementById('recDiscoveryMeta').textContent = `当前池内剩余 ${disc.filter((d) => !d.inLibrary).length} 首未入库候选，展示最契合的 ${discCandidates.length} 首`;
+    const libTierSummary = `熟悉 ${libBatch.tierCounts.familiar} · 相邻 ${libBatch.tierCounts.adjacent} · 探索 ${libBatch.tierCounts.explore}`;
+    document.getElementById('recLibraryMeta').textContent = libBatch.shortageNote
+      ? `${libBatch.shortageNote}（${libTierSummary}）`
+      : `从未表态 ${untriagedActive.length} 条（去重 ${libBatch.dedupedTotal} 首）精选 ${libBatch.tracks.length} 首 · ${libTierSummary}`;
 
-    document.getElementById('recLibraryGrid').innerHTML = libCandidates
+    const discTierSummary = `熟悉 ${discBatch.tierCounts.familiar} · 相邻 ${discBatch.tierCounts.adjacent} · 探索 ${discBatch.tierCounts.explore}`;
+    document.getElementById('recDiscoveryMeta').textContent = discBatch.shortageNote
+      ? `${discBatch.shortageNote}（${discTierSummary}）`
+      : `剩余 ${remainingDisc.length} 首未入库候选（去重 ${discBatch.dedupedTotal} 首），本批 ${discBatch.tracks.length} 首 · ${discTierSummary}`;
+
+    document.getElementById('recLibraryGrid').innerHTML = libBatch.tracks
       .map((t) => renderTrackCard(t, { listQueueIds: 'rec-lib' }))
       .join('');
-    document.getElementById('recDiscoveryGrid').innerHTML = discCandidates
+    document.getElementById('recDiscoveryGrid').innerHTML = discBatch.tracks
       .map((d) => renderTrackCard(d, { showWhy: true, showAddBtn: true, listQueueIds: 'rec-disc' }))
       .join('');
 
-    window.__MUSIC_REC_LIB_QUEUE = libCandidates;
-    window.__MUSIC_REC_DISC_QUEUE = discCandidates;
+    window.__MUSIC_REC_LIB_QUEUE = libBatch.tracks;
+    window.__MUSIC_REC_DISC_QUEUE = discBatch.tracks;
   }
 
   function copyAiRecommendPrompt() {
@@ -918,14 +2056,14 @@
   // ==================== 10-Min Triage View ====================
   function renderTriageView() {
     const lib = getMergedLibrary().filter((t) => t.playlistStatus !== '已移出歌单');
-    const triagedCount = lib.filter((t) => t.record.status !== '未表态').length;
+    const triagedCount = lib.filter(isTrackTriaged).length;
     const pct = lib.length ? Math.round((triagedCount / lib.length) * 100) : 0;
 
     document.getElementById('triageProgressText').textContent = `已表态 ${triagedCount} / ${lib.length} 首 (${pct}%)`;
     document.getElementById('triageProgressBar').style.width = `${pct}%`;
 
     const queue = lib.filter((t) => {
-      if (t.record.status !== '未表态') return false;
+      if (isTrackTriaged(t)) return false;
       if (state.triage.partition !== 'all' && t.partition !== state.triage.partition) return false;
       return !state.triage.skippedIds.has(t.id);
     });
@@ -956,7 +2094,7 @@
     const art = safeUrl(current.artwork);
     const isPlaying = Boolean(state.player.playing && state.player.trackId === current.id);
     const draftPref = current.record.preference || '';
-    const draftStatus = current.record.status === '未表态' ? '在听' : current.record.status;
+    const draftStatus = current.record.status || '未表态';
     const draftRating = current.record.rating;
 
     stage.innerHTML = `
@@ -990,14 +2128,14 @@
             <button class="triage-btn is-dislike ${draftPref === '不喜欢' ? 'is-active' : ''}" type="button" data-triage-pref="不喜欢">✕ 不喜欢</button>
           </div>
 
-          <div class="muted" style="font-size:12px">归入听歌状态：</div>
+          <div class="muted" style="font-size:12px">听歌状态（独立保留，可选）：</div>
           <div class="chip-group" id="triageStatusGroup">
-            ${['常听循环', '在听', '待听', '暂别'].map((st) => `<button class="choice-chip ${draftStatus === st ? 'is-active' : ''}" type="button" data-triage-status="${st}">${st}</button>`).join('')}
+            ${STATUS_OPTIONS.map((st) => `<button class="choice-chip ${draftStatus === st ? 'is-active' : ''}" type="button" data-triage-status="${st}">${st}</button>`).join('')}
           </div>
 
-          <div class="muted" style="font-size:12px">十分制评分（可选）：</div>
+          <div class="muted" style="font-size:12px">十分制评分（可选，选「喜欢/一般/不喜欢」或打分即计入已表态）：</div>
           <div class="chip-group" id="triageScoreGroup">
-            ${[7.0, 7.5, 8.0, 8.5, 9.0, 9.5].map((sc) => `<button class="choice-chip ${draftRating === sc ? 'is-active' : ''}" type="button" data-triage-score="${sc}">${sc.toFixed(1)}</button>`).join('')}
+            ${[0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0, 9.5, 10].map((sc) => `<button class="choice-chip ${draftRating === sc ? 'is-active' : ''}" type="button" data-triage-score="${sc}">${sc.toFixed(1)}</button>`).join('')}
           </div>
 
           <input class="triage-reason-input" id="triageReasonInput" type="text" placeholder="留一句喜好理由或编曲记忆点（可选）..." value="${esc(current.record.reason || '')}">
@@ -1016,15 +2154,9 @@
 
     stage.querySelectorAll('[data-triage-pref]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        chosenPref = btn.getAttribute('data-triage-pref');
-        stage.querySelectorAll('[data-triage-pref]').forEach((b) => b.classList.toggle('is-active', b === btn));
-        if (chosenPref === '喜欢' && chosenStatus === '待听') {
-          chosenStatus = '常听循环';
-          stage.querySelectorAll('[data-triage-status]').forEach((b) => b.classList.toggle('is-active', b.getAttribute('data-triage-status') === chosenStatus));
-        } else if (chosenPref === '不喜欢') {
-          chosenStatus = '暂别';
-          stage.querySelectorAll('[data-triage-status]').forEach((b) => b.classList.toggle('is-active', b.getAttribute('data-triage-status') === chosenStatus));
-        }
+        const val = btn.getAttribute('data-triage-pref');
+        chosenPref = chosenPref === val ? '' : val;
+        stage.querySelectorAll('[data-triage-pref]').forEach((b) => b.classList.toggle('is-active', b.getAttribute('data-triage-pref') === chosenPref));
       });
     });
 
@@ -1053,20 +2185,21 @@
 
     document.getElementById('triageSaveNextBtn')?.addEventListener('click', () => {
       const reason = (document.getElementById('triageReasonInput')?.value || '').trim();
-      const ok = updateTrackMutation(
-        current,
-        {
-          status: chosenStatus || '在听',
-          preference: chosenPref || '',
-          rating: chosenRating,
-          reason,
-        },
-        'triage'
-      );
-      if (!ok) return;
+      const res = enqueueTrackPatch(current, {
+        status: chosenStatus,
+        preference: chosenPref,
+        rating: chosenRating,
+        reason,
+      });
+      if (!res.ok) {
+        if (res.reason === 'no-change') {
+          showToast('尚未选择喜好、评分或状态；可点「先跳过，下一首」');
+        }
+        return;
+      }
       const nextTrack = queue[1] || null;
       state.triage.currentId = nextTrack?.id || null;
-      showToast(`已表态《${current.title}》`);
+      renderTriageView();
       if (state.triage.autoPlay && nextTrack) playTrack(nextTrack, queue);
     });
   }
@@ -1089,17 +2222,17 @@
       container.innerHTML = `
         <div class="dual-pool-block">
           <div class="section-head">
-            <h3>All in 歌单内已关联吉他谱（${libG.length} 首）</h3>
-            <span class="muted">已对齐 Notion 弹唱谱 / 指弹谱目录</span>
+            <h3>All in 歌单内已关联吉他谱（${libG.length} 条版本）</h3>
+            <span class="muted">登录后可按版本直达 Notion 弹唱谱 / 指弹谱（未确认链接标「待匹配」）</span>
           </div>
-          <div class="track-grid">${libG.map((t) => renderTrackCard(t, { listQueueIds: 'craft' })).join('')}</div>
+          <div class="track-grid">${libG.map((t) => renderTrackCard(t, { listQueueIds: 'craft', showGuitarLinks: true })).join('')}</div>
         </div>
         <div class="dual-pool-block">
           <div class="section-head">
             <h3>歌单外发现池 · 有吉他谱可练（${discG.length} 首）</h3>
             <span class="muted">点「+ 收录曲库」即可同步入 Notion 曲库</span>
           </div>
-          <div class="track-grid">${discG.map((d) => renderTrackCard(d, { showWhy: true, showAddBtn: true, listQueueIds: 'craft' })).join('')}</div>
+          <div class="track-grid">${discG.map((d) => renderTrackCard(d, { showWhy: true, showAddBtn: true, listQueueIds: 'craft', showGuitarLinks: true })).join('')}</div>
         </div>
       `;
       return;
@@ -1174,32 +2307,55 @@
   }
 
   // ==================== Notes View ====================
+  function renderHistoryDetailsHtml(reviewText, { open = false } = {}) {
+    const entries = parseTimelineEntries(reviewText);
+    if (!entries.length) return '';
+    return `
+      <details class="history-details" ${open ? 'open' : ''}>
+        <summary>历史听感记录（${entries.length} 条）</summary>
+        <div class="history-list">
+          ${entries
+            .map(
+              (entry) => `
+            <div class="history-entry">
+              ${entry.stamp ? `<span class="history-entry-time">〔${esc(entry.stamp)}〕</span>` : ''}
+              <span>${esc(entry.body)}</span>
+            </div>
+          `
+            )
+            .join('')}
+        </div>
+      </details>
+    `;
+  }
+
   function renderNotesView() {
     const lib = getMergedLibrary();
-    const touched = lib.filter(
+    const activeLib = lib.filter((t) => t.playlistStatus !== '已移出歌单');
+    const touched = activeLib.filter(
       (t) =>
+        isTrackTriaged(t) ||
         t.record.status !== '未表态' ||
-        t.record.preference ||
-        t.record.rating != null ||
         t.record.reason ||
-        t.record.review
+        t.record.review ||
+        Boolean(state.drafts[t.id])
     );
-    const rated = lib.filter((t) => t.record.rating != null);
+    const rated = activeLib.filter((t) => t.record.rating != null);
     const avgScore = rated.length
       ? (rated.reduce((sum, t) => sum + Number(t.record.rating), 0) / rated.length).toFixed(2)
       : '—';
 
     document.getElementById('notesStats').innerHTML = `
-      <div class="stat-cell"><span class="stat-num">${lib.filter((t) => t.record.status === '常听循环').length}</span><span class="stat-label">常听循环</span></div>
-      <div class="stat-cell"><span class="stat-num">${lib.filter((t) => t.record.preference === '喜欢').length}</span><span class="stat-label">标记喜欢</span></div>
+      <div class="stat-cell"><span class="stat-num">${activeLib.filter((t) => t.record.status === '常听循环').length}</span><span class="stat-label">常听循环</span></div>
+      <div class="stat-cell"><span class="stat-num">${activeLib.filter((t) => t.record.preference === '喜欢').length}</span><span class="stat-label">标记喜欢</span></div>
       <div class="stat-cell"><span class="stat-num">${rated.length}</span><span class="stat-label">已打分曲目</span></div>
       <div class="stat-cell"><span class="stat-num">${avgScore}</span><span class="stat-label">个人均分</span></div>
-      <div class="stat-cell"><span class="stat-num">${lib.filter((t) => t.record.reason || t.record.review).length}</span><span class="stat-label">文字听感/理由</span></div>
+      <div class="stat-cell"><span class="stat-num">${activeLib.filter((t) => t.record.reason || t.record.review).length}</span><span class="stat-label">文字听感/理由</span></div>
     `;
 
     const q = state.notesSearch.trim().toLowerCase();
     const list = touched.filter((t) => {
-      if (state.notesFilter === 'has-notes' && !t.record.reason && !t.record.review) return false;
+      if (state.notesFilter === 'has-notes' && !t.record.reason && !t.record.review && !state.drafts[t.id]) return false;
       if (state.notesFilter === '喜欢' && t.record.preference !== '喜欢') return false;
       if (state.notesFilter === '常听循环' && t.record.status !== '常听循环') return false;
       if (state.notesFilter === 'rated' && t.record.rating == null) return false;
@@ -1225,17 +2381,18 @@
             <button class="track-title-btn" type="button" data-open-detail="${esc(t.id)}">${esc(t.title)}</button>
             <div class="muted" style="font-size:12px">${esc(t.artist)} · ${esc(t.partition)}</div>
           </div>
-          <div style="display:flex;gap:5px;align-items:center">
+          <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:flex-end">
             ${t.record.preference === '喜欢' ? `<span class="badge badge-like">❤ 喜欢</span>` : ''}
             <span class="badge">${esc(t.record.status)}</span>
             ${t.record.rating != null ? `<span class="rating-chip">${Number(t.record.rating).toFixed(1)}</span>` : ''}
+            ${state.drafts[t.id] ? `<span class="badge badge-pending">有未同步草稿</span>` : ''}
           </div>
         </div>
-        ${t.record.reason ? `<div class="note-body"><strong>理由：</strong>${esc(t.record.reason)}</div>` : ''}
-        ${t.record.review ? `<div class="note-body">${esc(t.record.review)}</div>` : ''}
-        <div style="display:flex;justify-content:space-between;align-items:center">
+        ${t.record.reason ? `<div class="note-body"><strong>喜好理由：</strong>${esc(t.record.reason)}</div>` : ''}
+        ${renderHistoryDetailsHtml(t.record.review, { open: false })}
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
           <button class="btn-ghost btn-xs" type="button" data-play-track="${esc(t.id)}">▶ 试听 30s</button>
-          <button class="btn-link" type="button" data-open-detail="${esc(t.id)}">编辑 / 写听感 →</button>
+          <button class="btn-link" type="button" data-open-detail-note="${esc(t.id)}">追加听感 / 编辑 →</button>
         </div>
       </article>
     `
@@ -1243,8 +2400,9 @@
       .join('');
   }
 
-  // ==================== Detail Modal ====================
-  function openTrackModal(trackId) {
+  // ==================== Detail Modal (Unified Append & Conflict Check) ====================
+  function openTrackModal(trackId, options = {}) {
+    const { focusNote = false } = options;
     const track = getAllPlayableMap().get(trackId);
     if (!track) return;
     state.modalTrackId = track.id;
@@ -1255,6 +2413,27 @@
     const modal = document.getElementById('trackModal');
     const body = document.getElementById('trackModalBody');
     const art = safeUrl(track.artwork);
+    const savedDraft = state.drafts[track.id] || null;
+    const recommendCue = track.why || track.recommendCue || rec.recommendCue || '';
+
+    let snapshotOnOpen = {
+      status: rec.status || '未表态',
+      preference: rec.preference || '',
+      rating: normalizeRatingValue(rec.rating ?? null),
+      reason: String(rec.reason || ''),
+      review: String(rec.review || ''),
+      pageId: track.notionId || rec.pageId || '',
+    };
+
+    const formStatus = savedDraft?.touchedFields?.includes('status') ? savedDraft.status : snapshotOnOpen.status;
+    const formPref = savedDraft?.touchedFields?.includes('preference') ? savedDraft.preference : snapshotOnOpen.preference;
+    const formRatingRaw = savedDraft?.touchedFields?.includes('rating')
+      ? savedDraft.ratingRaw
+      : snapshotOnOpen.rating != null
+        ? String(snapshotOnOpen.rating)
+        : '';
+    const formReason = savedDraft?.touchedFields?.includes('reason') ? savedDraft.reason : snapshotOnOpen.reason;
+    const formNote = savedDraft?.note || '';
 
     body.innerHTML = `
       <div style="display:flex;gap:16px;align-items:center;margin-bottom:16px;flex-wrap:wrap">
@@ -1271,56 +2450,61 @@
         </div>
       </div>
 
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
         <button class="btn-copper btn-sm" type="button" data-play-track="${esc(track.id)}">▶ 试听 30s 片段</button>
         ${safeUrl(track.appleUrl) ? `<a class="btn-ghost btn-sm" style="text-decoration:none" href="${esc(safeUrl(track.appleUrl))}" target="_blank" rel="noopener noreferrer">在 Apple Music 打开 ↗</a>` : ''}
         ${isDiscoveryOnly ? `<button class="btn-copper btn-sm" type="button" id="modalAddDiscoveryBtn">+ 收录到 Notion 曲库</button>` : ''}
       </div>
 
-      ${track.why ? `<p class="track-why" style="margin-bottom:14px">${esc(track.why)}</p>` : ''}
+      ${recommendCue ? `<p class="track-why" style="margin-bottom:14px"><strong>推荐线索：</strong>${esc(recommendCue)}</p>` : ''}
 
-      <div class="tag-row" style="margin-bottom:16px">
+      <div class="tag-row" style="margin-bottom:14px">
         ${track.guitarScore ? `<span class="badge badge-guitar">🎸 吉他谱联动：${esc(track.guitarScore)}</span>` : ''}
         ${(track.tags || []).map((t) => `<span class="badge">${esc(t)}</span>`).join('')}
       </div>
 
+      ${renderGuitarLinksBox(track)}
+
       ${
         isDiscoveryOnly
-          ? `<p class="muted" style="font-size:13px">该曲目目前在「歌单外发现池」，点击上方「+ 收录到 Notion 曲库」后即可记录个人评分与听感。</p>`
+          ? `<p class="muted" style="font-size:13px">该曲目目前在「歌单外发现池」，点击上方「+ 收录到 Notion 曲库」后即可记录个人评分与听感（发现池推荐文案不会自动冒充个人听感）。</p>`
           : `
         <form id="modalEditForm" class="modal-form">
           <div class="form-row">
             <label>
-              <span>听歌状态</span>
+              <span>听歌状态（独立保留）</span>
               <select name="status">
-                ${STATUS_OPTIONS.map((s) => `<option value="${s}" ${rec.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+                ${STATUS_OPTIONS.map((s) => `<option value="${s}" ${formStatus === s ? 'selected' : ''}>${s}</option>`).join('')}
               </select>
             </label>
             <label>
               <span>快捷喜好</span>
               <select name="preference">
-                <option value="">未选择</option>
-                ${PREF_OPTIONS.map((p) => `<option value="${p}" ${rec.preference === p ? 'selected' : ''}>${p}</option>`).join('')}
+                <option value="" ${formPref === '' ? 'selected' : ''}>未选择</option>
+                ${PREF_OPTIONS.map((p) => `<option value="${p}" ${formPref === p ? 'selected' : ''}>${p}</option>`).join('')}
               </select>
             </label>
           </div>
           <div class="form-row">
             <label>
-              <span>个人评分（0-10）</span>
-              <input type="number" name="rating" min="0" max="10" step="0.5" placeholder="例如 9.0" value="${rec.rating != null ? rec.rating : ''}">
+              <span>个人评分（0–10，留空即清空）</span>
+              <input type="number" name="rating" min="0" max="10" step="0.1" placeholder="例如 9.0（支持 0）" value="${esc(formRatingRaw)}">
             </label>
             <label>
-              <span>一句话喜好理由</span>
-              <input type="text" name="reason" placeholder="最抓你的配器、旋律或记忆点" value="${esc(rec.reason || '')}">
+              <span>一句话喜好理由（可随时修改）</span>
+              <input type="text" name="reason" placeholder="最抓你的配器、旋律或记忆点" value="${esc(formReason)}">
             </label>
           </div>
           <label>
-            <span>听感随手记</span>
-            <textarea name="review" rows="4" placeholder="支持多条时间线笔记：耳机声场、现场感受、吉他指法备注...">${esc(rec.review || '')}</textarea>
+            <span>本次听感（保存时自动按北京时间追加，不覆盖历史）</span>
+            <textarea name="note" rows="3" placeholder="哪一段编曲、现场或音色打动了你？留空则仅保存上方已改动字段...">${esc(formNote)}</textarea>
           </label>
+          <div id="modalHistoryHost">${renderHistoryDetailsHtml(snapshotOnOpen.review, { open: false })}</div>
+          <div id="modalSyncNotice" class="modal-sync-notice ${savedDraft?.lastError ? 'is-warn' : ''}" role="status">${esc(savedDraft?.lastError || (savedDraft ? '已恢复上次未同步的草稿。' : ''))}</div>
           <div class="form-actions">
+            ${savedDraft ? `<button class="btn-ghost btn-sm" type="button" id="modalDiscardDraftBtn">清除草稿</button>` : ''}
             <button class="btn-ghost" type="button" id="modalCloseInnerBtn">关闭</button>
-            <button class="btn-copper" type="submit">保存并同步 Notion</button>
+            <button class="btn-copper" type="submit" id="modalSaveBtn">保存并同步 Notion</button>
           </div>
         </form>
       `
@@ -1334,30 +2518,301 @@
     });
 
     document.getElementById('modalAddDiscoveryBtn')?.addEventListener('click', () => {
-      if (addTrackToNotion(track, { status: '待听', reason: track.why || '' })) {
+      if (addTrackToNotion(track, { status: '待听' })) {
         modal.hidden = true;
       }
     });
 
-    document.getElementById('modalEditForm')?.addEventListener('submit', (e) => {
+    const form = document.getElementById('modalEditForm');
+    if (!form) return;
+
+    const statusEl = form.elements.status;
+    const prefEl = form.elements.preference;
+    const ratingEl = form.elements.rating;
+    const reasonEl = form.elements.reason;
+    const noteEl = form.elements.note;
+    const saveBtn = document.getElementById('modalSaveBtn');
+    const noticeEl = document.getElementById('modalSyncNotice');
+    const historyHost = document.getElementById('modalHistoryHost');
+
+    if (focusNote) {
+      noteEl?.focus({ preventScroll: true });
+    }
+
+    function setModalNotice(msg, tone = '') {
+      if (!noticeEl) return;
+      noticeEl.textContent = msg || '';
+      noticeEl.className = `modal-sync-notice${tone ? ` is-${tone}` : ''}`;
+    }
+
+    function readCurrentFormState() {
+      const nextStatus = String(statusEl.value || '未表态');
+      const nextPref = String(prefEl.value || '');
+      const nextRatingRaw = String(ratingEl.value ?? '').trim();
+      const nextRating = normalizeRatingValue(nextRatingRaw);
+      const nextReason = String(reasonEl.value || '').trim();
+      const nextNote = String(noteEl.value || '').trim();
+
+      const touchedFields = [];
+      if (nextStatus !== snapshotOnOpen.status) touchedFields.push('status');
+      if (nextPref !== snapshotOnOpen.preference) touchedFields.push('preference');
+      if (nextRating !== snapshotOnOpen.rating) touchedFields.push('rating');
+      if (nextReason !== snapshotOnOpen.reason.trim()) touchedFields.push('reason');
+      if (nextNote) touchedFields.push('review');
+
+      return {
+        status: nextStatus,
+        preference: nextPref,
+        ratingRaw: nextRatingRaw,
+        rating: nextRating,
+        reason: nextReason,
+        note: nextNote,
+        touchedFields,
+      };
+    }
+
+    function persistLiveDraft(lastError = '', noteStamp = '') {
+      const f = readCurrentFormState();
+      if (!f.touchedFields.length) {
+        setTrackDraft(track.id, null);
+        return;
+      }
+      const existing = state.drafts[track.id];
+      setTrackDraft(track.id, {
+        status: f.status,
+        preference: f.preference,
+        ratingRaw: f.ratingRaw,
+        reason: f.reason,
+        note: f.note,
+        noteStamp: noteStamp || (existing?.note === f.note ? existing.noteStamp : '') || formatBeijingStamp(),
+        touchedFields: f.touchedFields,
+        snapshot: { ...snapshotOnOpen },
+        lastError,
+      });
+    }
+
+    form.addEventListener('input', () => {
+      if (!state.modalSaving) {
+        persistLiveDraft('');
+      }
+    });
+
+    document.getElementById('modalDiscardDraftBtn')?.addEventListener('click', () => {
+      setTrackDraft(track.id, null);
+      openTrackModal(track.id, { focusNote });
+    });
+
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const fd = new FormData(e.target);
-      const rawRating = String(fd.get('rating') || '').trim();
-      const rating = rawRating === '' ? null : Math.max(0, Math.min(10, Number(rawRating)));
-      const ok = updateTrackMutation(
-        track,
-        {
-          status: String(fd.get('status') || '未表态'),
-          preference: String(fd.get('preference') || ''),
-          rating: Number.isFinite(rating) ? rating : null,
-          reason: String(fd.get('reason') || '').trim(),
-          review: String(fd.get('review') || '').trim(),
-        },
-        'modal'
-      );
-      if (ok) {
-        showToast(`已保存《${track.title}》到 Notion`);
-        modal.hidden = true;
+      if (state.modalSaving) return;
+      if (!canMutateNotion()) return;
+
+      const f = readCurrentFormState();
+      if (f.ratingRaw !== '' && f.rating === null) {
+        setModalNotice('评分需为 0 至 10 之间的有效数字，或留空表示清空评分。', 'error');
+        return;
+      }
+      if (!f.touchedFields.length) {
+        setModalNotice('还没有改动。', 'warn');
+        return;
+      }
+
+      const existingDraft = state.drafts[track.id];
+      const submitStamp =
+        existingDraft && existingDraft.note === f.note && existingDraft.noteStamp
+          ? existingDraft.noteStamp
+          : formatBeijingStamp();
+
+      // Persist draft BEFORE touching network so nothing can be lost
+      persistLiveDraft('', submitStamp);
+
+      const matchesCurrentTrack = (op) =>
+        op &&
+        (op.id === track.id ||
+          (track.appleId && (op.appleId === track.appleId || op.item?.appleId === track.appleId)) ||
+          (snapshotOnOpen.pageId && op.pageId === snapshotOnOpen.pageId));
+      const hasPendingQueue = getPendingQueue().some(matchesCurrentTrack);
+      if (navigator.onLine === false) {
+        const msg = '当前处于离线状态：未写入 Notion，草稿已安全保存在本机。恢复联网后点击重试即可同步。';
+        persistLiveDraft(msg, submitStamp);
+        setModalNotice(msg, 'error');
+        showToast('离线状态，草稿已保留（待同步）');
+        updateSyncStatusPill();
+        return;
+      }
+
+      if (hasPendingQueue) {
+        setModalNotice('正在先完成当前曲目的待同步记录，再核对 Notion 写入…', 'warn');
+        await window.GaryNotionSync.flushQueue({ interactive: false });
+        if (getPendingQueue().some(matchesCurrentTrack)) {
+          const msg = '当前曲目仍有未完成的待同步项：草稿已保留在本机，请先在顶部重试后再保存。';
+          persistLiveDraft(msg, submitStamp);
+          setModalNotice(msg, 'error');
+          updateSyncStatusPill();
+          return;
+        }
+      }
+
+      state.modalSaving = true;
+      if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.textContent = '同步中…';
+      }
+
+      // Snapshot exact submitted strings so typing during flight is preserved
+      const submittedNoteRaw = noteEl.value;
+      const submittedNoteTrim = f.note;
+      const submittedReasonRaw = reasonEl.value;
+
+      try {
+        setModalNotice('正在核对 Notion 最新记录…', '');
+        const fresh = await window.GaryNotionSync.freshJournal({
+          id: track.id,
+          pageId: snapshotOnOpen.pageId || track.notionId || '',
+          appleId: track.appleId || '',
+        });
+        const cloudRec =
+          fresh?.records?.[track.id] ||
+          (snapshotOnOpen.pageId &&
+            Object.values(fresh?.records || {}).find((x) => x.pageId === snapshotOnOpen.pageId)) ||
+          (track.appleId && fresh?.records?.[`aid:${track.appleId}`]) ||
+          fresh?.extraTracks?.find((x) => x.id === track.id || (snapshotOnOpen.pageId && x.notionId === snapshotOnOpen.pageId))?.initialRecord ||
+          null;
+
+        if (!cloudRec?.pageId) {
+          throw new Error('未在 Notion 找到该曲目页面，请先同步曲库。');
+        }
+
+        // Conflict detection against snapshotOnOpen for every field we are touching
+        const conflictLabels = [];
+        const fieldNames = {
+          status: '听歌状态',
+          preference: '快捷喜好',
+          rating: '个人评分',
+          reason: '一句话喜好理由',
+          review: '听感历史',
+        };
+        for (const key of f.touchedFields) {
+          const baseVal = key === 'rating' ? normalizeRatingValue(snapshotOnOpen.rating) : String(snapshotOnOpen[key] || '');
+          const cloudVal = key === 'rating' ? normalizeRatingValue(cloudRec[key] ?? null) : String(cloudRec[key] || '');
+          if (baseVal !== cloudVal) {
+            conflictLabels.push(fieldNames[key] || key);
+          }
+        }
+
+        if (conflictLabels.length > 0) {
+          applyNotionPayload(fresh);
+          snapshotOnOpen = {
+            status: cloudRec.status || '未表态',
+            preference: cloudRec.preference || '',
+            rating: normalizeRatingValue(cloudRec.rating ?? null),
+            reason: String(cloudRec.reason || ''),
+            review: String(cloudRec.review || ''),
+            pageId: cloudRec.pageId,
+          };
+          if (historyHost) {
+            historyHost.innerHTML = renderHistoryDetailsHtml(snapshotOnOpen.review, { open: true });
+          }
+          const conflictMsg = `检测到另一端已更新【${conflictLabels.join('、')}】：已保留你的草稿并刷新最新历史，请核对后再次点击保存。`;
+          persistLiveDraft(conflictMsg, submitStamp);
+          setModalNotice(conflictMsg, 'warn');
+          showToast('另一端已有新内容，已保留你的草稿并刷新历史');
+          return;
+        }
+
+        // Build diff-only patch (only modified keys!)
+        const nextInput = {};
+        if (f.touchedFields.includes('status')) nextInput.status = f.status;
+        if (f.touchedFields.includes('preference')) nextInput.preference = f.preference;
+        if (f.touchedFields.includes('rating')) nextInput.rating = f.rating;
+        if (f.touchedFields.includes('reason')) nextInput.reason = f.reason;
+
+        const patch = buildTrackDiffPatch(cloudRec, nextInput);
+        let noteDeduplicated = false;
+        if (submittedNoteTrim) {
+          const appended = appendTimelineEntry(cloudRec.review || '', submittedNoteTrim, submitStamp);
+          if (appended.appended) {
+            patch.review = appended.nextReview;
+          } else if (appended.deduplicated) {
+            noteDeduplicated = true;
+          }
+        }
+
+        if (Object.keys(patch).length === 0) {
+          setTrackDraft(track.id, null);
+          applyNotionPayload(fresh);
+          if (noteEl.value === submittedNoteRaw) noteEl.value = '';
+          setModalNotice(noteDeduplicated ? '该条听感已在 Notion 历史中，未重复追加。' : '没有需要写入的新改动。', 'ok');
+          return;
+        }
+
+        setModalNotice('正在写入 Notion…', '');
+        const writeRes = await window.GaryNotionSync.writeJournal({
+          id: track.id,
+          pageId: cloudRec.pageId,
+          patch,
+        });
+        if (!writeRes?.ok || writeRes.skipped) {
+          throw new Error('Notion 未确认写入，请重试。');
+        }
+
+        setModalNotice('写入成功，正在回读确认…', '');
+        const refreshed = await window.GaryNotionSync.pullLive({ fresh: true });
+        const verifiedRec =
+          refreshed?.records?.[track.id] ||
+          (cloudRec.pageId && refreshed?.records?.[cloudRec.pageId]) ||
+          (track.appleId && refreshed?.records?.[`aid:${track.appleId}`]) ||
+          { ...cloudRec, ...patch, pageId: cloudRec.pageId };
+
+        snapshotOnOpen = {
+          status: verifiedRec.status || '未表态',
+          preference: verifiedRec.preference || '',
+          rating: normalizeRatingValue(verifiedRec.rating ?? null),
+          reason: String(verifiedRec.reason || ''),
+          review: String(verifiedRec.review || ''),
+          pageId: verifiedRec.pageId || cloudRec.pageId,
+        };
+
+        if (historyHost) {
+          historyHost.innerHTML = renderHistoryDetailsHtml(snapshotOnOpen.review, { open: Boolean(patch.review) });
+        }
+
+        // Preserve any additional input typed while request was in flight!
+        const noteEditedDuringFlight = noteEl.value !== submittedNoteRaw;
+        const reasonEditedDuringFlight = reasonEl.value !== submittedReasonRaw;
+
+        if (noteEditedDuringFlight) {
+          if (submittedNoteRaw && noteEl.value.startsWith(submittedNoteRaw)) {
+            noteEl.value = noteEl.value.slice(submittedNoteRaw.length).replace(/^\s+/, '');
+          }
+          persistLiveDraft('已保存上次提交；同步期间继续输入的内容已保留，可再次保存。');
+          setModalNotice('已保存到 Notion。你在同步期间继续输入的新内容已保留在输入框中。', 'ok');
+        } else if (reasonEditedDuringFlight) {
+          noteEl.value = '';
+          persistLiveDraft('已保存上次提交；同步期间继续修改的理由已保留。');
+          setModalNotice('已保存到 Notion。你在同步期间继续修改的理由已保留。', 'ok');
+        } else {
+          noteEl.value = '';
+          setTrackDraft(track.id, null);
+          setModalNotice('已保存到 Notion（回读核对一致）', 'ok');
+        }
+
+        showToast(`《${track.title}》已保存到 Notion`);
+        updateSyncStatusPill();
+        renderSyncAlerts();
+      } catch (err) {
+        const errMsg = `${err?.message || '写入 Notion 失败'}（草稿已保留，可重试）`;
+        persistLiveDraft(errMsg, submitStamp);
+        setModalNotice(errMsg, 'error');
+        showToast('写入 Notion 失败，草稿已保留');
+        updateSyncStatusPill();
+        renderSyncAlerts();
+      } finally {
+        state.modalSaving = false;
+        if (saveBtn) {
+          saveBtn.disabled = false;
+          saveBtn.textContent = '保存并同步 Notion';
+        }
       }
     });
   }
@@ -1381,6 +2836,8 @@
       playlist: DATA.meta.playlistName,
       records: state.live.records,
       extraTracks: state.live.extraTracks,
+      pendingQueue: getPendingQueue(),
+      drafts: state.drafts,
     };
     downloadFile(`music-library-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(payload, null, 2), 'application/json');
     showToast('已导出 JSON 备份文件');
@@ -1388,7 +2845,7 @@
 
   function handleExportMarkdown() {
     const lib = getMergedLibrary().filter(
-      (t) => t.record.status !== '未表态' || t.record.preference || t.record.rating != null || t.record.reason || t.record.review
+      (t) => isTrackTriaged(t) || t.record.status !== '未表态' || t.record.reason || t.record.review
     );
     const lines = [
       `# 音乐听感与评分档案（导出于 ${new Date().toISOString().slice(0, 10)}）`,
@@ -1461,6 +2918,28 @@
       document.documentElement.setAttribute('data-theme', next);
       localStorage.setItem(THEME_KEY, next);
       document.getElementById('themeToggle').textContent = next === 'light' ? '🌙' : '☀';
+    });
+
+    document.getElementById('mobileHeroToggle')?.addEventListener('click', () => {
+      const hero = document.getElementById('heroSection');
+      const btn = document.getElementById('mobileHeroToggle');
+      if (!hero || !btn) return;
+      const expanded = hero.classList.toggle('is-mobile-expanded');
+      btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+      btn.textContent = expanded ? '收起概览 ▴' : '概览与焦点 ▾';
+    });
+
+    document.getElementById('mobileContinueTriageBtn')?.addEventListener('click', () => {
+      setView('triage');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    document.getElementById('mobileFilterToggle')?.addEventListener('click', () => {
+      const toolbar = document.getElementById('libraryToolbar');
+      const btn = document.getElementById('mobileFilterToggle');
+      if (!toolbar || !btn) return;
+      const open = toolbar.classList.toggle('is-filters-open');
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
     });
 
     document.getElementById('mainNav')?.addEventListener('click', (e) => {
@@ -1547,6 +3026,12 @@
         return;
       }
 
+      const detailNoteBtn = e.target.closest('[data-open-detail-note]');
+      if (detailNoteBtn) {
+        openTrackModal(detailNoteBtn.getAttribute('data-open-detail-note'), { focusNote: true });
+        return;
+      }
+
       const detailBtn = e.target.closest('[data-open-detail]');
       if (detailBtn) {
         openTrackModal(detailBtn.getAttribute('data-open-detail'));
@@ -1559,9 +3044,8 @@
         const track = getMergedLibrary().find((t) => t.id === id);
         if (track) {
           const nextPref = track.record.preference === '喜欢' ? '' : '喜欢';
-          const nextStatus =
-            nextPref === '喜欢' && track.record.status === '未表态' ? '常听循环' : track.record.status;
-          updateTrackMutation(track, { preference: nextPref, status: nextStatus }, 'preference');
+          // Independent preference toggle: NEVER auto-mutate listening status
+          enqueueTrackPatch(track, { preference: nextPref });
         }
         return;
       }
@@ -1570,7 +3054,8 @@
       if (addDiscBtn) {
         const id = addDiscBtn.getAttribute('data-add-discovery');
         const disc = getMergedDiscovery().find((d) => d.id === id);
-        if (disc) addTrackToNotion(disc, { status: '待听', reason: disc.why || '' });
+        // Never copy discovery recommendation blurb into user personal reason/review
+        if (disc) addTrackToNotion(disc, { status: '待听' });
         return;
       }
 
@@ -1634,7 +3119,7 @@
       if (state.player.trackId) openTrackModal(state.player.trackId);
     });
     document.getElementById('playerDetailBtn')?.addEventListener('click', () => {
-      if (state.player.trackId) openTrackModal(state.player.trackId);
+      if (state.player.trackId) openTrackModal(state.player.trackId, { focusNote: true });
       else showToast('先点击任意曲目上的试听或标题');
     });
     document.getElementById('playerLikeBtn')?.addEventListener('click', () => {
@@ -1642,24 +3127,27 @@
       const track = getMergedLibrary().find((t) => t.id === state.player.trackId);
       if (!track) {
         const disc = getMergedDiscovery().find((d) => d.id === state.player.trackId);
-        if (disc) addTrackToNotion(disc, { status: '常听循环', preference: '喜欢', reason: disc.why || '' });
+        if (disc) addTrackToNotion(disc, { status: '待听', preference: '喜欢' });
         return;
       }
       const nextPref = track.record.preference === '喜欢' ? '' : '喜欢';
-      const nextStatus = nextPref === '喜欢' && track.record.status === '未表态' ? '常听循环' : track.record.status;
-      updateTrackMutation(track, { preference: nextPref, status: nextStatus }, 'preference');
+      enqueueTrackPatch(track, { preference: nextPref });
     });
 
     // Modals
     const closeAllModals = () => {
+      if (state.modalSaving) return;
       document.getElementById('trackModal').hidden = true;
       document.getElementById('addTrackModal').hidden = true;
       document.getElementById('backupModal').hidden = true;
+      const recModal = document.getElementById('recoveryModal');
+      if (recModal) recModal.hidden = true;
     };
     document.getElementById('closeTrackModal')?.addEventListener('click', closeAllModals);
     document.getElementById('closeAddTrackModal')?.addEventListener('click', closeAllModals);
     document.getElementById('cancelAddTrackBtn')?.addEventListener('click', closeAllModals);
     document.getElementById('closeBackupModal')?.addEventListener('click', closeAllModals);
+    document.getElementById('closeRecoveryModal')?.addEventListener('click', closeAllModals);
     document.querySelectorAll('.modal-backdrop').forEach((bd) => {
       bd.addEventListener('click', (e) => {
         if (e.target === bd) closeAllModals();
@@ -1708,19 +3196,29 @@
       try {
         const parsed = JSON.parse(await file.text());
         if (parsed.records && typeof parsed.records === 'object') {
-          state.live.records = { ...state.live.records, ...parsed.records };
+          state.live.cloudRecords = { ...state.live.cloudRecords, ...parsed.records };
         }
         if (Array.isArray(parsed.extraTracks)) {
-          state.live.extraTracks = parsed.extraTracks;
+          state.live.cloudExtraTracks = parsed.extraTracks;
         }
+        rebuildEffectiveLiveState();
         saveCache();
         renderAll();
         document.getElementById('backupModal').hidden = true;
-        showToast('已从 JSON 备份恢复视图数据');
+        showToast('已从 JSON 备份恢复本地预览数据');
       } catch {
         showToast('JSON 备份格式无效');
       }
       e.target.value = '';
+    });
+
+    window.addEventListener('online', () => {
+      renderSyncAlerts();
+      updateSyncStatusPill();
+    });
+    window.addEventListener('offline', () => {
+      renderSyncAlerts();
+      updateSyncStatusPill();
     });
 
     window.addEventListener('hashchange', () => {
@@ -1730,6 +3228,8 @@
   }
 
   // ==================== Boot ====================
+  // Quarantine legacy malformed queue / unconfirmed v1 cache BEFORE GaryNotionSync.register() runs
+  quarantineLegacyStorageOnBoot();
   initTheme();
   bindEvents();
 
@@ -1738,15 +3238,17 @@
       id: t.id,
       title: t.title,
       pageId: t.notionId || t.record.pageId,
-      done: t.record.status === '常听循环',
+      done: isTrackTriaged(t),
       rec: state.live.records[t.id] || state.live.records[t.notionId] || t.record,
     }))
   );
 
   const initialHash = window.location.hash.replace(/^#/, '');
   setView(initialHash || 'library', false);
+  rebuildEffectiveLiveState();
   renderAll();
   updateSyncStatusPill();
+  renderSyncAlerts();
 
   window.GaryNotionSync?.register('music', {
     onLiveState: (payload) => {
@@ -1754,20 +3256,98 @@
     },
     onAuthChange: () => {
       updateSyncStatusPill();
+      renderSyncAlerts();
+      renderAll();
+    },
+    onQueueChange: () => {
+      rebuildEffectiveLiveState();
+      updateSyncStatusPill();
+      renderSyncAlerts();
+      renderAll();
     },
     onSynced: ({ op, result }) => {
-      if (result?.pageId && op?.id) {
-        const extra = (state.live.extraTracks || []).find((x) => x.id === op.id);
-        if (extra && !extra.notionId) {
-          extra.notionId = result.pageId;
+      if (op?.id) {
+        delete state.syncMeta.failedById[op.id];
+      }
+      if (op?.id) {
+        const baseCloud = state.live.cloudRecords[op.id] || defaultRecord(getAllPlayableMap().get(op.id));
+        if (op.mode === 'create' && op.item) {
+          const createdTrack = {
+            ...op.item,
+            id: op.id,
+            notionId: result?.pageId || op.pageId || '',
+          };
+          const createdRec = {
+            ...baseCloud,
+            status: op.item.status || '待听',
+            preference: op.item.preference || '',
+            rating: normalizeRatingValue(op.item.rating ?? null),
+            reason: op.item.reason || '',
+            review: op.item.review || '',
+            recommendCue: op.item.recommendCue || '',
+            tags: Array.isArray(op.item.tags) ? [...op.item.tags] : [],
+            guitarScore: op.item.guitarScore || '',
+            playlistStatus: op.item.playlistStatus || '推荐池收录',
+            pageId: result?.pageId || op.pageId || '',
+            updated: result?.updated || new Date().toISOString(),
+            updatedAt: result?.updated || new Date().toISOString(),
+          };
+          createdTrack.initialRecord = createdRec;
+          state.live.cloudExtraTracks = [
+            createdTrack,
+            ...(state.live.cloudExtraTracks || []).filter((x) => x.id !== op.id),
+          ];
+          state.live.cloudRecords[op.id] = createdRec;
+          if (createdRec.pageId) state.live.cloudRecords[createdRec.pageId] = createdRec;
+          if (op.item.appleId) state.live.cloudRecords[`aid:${op.item.appleId}`] = createdRec;
+        } else if (op.mode === 'patch' && op.patch) {
+          const nextRec = {
+            ...baseCloud,
+            ...op.patch,
+            pageId: result?.pageId || baseCloud.pageId || op.pageId || '',
+            updated: result?.updated || new Date().toISOString(),
+            updatedAt: result?.updated || new Date().toISOString(),
+          };
+          state.live.cloudRecords[op.id] = nextRec;
+          if (nextRec.pageId) state.live.cloudRecords[nextRec.pageId] = nextRec;
+          const track = getAllPlayableMap().get(op.id);
+          if (track?.appleId) state.live.cloudRecords[`aid:${track.appleId}`] = nextRec;
         }
-        if (state.live.records[op.id]) {
-          state.live.records[op.id].pageId = result.pageId;
-          state.live.records[result.pageId] = state.live.records[op.id];
-        }
+        rebuildEffectiveLiveState();
         saveCache();
       }
       updateSyncStatusPill();
+      renderSyncAlerts();
+      renderAll();
+      if (op?.mode === 'create') {
+        showToast(
+          result?.deduplicated
+            ? `《${op.title || '曲目'}》已在 Notion 中（未重复创建）`
+            : `《${op.title || '曲目'}》已保存到 Notion 曲库`
+        );
+      } else {
+        showToast(`《${op?.title || '曲目'}》已保存到 Notion`);
+      }
+    },
+    onSyncError: ({ op, skipped, message }) => {
+      if (op?.id) {
+        state.syncMeta.failedById[op.id] = {
+          id: op.id,
+          title: op.title || op.id,
+          skipped: Boolean(skipped),
+          message: message || '写入 Notion 失败，草稿已保留',
+          op,
+        };
+      }
+      state.syncMeta.lastError = message || '写入 Notion 失败';
+      updateSyncStatusPill();
+      renderSyncAlerts();
+      renderAll();
+      showToast(
+        skipped
+          ? `《${op?.title || '曲目'}》未写入 Notion（服务端跳过），请检查后重试`
+          : `《${op?.title || '曲目'}》同步失败，已保留本地草稿，可随时重试`
+      );
     },
   });
 })();
