@@ -50,9 +50,9 @@ jobs:
           mkdir -p site/markets
           cp -R markets/. site/markets/
           rm -rf site/maoku
-          mkdir -p site/maoku/vault
-          cp maoku/index.html maoku/style.css maoku/app.js site/maoku/
-          cp -R maoku/vault/. site/maoku/vault/
+          mkdir -p site/maoku/img
+          cp maoku/index.html maoku/style.css maoku/app.js maoku/data.js maoku/data.json site/maoku/
+          cp -R maoku/img/. site/maoku/img/
           mkdir -p site/legobank
           cp legobank/index.html site/legobank/index.html
           rm -rf site/training
@@ -66,7 +66,7 @@ jobs:
           test -f site/books/index.html
           test -f site/music/index.html
           test -f site/maoku/index.html
-          test -f site/maoku/vault/data.enc
+          test -f site/maoku/data.js
           test -f site/training/index.html
           test -f site/training/training-offline.html
           test -f site/markets/treasury-yields.json

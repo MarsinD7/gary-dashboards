@@ -110,11 +110,11 @@
     },
     {
       "id": "maoku",
-      "title": "私密手账",
-      "desc": "端到端加密访问，默认不展示在首页",
+      "title": "毛裤的手账",
+      "desc": "脱敏后可公开分享给家人查看，默认不展示在首页",
       "url": "./maoku/",
       "category": "entertainment",
-      "badge": "加密私密",
+      "badge": "家人分享",
       "hidden": true
     },
     {

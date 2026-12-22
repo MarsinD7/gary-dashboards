@@ -1,190 +1,132 @@
 #!/usr/bin/env node
-import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
-import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
+const JSON_PATH = path.join(DIR, "data.json");
+const JS_PATH = path.join(DIR, "data.js");
+const IMG_DIR = path.join(DIR, "img");
 const VAULT_DIR = path.join(DIR, "vault");
-const DEFAULT_PROJECT = process.env.GCP_PROJECT || "bright-insight-0skhn";
-const DEFAULT_SECRET = process.env.MAOKU_SECRET_NAME || "maoku-vault-key";
 
-function getKeyBytes() {
-  let rawB64 = (process.env.MAOKU_VAULT_KEY || "").trim();
-  if (!rawB64) {
-    rawB64 = execFileSync(
-      "gcloud",
-      [
-        "secrets",
-        "versions",
-        "access",
-        "latest",
-        `--secret=${DEFAULT_SECRET}`,
-        `--project=${DEFAULT_PROJECT}`,
-        "--quiet",
-      ],
-      { encoding: "utf8" }
-    ).trim();
-  }
-  const key = Buffer.from(rawB64, "base64");
-  if (key.length !== 32) {
-    throw new Error(`Expected 32-byte AES-256 key, got ${key.length} bytes`);
-  }
-  return key;
-}
+// Family-shareable public board privacy guard
+const FORBIDDEN_PATTERNS = [
+  /sheeran/i,
+  /四岁/,
+  /4岁/,
+  /大班/,
+  /幼儿园/,
+  /上海/,
+  /外滩/,
+  /浦东/,
+  /糖尿病/,
+  /一型/,
+  /fonts\.googleapis\.com/i,
+  /fonts\.gstatic\.com/i,
+];
 
-export function encryptBuffer(plainBuf, keyBytes) {
-  const iv = randomBytes(12);
-  const cipher = createCipheriv("aes-256-gcm", keyBytes, iv);
-  const encrypted = Buffer.concat([cipher.update(plainBuf), cipher.final()]);
-  const tag = cipher.getAuthTag();
-  return Buffer.concat([iv, encrypted, tag]);
-}
-
-export function decryptBuffer(packedBuf, keyBytes) {
-  if (packedBuf.length < 28) throw new Error("Ciphertext too short");
-  const iv = packedBuf.subarray(0, 12);
-  const tag = packedBuf.subarray(packedBuf.length - 16);
-  const ciphertext = packedBuf.subarray(12, packedBuf.length - 16);
-  const decipher = createDecipheriv("aes-256-gcm", keyBytes, iv);
-  decipher.setAuthTag(tag);
-  return Buffer.concat([decipher.update(ciphertext), decipher.final()]);
-}
-
-function opaqueAssetName(relPath) {
-  return createHash("sha256").update(relPath).digest("hex").slice(0, 16) + ".enc";
-}
-
-function encryptVault(sourceDir = DIR) {
-  const jsonPath = path.resolve(sourceDir, "data.json");
-  if (!existsSync(jsonPath)) {
-    throw new Error(`Source data.json not found at ${jsonPath}`);
-  }
-  const keyBytes = getKeyBytes();
-  const parsed = JSON.parse(readFileSync(jsonPath, "utf8"));
-  for (const k of ["meta", "ideas", "stories", "artworks"]) {
-    if (!parsed[k]) throw new Error(`Missing required key "${k}" in data.json`);
+function validateData(data) {
+  for (const key of ["meta", "ideas", "stories", "artworks"]) {
+    if (!(key in data)) throw new Error(`Missing required key "${key}" in data.json`);
   }
 
-  rmSync(VAULT_DIR, { recursive: true, force: true });
-  mkdirSync(VAULT_DIR, { recursive: true });
-
-  const assetMap = new Map();
-  let encryptedAssets = 0;
-
-  function encryptAsset(relPath) {
-    if (!relPath) return "";
-    if (relPath.startsWith("vault/")) return relPath;
-    if (assetMap.has(relPath)) return assetMap.get(relPath);
-    const absSrc = path.resolve(sourceDir, relPath);
-    if (!existsSync(absSrc)) {
-      throw new Error(`Referenced artwork file not found: ${absSrc}`);
+  const ideas = new Map(data.ideas.map((i) => [i.id, i]));
+  const stories = new Map(data.stories.map((s) => [s.id, s]));
+  const chapters = new Map();
+  for (const s of data.stories) {
+    for (const c of s.chapters || []) {
+      chapters.set(c.id, c);
     }
-    const encName = opaqueAssetName(relPath);
-    const encRel = `vault/${encName}`;
-    const plain = readFileSync(absSrc);
-    writeFileSync(path.join(VAULT_DIR, encName), encryptBuffer(plain, keyBytes));
-    assetMap.set(relPath, encRel);
-    encryptedAssets++;
-    return encRel;
+  }
+  const arts = new Map(data.artworks.map((a) => [a.id, a]));
+
+  for (const idea of data.ideas) {
+    for (const sid of idea.storyIds || []) {
+      if (!stories.has(sid)) throw new Error(`Idea "${idea.id}" references missing storyId "${sid}"`);
+    }
+  }
+  for (const story of data.stories) {
+    for (const iid of story.ideaIds || []) {
+      if (!ideas.has(iid)) throw new Error(`Story "${story.id}" references missing ideaId "${iid}"`);
+    }
+    for (const ch of story.chapters || []) {
+      for (const aid of ch.artworkIds || []) {
+        if (!arts.has(aid)) throw new Error(`Chapter "${ch.id}" references missing artworkId "${aid}"`);
+      }
+    }
   }
 
-  const rewritten = structuredClone(parsed);
-  for (const art of rewritten.artworks) {
-    if (art.src) {
-      art.origSrc = art.src;
-      art.src = encryptAsset(art.src);
+  const referenced = new Set();
+  for (const art of data.artworks) {
+    if (art.storyId && !stories.has(art.storyId)) {
+      throw new Error(`Artwork "${art.id}" references missing storyId "${art.storyId}"`);
     }
-    if (art.thumb) {
-      art.origThumb = art.thumb;
-      art.thumb = encryptAsset(art.thumb);
+    if (art.chapterId && !chapters.has(art.chapterId)) {
+      throw new Error(`Artwork "${art.id}" references missing chapterId "${art.chapterId}"`);
     }
-    art.mime = "image/webp";
+    for (const field of ["src", "thumb"]) {
+      const rel = art[field];
+      if (!rel) throw new Error(`Artwork "${art.id}" missing "${field}"`);
+      const full = path.join(DIR, rel);
+      if (!existsSync(full)) throw new Error(`Missing image file: ${rel}`);
+      referenced.add(path.basename(rel));
+    }
   }
 
-  const dataPlain = Buffer.from(JSON.stringify(rewritten), "utf8");
-  writeFileSync(path.join(VAULT_DIR, "data.enc"), encryptBuffer(dataPlain, keyBytes));
+  if (existsSync(IMG_DIR)) {
+    const actual = readdirSync(IMG_DIR).filter((f) => /\.(webp|png|jpe?g|gif)$/i.test(f));
+    const extras = actual.filter((f) => !referenced.has(f));
+    if (extras.length) {
+      throw new Error(`Unreferenced image files in maoku/img/: ${extras.join(", ")}`);
+    }
+  }
+}
 
-  const manifest = {
-    version: 1,
-    alg: "AES-GCM",
-    ivBytes: 12,
-    data: "vault/data.enc",
-    assetCount: encryptedAssets,
-    encryptedAt: new Date().toISOString(),
-  };
-  writeFileSync(path.join(VAULT_DIR, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n", "utf8");
+function checkPrivacy() {
+  if (existsSync(VAULT_DIR)) {
+    throw new Error("Stale maoku/vault/ directory exists; remove it for public mode");
+  }
+  const files = ["index.html", "style.css", "app.js", "data.json", "data.js"];
+  for (const name of files) {
+    const p = path.join(DIR, name);
+    if (!existsSync(p)) continue;
+    const text = readFileSync(p, "utf8");
+    for (const re of FORBIDDEN_PATTERNS) {
+      if (re.test(text)) {
+        throw new Error(`Privacy guard triggered in maoku/${name}: matched ${re}`);
+      }
+    }
+  }
+}
 
+function renderJs(parsed) {
+  return `// Auto-generated from data.json by build-data.mjs. Do not edit manually.\nwindow.MAOKU_DATA = ${JSON.stringify(parsed, null, 2)};\n`;
+}
+
+const args = process.argv.slice(2);
+if (!existsSync(JSON_PATH)) {
+  throw new Error(`Missing ${JSON_PATH}`);
+}
+const parsed = JSON.parse(readFileSync(JSON_PATH, "utf8"));
+validateData(parsed);
+
+if (args[0] === "--check") {
+  if (!existsSync(JS_PATH)) {
+    throw new Error("Missing maoku/data.js; run: node maoku/build-data.mjs");
+  }
+  const expected = renderJs(parsed);
+  const actual = readFileSync(JS_PATH, "utf8");
+  if (actual !== expected) {
+    throw new Error("maoku/data.js is out of sync with maoku/data.json; run: node maoku/build-data.mjs");
+  }
+  checkPrivacy();
   console.log(
-    `[maoku/build-data] Encrypted vault: ${rewritten.ideas.length} ideas, ${rewritten.stories.length} stories, ${rewritten.artworks.length} artworks (${encryptedAssets} encrypted image blobs).`
+    `[maoku/build-data] OK: ${parsed.ideas.length} ideas, ${parsed.stories.length} stories, ${parsed.artworks.length} artworks (public desensitized mode).`
   );
-}
-
-function decryptVault(outDir) {
-  if (!outDir) throw new Error("Provide target directory: node maoku/build-data.mjs --decrypt /tmp/maoku-plain");
-  const target = path.resolve(outDir);
-  const keyBytes = getKeyBytes();
-  const dataEnc = readFileSync(path.join(VAULT_DIR, "data.enc"));
-  const data = JSON.parse(decryptBuffer(dataEnc, keyBytes).toString("utf8"));
-
-  mkdirSync(path.join(target, "img"), { recursive: true });
-  for (const art of data.artworks || []) {
-    if (art.src?.startsWith("vault/")) {
-      const destRel = art.origSrc || `img/${art.id}.webp`;
-      const plain = decryptBuffer(readFileSync(path.join(DIR, art.src)), keyBytes);
-      const destAbs = path.join(target, destRel);
-      mkdirSync(path.dirname(destAbs), { recursive: true });
-      writeFileSync(destAbs, plain);
-      art.src = destRel;
-      delete art.origSrc;
-    }
-    if (art.thumb?.startsWith("vault/")) {
-      const destRel = art.origThumb || `img/${art.id}-thumb.webp`;
-      const plain = decryptBuffer(readFileSync(path.join(DIR, art.thumb)), keyBytes);
-      const destAbs = path.join(target, destRel);
-      mkdirSync(path.dirname(destAbs), { recursive: true });
-      writeFileSync(destAbs, plain);
-      art.thumb = destRel;
-      delete art.origThumb;
-    }
-    delete art.mime;
-  }
-
-  writeFileSync(path.join(target, "data.json"), JSON.stringify(data, null, 2) + "\n", "utf8");
-  console.log(`[maoku/build-data] Decrypted vault into ${target}`);
-}
-
-function verifyVault() {
-  const manifestPath = path.join(VAULT_DIR, "manifest.json");
-  if (!existsSync(manifestPath)) throw new Error("Missing maoku/vault/manifest.json");
-  const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
-  if (!existsSync(path.join(DIR, manifest.data))) throw new Error(`Missing ${manifest.data}`);
-  const encFiles = readdirSync(VAULT_DIR).filter((f) => f.endsWith(".enc"));
-  if (encFiles.length < 2) throw new Error("Vault appears incomplete");
-  if (existsSync(path.join(DIR, "data.json")) || existsSync(path.join(DIR, "data.js"))) {
-    throw new Error("Privacy guard: plaintext maoku/data.json or maoku/data.js must not remain in repo");
-  }
-  const imgDir = path.join(DIR, "img");
-  if (existsSync(imgDir)) {
-    const plainImgs = readdirSync(imgDir).filter((f) => /\.(webp|png|jpe?g|gif)$/i.test(f));
-    if (plainImgs.length > 0) {
-      throw new Error(`Privacy guard: plaintext images remain in maoku/img: ${plainImgs.join(", ")}`);
-    }
-  }
-  console.log(`[maoku/build-data] Vault verified OK (${encFiles.length} encrypted files, zero plaintext files).`);
-}
-
-const isCli = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
-if (isCli) {
-  const args = process.argv.slice(2);
-  if (args[0] === "--decrypt") {
-    decryptVault(args[1]);
-  } else if (args[0] === "--check") {
-    verifyVault();
-  } else if (args[0] === "--encrypt") {
-    encryptVault(args[1] || DIR);
-  } else {
-    encryptVault(DIR);
-  }
+} else {
+  writeFileSync(JS_PATH, renderJs(parsed), "utf8");
+  checkPrivacy();
+  console.log(
+    `[maoku/build-data] Synced data.js: ${parsed.ideas.length} ideas, ${parsed.stories.length} stories, ${parsed.artworks.length} artworks.`
+  );
 }
