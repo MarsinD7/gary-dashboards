@@ -1,14 +1,18 @@
 /* 力量训练手册 V3 · 全量离线缓存 Service Worker（由 build-offline.mjs 自动生成） */
-const CACHE_NAME = 'gary-strength-v3-20261222';
+const CACHE_PREFIX = 'gary-strength-';
+const CACHE_NAME = 'gary-strength-v3-6a107e036e02';
 const CORE_ASSETS = [
   "./",
   "./index.html",
-  "./style.css",
-  "./data.js",
-  "./state-core.js",
-  "./app.js",
   "./manifest.json",
-  "./icon.svg"
+  "./icon.svg",
+  "./data.js",
+  "./state-core.js?v=train4",
+  "./app.js?v=train5",
+  "./style.css"
+];
+const OPTIONAL_ASSETS = [
+  "../shared/notion-sync.js?v=train4"
 ];
 const MEDIA_ASSETS = [
   "./media/arnold-press-1.webp",
@@ -191,7 +195,22 @@ const MEDIA_ASSETS = [
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    await cache.addAll(CORE_ASSETS);
+    // Use cache: 'reload' so a new SW never pulls stale HTTP-cached bytes into the new cache
+    await Promise.all(
+      CORE_ASSETS.map(async url => {
+        const res = await fetch(new Request(url, { cache: 'reload' }));
+        if (!res.ok) throw new Error(`Failed to precache ${url}: ${res.status}`);
+        await cache.put(url, res);
+      })
+    );
+    if (OPTIONAL_ASSETS.length) {
+      await Promise.allSettled(
+        OPTIONAL_ASSETS.map(async url => {
+          const res = await fetch(new Request(url, { cache: 'reload' }));
+          if (res.ok) await cache.put(url, res);
+        })
+      );
+    }
     // 分批预缓存全部 175 帧动作线稿，避免并发拥塞
     const batchSize = 12;
     for (let i = 0; i < MEDIA_ASSETS.length; i += batchSize) {
@@ -205,7 +224,11 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)));
+    await Promise.all(
+      keys
+        .filter(k => k.startsWith(CACHE_PREFIX) && k !== CACHE_NAME)
+        .map(k => caches.delete(k))
+    );
     await self.clients.claim();
   })());
 });
@@ -216,26 +239,67 @@ self.addEventListener('fetch', event => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // 导航与核心资源：缓存优先并后台静默刷新，确保地库零信号秒开
+  // Never intercept or cache sw.js itself
+  const swUrl = new URL('sw.js', self.registration.scope);
+  if (url.pathname === swUrl.pathname) return;
+
+  const isHtmlNav = req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html');
+  const hasSearch = Boolean(url.search);
+  const isCodeAsset = /\.(?:m?js|css)$/i.test(url.pathname);
+
+  // HTML 导航：网络优先（在线立即拿到最新带版本号的 index.html），断网回退缓存
+  if (isHtmlNav) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      try {
+        const res = await fetch(req);
+        if (res && res.ok) {
+          await cache.put('./index.html', res.clone());
+        }
+        return res;
+      } catch {
+        return (await cache.match('./index.html')) || (await cache.match('./')) || Response.error();
+      }
+    })());
+    return;
+  }
+
+  // 带版本号的资源或 JS/CSS：严格精确匹配，绝不使用 ignoreSearch: true
+  if (hasSearch || isCodeAsset) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      const cached = await cache.match(req);
+      if (cached) {
+        if (!hasSearch) {
+          event.waitUntil(
+            fetch(req).then(res => {
+              if (res && res.ok) return cache.put(req, res.clone());
+            }).catch(() => {})
+          );
+        }
+        return cached;
+      }
+      const res = await fetch(req);
+      if (res && res.ok) {
+        await cache.put(req, res.clone());
+      }
+      return res;
+    })());
+    return;
+  }
+
+  // 图片与其余静态资源：精确缓存优先，地库零信号秒开
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
-    const cached = await cache.match(req, { ignoreSearch: true });
-    if (cached) {
-      event.waitUntil(
-        fetch(req).then(res => {
-          if (res && res.ok) cache.put(req, res.clone());
-        }).catch(() => {})
-      );
-      return cached;
-    }
+    const cached = await cache.match(req);
+    if (cached) return cached;
     try {
       const res = await fetch(req);
-      if (res && res.ok) cache.put(req, res.clone());
+      if (res && res.ok) {
+        await cache.put(req, res.clone());
+      }
       return res;
     } catch {
-      if (req.mode === 'navigate') {
-        return (await cache.match('./index.html')) || Response.error();
-      }
       return Response.error();
     }
   })());

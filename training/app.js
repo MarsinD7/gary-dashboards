@@ -1488,7 +1488,7 @@
     window.addEventListener('offline', () => updateOfflineBadge('offline', '断网离线运行中'));
 
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js').then(reg => {
+      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(reg => {
         const refreshBtn = $('btn-refresh-cache');
         if (refreshBtn) {
           refreshBtn.hidden = false;
