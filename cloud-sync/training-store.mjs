@@ -30,6 +30,8 @@ export function rebaselineWeeksForRollback(weeks, nowIso) {
       extrasDeleted: {},
       sessionModes: {},
       slotTargets: {},
+      setLogsDeleted: {},
+      setLogsTouched: {},
     };
 
     // Indexed arrays: sets & reps
@@ -128,6 +130,28 @@ export function rebaselineWeeksForRollback(weeks, nowIso) {
       w.extras = nextExtras;
     }
 
+    // Dynamic setLogs & tombstones
+    if (meta.setLogsDeleted && typeof meta.setLogsDeleted === "object") {
+      for (const entryId of Object.keys(meta.setLogsDeleted)) {
+        nextMeta.setLogsDeleted[entryId] = nowIso;
+      }
+    }
+    if (meta.setLogsTouched && typeof meta.setLogsTouched === "object") {
+      for (const slotId of Object.keys(meta.setLogsTouched)) {
+        nextMeta.setLogsTouched[slotId] = nowIso;
+      }
+    }
+    if (w.setLogs && typeof w.setLogs === "object") {
+      const nextSetLogs = {};
+      for (const [slotId, list] of Object.entries(w.setLogs)) {
+        if (!Array.isArray(list)) continue;
+        nextSetLogs[slotId] = list.map((item) =>
+          item && typeof item === "object" ? { ...item, updatedAt: nowIso } : item
+        );
+      }
+      w.setLogs = nextSetLogs;
+    }
+
     w.meta = nextMeta;
     out[wk] = w;
   }
@@ -143,8 +167,15 @@ export function summarizeTrainingWeeks(weeks) {
   for (const w of Object.values(weeks)) {
     if (!w || typeof w !== "object") continue;
     let wkSets = 0;
+    const setLogsMap = w.setLogs && typeof w.setLogs === "object" ? w.setLogs : {};
     const setsMap = w.sets && typeof w.sets === "object" ? w.sets : {};
-    for (const arr of Object.values(setsMap)) {
+    const slotIds = new Set([...Object.keys(setLogsMap), ...Object.keys(setsMap)]);
+    for (const slotId of slotIds) {
+      if (Array.isArray(setLogsMap[slotId]) && setLogsMap[slotId].length > 0) {
+        wkSets += setLogsMap[slotId].length;
+        continue;
+      }
+      const arr = setsMap[slotId];
       if (!Array.isArray(arr)) continue;
       for (const v of arr) {
         if (v === true) wkSets += 1;
@@ -174,6 +205,13 @@ export function sanitizeTrainingPayload(body, savedBy, nextRev, nowIso = new Dat
   const lastWeights = body.lastWeights && typeof body.lastWeights === "object" && !Array.isArray(body.lastWeights)
     ? body.lastWeights
     : {};
+  const workoutLogs = body.workoutLogs && typeof body.workoutLogs === "object" && !Array.isArray(body.workoutLogs)
+    ? body.workoutLogs
+    : {};
+  const bodyWeightKg = typeof body.bodyWeightKg === "string" || typeof body.bodyWeightKg === "number"
+    ? String(body.bodyWeightKg).trim().slice(0, 16)
+    : "";
+  const bodyWeightUpdatedAt = typeof body.bodyWeightUpdatedAt === "string" ? body.bodyWeightUpdatedAt : "";
   const updatedAt = typeof body.updatedAt === "string" && body.updatedAt
     ? body.updatedAt
     : nowIso;
@@ -189,6 +227,9 @@ export function sanitizeTrainingPayload(body, savedBy, nextRev, nowIso = new Dat
     mode: body.mode === "m30" ? "m30" : "m45",
     autoTimer: Boolean(body.autoTimer),
     timerSound: body.timerSound !== false,
+    bodyWeightKg,
+    bodyWeightUpdatedAt,
+    workoutLogs,
     weeks,
     lastWeights,
     updatedAt,

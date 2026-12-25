@@ -10,7 +10,7 @@
   <title>力量训练手册 · V3</title>
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
   <link rel="manifest" href="./manifest.json">
-  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./style.css?v=train6">
 </head>
 <body>
   <header class="masthead">
@@ -20,7 +20,7 @@
           <span class="brand-index" aria-hidden="true">09</span>
           <span class="brand-titles">
             <h1>力量训练手册</h1>
-            <span class="brand-meta">V3 · 方案 C 部位单练 · 上云同步</span>
+            <span class="brand-meta">V3 · 逐组记录 · 消耗结算 · Notion 同步</span>
           </span>
         </a>
       </div>
@@ -78,6 +78,9 @@
 
       <div class="omitted-bar" id="omitted-bar" hidden></div>
 
+      <!-- 今日训练完成与热量结算条 -->
+      <div class="daily-finish-bar" id="daily-finish-bar"></div>
+
       <div class="ledger-actions">
         <div class="ledger-actions-left">
           <button type="button" class="btn-outline" id="btn-add-extra">+ 临时加一个动作</button>
@@ -86,7 +89,7 @@
         <div class="ledger-actions-right">
           <label class="toggle-inline">
             <input type="checkbox" id="auto-timer-toggle">
-            <span>打卡自动计时</span>
+            <span>记组自动计时</span>
           </label>
           <button type="button" class="btn-ghost" id="btn-print-day">打印本课</button>
         </div>
@@ -120,12 +123,23 @@
       <div class="section-intro">
         <div>
           <h2>周记录、训练统计与云同步</h2>
-          <p>默认先存本机实现地库离线秒开；登录个人 Google 账号后自动双向云同步，跨设备无缝接续。</p>
+          <p>默认先存本机实现地库离线秒开；登录个人 Google 账号后自动双向云同步，完成结算后一键回传 Notion 训练日志。</p>
         </div>
         <span class="mono-count" id="log-summary-stat"></span>
       </div>
 
       <div class="log-kpis" id="log-kpis"></div>
+
+      <div class="ledger-box workout-logs-box" id="workout-logs-box">
+        <div class="box-head">
+          <h3>已结算训练日志（体重 · 消耗 · Notion 同步）</h3>
+          <div class="workout-logs-head-actions">
+            <span class="mono-sub" id="workout-logs-pending"></span>
+            <button type="button" class="btn-outline btn-sm" id="btn-flush-notion-logs" hidden>立即补传 Notion</button>
+          </div>
+        </div>
+        <div id="workout-logs-list" class="workout-logs-list"></div>
+      </div>
 
       <div class="ledger-box part-volume-box">
         <div class="box-head">
@@ -275,6 +289,72 @@
     <div class="picker-list" id="picker-list"></div>
   </div>
 
+  <!-- 今日训练完成结算弹窗（汇总当日动作、体重、时长、消耗估算与 Notion 回传） -->
+  <div class="modal-backdrop" id="checkout-backdrop" hidden></div>
+  <div class="checkout-modal" id="checkout-modal" role="dialog" aria-modal="true" aria-labelledby="checkout-title" hidden>
+    <div class="picker-head">
+      <div>
+        <div class="drawer-meta">DAILY CHECKOUT · WORKOUT LOG</div>
+        <h2 id="checkout-title">今日训练结算</h2>
+      </div>
+      <button type="button" class="close-btn" id="checkout-close" aria-label="关闭结算窗口">×</button>
+    </div>
+
+    <div class="checkout-body">
+      <div class="co-date-row">
+        <label class="co-field-inline" for="co-date">
+          <span>训练日期</span>
+          <input type="date" id="co-date">
+        </label>
+        <span class="co-date-meta" id="co-date-meta"></span>
+      </div>
+
+      <div class="co-section">
+        <div class="co-section-head">
+          <h3>当日已记录动作</h3>
+          <span class="mono-sub" id="co-ex-count">0 项</span>
+        </div>
+        <div id="co-exercises" class="co-exercises"></div>
+      </div>
+
+      <div class="co-inputs-grid">
+        <label class="co-field" for="co-weight">
+          <span>当前体重 (kg)</span>
+          <div class="co-input-unit">
+            <input type="text" inputmode="decimal" id="co-weight" placeholder="例如 78.5">
+            <span>kg</span>
+          </div>
+        </label>
+        <label class="co-field" for="co-duration">
+          <span>有效时长 (分钟) <small id="co-duration-hint" class="co-inline-hint"></small></span>
+          <div class="co-input-unit">
+            <input type="text" inputmode="numeric" id="co-duration" placeholder="45">
+            <span>分</span>
+          </div>
+        </label>
+      </div>
+
+      <div class="co-summary-plate" id="co-summary-card"></div>
+
+      <label class="co-field" for="co-note">
+        <span>训练备注（选填，同步写入 Notion）</span>
+        <input type="text" id="co-note" placeholder="如 精力不错、左肩略紧、卧推下次加片">
+      </label>
+
+      <label class="co-dedupe-row">
+        <input type="checkbox" id="co-force-create">
+        <span id="co-dedupe-hint">当天已有 Notion 记录时默认更新覆盖；勾选此项另建一条新记录</span>
+      </label>
+
+      <div class="co-actions">
+        <button type="button" class="btn-solid btn-accent" id="co-submit">确认完成并传回 Notion</button>
+        <button type="button" class="btn-outline" id="co-copy">复制 Notion 摘要</button>
+      </div>
+
+      <p id="co-status" class="status-msg" role="status"></p>
+    </div>
+  </div>
+
   <!-- 悬浮组间倒计时条 -->
   <div class="timer-bar" id="timer-bar" role="region" aria-label="组间休息计时器" hidden>
     <div class="timer-left">
@@ -291,9 +371,9 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <script defer src="../shared/notion-sync.js?v=train4"></script>
+  <script defer src="../shared/notion-sync.js?v=train6"></script>
   <script defer src="./data.js"></script>
-  <script defer src="./state-core.js?v=train4"></script>
-  <script defer src="./app.js?v=train5"></script>
+  <script defer src="./state-core.js?v=train6"></script>
+  <script defer src="./app.js?v=train6"></script>
 </body>
 </html>

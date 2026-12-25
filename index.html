@@ -356,9 +356,9 @@
         <a class="card" href="./training/" data-dash-id="training">
           <div class="card-head">
             <h3>力量训练手册 V3</h3>
-            <span class="badge">云端快照</span>
+            <span class="badge">Notion 同步</span>
           </div>
-          <p>四天部位分化 / 上下肢双模式、59 动作图示、30/45 分钟档与云端快照</p>
+          <p>部位/上下肢双模式、59 动作图示、逐组 kg×次 记录、体重消耗结算与 Notion 日志写回</p>
           <span class="card-go" aria-hidden="true">打开 →</span>
         </a>
         <a class="card" href="./arsenal/" data-dash-id="arsenal">
@@ -406,7 +406,7 @@
   <script>
   (() => {
     'use strict';
-    const PUBLIC_MAP = {"business-english":{"id":"business-english","title":"商务英语看板","desc":"MD&A 与商业剧集地道表达，支持复习状态与 Notion 双向同步","url":"./business-english/","category":"学习"},"python-handbook":{"id":"python-handbook","title":"财务 Python 代码手册","desc":"财务 Reporting、数据清洗与自动化场景代码速查及离线演练","url":"./python-handbook/","category":"学习"},"books":{"id":"books","title":"个人阅读书库","desc":"五大分区藏书、豆瓣/Goodreads 评分、实体书架与双池推书","url":"./books/","category":"娱乐"},"cosmic":{"id":"cosmic","title":"宇宙书房","desc":"硬科幻与文明史诗专题书单、概念图鉴与思想笔记","url":"./cosmic/","category":"娱乐"},"series":{"id":"series","title":"百部完结剧集","desc":"百大完结榜单、已看过档案、集数推进与榜单外剧集记录","url":"./series/","category":"娱乐"},"steam":{"id":"steam","title":"Steam 掌机游戏库","desc":"APEX 388 掌机评分、六状态游玩菜单、大作推荐与独立喜好","url":"./steam/","category":"娱乐"},"music":{"id":"music","title":"音乐看板","desc":"Apple Music「All in」曲库、30 秒试听、吉他谱联动与听感手记","url":"./music/","category":"娱乐"},"spire":{"id":"spire","title":"尖塔 A10 战术档案","desc":"机堡与亡灵契约师卡牌抓位评级、费用与流派对照","url":"./spire/","category":"娱乐"},"training":{"id":"training","title":"力量训练手册 V3","desc":"四天部位分化 / 上下肢双模式、59 动作图示、30/45 分钟档与云端快照","url":"./training/","category":"运动"},"arsenal":{"id":"arsenal","title":"枪手观察站","desc":"2026/27 赛季赛程、伤停状态与个人观赛记录","url":"./arsenal/","category":"运动"},"markets":{"id":"markets","title":"AI 美股与美债看板","desc":"AI 产业链行情、美债收益率曲线与资讯追踪","url":"./markets/","category":"市场"}};
+    const PUBLIC_MAP = {"business-english":{"id":"business-english","title":"商务英语看板","desc":"MD&A 与商业剧集地道表达，支持复习状态与 Notion 双向同步","url":"./business-english/","category":"学习"},"python-handbook":{"id":"python-handbook","title":"财务 Python 代码手册","desc":"财务 Reporting、数据清洗与自动化场景代码速查及离线演练","url":"./python-handbook/","category":"学习"},"books":{"id":"books","title":"个人阅读书库","desc":"五大分区藏书、豆瓣/Goodreads 评分、实体书架与双池推书","url":"./books/","category":"娱乐"},"cosmic":{"id":"cosmic","title":"宇宙书房","desc":"硬科幻与文明史诗专题书单、概念图鉴与思想笔记","url":"./cosmic/","category":"娱乐"},"series":{"id":"series","title":"百部完结剧集","desc":"百大完结榜单、已看过档案、集数推进与榜单外剧集记录","url":"./series/","category":"娱乐"},"steam":{"id":"steam","title":"Steam 掌机游戏库","desc":"APEX 388 掌机评分、六状态游玩菜单、大作推荐与独立喜好","url":"./steam/","category":"娱乐"},"music":{"id":"music","title":"音乐看板","desc":"Apple Music「All in」曲库、30 秒试听、吉他谱联动与听感手记","url":"./music/","category":"娱乐"},"spire":{"id":"spire","title":"尖塔 A10 战术档案","desc":"机堡与亡灵契约师卡牌抓位评级、费用与流派对照","url":"./spire/","category":"娱乐"},"training":{"id":"training","title":"力量训练手册 V3","desc":"部位/上下肢双模式、59 动作图示、逐组 kg×次 记录、体重消耗结算与 Notion 日志写回","url":"./training/","category":"运动"},"arsenal":{"id":"arsenal","title":"枪手观察站","desc":"2026/27 赛季赛程、伤停状态与个人观赛记录","url":"./arsenal/","category":"运动"},"markets":{"id":"markets","title":"AI 美股与美债看板","desc":"AI 产业链行情、美债收益率曲线与资讯追踪","url":"./markets/","category":"市场"}};
     const LAST_KEY = 'gary.dashboards.lastVisited.v1';
 
     function formatCnTime(iso) {

@@ -207,7 +207,7 @@ const safeInlineScript = js => js.replace(/<\/script/gi, '<\\/script');
 let offlineHtml = html
   .replace(/<link rel="manifest" href="\.\/manifest\.json">\s*/i, '')
   .replace(/<link rel="icon" type="image\/svg\+xml" href="\.\/icon\.svg">/i, `<link rel="icon" type="image/svg+xml" href="${iconDataUri}">`)
-  .replace(/<link rel="stylesheet" href="\.\/style\.css">/i, `<style>\n${css}\n</style>`)
+  .replace(/<link rel="stylesheet" href="\.\/style\.css(?:\?[^"]*)?">/i, `<style>\n${css}\n</style>`)
   .replace(/<script defer src="\.\.\/shared\/notion-sync\.js(?:\?[^"]*)?"><\/script>\s*/i, '')
   .replace(
     /<script defer src="\.\/data\.js(?:\?[^"]*)?"><\/script>\s*<script defer src="\.\/state-core\.js(?:\?[^"]*)?"><\/script>\s*<script defer src="\.\/app\.js(?:\?[^"]*)?"><\/script>/i,

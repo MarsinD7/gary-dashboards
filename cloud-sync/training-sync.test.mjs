@@ -7,6 +7,11 @@ import {
   rollbackTrainingSnapshot,
   saveTrainingStateWithLock,
 } from "./training-store.mjs";
+import {
+  buildTrainingLogBlocks,
+  buildTrainingLogProperties,
+  syncTrainingLogToNotion,
+} from "./training-notion.mjs";
 
 const require = createRequire(import.meta.url);
 const CORE = require("../training/state-core.js");
@@ -408,5 +413,218 @@ test("P1-7: training slot dates sync across devices and clearing date writes tom
   assert.equal(merged.weeks["2026-W52"].dates["ch-p1"], undefined);
   assert.equal(merged.weeks["2026-W52"].dates["bk-p1"], "2026-12-22");
 });
+
+test("V3.1: dynamic setLogs record per-set kg x reps, evaluate Top-Set Rule 03 ignoring warmups, and prevent tombstone resurrection", () => {
+  const benchSlot = {
+    slotId: "ch-p1",
+    block: "primary",
+    moveId: "bench-press",
+    m30: { sets: 3, reps: "5–8 次", rest: 150, rir: "2" },
+    m45: { sets: 4, reps: "5–8 次", rest: 150, rir: "2" },
+  };
+
+  const w = CORE.normalizeWeekObj({});
+  CORE.recordSessionMode(w, "chest", "m30", "2026-12-25T10:00:00.000Z");
+  CORE.recordSlotTarget(w, "ch-p1", { sets: 3, upperBound: 8, mode: "m30" }, "2026-12-25T10:00:00.000Z");
+
+  // 1 light warmup set (40kg x 10) + 3 working Top-Sets (60kg x 8)
+  const s1 = CORE.recordSetLogAdd(w, "ch-p1", { id: "s1", weight: "40", reps: "10", date: "2026-12-25" }, { ts: "2026-12-25T10:00:00.000Z" });
+  CORE.recordSetLogAdd(w, "ch-p1", { id: "s2", weight: "60", reps: "8", date: "2026-12-25" }, { ts: "2026-12-25T10:03:00.000Z" });
+  CORE.recordSetLogAdd(w, "ch-p1", { id: "s3", weight: "60", reps: "8", date: "2026-12-25" }, { ts: "2026-12-25T10:06:00.000Z" });
+  CORE.recordSetLogAdd(w, "ch-p1", { id: "s4", weight: "60", reps: "8", date: "2026-12-25" }, { ts: "2026-12-25T10:09:00.000Z" });
+
+  const ev = CORE.evaluateSlotProgression(w, benchSlot, "chest", { strictRecorded: true, displayMode: "m45" });
+  assert.equal(ev.isDynamic, true);
+  assert.equal(ev.loggedCount, 4);
+  assert.equal(ev.topWeightVal, "60");
+  assert.equal(ev.topSetCount, 3);
+  assert.equal(ev.totalVolumeKg, 40 * 10 + 60 * 8 * 3);
+  assert.equal(ev.hitOverload, true);
+  assert.equal(w.weights["ch-p1"], "60");
+  assert.equal(w.sets["ch-p1"].filter(Boolean).length, 4);
+
+  // Two-device merge: Device A deletes warmup s1, Device B adds a 5th set s5
+  const devA = { updatedAt: "2026-12-25T10:12:00.000Z", weeks: { "2026-W52": structuredClone(w) } };
+  CORE.recordSetLogDelete(devA.weeks["2026-W52"], "ch-p1", s1.id, { ts: "2026-12-25T10:12:00.000Z" });
+
+  const devB = { updatedAt: "2026-12-25T10:11:00.000Z", weeks: { "2026-W52": structuredClone(w) } };
+  CORE.recordSetLogAdd(devB.weeks["2026-W52"], "ch-p1", { id: "s5", weight: "65", reps: "6", date: "2026-12-25" }, { ts: "2026-12-25T10:11:00.000Z" });
+
+  const merged = CORE.mergeTrainingStates(devB, devA);
+  const ids = merged.weeks["2026-W52"].setLogs["ch-p1"].map((x) => x.id);
+  assert.deepEqual(ids, ["s2", "s3", "s4", "s5"]);
+
+  // Now top weight is 65kg with only 1 set (< target 3), so hitOverload must be false
+  const evAfterHeavy = CORE.evaluateSlotProgression(merged.weeks["2026-W52"], benchSlot, "chest", { strictRecorded: true });
+  assert.equal(evAfterHeavy.topWeightVal, "65");
+  assert.equal(evAfterHeavy.topSetCount, 1);
+  assert.equal(evAfterHeavy.hitOverload, false);
+});
+
+test("V3.1: duration estimator clamps forgotten 4-hour sessions and calorie estimator produces realistic MET values", () => {
+  // Normal 40-minute span for 16 sets
+  const normal = CORE.estimateWorkoutDuration(
+    ["2026-12-25T10:00:00.000Z", "2026-12-25T10:38:00.000Z"],
+    16
+  );
+  assert.equal(normal.source, "timestamps");
+  assert.equal(normal.minutes, 40);
+
+  // Forgotten 4-hour gap for 12 sets must be clamped cleanly instead of returning 242 min
+  const clamped = CORE.estimateWorkoutDuration(
+    ["2026-12-25T10:00:00.000Z", "2026-12-25T14:00:00.000Z"],
+    12
+  );
+  assert.equal(clamped.source, "clamped-max");
+  assert.ok(clamped.minutes >= 30 && clamped.minutes <= 62, `unexpected clamped duration ${clamped.minutes}`);
+
+  // 78kg lifter, 45min compound session (16 sets, 8 primary, 16 weighted)
+  const heavy = CORE.estimateCalories({
+    bodyWeightKg: 78,
+    durationMin: 45,
+    totalSets: 16,
+    primarySets: 8,
+    weightedSets: 16,
+  });
+  assert.equal(heavy.valid, true);
+  assert.ok(heavy.estimatedKcal >= 250 && heavy.estimatedKcal <= 360, `unexpected heavy kcal ${heavy.estimatedKcal}`);
+  assert.ok(heavy.kcalMin < heavy.estimatedKcal && heavy.kcalMax > heavy.estimatedKcal);
+
+  // 78kg runner, 15min pure bodyweight ankle prehab -> realistic lower MET
+  const light = CORE.estimateCalories({
+    bodyWeightKg: 78,
+    durationMin: 15,
+    totalSets: 8,
+    primarySets: 0,
+    weightedSets: 0,
+  });
+  assert.equal(light.valid, true);
+  assert.ok(light.effectiveMet <= 4.1, `expected light MET <= 4.1, got ${light.effectiveMet}`);
+  assert.ok(light.estimatedKcal >= 55 && light.estimatedKcal <= 95, `unexpected light kcal ${light.estimatedKcal}`);
+});
+
+test("V3.1: Notion workout log builder and idempotent same-day upsert vs forceCreate", async () => {
+  const sampleLog = {
+    id: "2026-12-25",
+    date: "2026-12-25",
+    title: "2026-12-25 · 胸 + 足踝稳定",
+    tags: ["胸", "足踝稳定", "不存在的标签"],
+    bodyWeightKg: 78.5,
+    durationMin: 42,
+    totalSets: 6,
+    totalVolumeKg: 1840,
+    estimatedKcal: 286,
+    kcalMin: 245,
+    kcalMax: 325,
+    effectiveMet: 5.2,
+    formulaText: "5.2 MET × 78.5 kg × (42 / 60 h) ≈ 286 kcal（区间 245–325）",
+    note: "卧推状态不错",
+    exercises: [
+      {
+        name: "平板杠铃卧推",
+        part: "胸部",
+        equipment: "杠铃",
+        volumeKg: 1840,
+        sets: [
+          { weight: "40", reps: "10", unit: "reps" },
+          { weight: "60", reps: "8", unit: "reps" },
+          { weight: "60", reps: "8", unit: "reps" },
+          { weight: "60", reps: "8", unit: "reps" },
+        ],
+      },
+      {
+        name: "短足足弓激活与单腿稳",
+        part: "足踝",
+        equipment: "自重",
+        volumeKg: 0,
+        sets: [
+          { weight: "", reps: "30", unit: "sec" },
+          { weight: "", reps: "30", unit: "sec" },
+        ],
+      },
+    ],
+  };
+
+  const props = buildTrainingLogProperties(sampleLog);
+  assert.equal(props["训练标题"].title[0].text.content, "2026-12-25 · 胸 + 足踝稳定");
+  assert.equal(props["训练日期"].date.start, "2026-12-25");
+  assert.deepEqual(props["课表与部位"].multi_select.map((o) => o.name), ["胸", "足踝稳定"]);
+  assert.equal(props["当前体重 (kg)"].number, 78.5);
+  assert.equal(props["总组数"].number, 6);
+  assert.equal(props["总容量 (kg)"].number, 1840);
+  assert.equal(props["估算消耗 (kcal)"].number, 286);
+  assert.equal(props["时长 (分)"].number, 42);
+
+  const blocks = buildTrainingLogBlocks(sampleLog);
+  const tableBlk = blocks.find((b) => b.type === "table");
+  assert.ok(tableBlk);
+  assert.equal(tableBlk.table.children.length, 3); // header + 2 exercises
+  assert.equal(tableBlk.table.children[1].table_row.cells[2][0].text.content, "40×10 / 60×8 / 60×8 / 60×8");
+  assert.equal(tableBlk.table.children[2].table_row.cells[2][0].text.content, "30秒 / 30秒");
+
+  // Mock Notion API for create -> same-day idempotent update -> forceCreate new page
+  const pages = new Map();
+  const childrenByPage = new Map();
+  let seq = 1;
+  const mockNotionRequest = async (method, apiPath, _ver, body) => {
+    if (method === "POST" && apiPath === "/pages") {
+      const id = `page-${seq++}`;
+      const page = { id, url: `https://notion.so/${id}`, archived: false, in_trash: false, last_edited_time: new Date().toISOString(), properties: body.properties };
+      pages.set(id, page);
+      childrenByPage.set(id, (body.children || []).map((c, idx) => ({ id: `${id}-b${idx}`, ...c })));
+      return page;
+    }
+    if (method === "GET" && apiPath.startsWith("/pages/")) {
+      const id = apiPath.slice("/pages/".length);
+      const p = pages.get(id);
+      if (!p) throw Object.assign(new Error("Not found"), { notionStatus: 404 });
+      return p;
+    }
+    if (method === "PATCH" && apiPath.startsWith("/pages/")) {
+      const id = apiPath.slice("/pages/".length);
+      const p = pages.get(id);
+      p.properties = body.properties;
+      return p;
+    }
+    if (method === "GET" && apiPath.includes("/children")) {
+      const id = apiPath.split("/")[2];
+      return { results: childrenByPage.get(id) || [], has_more: false };
+    }
+    if (method === "DELETE" && apiPath.startsWith("/blocks/")) {
+      const blkId = apiPath.slice("/blocks/".length);
+      for (const [pid, list] of childrenByPage.entries()) {
+        childrenByPage.set(pid, list.filter((b) => b.id !== blkId));
+      }
+      return { ok: true };
+    }
+    if (method === "PATCH" && apiPath.includes("/children")) {
+      const id = apiPath.split("/")[2];
+      const existing = childrenByPage.get(id) || [];
+      childrenByPage.set(id, [...existing, ...(body.children || []).map((c, idx) => ({ id: `${id}-n${idx}`, ...c }))]);
+      return { ok: true };
+    }
+    throw new Error(`Unexpected mock call ${method} ${apiPath}`);
+  };
+  const mockQuery = async () => Array.from(pages.values());
+
+  // 1st submit creates page-1
+  const r1 = await syncTrainingLogToNotion(sampleLog, { notionRequest: mockNotionRequest, queryCollection: mockQuery });
+  assert.equal(r1.mode, "created");
+  assert.equal(r1.pageId, "page-1");
+
+  // 2nd submit on same date (without passing notionPageId) updates page-1 idempotently
+  const r2 = await syncTrainingLogToNotion({ ...sampleLog, totalSets: 8 }, { notionRequest: mockNotionRequest, queryCollection: mockQuery });
+  assert.equal(r2.mode, "updated");
+  assert.equal(r2.pageId, "page-1");
+  assert.equal(pages.size, 1);
+  assert.equal(pages.get("page-1").properties["总组数"].number, 8);
+
+  // 3rd submit with forceCreate creates page-2
+  const r3 = await syncTrainingLogToNotion(sampleLog, { forceCreate: true, notionRequest: mockNotionRequest, queryCollection: mockQuery });
+  assert.equal(r3.mode, "created");
+  assert.equal(r3.pageId, "page-2");
+  assert.equal(pages.size, 2);
+});
+
 
 
