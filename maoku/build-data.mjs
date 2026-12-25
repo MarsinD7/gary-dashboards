@@ -49,6 +49,9 @@ function validateData(data) {
     for (const iid of story.ideaIds || []) {
       if (!ideas.has(iid)) throw new Error(`Story "${story.id}" references missing ideaId "${iid}"`);
     }
+    for (const aid of story.artworkIds || []) {
+      if (!arts.has(aid)) throw new Error(`Story "${story.id}" references missing artworkId "${aid}"`);
+    }
     for (const ch of story.chapters || []) {
       for (const aid of ch.artworkIds || []) {
         if (!arts.has(aid)) throw new Error(`Chapter "${ch.id}" references missing artworkId "${aid}"`);

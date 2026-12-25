@@ -444,7 +444,25 @@
         ? `<p class="story-observation"><strong>观察：</strong>${escapeHtml(story.observation)}</p>`
         : "";
 
-      bodyHtml = `${renderQuotes(story.quotes)}${questionsHtml}${thoughtHtml}${detailsHtml}${scienceHtml}${obsHtml}`;
+      const storyThumbs = (story.artworkIds || [])
+        .map((aid) => artMap.get(aid))
+        .filter(Boolean);
+      const storyThumbsHtml = storyThumbs.length
+        ? `<div class="chapter-thumbs">
+            ${storyThumbs
+              .map(
+                (art) => `
+                  <button type="button" class="thumb-btn" data-open-art="${escapeHtml(art.id)}">
+                    <img src="${escapeHtml(art.thumb)}" alt="${escapeHtml(art.title)}" loading="lazy" width="720" height="405">
+                    <span>${escapeHtml(art.title)}</span>
+                  </button>
+                `
+              )
+              .join("")}
+          </div>`
+        : "";
+
+      bodyHtml = `${renderQuotes(story.quotes)}${questionsHtml}${thoughtHtml}${detailsHtml}${scienceHtml}${obsHtml}${storyThumbsHtml}`;
     }
 
     return `
