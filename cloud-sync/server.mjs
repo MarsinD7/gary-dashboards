@@ -21,6 +21,10 @@ import {
   rollbackTrainingSnapshot,
   saveTrainingStateWithLock,
 } from "./training-store.mjs";
+import {
+  NOTION_TRAINING_LOG_DB,
+  syncTrainingLogToNotion,
+} from "./training-notion.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8080);
@@ -446,6 +450,7 @@ const server = http.createServer(async (req, res) => {
         commit: BUILD_COMMIT,
         dashboards: VALID_DASHBOARDS,
         trainingSync: true,
+        trainingNotionLog: true,
       });
       return;
     }
@@ -532,6 +537,23 @@ const server = http.createServer(async (req, res) => {
       const body = await readJsonBody(req);
       const result = await rollbackTrainingSnapshot(admin.firestore(), body?.snapshotId, user.email);
       sendJson(req, res, 200, result);
+      return;
+    }
+
+    // POST /api/training/notion-log — idempotent upsert of a completed daily workout into Notion Workout Log DB
+    if (req.method === "POST" && pathname === "/api/training/notion-log") {
+      const body = await readJsonBody(req);
+      const logPayload = body?.log && typeof body.log === "object" ? body.log : body;
+      const forceCreate = Boolean(body?.forceCreate);
+      const result = await syncTrainingLogToNotion(logPayload, {
+        forceCreate,
+        notionRequest,
+        queryCollection,
+        dbConfig: NOTION_TRAINING_LOG_DB,
+        versionNew: NOTION_VERSION_NEW,
+        versionLegacy: NOTION_VERSION_LEGACY,
+      });
+      sendJson(req, res, result.mode === "created" ? 201 : 200, result);
       return;
     }
 
