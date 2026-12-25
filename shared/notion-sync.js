@@ -12,6 +12,7 @@
   };
   const QUEUE_PREFIX = "gary.notion-sync.queue.v1.";
   const TRAINING_PENDING_KEY = "gary.training-sync.pending.v1";
+  const TRAINING_NOTION_QUEUE_KEY = "gary.training-notion-log.queue.v1";
   const LAST_VISITED_KEY = "gary.dashboards.lastVisited.v1";
   const FIREBASE_SDK_VER = "11.1.0";
   const RELOAD_ON_SIGNOUT = new Set([
@@ -144,6 +145,44 @@
     } catch {
       // ignore storage quota errors
     }
+  }
+
+  function readTrainingNotionQueue() {
+    try {
+      const raw = localStorage.getItem(TRAINING_NOTION_QUEUE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.filter((x) => x && typeof x === "object" && x.log) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function writeTrainingNotionQueue(list) {
+    try {
+      if (!list || !list.length) localStorage.removeItem(TRAINING_NOTION_QUEUE_KEY);
+      else localStorage.setItem(TRAINING_NOTION_QUEUE_KEY, JSON.stringify(list));
+    } catch {
+      // ignore storage quota errors
+    }
+  }
+
+  function enqueueTrainingNotionLog(log, { forceCreate = false, error = "" } = {}) {
+    if (!log || typeof log !== "object") return [];
+    const list = readTrainingNotionQueue();
+    const key = String(log.id || log.date || Date.now());
+    const item = {
+      key,
+      log,
+      forceCreate: Boolean(forceCreate),
+      error: String(error || ""),
+      queuedAt: new Date().toISOString(),
+    };
+    const idx = list.findIndex((x) => x.key === key);
+    if (idx >= 0) list[idx] = item;
+    else list.push(item);
+    writeTrainingNotionQueue(list);
+    renderWidget();
+    return list;
   }
 
   function recordLastVisited(dashboard) {
@@ -585,7 +624,8 @@
     const isTraining = state.dashboard === "training";
     const isVaultOnly = state.dashboard === "maoku";
     const queue = isTraining || isVaultOnly ? [] : readQueue(state.dashboard);
-    const pending = isTraining ? (readTrainingPending() ? 1 : 0) : queue.length;
+    const trainingNotionPending = isTraining ? readTrainingNotionQueue().length : 0;
+    const pending = isTraining ? ((readTrainingPending() ? 1 : 0) + trainingNotionPending) : queue.length;
     const conflictCount = queue.filter((q) => q.status === "conflict").length;
     const failedCount = queue.filter((q) => q.status === "failed").length;
     const retryableCount = queue.filter((q) => q.status !== "conflict").length;
@@ -1270,11 +1310,126 @@
     }
   }
 
+  async function flushTrainingNotionQueue({ interactive = false } = {}) {
+    const queue = readTrainingNotionQueue();
+    if (!queue.length) return { synced: 0, remaining: 0 };
+
+    if (!state.user) {
+      if (!interactive) {
+        renderWidget();
+        return { synced: 0, remaining: queue.length, needsAuth: true };
+      }
+      const u = await signIn();
+      if (!u) return { synced: 0, remaining: queue.length, needsAuth: true };
+    }
+    if (state.authorized === false || navigator.onLine === false) {
+      renderWidget();
+      return { synced: 0, remaining: queue.length };
+    }
+
+    const remaining = [];
+    let synced = 0;
+    for (const entry of queue) {
+      try {
+        const result = await apiRequest("POST", "/api/training/notion-log", {
+          log: entry.log,
+          forceCreate: Boolean(entry.forceCreate),
+        });
+        state.authorized = true;
+        synced += 1;
+        state.lastSyncedAt = result.syncedAt || new Date().toISOString();
+        if (typeof state.handlers?.onTrainingNotionSynced === "function") {
+          state.handlers.onTrainingNotionSynced({ log: entry.log, result });
+        }
+      } catch (err) {
+        if (err?.status === 403) {
+          state.authorized = false;
+          state.lastError = "当前账号无访问权限";
+        }
+        remaining.push({ ...entry, error: formatSyncError(err) });
+      }
+    }
+    writeTrainingNotionQueue(remaining);
+    if (synced > 0 && !remaining.length) {
+      setFlash(synced === 1 ? "训练总结已补传到 Notion" : `已补传 ${synced} 条训练总结到 Notion`);
+    }
+    renderWidget();
+    return { synced, remaining: remaining.length };
+  }
+
+  async function submitTrainingNotionLog(log, { forceCreate = false } = {}) {
+    if (!log || typeof log !== "object") {
+      throw new Error("缺少可同步的训练记录");
+    }
+    const isHttpsOrLocal = location.protocol === "https:" || location.protocol === "http:";
+    if (!isHttpsOrLocal || navigator.onLine === false || !state.user || state.authorized !== true) {
+      const reason = !isHttpsOrLocal
+        ? "local-file"
+        : navigator.onLine === false
+          ? "offline"
+          : (!state.user ? "signed-out" : "unauthorized");
+      if (isHttpsOrLocal && state.authorized !== false) {
+        enqueueTrainingNotionLog(log, { forceCreate });
+      }
+      return {
+        ok: false,
+        queued: isHttpsOrLocal && state.authorized !== false,
+        reason,
+        message:
+          reason === "offline"
+            ? "当前断网，已加入 Notion 待传队列，联网后自动补传"
+            : reason === "signed-out"
+              ? "已保存在本机并加入待传队列，登录右下角 Google 账号后自动写入 Notion"
+              : reason === "unauthorized"
+                ? "当前登录账号无写入权限"
+                : "当前为本地离线文件，请使用「复制 Notion 摘要」粘贴存档",
+      };
+    }
+
+    state.syncing = true;
+    state.lastError = "";
+    renderWidget();
+    try {
+      const result = await apiRequest("POST", "/api/training/notion-log", {
+        log,
+        forceCreate: Boolean(forceCreate),
+      });
+      state.authorized = true;
+      state.lastSyncedAt = result.syncedAt || new Date().toISOString();
+      const key = String(log.id || log.date || "");
+      const remaining = readTrainingNotionQueue().filter((x) => x.key !== key);
+      writeTrainingNotionQueue(remaining);
+      if (typeof state.handlers?.onTrainingNotionSynced === "function") {
+        state.handlers.onTrainingNotionSynced({ log, result });
+      }
+      setFlash(result.mode === "updated" ? "已更新当天 Notion 训练日志" : "已写入 Notion 训练日志");
+      return { ok: true, result };
+    } catch (err) {
+      const isEndpointMissing = err?.status === 404;
+      const errMsg = isEndpointMissing
+        ? "云端服务尚未更新部署 /api/training/notion-log 接口，已保留在待传队列"
+        : formatSyncError(err);
+      if (err?.status === 403) {
+        state.authorized = false;
+        state.lastError = "当前账号无访问权限";
+        return { ok: false, queued: false, reason: "unauthorized", error: errMsg };
+      }
+      enqueueTrainingNotionLog(log, { forceCreate, error: errMsg });
+      state.lastError = errMsg;
+      return { ok: false, queued: true, reason: isEndpointMissing ? "backend-pending" : "network", error: errMsg };
+    } finally {
+      state.syncing = false;
+      renderWidget();
+    }
+  }
+
   async function flushQueue({ interactive = false } = {}) {
     const dashboard = state.dashboard;
     if (!dashboard || dashboard === "maoku") return;
     if (dashboard === "training") {
-      return flushTrainingState({ interactive });
+      await flushTrainingState({ interactive });
+      await flushTrainingNotionQueue({ interactive });
+      return;
     }
     let queue = readQueue(dashboard);
     if (!queue.length) return;
@@ -1523,6 +1678,9 @@
     fetchMaokuKey,
     pushTrainingState,
     rollbackTrainingSnapshot,
+    submitTrainingNotionLog,
+    flushTrainingNotionQueue,
+    getTrainingNotionQueue: () => readTrainingNotionQueue(),
     getTrainingSnapshots: () => state.trainingSnapshots.slice(),
     getTrainingRev: () => state.trainingRev,
     register,
@@ -1548,7 +1706,9 @@
     },
     pendingCount: (dashboard) => {
       const d = dashboard || state.dashboard;
-      return d === "training" ? (readTrainingPending() ? 1 : 0) : readQueue(d).length;
+      return d === "training"
+        ? ((readTrainingPending() ? 1 : 0) + readTrainingNotionQueue().length)
+        : readQueue(d).length;
     },
   };
 })(window);

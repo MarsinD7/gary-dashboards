@@ -1,18 +1,18 @@
 /* 力量训练手册 V3 · 全量离线缓存 Service Worker（由 build-offline.mjs 自动生成） */
 const CACHE_PREFIX = 'gary-strength-';
-const CACHE_NAME = 'gary-strength-v3-6a107e036e02';
+const CACHE_NAME = 'gary-strength-v3-d3d47e3ba94d';
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
   "./icon.svg",
   "./data.js",
-  "./state-core.js?v=train4",
-  "./app.js?v=train5",
-  "./style.css"
+  "./state-core.js?v=train6",
+  "./app.js?v=train6",
+  "./style.css?v=train6"
 ];
 const OPTIONAL_ASSETS = [
-  "../shared/notion-sync.js?v=train4"
+  "../shared/notion-sync.js?v=train6"
 ];
 const MEDIA_ASSETS = [
   "./media/arnold-press-1.webp",
