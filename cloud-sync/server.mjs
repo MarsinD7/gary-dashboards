@@ -545,15 +545,27 @@ const server = http.createServer(async (req, res) => {
       const body = await readJsonBody(req);
       const logPayload = body?.log && typeof body.log === "object" ? body.log : body;
       const forceCreate = Boolean(body?.forceCreate);
-      const result = await syncTrainingLogToNotion(logPayload, {
-        forceCreate,
-        notionRequest,
-        queryCollection,
-        dbConfig: NOTION_TRAINING_LOG_DB,
-        versionNew: NOTION_VERSION_NEW,
-        versionLegacy: NOTION_VERSION_LEGACY,
-      });
-      sendJson(req, res, result.mode === "created" ? 201 : 200, result);
+      try {
+        const result = await syncTrainingLogToNotion(logPayload, {
+          forceCreate,
+          notionRequest,
+          queryCollection,
+          dbConfig: NOTION_TRAINING_LOG_DB,
+          versionNew: NOTION_VERSION_NEW,
+          versionLegacy: NOTION_VERSION_LEGACY,
+        });
+        sendJson(req, res, result.mode === "created" ? 201 : 200, result);
+      } catch (err) {
+        if (err?.notionStatus === 404) {
+          const wrapped = new Error(
+            "Notion 找不到「力量训练日志｜Workout Log」数据库：请在 Notion 该数据库右上角「⋯ → Connections」中添加当前同步 Integration 后重试。"
+          );
+          wrapped.status = 502;
+          wrapped.extra = { code: "NOTION_DB_ACCESS_MISSING" };
+          throw wrapped;
+        }
+        throw err;
+      }
       return;
     }
 

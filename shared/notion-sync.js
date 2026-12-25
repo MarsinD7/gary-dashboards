@@ -1310,7 +1310,9 @@
     }
   }
 
+  let trainingNotionFlushing = false;
   async function flushTrainingNotionQueue({ interactive = false } = {}) {
+    if (trainingNotionFlushing) return { synced: 0, remaining: readTrainingNotionQueue().length, busy: true };
     const queue = readTrainingNotionQueue();
     if (!queue.length) return { synced: 0, remaining: 0 };
 
@@ -1327,34 +1329,43 @@
       return { synced: 0, remaining: queue.length };
     }
 
+    trainingNotionFlushing = true;
     const remaining = [];
     let synced = 0;
-    for (const entry of queue) {
-      try {
-        const result = await apiRequest("POST", "/api/training/notion-log", {
-          log: entry.log,
-          forceCreate: Boolean(entry.forceCreate),
-        });
-        state.authorized = true;
-        synced += 1;
-        state.lastSyncedAt = result.syncedAt || new Date().toISOString();
-        if (typeof state.handlers?.onTrainingNotionSynced === "function") {
-          state.handlers.onTrainingNotionSynced({ log: entry.log, result });
+    try {
+      for (const entry of queue) {
+        try {
+          const result = await apiRequest("POST", "/api/training/notion-log", {
+            log: entry.log,
+            forceCreate: Boolean(entry.forceCreate),
+          });
+          state.authorized = true;
+          synced += 1;
+          state.lastSyncedAt = result.syncedAt || new Date().toISOString();
+          if (typeof state.handlers?.onTrainingNotionSynced === "function") {
+            state.handlers.onTrainingNotionSynced({ log: entry.log, result });
+          }
+        } catch (err) {
+          const errMsg = formatSyncError(err);
+          if (err?.status === 403) {
+            state.authorized = false;
+            state.lastError = "当前账号无访问权限";
+          } else {
+            state.lastError = errMsg;
+          }
+          remaining.push({ ...entry, error: errMsg });
         }
-      } catch (err) {
-        if (err?.status === 403) {
-          state.authorized = false;
-          state.lastError = "当前账号无访问权限";
-        }
-        remaining.push({ ...entry, error: formatSyncError(err) });
       }
+      writeTrainingNotionQueue(remaining);
+      if (synced > 0 && !remaining.length) {
+        state.lastError = "";
+        setFlash(synced === 1 ? "训练总结已补传到 Notion" : `已补传 ${synced} 条训练总结到 Notion`);
+      }
+      renderWidget();
+      return { synced, remaining: remaining.length };
+    } finally {
+      trainingNotionFlushing = false;
     }
-    writeTrainingNotionQueue(remaining);
-    if (synced > 0 && !remaining.length) {
-      setFlash(synced === 1 ? "训练总结已补传到 Notion" : `已补传 ${synced} 条训练总结到 Notion`);
-    }
-    renderWidget();
-    return { synced, remaining: remaining.length };
   }
 
   async function submitTrainingNotionLog(log, { forceCreate = false } = {}) {
@@ -1405,7 +1416,7 @@
       setFlash(result.mode === "updated" ? "已更新当天 Notion 训练日志" : "已写入 Notion 训练日志");
       return { ok: true, result };
     } catch (err) {
-      const isEndpointMissing = err?.status === 404;
+      const isEndpointMissing = err?.status === 404 && !err?.data?.code && /^Not found$/i.test(String(err?.message || "").trim());
       const errMsg = isEndpointMissing
         ? "云端服务尚未更新部署 /api/training/notion-log 接口，已保留在待传队列"
         : formatSyncError(err);

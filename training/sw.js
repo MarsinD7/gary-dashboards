@@ -1,6 +1,6 @@
 /* 力量训练手册 V3 · 全量离线缓存 Service Worker（由 build-offline.mjs 自动生成） */
 const CACHE_PREFIX = 'gary-strength-';
-const CACHE_NAME = 'gary-strength-v3-d3d47e3ba94d';
+const CACHE_NAME = 'gary-strength-v3-97abe46bdadf';
 const CORE_ASSETS = [
   "./",
   "./index.html",
