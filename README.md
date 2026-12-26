@@ -28,7 +28,7 @@ Notion 双向联动与隐私边界：
 
 [力量训练手册 V3｜逐组 kg×次 记录、消耗结算与 Notion 写回](https://marsind7.github.io/gary-dashboards/training/) · [下载单文件离线版](https://marsind7.github.io/gary-dashboards/training/training-offline.html)
 
-静态源码在 `training/` 下，默认「方案 C 按部位单练」（胸 / 背 / 肩 / 二头三头 + 下肢 A/B + 足踝稳定），并保留一键切换经典「上下肢四练」。含 59 个动作 175 帧统一纸底墨线图示、30/45 分钟速切、原地换动作；每个动作支持按需逐组记录 `kg × 次数`（自重与定时动作自动适配单位，记录几次即为几组），基于最高工作重量组（Top-Set）判定渐进加重（原则 03）。训练结束后点「今日训练完成」，输入当前体重即可按透明 MET 模型估算热量消耗，并一键将当日总结与逐组明细写回 Notion `力量训练日志｜Workout Log`（离线或未登录时自动排队并支持一键复制 Markdown 表格）。线上版通过 Service Worker 预缓存离线运行，单文件版由 `node training/build-offline.mjs` 生成。
+静态源码在 `training/` 下，默认「方案 C 按部位单练」（胸 / 背 / 肩 / 二头三头 + 下肢 A/B + 足踝稳定），并保留一键切换经典「上下肢四练」。含 68 个动作 202 帧统一纸底墨线图示、30/45 分钟速切、原地换动作；每个动作支持按需逐组记录 `kg × 次数`（自重与定时动作自动适配单位，记录几次即为几组），基于最高工作重量组（Top-Set）判定渐进加重（原则 03）。训练结束后点「今日训练完成」，输入当前体重即可按透明 MET 模型估算热量消耗，并一键将当日总结与逐组明细写回 Notion `力量训练日志｜Workout Log`（离线或未登录时自动排队并支持一键复制 Markdown 表格）。线上版通过 Service Worker 预缓存离线运行，单文件版由 `node training/build-offline.mjs` 生成。
 
 
 [个人阅读书库｜全题材藏书与推书看板](https://marsind7.github.io/gary-dashboards/books/)
