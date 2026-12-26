@@ -1,18 +1,18 @@
 /* 力量训练手册 V3 · 全量离线缓存 Service Worker（由 build-offline.mjs 自动生成） */
 const CACHE_PREFIX = 'gary-strength-';
-const CACHE_NAME = 'gary-strength-v3-97abe46bdadf';
+const CACHE_NAME = 'gary-strength-v3-6bb7c9d1a326';
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
   "./icon.svg",
-  "./data.js",
-  "./state-core.js?v=train6",
-  "./app.js?v=train6",
-  "./style.css?v=train6"
+  "./data.js?v=train7",
+  "./state-core.js?v=train7",
+  "./app.js?v=train7",
+  "./style.css?v=train7"
 ];
 const OPTIONAL_ASSETS = [
-  "../shared/notion-sync.js?v=train6"
+  "../shared/notion-sync.js?v=train7"
 ];
 const MEDIA_ASSETS = [
   "./media/arnold-press-1.webp",
@@ -54,6 +54,9 @@ const MEDIA_ASSETS = [
   "./media/dead-bug-1.webp",
   "./media/dead-bug-2.webp",
   "./media/dead-bug-3.webp",
+  "./media/decline-sit-up-1.webp",
+  "./media/decline-sit-up-2.webp",
+  "./media/decline-sit-up-3.webp",
   "./media/dumbbell-bench-press-1.webp",
   "./media/dumbbell-bench-press-2.webp",
   "./media/dumbbell-bench-press-3.webp",
@@ -123,9 +126,21 @@ const MEDIA_ASSETS = [
   "./media/pallof-press-1.webp",
   "./media/pallof-press-2.webp",
   "./media/pallof-press-3.webp",
+  "./media/parallel-bar-dip-1.webp",
+  "./media/parallel-bar-dip-2.webp",
+  "./media/parallel-bar-dip-3.webp",
   "./media/pec-deck-1.webp",
   "./media/pec-deck-2.webp",
   "./media/pec-deck-3.webp",
+  "./media/plate-front-pulldown-1.webp",
+  "./media/plate-front-pulldown-2.webp",
+  "./media/plate-front-pulldown-3.webp",
+  "./media/plate-seated-row-1.webp",
+  "./media/plate-seated-row-2.webp",
+  "./media/plate-seated-row-3.webp",
+  "./media/preacher-curl-1.webp",
+  "./media/preacher-curl-2.webp",
+  "./media/preacher-curl-3.webp",
   "./media/pull-up-1.webp",
   "./media/pull-up-2.webp",
   "./media/pull-up-3.webp",
@@ -135,6 +150,9 @@ const MEDIA_ASSETS = [
   "./media/reverse-pec-deck-1.webp",
   "./media/reverse-pec-deck-2.webp",
   "./media/reverse-pec-deck-3.webp",
+  "./media/roman-chair-back-extension-1.webp",
+  "./media/roman-chair-back-extension-2.webp",
+  "./media/roman-chair-back-extension-3.webp",
   "./media/romanian-deadlift-1.webp",
   "./media/romanian-deadlift-2.webp",
   "./media/romanian-deadlift-3.webp",
@@ -164,6 +182,12 @@ const MEDIA_ASSETS = [
   "./media/single-leg-romanian-deadlift-1.webp",
   "./media/single-leg-romanian-deadlift-2.webp",
   "./media/single-leg-romanian-deadlift-3.webp",
+  "./media/smith-incline-press-1.webp",
+  "./media/smith-incline-press-2.webp",
+  "./media/smith-incline-press-3.webp",
+  "./media/smith-machine-squat-1.webp",
+  "./media/smith-machine-squat-2.webp",
+  "./media/smith-machine-squat-3.webp",
   "./media/split-squat-1.webp",
   "./media/split-squat-2.webp",
   "./media/split-squat-3.webp",
@@ -184,6 +208,9 @@ const MEDIA_ASSETS = [
   "./media/t-bar-row-3.webp",
   "./media/tibialis-raise-1.webp",
   "./media/tibialis-raise-2.webp",
+  "./media/v-squat-1.webp",
+  "./media/v-squat-2.webp",
+  "./media/v-squat-3.webp",
   "./media/wall-calf-stretch-1.webp",
   "./media/wall-calf-stretch-2.webp",
   "./media/wall-calf-stretch-3.webp",
@@ -211,7 +238,7 @@ self.addEventListener('install', event => {
         })
       );
     }
-    // 分批预缓存全部 175 帧动作线稿，避免并发拥塞
+    // 分批预缓存全部 202 帧动作线稿，避免并发拥塞
     const batchSize = 12;
     for (let i = 0; i < MEDIA_ASSETS.length; i += batchSize) {
       const slice = MEDIA_ASSETS.slice(i, i + batchSize);
