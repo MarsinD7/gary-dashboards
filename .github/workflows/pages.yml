@@ -55,6 +55,9 @@ jobs:
           cp -R maoku/img/. site/maoku/img/
           mkdir -p site/legobank
           cp legobank/index.html site/legobank/index.html
+          rm -rf site/flashcards
+          mkdir -p site/flashcards
+          cp flashcards/index.html flashcards/notion-learned.json site/flashcards/
           rm -rf site/training
           mkdir -p site/training/media
           cp training/index.html training/style.css training/app.js training/data.js training/state-core.js training/manifest.json training/sw.js training/icon.svg training/training-offline.html site/training/
@@ -67,6 +70,8 @@ jobs:
           test -f site/music/index.html
           test -f site/maoku/index.html
           test -f site/maoku/data.js
+          test -f site/flashcards/index.html
+          test -f site/flashcards/notion-learned.json
           test -f site/training/index.html
           test -f site/training/training-offline.html
           test -f site/markets/treasury-yields.json

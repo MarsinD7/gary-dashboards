@@ -10,6 +10,7 @@ import {
   transformGames,
   transformReadingLibrary,
   transformMusicLibrary,
+  transformFlashcardsProgress,
 } from "./sync-notion.mjs";
 import { renderHomeHtml } from "./build-home.mjs";
 import {
@@ -549,4 +550,61 @@ test("Apple Music playlist fetcher paginates beyond 300 SSR tracks, deduplicates
     /Apple Music pagination HTTP 500/
   );
 });
+
+test("transformFlashcardsProgress extracts learned/mastered Hanzi and desensitized English theme keys", () => {
+  const makeCheck = (v) => ({ type: "checkbox", checkbox: Boolean(v) });
+  const pages = [
+    {
+      id: "43954584-e153-81ed-884b-ebccf5042df6",
+      properties: {
+        材料: makeTitle("01 秘密矿洞 · 石｜Secret Mine"),
+        学习模块: makeSelect("中文识字"),
+        核心字: makeText("石"),
+        已学习: makeCheck(true),
+        已掌握: makeCheck(true),
+      },
+    },
+    {
+      id: "43954584-e153-8193-8ab7-c8d54907e0b5",
+      properties: {
+        材料: makeTitle("07 夏日海岛 · 夏｜Summer Island"),
+        学习模块: makeSelect("中文识字"),
+        核心字: makeText("夏"),
+        已学习: makeCheck(false),
+        已掌握: makeCheck(false),
+      },
+    },
+    {
+      id: "43954584-e153-8178-84fa-ddea46032d96",
+      properties: {
+        材料: makeTitle("雪山树屋的敲门声｜Snowy Treehouse"),
+        主题: makeText("雪山树屋的敲门声｜Snowy Treehouse"),
+        学习模块: makeSelect("英文学习"),
+        已学习: makeCheck(true),
+        已掌握: makeCheck(false),
+      },
+    },
+    {
+      id: "99999999-0000-0000-0000-000000000001",
+      properties: {
+        材料: makeTitle("雨天踩水坑｜Rainy Day Fun"),
+        学习模块: makeSelect("英文学习"),
+        已学习: makeCheck(true),
+        已掌握: makeCheck(false),
+      },
+    },
+  ];
+
+  const { payload, stats } = transformFlashcardsProgress(pages, "2026-12-27T00:00:00.000Z");
+  assert.deepEqual(payload.learnedZhChars, ["石"]);
+  assert.deepEqual(payload.masteredZhChars, ["石"]);
+  assert.deepEqual(payload.learnedEnThemes, ["snowy-treehouse", "rainy-day"]);
+  assert.deepEqual(payload.masteredEnThemes, []);
+  assert.equal(payload.updatedAt, "2026-12-27 08:00");
+  assert.equal(stats.learnedZh, 1);
+  assert.equal(stats.learnedEnThemes, 2);
+  const serialized = JSON.stringify(payload);
+  assert.ok(!serialized.includes("notion.so"), "Must not leak Notion URLs");
+});
+
 
