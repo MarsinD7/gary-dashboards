@@ -684,9 +684,24 @@ export function parseNotionGuitarLinksProp(prop, defaultLabel = "Notion 曲谱")
   }
 
   const runs = Array.isArray(prop.rich_text) ? prop.rich_text : [];
+  let pendingPrefix = "";
   for (const run of runs) {
     if (run?.href && isSafeNotionPrivateUrl(run.href)) {
-      pushLink(run.plain_text || defaultLabel, run.href);
+      const rawLabel = String(run.plain_text || "").trim();
+      const cleanedPrefix = pendingPrefix
+        .replace(/[|｜:：\-–—\s]+$/, "")
+        .trim();
+      const isGeneric = !rawLabel || /^untitled$/i.test(rawLabel) || /^https:\/\//i.test(rawLabel);
+      const finalLabel = isGeneric ? cleanedPrefix || defaultLabel : rawLabel;
+      pushLink(finalLabel, run.href);
+      pendingPrefix = "";
+      continue;
+    }
+    const text = String(run?.plain_text || "");
+    if (text.includes("\n")) {
+      pendingPrefix = text.slice(text.lastIndexOf("\n") + 1);
+    } else {
+      pendingPrefix += text;
     }
   }
 

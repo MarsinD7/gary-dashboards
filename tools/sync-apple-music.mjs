@@ -31,6 +31,8 @@ const HTTP_TIMEOUT_MS = 20000;
 const ROCK_ZH_ARTISTS = new Set([
   "五月天",
   "五月天 阿信",
+  "五月天 怪兽",
+  "五月天 石头",
   "八三夭",
   "刺猬",
   "麻园诗人",
@@ -42,6 +44,22 @@ const ROCK_ZH_ARTISTS = new Set([
   "银河快递",
   "七月半",
   "陈粒",
+  "万能青年旅店",
+  "回春丹",
+  "白鲨JAWS",
+  "海龟先生",
+  "康士坦的变化球",
+  "苏打绿",
+  "茄子蛋",
+  "旅行团乐队",
+  "飞儿乐团",
+  "二手玫瑰",
+  "二手玫瑰乐队",
+  "棉花糖",
+  "朴树",
+  "柳爽",
+  "午睡留声机",
+  "ToNick",
 ]);
 
 const MANDOPOP_ARTISTS = new Set([
@@ -96,6 +114,50 @@ const MANDOPOP_ARTISTS = new Set([
   "Nicholas 张栋梁",
   "徐秉龙",
   "言承旭",
+  "陈奕迅",
+  "陈绮贞",
+  "田馥甄",
+  "汪苏泷",
+  "胡夏",
+  "韦礼安",
+  "吴克群",
+  "毛不易",
+  "阿桑",
+  "窦靖童",
+  "周柏豪",
+  "王力宏",
+  "焦迈奇",
+  "Mr. Miss",
+  "周华健",
+  "杨郡安",
+  "JS",
+  "陈麒名",
+  "曾沛慈",
+  "郭顶",
+  "张学友",
+  "林家谦",
+  "刘欢",
+  "老狼",
+  "罗森涛",
+  "By2",
+  "Tyson Yoshi",
+  "唐汉霄",
+  "孙楠",
+  "李玖哲",
+  "魏如萱",
+  "杜宣达",
+  "王菲",
+  "张震岳",
+  "欧阳娜娜",
+  "叶明净",
+  "YELLOW黄宣",
+  "谷蓝帝",
+  "许光汉",
+  "阿肆",
+  "A-Lin",
+  "刘雨昕",
+  "YUQI",
+  "杨千嬅",
 ]);
 
 const EN_ROCK_ARTISTS = new Set([
@@ -116,6 +178,17 @@ const EN_ROCK_ARTISTS = new Set([
   "K.Flay",
   "OneRepublic",
   "Lorde",
+  "Nirvana",
+  "David Bowie",
+  "The Strokes",
+  "Green Day",
+  "Sum 41",
+  "The Fray",
+  "Sixx:A.M.",
+  "Lostprophets",
+  "BOYS LIKE GIRLS",
+  "Djo",
+  "Temper City",
 ]);
 
 const EN_RAP_ARTISTS = new Set([
@@ -123,6 +196,10 @@ const EN_RAP_ARTISTS = new Set([
   "Kendrick Lamar",
   "Macklemore & Ryan Lewis",
   "G-Eazy, Kehlani",
+  "B.o.B",
+  "Wiz Khalifa",
+  "Lil Nas X",
+  "Nicki Minaj",
 ]);
 
 const JP_KR_INST_ARTISTS = new Set([
@@ -138,7 +215,22 @@ const JP_KR_INST_ARTISTS = new Set([
   "Creepy Nuts",
   "Yiruma",
   "Dept",
+  "Official胡子男dism",
+  "RADWIMPS",
+  "YUI",
+  "Ram Wire",
+  "ラムジ",
+  "りょーくん",
+  "Jyukai",
+  "H△G",
+  "脸红的思春期",
+  "JEON SOMI",
+  "Andrea Lam",
 ]);
+
+const APPLE_WEB_ORIGIN = "https://music.apple.com";
+const APPLE_AMP_API_ORIGIN = "https://amp-api.music.apple.com";
+const MAX_PLAYLIST_PAGES = 50;
 
 function normalizeColor(hex, fallback) {
   const clean = String(hex || "").replace(/^#/, "").trim();
@@ -154,8 +246,49 @@ function formatArtworkUrl(templateUrl, size = 300) {
     .replace(/\{f\}/g, "webp");
 }
 
-export function extractPlaylistSongsFromHtml(html) {
-  const match = String(html || "").match(
+function splitArtistNames(artistName) {
+  const raw = String(artistName || "").trim();
+  if (!raw) return [];
+  return raw
+    .split(/\s*(?:,|&|、|feat\.|ft\.)\s*/i)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+export function normalizeAmpApiTrack(item, index = 1) {
+  const appleId = String(item?.id || "").trim();
+  const attrs = item?.attributes || {};
+  const title = String(attrs.name || "").trim();
+  if (!appleId || !title) return null;
+
+  const artist = String(attrs.artistName || "未知艺人").trim();
+  const artists = splitArtistNames(artist);
+  const art = attrs.artwork || {};
+  const releaseYear = String(attrs.releaseDate || "").slice(0, 4);
+  const genres = Array.isArray(attrs.genreNames) ? attrs.genreNames.filter((g) => g && g !== "音乐" && g !== "Music") : [];
+  const previewUrl = String(attrs.previews?.[0]?.url || "").trim();
+
+  return {
+    appleId,
+    index,
+    title,
+    artists: artists.length ? artists : [artist],
+    artist,
+    album: String(attrs.albumName || "").trim(),
+    year: /^\d{4}$/.test(releaseYear) ? Number(releaseYear) : null,
+    genre: String(genres[0] || attrs.genreNames?.[0] || "").trim(),
+    durationSec: Math.max(0, Math.round((Number(attrs.durationInMillis) || 0) / 1000)),
+    previewUrl,
+    appleUrl: String(attrs.url || "").trim(),
+    artwork: formatArtworkUrl(art.url, 300),
+    bgColor: normalizeColor(art.bgColor, "#241d19"),
+    textColor1: normalizeColor(art.textColor1, "#f5efe6"),
+  };
+}
+
+export function extractPlaylistPageFromHtml(html) {
+  const rawHtml = String(html || "");
+  const match = rawHtml.match(
     /<script[^>]*\bid=["']serialized-server-data["'][^>]*>([\s\S]*?)<\/script>/i
   );
   if (!match) {
@@ -165,12 +298,30 @@ export function extractPlaylistSongsFromHtml(html) {
   const parsed = JSON.parse(match[1]);
   const songs = [];
   const seenIds = new Set();
+  let nextUrl = "";
 
   function walk(node) {
     if (!node || typeof node !== "object") return;
     if (Array.isArray(node)) {
       for (const item of node) walk(item);
       return;
+    }
+
+    if (
+      !nextUrl &&
+      node.$kind === "PlaylistPaginationIntent" &&
+      typeof node.url === "string" &&
+      node.url.trim()
+    ) {
+      nextUrl = node.url.trim();
+    }
+    if (
+      !nextUrl &&
+      node.nextIntent &&
+      typeof node.nextIntent.url === "string" &&
+      node.nextIntent.url.trim()
+    ) {
+      nextUrl = node.nextIntent.url.trim();
     }
 
     const kind = node.contentDescriptor?.kind;
@@ -208,33 +359,151 @@ export function extractPlaylistSongsFromHtml(html) {
   if (songs.length === 0) {
     throw new Error("Apple Music serialized-server-data contained 0 song entries");
   }
-  return songs;
+
+  const scriptSrcs = [...rawHtml.matchAll(/<script[^>]+src=["']([^"']+\.js)["']/gi)]
+    .map((m) => String(m[1] || "").trim())
+    .filter(Boolean);
+  const bundleSrcs = [
+    ...scriptSrcs.filter((s) => /\/assets\/index[^/]*\.js/i.test(s)),
+    ...scriptSrcs.filter((s) => /\/assets\/[^/]*\.js/i.test(s) && !/\/assets\/index[^/]*\.js/i.test(s)),
+  ];
+
+  return { songs, nextUrl, bundleSrcs };
+}
+
+export function extractPlaylistSongsFromHtml(html) {
+  return extractPlaylistPageFromHtml(html).songs;
+}
+
+async function discoverAppleWebToken(bundleSrcs, fetchImpl = fetch) {
+  for (const src of bundleSrcs) {
+    const fullUrl = src.startsWith("http")
+      ? src
+      : `${APPLE_WEB_ORIGIN}${src.startsWith("/") ? "" : "/"}${src}`;
+    const res = await fetchWithTimeout(
+      fullUrl,
+      { headers: { "User-Agent": "Mozilla/5.0" } },
+      fetchImpl
+    );
+    if (!res.ok) continue;
+    const jsText = await res.text();
+    const match = jsText.match(/eyJ[A-Za-z0-9_-]{20,}\.eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}/);
+    if (match?.[0]) return match[0];
+  }
+  throw new Error("Could not extract Apple Music public web token for playlist pagination");
+}
+
+export async function fetchAppleMusicPlaylistTracks(
+  playlistUrl = ALL_IN_PLAYLIST_URL,
+  fetchImpl = fetch
+) {
+  const htmlRes = await fetchWithTimeout(
+    playlistUrl,
+    { headers: { "User-Agent": "Mozilla/5.0", "Accept-Language": "zh-CN,zh;q=0.9" } },
+    fetchImpl
+  );
+  if (!htmlRes.ok) {
+    throw new Error(`Apple Music playlist HTML returned HTTP ${htmlRes.status}`);
+  }
+  const html = await htmlRes.text();
+  const { songs, nextUrl, bundleSrcs } = extractPlaylistPageFromHtml(html);
+
+  if (!nextUrl) {
+    return songs;
+  }
+
+  // Playlist exceeds Apple Music's 300-song SSR cap: paginate cleanly through amp-api.
+  // CRITICAL: if pagination fails mid-way, throw rather than returning a truncated 300-song slice
+  // (which would falsely mark songs #301+ as removed).
+  const token = await discoverAppleWebToken(bundleSrcs, fetchImpl);
+  const seenIds = new Set(songs.map((s) => s.appleId));
+  const combined = [...songs];
+  let cursor = nextUrl;
+  let pagesFetched = 0;
+
+  while (cursor) {
+    if (pagesFetched >= MAX_PLAYLIST_PAGES) {
+      throw new Error(`Apple Music pagination exceeded safety limit (${MAX_PLAYLIST_PAGES} pages)`);
+    }
+    const apiUrl = cursor.startsWith("http")
+      ? cursor
+      : `${APPLE_AMP_API_ORIGIN}${cursor.startsWith("/") ? "" : "/"}${cursor}`;
+    const res = await fetchWithTimeout(
+      apiUrl,
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Origin: APPLE_WEB_ORIGIN,
+          Referer: `${APPLE_WEB_ORIGIN}/`,
+          "User-Agent": "Mozilla/5.0",
+        },
+      },
+      fetchImpl
+    );
+    if (!res.ok) {
+      throw new Error(`Apple Music pagination HTTP ${res.status} at ${cursor}`);
+    }
+    const body = await res.json();
+    const items = Array.isArray(body?.data) ? body.data : [];
+    for (const item of items) {
+      const normalized = normalizeAmpApiTrack(item, combined.length + 1);
+      if (!normalized || seenIds.has(normalized.appleId)) continue;
+      seenIds.add(normalized.appleId);
+      combined.push(normalized);
+    }
+    pagesFetched += 1;
+    cursor = typeof body?.next === "string" && body.next.trim() ? body.next.trim() : "";
+  }
+
+  return combined.map((track, idx) => ({ ...track, index: idx + 1 }));
 }
 
 export function classifyMusicTrack(raw, { guitarScore = "" } = {}) {
   const title = String(raw.title || "").trim();
   const artist = String(raw.artist || "未知艺人").trim();
-  const artists = Array.isArray(raw.artists) && raw.artists.length ? raw.artists : [artist];
+  const artists = Array.isArray(raw.artists) && raw.artists.length ? raw.artists : splitArtistNames(artist);
   const primary = String(artists[0] || artist).trim();
   const album = String(raw.album || "").trim();
   const genre = String(raw.genre || "").trim();
+  const hasJapaneseKana = /[\u3041-\u3096\u30a1-\u30fa]/.test(`${title} ${artist}`);
+  const hasKoreanHangul = /[\uac00-\ud7af]/.test(`${title} ${artist}`);
 
   let language = "英语";
-  if (artist === "Yiruma" || /纯音乐|Instrumental/i.test(genre)) {
+  if (
+    artist === "Yiruma" ||
+    artist === "Andrea Lam" ||
+    /纯音乐|Instrumental|古典|Classical/i.test(genre) ||
+    /Guitar Version/i.test(title)
+  ) {
     language = "纯音乐";
-  } else if (artist === "Beyond" || artist === "林一峰" || genre === "粤语流行") {
+  } else if (
+    artist === "Beyond" ||
+    artist === "林一峰" ||
+    artist === "林家谦" ||
+    artist === "ToNick" ||
+    genre === "粤语流行"
+  ) {
     language = "粤语";
   } else if (
-    JP_KR_INST_ARTISTS.has(artist) ||
-    JP_KR_INST_ARTISTS.has(primary) ||
+    hasJapaneseKana ||
     genre === "J-Pop" ||
-    genre === "动画"
+    genre === "动画" ||
+    ["King Gnu", "YOASOBI", "Mrs. GREEN APPLE", "Aimer", "back number", "米津玄师", "凡人谱", "大澤翔", "illion", "Creepy Nuts", "Official胡子男dism", "RADWIMPS", "YUI", "Ram Wire", "ラムジ", "りょーくん", "Jyukai", "H△G"].some(
+      (k) => artist === k || primary === k || artist.includes(k)
+    )
   ) {
     language = "日语";
-  } else if (artist === "Dept" || genre === "K-Pop") {
-    language = /[A-Za-z]/.test(title) && !/[\uac00-\ud7af]/.test(title) ? "英语" : "韩语";
+  } else if (
+    hasKoreanHangul ||
+    artist === "脸红的思春期" ||
+    artist === "JEON SOMI" ||
+    artist === "Dept" ||
+    genre === "K-Pop"
+  ) {
+    language = /[A-Za-z]/.test(title) && !hasKoreanHangul && artist === "Dept" ? "英语" : "韩语";
   } else if (
     /[\u4e00-\u9fff]/.test(title) ||
+    /国语流行|中国音乐/.test(genre) ||
     artists.some((a) => ROCK_ZH_ARTISTS.has(a) || MANDOPOP_ARTISTS.has(a))
   ) {
     language = "国语";
@@ -244,10 +513,15 @@ export function classifyMusicTrack(raw, { guitarScore = "" } = {}) {
   if (
     artist.includes("五月天") ||
     ROCK_ZH_ARTISTS.has(primary) ||
-    ROCK_ZH_ARTISTS.has(artist)
+    ROCK_ZH_ARTISTS.has(artist) ||
+    artists.some((a) => ROCK_ZH_ARTISTS.has(a))
   ) {
     partition = "华语青春摇滚";
-  } else if (EN_RAP_ARTISTS.has(primary) || EN_RAP_ARTISTS.has(artist)) {
+  } else if (
+    EN_RAP_ARTISTS.has(primary) ||
+    EN_RAP_ARTISTS.has(artist) ||
+    (language === "英语" && /嘻哈|说唱|Hip-Hop|Rap/i.test(genre))
+  ) {
     partition = "英文说唱";
   } else if (
     JP_KR_INST_ARTISTS.has(artist) ||
@@ -262,8 +536,8 @@ export function classifyMusicTrack(raw, { guitarScore = "" } = {}) {
   } else if (language === "国语" || language === "粤语") {
     partition = "华语流行与民谣";
   } else if (
-    ["另类音乐", "摇滚", "硬摇滚", "Rock & Roll", "Alternative", "Rock"].includes(genre) &&
-    !["Taylor Swift", "Billie Eilish", "多米尼克·菲克"].includes(artist)
+    ["另类音乐", "摇滚", "硬摇滚", "金属", "Rock & Roll", "Alternative", "Rock", "Adult Alternative"].includes(genre) &&
+    !["Taylor Swift", "Billie Eilish", "多米尼克·菲克", "Olivia Rodrigo", "阿肆"].includes(artist)
   ) {
     partition = "欧美摇滚与另类";
   }
@@ -278,10 +552,12 @@ export function classifyMusicTrack(raw, { guitarScore = "" } = {}) {
     tl.includes("taylor’s version") ||
     title.includes("新版") ||
     tl.includes("reimagined") ||
-    tl.includes("20th")
+    tl.includes("20th") ||
+    tl.includes("2019 mix") ||
+    tl.includes("movie mix")
   ) {
     version = "重录/新版";
-  } else if (tl.includes("acoustic") || title.includes("破碎版")) {
+  } else if (tl.includes("acoustic") || title.includes("破碎版") || title.includes("guitar version")) {
     version = "Acoustic/翻唱";
   }
 
@@ -291,43 +567,43 @@ export function classifyMusicTrack(raw, { guitarScore = "" } = {}) {
     tags.push("乐队合奏");
   }
   if (
-    ["五月天", "Eagles", "Queen", "Muse", "LINKIN PARK", "麻园诗人", "刺猬", "陶喆", "Beyond", "Mrs. GREEN APPLE", "King Gnu"].some((k) =>
+    ["五月天", "Eagles", "Queen", "Muse", "LINKIN PARK", "麻园诗人", "刺猬", "陶喆", "Beyond", "Mrs. GREEN APPLE", "King Gnu", "万能青年旅店", "回春丹", "白鲨JAWS", "海龟先生", "康士坦的变化球", "Nirvana", "Green Day", "The Strokes", "Sum 41", "RADWIMPS", "YUI"].some((k) =>
       artist.includes(k)
     )
   ) {
     tags.push("吉他 Solo");
   }
   if (
-    ["Bruno Mars", "Silk Sonic", "Muse", "The Weeknd", "Charlie Puth", "Sabrina Carpenter", "Billie Eilish", "Dua Lipa", "方大同", "陶喆"].some(
+    ["Bruno Mars", "Silk Sonic", "Mark Ronson", "Muse", "The Weeknd", "Charlie Puth", "Sabrina Carpenter", "Billie Eilish", "Dua Lipa", "方大同", "陶喆", "Official胡子男dism", "YELLOW黄宣", "郭顶"].some(
       (k) => artist.includes(k)
     )
   ) {
     tags.push("贝斯律动");
   }
   if (
-    ["Bruno Mars", "Silk Sonic", "Eminem", "Kendrick Lamar", "Macklemore", "Imagine Dragons", "LINKIN PARK", "Fall Out Boy", "周杰伦", "王心凌"].some(
+    ["Bruno Mars", "Silk Sonic", "Mark Ronson", "Eminem", "Kendrick Lamar", "Macklemore", "Imagine Dragons", "LINKIN PARK", "Fall Out Boy", "周杰伦", "王心凌", "Maroon 5", "Justin Timberlake", "Ariana Grande"].some(
       (k) => artist.includes(k)
     )
   ) {
     tags.push("鼓点/律动");
   }
   if (
-    ["好好", "后来的我们", "成名在望", "仓颉", "后青春期的诗", "第二人生", "恒星的恒心", "倔强", "宠上天", "纯真", "克卜勒", "Bohemian Rhapsody", "Hotel California", "Hey Jude", "Chandelier", "Lemon", "会呼吸的痛", "可惜不是你", "连名带姓"].some(
+    ["好好", "后来的我们", "成名在望", "仓颉", "后青春期的诗", "第二人生", "恒星的恒心", "倔强", "宠上天", "纯真", "克卜勒", "Bohemian Rhapsody", "Hotel California", "Hey Jude", "Chandelier", "Lemon", "会呼吸的痛", "可惜不是你", "连名带姓", "突然好想你", "知足", "温柔", "如烟", "转眼", "任意门", "Viva La Vida", "Welcome to the Black Parade", "烟花易冷", "夜曲", "七里香", "晴天", "水星记", "十万嬉皮"].some(
       (k) => title.includes(k)
     )
   ) {
     tags.push("弦乐编排");
   }
   if (
-    ["梁静茹", "孙燕姿", "林俊杰", "周深", "Adele", "Sia", "单依纯", "杨宗纬", "林志炫", "Taylor Swift", "Olivia Rodrigo", "Aimer"].some(
+    ["梁静茹", "孙燕姿", "林俊杰", "周深", "Adele", "Sia", "单依纯", "杨宗纬", "林志炫", "Taylor Swift", "Olivia Rodrigo", "Aimer", "陈奕迅", "王菲", "张学友", "田馥甄", "A-Lin", "孙楠", "RAYE"].some(
       (k) => artist.includes(k)
     )
   ) {
     tags.push("人声张力");
   }
   if (
-    (version === "Live 现场" && ["Eagles", "五月天", "周杰伦"].some((k) => artist.includes(k))) ||
-    ["Bohemian Rhapsody", "Hotel California", "Leave The Door Open", "Feeling Good", "HUMBLE.", "Faint", "In the End", "Attention", "bad guy", "BIRDS OF A FEATHER", "爱爱爱", "才二十三", "流沙", "不能说的秘密", "白日"].some(
+    (version === "Live 现场" && ["Eagles", "五月天", "周杰伦", "陈奕迅"].some((k) => artist.includes(k))) ||
+    ["Bohemian Rhapsody", "Hotel California", "Leave The Door Open", "Feeling Good", "HUMBLE.", "Faint", "In the End", "Attention", "bad guy", "BIRDS OF A FEATHER", "爱爱爱", "才二十三", "流沙", "不能说的秘密", "白日", "Space Oddity", "Smells Like Teen Spirit", "Uptown Funk", "Viva La Vida", "十万嬉皮", "水星记", "Pretender", "SPECIALZ", "Peace Piece"].some(
       (k) => title.includes(k)
     )
   ) {
@@ -357,7 +633,7 @@ export function classifyMusicTrack(raw, { guitarScore = "" } = {}) {
     genre,
     durationSec: Number(raw.durationSec) || 0,
     tags: uniqueTags.slice(0, 4),
-    guitarScore,
+    guitarScore: raw.guitarScore ?? guitarScore,
     previewUrl: String(raw.previewUrl || "").trim(),
     appleUrl: String(raw.appleUrl || "").trim(),
     artwork: String(raw.artwork || "").trim(),
@@ -406,9 +682,9 @@ export function diffPlaylistTracks(existingTracks, scrapedTracks, enrichedById =
     const itunes = enrichedById.get(scraped.appleId) || {};
     const built = classifyMusicTrack({
       ...scraped,
-      year: itunes.year ?? null,
-      genre: itunes.genre || "",
-      previewUrl: itunes.previewUrl || "",
+      year: scraped.year ?? itunes.year ?? null,
+      genre: scraped.genre || itunes.genre || "",
+      previewUrl: scraped.previewUrl || itunes.previewUrl || "",
       appleUrl: scraped.appleUrl || itunes.appleUrl || "",
       artwork: scraped.artwork || itunes.artwork || "",
       durationSec: scraped.durationSec || itunes.durationSec || 0,
@@ -584,11 +860,27 @@ async function syncNotionMusicChanges({ token, musicDb, addedTracks, removedTrac
   return { accessible: true, created, updated };
 }
 
+function normalizeSongTitleKey(title) {
+  return String(title || "")
+    .toLowerCase()
+    .replace(/\([^)]*(live|life live|remix|version|ver\.|acoustic|feat\.|reimagined|版|版本|插曲|片尾|片头|主题曲|片名曲)[^)]*\)/gi, "")
+    .replace(/（[^）]*(live|life live|版|版本|现场|重录|插曲|片尾|片头|主题曲|片名曲)[^）]*）/gi, "")
+    .replace(/\[[^\]]*(live|life live|版|版本|reimagined|acoustic|demo|remaster)[^\]]*\]/gi, "")
+    .replace(/\s*[-–—]\s*(live|acoustic|reimagined).*$/i, "")
+    .replace(/[\s·•.,'"!?！？\-—–()（）\[\]【】]/g, "");
+}
+
 export function recomputeMusicMeta(data, syncedAt) {
   const tracks = data.tracks || [];
-  const discovery = data.discoveryPool || [];
-  const combined = [...tracks, ...discovery];
-  const uniqueGuitar = new Set(combined.filter((t) => t.guitarScore).map((t) => t.id));
+  const activeTracks = tracks.filter((t) => t.playlistStatus !== "已移出歌单");
+  const activeAppleIds = new Set(activeTracks.map((t) => String(t.appleId || "")));
+  const discovery = (data.discoveryPool || []).filter((d) => !activeAppleIds.has(String(d.appleId || "")));
+  const combined = [...activeTracks, ...discovery];
+  const uniqueGuitar = new Set(
+    combined
+      .filter((t) => t.guitarScore)
+      .map((t) => `${normalizeSongTitleKey(t.title)}::${String(t.artist || "").toLowerCase()}`)
+  );
   const uniqueHifi = new Set(combined.filter((t) => (t.tags || []).includes("HiFi 试音参考")).map((t) => t.id));
   const uniqueLive = new Set(
     combined.filter((t) => t.version === "Live 现场" || (t.tags || []).includes("现场 Live")).map((t) => t.id)
@@ -608,40 +900,26 @@ export async function syncAppleMusicPlaylist({
   repoRoot = REPO_ROOT,
   siteDir = "",
   token = (process.env.NOTION_TOKEN || "").trim(),
+  skipNotion = false,
   fetchImpl = fetch,
 } = {}) {
   const dataJsonPath = path.join(repoRoot, "music", "data.json");
   const dataJsPath = path.join(repoRoot, "music", "data.js");
   const existing = JSON.parse(await readFile(dataJsonPath, "utf8"));
 
-  let html;
-  try {
-    const res = await fetchWithTimeout(
-      ALL_IN_PLAYLIST_URL,
-      { headers: { "User-Agent": "Mozilla/5.0", "Accept-Language": "zh-CN,zh;q=0.9" } },
-      fetchImpl
-    );
-    if (!res.ok) {
-      console.warn(`[sync-apple-music] WARN Apple Music returned HTTP ${res.status}; keeping static snapshot.`);
-      return { changed: false, skipped: true };
-    }
-    html = await res.text();
-  } catch (err) {
-    console.warn(`[sync-apple-music] WARN Apple Music fetch failed: ${err.message}; keeping static snapshot.`);
-    return { changed: false, skipped: true };
-  }
-
   let scraped;
   try {
-    scraped = extractPlaylistSongsFromHtml(html);
+    scraped = await fetchAppleMusicPlaylistTracks(ALL_IN_PLAYLIST_URL, fetchImpl);
   } catch (err) {
-    console.warn(`[sync-apple-music] WARN playlist parse skipped: ${err.message}`);
+    console.warn(`[sync-apple-music] WARN Apple Music full playlist sync skipped: ${err.message}; keeping static snapshot.`);
     return { changed: false, skipped: true };
   }
 
   const existingIds = new Set((existing.tracks || []).map((t) => String(t.appleId)));
-  const newIds = scraped.filter((s) => !existingIds.has(s.appleId)).map((s) => s.appleId);
-  const enrichedById = newIds.length ? await lookupItunesTracks(newIds, fetchImpl) : new Map();
+  const needItunesIds = scraped
+    .filter((s) => !existingIds.has(s.appleId) && (!s.previewUrl || !s.year || !s.genre))
+    .map((s) => s.appleId);
+  const enrichedById = needItunesIds.length ? await lookupItunesTracks(needItunesIds, fetchImpl) : new Map();
 
   const { updatedTracks, addedTracks, removedTracks, readdedTracks, orderChanged } = diffPlaylistTracks(
     existing.tracks,
@@ -654,13 +932,15 @@ export async function syncAppleMusicPlaylist({
     return { changed: false, count: scraped.length };
   }
 
-  const notionSummary = await syncNotionMusicChanges({
-    token,
-    musicDb: DATABASES.music,
-    addedTracks,
-    removedTracks,
-    readdedTracks,
-  });
+  const notionSummary = skipNotion
+    ? { accessible: false, created: 0, updated: 0, skipped: true }
+    : await syncNotionMusicChanges({
+        token,
+        musicDb: DATABASES.music,
+        addedTracks,
+        removedTracks,
+        readdedTracks,
+      });
 
   const syncedAt = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
   const nextData = {
@@ -681,21 +961,25 @@ export async function syncAppleMusicPlaylist({
   }
 
   console.log(
-    `[sync-apple-music] Updated All in: +${addedTracks.length} added, ${readdedTracks.length} re-added, -${removedTracks.length} removed (Notion created=${notionSummary.created}, updated=${notionSummary.updated}).`
+    `[sync-apple-music] Updated All in: +${addedTracks.length} added, ${readdedTracks.length} re-added, -${removedTracks.length} removed (total=${updatedTracks.length}, Notion created=${notionSummary.created}, updated=${notionSummary.updated}).`
   );
   return {
     changed: true,
     added: addedTracks.length,
     removed: removedTracks.length,
     readded: readdedTracks.length,
+    total: updatedTracks.length,
     notion: notionSummary,
   };
 }
 
 const isCli = process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
 if (isCli) {
-  const siteArg = process.argv[2] ? path.resolve(process.argv[2]) : "";
-  syncAppleMusicPlaylist({ siteDir: siteArg }).catch((err) => {
+  const args = process.argv.slice(2);
+  const skipNotion = args.includes("--skip-notion");
+  const positional = args.filter((a) => !a.startsWith("--"));
+  const siteArg = positional[0] ? path.resolve(positional[0]) : "";
+  syncAppleMusicPlaylist({ siteDir: siteArg, skipNotion }).catch((err) => {
     console.warn("[sync-apple-music] Unexpected error:", err);
     process.exitCode = 0; // Never fail Pages build on upstream Apple/Notion glitch
   });

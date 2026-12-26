@@ -13,7 +13,9 @@ import {
 } from "./sync-notion.mjs";
 import { renderHomeHtml } from "./build-home.mjs";
 import {
+  extractPlaylistPageFromHtml,
   extractPlaylistSongsFromHtml,
+  fetchAppleMusicPlaylistTracks,
   classifyMusicTrack,
   diffPlaylistTracks,
   buildMusicNotionProperties,
@@ -425,5 +427,126 @@ test("P2-11: buildCatalogMeta refreshes updatedAt on success and preserves prior
   });
   assert.equal(staleFallback.updatedAt, "2026-12-20T01:00:00.000Z");
   assert.equal(staleFallback.status, "fallback");
+});
+
+test("Apple Music playlist fetcher paginates beyond 300 SSR tracks, deduplicates IDs, and aborts on partial pagination failure", async () => {
+  const fakeJwt = "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJhcHBsZS1tdXNpYy1wdWJsaWMifQ.sig1234567890abcdef1234567890";
+  const htmlWithNext = `<html><head><script src="/assets/index~abc123.js"></script></head><body><script id="serialized-server-data" type="application/json">${JSON.stringify({
+    data: [
+      {
+        data: {
+          sections: [
+            {
+              items: [
+                {
+                  contentDescriptor: { kind: "song", identifiers: { storeAdamID: "1001" }, url: "https://music.apple.com/cn/album/a/1?i=1001" },
+                  title: "爱错",
+                  subtitleLinks: [{ title: "en" }],
+                  tertiaryLinks: [{ title: "爱错 - Single" }],
+                  duration: 210000,
+                  artwork: { dictionary: { bgColor: "112233", url: "https://is1-ssl.mzstatic.com/image/{w}x{h}bb.{f}" } },
+                },
+              ],
+            },
+          ],
+          nextIntent: {
+            $kind: "PlaylistPaginationIntent",
+            url: "/v1/catalog/cn/playlists/pl.u-test/tracks?l=zh-Hans-CN&offset=300",
+          },
+        },
+      },
+    ],
+  })}</script></body></html>`;
+
+  const parsedPage = extractPlaylistPageFromHtml(htmlWithNext);
+  assert.equal(parsedPage.songs.length, 1);
+  assert.equal(parsedPage.nextUrl, "/v1/catalog/cn/playlists/pl.u-test/tracks?l=zh-Hans-CN&offset=300");
+  assert.deepEqual(parsedPage.bundleSrcs, ["/assets/index~abc123.js"]);
+
+  const mockFetchOk = async (url, opts = {}) => {
+    const u = String(url);
+    if (u.includes("/cn/playlist/all-in/")) return { ok: true, status: 200, text: async () => htmlWithNext };
+    if (u.includes("/assets/index~abc123.js")) return { ok: true, status: 200, text: async () => `const devToken = "${fakeJwt}";` };
+    if (u.includes("offset=300")) {
+      assert.equal(opts.headers?.Authorization, `Bearer ${fakeJwt}`);
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          data: [
+            { id: "1001", attributes: { name: "爱错", artistName: "en", durationInMillis: 210000 } },
+            {
+              id: "2002",
+              attributes: {
+                name: "旅行的意义",
+                artistName: "陈绮贞",
+                albumName: "华丽的冒险",
+                releaseDate: "2005-09-23",
+                genreNames: ["国语流行", "音乐"],
+                durationInMillis: 244000,
+                url: "https://music.apple.com/cn/album/x/2?i=2002",
+                previews: [{ url: "https://audio-ssl.itunes.apple.com/travel.m4a" }],
+                artwork: { url: "https://is1-ssl.mzstatic.com/image/{w}x{h}bb.{f}", bgColor: "223344" },
+              },
+            },
+          ],
+          next: "/v1/catalog/cn/playlists/pl.u-test/tracks?l=zh-Hans-CN&offset=400",
+        }),
+      };
+    }
+    if (u.includes("offset=400")) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          data: [
+            {
+              id: "3003",
+              attributes: {
+                name: "Shallow",
+                artistName: "Lady Gaga & 布莱德利・古柏",
+                albumName: "A Star Is Born",
+                releaseDate: "2018-09-27",
+                genreNames: ["原声音乐"],
+                durationInMillis: 215000,
+                url: "https://music.apple.com/cn/album/x/3?i=3003",
+                previews: [{ url: "https://audio-ssl.itunes.apple.com/shallow.m4a" }],
+                artwork: { url: "https://is1-ssl.mzstatic.com/image/{w}x{h}bb.{f}", bgColor: "334455" },
+              },
+            },
+          ],
+          next: null,
+        }),
+      };
+    }
+    return { ok: false, status: 404, text: async () => "not found" };
+  };
+
+  const full = await fetchAppleMusicPlaylistTracks("https://music.apple.com/cn/playlist/all-in/pl.u-test", mockFetchOk);
+  assert.equal(full.length, 3);
+  assert.deepEqual(
+    full.map((t) => [t.index, t.appleId, t.title]),
+    [
+      [1, "1001", "爱错"],
+      [2, "2002", "旅行的意义"],
+      [3, "3003", "Shallow"],
+    ]
+  );
+  const classifiedShallow = classifyMusicTrack(full[2]);
+  assert.equal(classifiedShallow.language, "英语");
+  assert.equal(classifiedShallow.partition, "欧美流行与律动");
+
+  const mockFetchFailMidway = async (url) => {
+    const u = String(url);
+    if (u.includes("/cn/playlist/all-in/")) return { ok: true, status: 200, text: async () => htmlWithNext };
+    if (u.includes("/assets/index~abc123.js")) return { ok: true, status: 200, text: async () => `const t = "${fakeJwt}";` };
+    if (u.includes("offset=300")) return { ok: false, status: 500, text: async () => "Upstream error" };
+    return { ok: false, status: 404, text: async () => "" };
+  };
+
+  await assert.rejects(
+    () => fetchAppleMusicPlaylistTracks("https://music.apple.com/cn/playlist/all-in/pl.u-test", mockFetchFailMidway),
+    /Apple Music pagination HTTP 500/
+  );
 });
 
