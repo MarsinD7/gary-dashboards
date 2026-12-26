@@ -84,7 +84,7 @@
     {
       "id": "training",
       "title": "力量训练手册 V3",
-      "desc": "部位/上下肢双模式、59 动作图示、逐组 kg×次 记录、体重消耗结算与 Notion 日志写回",
+      "desc": "部位/上下肢双模式、68 动作图示、逐组 kg×次 记录、体重消耗结算与 Notion 日志写回",
       "url": "./training/",
       "category": "fitness",
       "badge": "Notion 同步",
