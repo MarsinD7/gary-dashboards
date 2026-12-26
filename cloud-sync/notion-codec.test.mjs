@@ -403,6 +403,35 @@ test("music transform parses private Notion guitar score links (multi-line rich_
   const unmatched = transformed.payload.records["am-220365871"];
   assert.equal(unmatched.guitarScore, "弹唱谱");
   assert.equal(unmatched.guitarLinks, undefined);
+
+  const mentionTransformed = transformDashboard(
+    "music",
+    [
+      {
+        id: "page-mention-test",
+        last_edited_time: "2026-12-26T22:50:00.000Z",
+        properties: {
+          "曲目": { title: [{ plain_text: "测试曲目" }] },
+          "Apple ID": { rich_text: [{ plain_text: "999000111" }] },
+          "弹唱谱链接": {
+            type: "rich_text",
+            rich_text: [
+              { plain_text: "版一（C调夹1品） | ", href: null },
+              { plain_text: "Untitled", href: "https://app.notion.com/p/test0000mention000000001" },
+              { plain_text: "\n版二（和弦+简谱） | ", href: null },
+              { plain_text: "Untitled", href: "https://app.notion.com/p/test0000mention000000002" },
+            ],
+          },
+        },
+      },
+    ],
+    { music: [{ id: "am-999000111", appleId: "999000111", notionId: "page-mention-test", title: "测试曲目", artist: "测试" }] },
+    "2026-12-26T22:50:00.000Z"
+  );
+  assert.deepEqual(mentionTransformed.payload.records["am-999000111"].guitarLinks.strum, [
+    { label: "版一（C调夹1品）", url: "https://app.notion.com/p/test0000mention000000001" },
+    { label: "版二（和弦+简谱）", url: "https://app.notion.com/p/test0000mention000000002" },
+  ]);
 });
 
 test("P1-5: detectFieldConflicts auto-merges disjoint field edits and flags same-field dual edits", () => {

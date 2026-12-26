@@ -116,7 +116,7 @@
 
   function normalizeSongTitle(title) {
     let s = String(title || '').toLowerCase();
-    s = s.replace(/\([^)]*(live|版本|新版|重录|reimagined|taylor|single|remaster|acoustic|demo|电影|电视|插曲|主题曲|片头|片尾|加长|remix|feat\.[^)]*)[^)]*\)/gi, '');
+    s = s.replace(/\([^)]*(live|版|版本|新版|重录|reimagined|taylor|single|remaster|acoustic|demo|电影|电视|插曲|主题曲|片头|片尾|加长|remix|feat\.[^)]*)[^)]*\)/gi, '');
     s = s.replace(/\[[^\]]*(live|life live|版|版本|reimagined|acoustic|demo|remaster)[^\]]*\]/gi, '');
     s = s.replace(/#maydayblue20th/gi, '');
     s = s.replace(/（[^）]*）/g, '');
@@ -765,6 +765,30 @@
     return '';
   }
 
+  function buildCatalogItemPayload(track) {
+    return {
+      id: track.id,
+      appleId: String(track.appleId || '').trim(),
+      title: String(track.title || '').trim(),
+      artist: String(track.artist || '未知艺人').trim(),
+      album: String(track.album || '').trim(),
+      partition: track.partition || '华语流行与民谣',
+      language: track.language || '国语',
+      version: track.version || '录音室版',
+      playlistStatus: track.playlistStatus || 'All in 在列',
+      index: track.index != null ? Number(track.index) : null,
+      year: track.year != null && track.year !== '' ? Number(track.year) : null,
+      genre: String(track.genre || '').trim(),
+      durationSec: Number(track.durationSec) || 0,
+      tags: Array.isArray(track.tags) ? [...track.tags] : [],
+      guitarScore: String(track.guitarScore || '').trim(),
+      previewUrl: safeUrl(track.previewUrl),
+      appleUrl: safeUrl(track.appleUrl),
+      artwork: safeUrl(track.artwork),
+      bgColor: track.bgColor || '#241d18',
+    };
+  }
+
   function enqueueTrackPatch(track, nextInput) {
     if (!canMutateNotion()) return { ok: false, reason: 'auth' };
     let patch;
@@ -781,14 +805,20 @@
     const pageId = track.notionId || track.record?.pageId || '';
     delete state.syncMeta.failedById[track.id];
 
-    window.GaryNotionSync?.push('music', {
+    const payload = {
       id: track.id,
       pageId,
       appleId: track.appleId || '',
       title: track.title,
       artist: track.artist || '',
       patch,
-    });
+    };
+    if (!pageId) {
+      payload.createIfMissing = true;
+      payload.item = buildCatalogItemPayload(track);
+    }
+
+    window.GaryNotionSync?.push('music', payload);
 
     rebuildEffectiveLiveState();
     updateSyncStatusPill();
@@ -2679,45 +2709,46 @@
           fresh?.extraTracks?.find((x) => x.id === track.id || (snapshotOnOpen.pageId && x.notionId === snapshotOnOpen.pageId))?.initialRecord ||
           null;
 
-        if (!cloudRec?.pageId) {
-          throw new Error('未在 Notion 找到该曲目页面，请先同步曲库。');
-        }
+        const baseRec = cloudRec?.pageId ? cloudRec : defaultRecord(track);
+        const hasCloudPage = Boolean(cloudRec?.pageId);
 
-        // Conflict detection against snapshotOnOpen for every field we are touching
-        const conflictLabels = [];
-        const fieldNames = {
-          status: '听歌状态',
-          preference: '快捷喜好',
-          rating: '个人评分',
-          reason: '一句话喜好理由',
-          review: '听感历史',
-        };
-        for (const key of f.touchedFields) {
-          const baseVal = key === 'rating' ? normalizeRatingValue(snapshotOnOpen.rating) : String(snapshotOnOpen[key] || '');
-          const cloudVal = key === 'rating' ? normalizeRatingValue(cloudRec[key] ?? null) : String(cloudRec[key] || '');
-          if (baseVal !== cloudVal) {
-            conflictLabels.push(fieldNames[key] || key);
-          }
-        }
-
-        if (conflictLabels.length > 0) {
-          applyNotionPayload(fresh);
-          snapshotOnOpen = {
-            status: cloudRec.status || '未表态',
-            preference: cloudRec.preference || '',
-            rating: normalizeRatingValue(cloudRec.rating ?? null),
-            reason: String(cloudRec.reason || ''),
-            review: String(cloudRec.review || ''),
-            pageId: cloudRec.pageId,
+        if (hasCloudPage) {
+          // Conflict detection against snapshotOnOpen for every field we are touching
+          const conflictLabels = [];
+          const fieldNames = {
+            status: '听歌状态',
+            preference: '快捷喜好',
+            rating: '个人评分',
+            reason: '一句话喜好理由',
+            review: '听感历史',
           };
-          if (historyHost) {
-            historyHost.innerHTML = renderHistoryDetailsHtml(snapshotOnOpen.review, { open: true });
+          for (const key of f.touchedFields) {
+            const baseVal = key === 'rating' ? normalizeRatingValue(snapshotOnOpen.rating) : String(snapshotOnOpen[key] || '');
+            const cloudVal = key === 'rating' ? normalizeRatingValue(cloudRec[key] ?? null) : String(cloudRec[key] || '');
+            if (baseVal !== cloudVal) {
+              conflictLabels.push(fieldNames[key] || key);
+            }
           }
-          const conflictMsg = `检测到另一端已更新【${conflictLabels.join('、')}】：已保留你的草稿并刷新最新历史，请核对后再次点击保存。`;
-          persistLiveDraft(conflictMsg, submitStamp);
-          setModalNotice(conflictMsg, 'warn');
-          showToast('另一端已有新内容，已保留你的草稿并刷新历史');
-          return;
+
+          if (conflictLabels.length > 0) {
+            applyNotionPayload(fresh);
+            snapshotOnOpen = {
+              status: cloudRec.status || '未表态',
+              preference: cloudRec.preference || '',
+              rating: normalizeRatingValue(cloudRec.rating ?? null),
+              reason: String(cloudRec.reason || ''),
+              review: String(cloudRec.review || ''),
+              pageId: cloudRec.pageId,
+            };
+            if (historyHost) {
+              historyHost.innerHTML = renderHistoryDetailsHtml(snapshotOnOpen.review, { open: true });
+            }
+            const conflictMsg = `检测到另一端已更新【${conflictLabels.join('、')}】：已保留你的草稿并刷新最新历史，请核对后再次点击保存。`;
+            persistLiveDraft(conflictMsg, submitStamp);
+            setModalNotice(conflictMsg, 'warn');
+            showToast('另一端已有新内容，已保留你的草稿并刷新历史');
+            return;
+          }
         }
 
         // Build diff-only patch (only modified keys!)
@@ -2727,10 +2758,10 @@
         if (f.touchedFields.includes('rating')) nextInput.rating = f.rating;
         if (f.touchedFields.includes('reason')) nextInput.reason = f.reason;
 
-        const patch = buildTrackDiffPatch(cloudRec, nextInput);
+        const patch = buildTrackDiffPatch(baseRec, nextInput);
         let noteDeduplicated = false;
         if (submittedNoteTrim) {
-          const appended = appendTimelineEntry(cloudRec.review || '', submittedNoteTrim, submitStamp);
+          const appended = appendTimelineEntry(baseRec.review || '', submittedNoteTrim, submitStamp);
           if (appended.appended) {
             patch.review = appended.nextReview;
           } else if (appended.deduplicated) {
@@ -2746,23 +2777,34 @@
           return;
         }
 
-        setModalNotice('正在写入 Notion…', '');
-        const writeRes = await window.GaryNotionSync.writeJournal({
-          id: track.id,
-          pageId: cloudRec.pageId,
-          patch,
-        });
+        setModalNotice(hasCloudPage ? '正在写入 Notion…' : '正在为该曲目建档并写入 Notion…', '');
+        const writePayload = hasCloudPage
+          ? {
+              id: track.id,
+              pageId: cloudRec.pageId,
+              patch,
+            }
+          : {
+              id: track.id,
+              pageId: '',
+              title: track.title,
+              createIfMissing: true,
+              item: buildCatalogItemPayload(track),
+              patch,
+            };
+        const writeRes = await window.GaryNotionSync.writeJournal(writePayload);
         if (!writeRes?.ok || writeRes.skipped) {
           throw new Error('Notion 未确认写入，请重试。');
         }
+        const confirmedPageId = writeRes.pageId || cloudRec?.pageId || '';
 
         setModalNotice('写入成功，正在回读确认…', '');
         const refreshed = await window.GaryNotionSync.pullLive({ fresh: true });
         const verifiedRec =
           refreshed?.records?.[track.id] ||
-          (cloudRec.pageId && refreshed?.records?.[cloudRec.pageId]) ||
+          (confirmedPageId && refreshed?.records?.[confirmedPageId]) ||
           (track.appleId && refreshed?.records?.[`aid:${track.appleId}`]) ||
-          { ...cloudRec, ...patch, pageId: cloudRec.pageId };
+          { ...baseRec, ...patch, pageId: confirmedPageId };
 
         snapshotOnOpen = {
           status: verifiedRec.status || '未表态',

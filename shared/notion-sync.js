@@ -1679,7 +1679,8 @@
       return apiRequest("GET", "/api/state/" + state.dashboard + "?fresh=1");
     },
     writeJournal: async (body) => {
-      if (!liveUser || liveUser !== state.user || state.authorized !== true || !body.pageId) {
+      const canCreate = Boolean(body?.createIfMissing && body?.item);
+      if (!liveUser || liveUser !== state.user || state.authorized !== true || (!body?.pageId && !canCreate)) {
         throw Error("请重新同步。");
       }
       const result = await apiRequest("PATCH", "/api/sync/" + state.dashboard, body);
