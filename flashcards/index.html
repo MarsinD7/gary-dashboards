@@ -1,0 +1,3877 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta name="robots" content="noindex" />
+  <meta name="robots" content="nofollow, noarchive" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="format-detection" content="telephone=no" />
+  <title>积木闪卡游乐场 · Voxel Flashcard Arcade</title>
+  <style>
+    /* =====================================================================
+       VOXEL FLASHCARD ARCADE — 3D LEGO / MINECRAFT TACTILE DESIGN SYSTEM
+       Zero external fonts / Zero CDN / Strict 100dvh single-screen layout
+       ===================================================================== */
+    :root {
+      /* Baseplate & Surface */
+      --bg-base: #f2f5fa;
+      --bg-stud: #e4e9f2;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --border-brick: #d7dfec;
+
+      /* Ink & Typography */
+      --ink-main: #141923;
+      --ink-sub: #58657a;
+      --ink-muted: #8b97ab;
+      --literacy-red: #dc1f2d;
+
+      /* Active Theme (switches dynamically between zh emerald & en cobalt) */
+      --accent: #22a447;
+      --accent-dark: #157a32;
+      --accent-soft: #eaf9ee;
+      --accent-border: #9be2b0;
+
+      /* Fixed Semantic Brick Colors */
+      --zh-green: #22a447;
+      --zh-green-dark: #157a32;
+      --en-blue: #2563eb;
+      --en-blue-dark: #1a47b8;
+      --gold: #facc15;
+      --gold-mid: #f59e0b;
+      --gold-dark: #b45309;
+      --orange: #f97316;
+      --orange-dark: #c2410c;
+      --purple: #8b5cf6;
+      --purple-dark: #6d28d9;
+      --coral: #fb7185;
+      --coral-dark: #be123c;
+      --success: #16a34a;
+      --success-dark: #146c34;
+      --slate-btn: #eef2f8;
+      --slate-dark: #c5d0e2;
+
+      /* Radii & Shadows */
+      --r-sm: 10px;
+      --r-md: 14px;
+      --r-lg: 18px;
+      --r-xl: 24px;
+      --brick-depth: 5px;
+
+      /* Safe Areas */
+      --sat: env(safe-area-inset-top, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+      --sal: env(safe-area-inset-left, 0px);
+      --sar: env(safe-area-inset-right, 0px);
+
+      /* System Native Font Stacks */
+      --font-zh: -apple-system, BlinkMacSystemFont, "PingFang SC", "HarmonyOS Sans SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+      --font-en: "SF Pro Rounded", "HarmonyOS Sans", "Arial Rounded MT Bold", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body[data-lang="en"] {
+      --accent: #2563eb;
+      --accent-dark: #1a47b8;
+      --accent-soft: #ebf3ff;
+      --accent-border: #9ec2ff;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background-color: var(--bg-base);
+      background-image: radial-gradient(circle, var(--bg-stud) 2.2px, transparent 2.4px);
+      background-size: 22px 22px;
+      color: var(--ink-main);
+      font-family: var(--font-zh);
+      touch-action: manipulation;
+    }
+
+    body[data-lang="en"] {
+      font-family: var(--font-en);
+    }
+
+    button {
+      font-family: inherit;
+      border: none;
+      outline: none;
+      cursor: pointer;
+      touch-action: manipulation;
+      background: none;
+      padding: 0;
+      color: inherit;
+    }
+
+    /* =====================================================================
+       TACTILE 3D VOXEL BRICK BUTTON BASE
+       ===================================================================== */
+    .brick-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-weight: 800;
+      border-radius: var(--r-md);
+      background: var(--surface);
+      color: var(--ink-main);
+      border: 2px solid var(--border-brick);
+      box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.85),
+        0 var(--brick-depth) 0 var(--slate-dark);
+      transform: translateY(0);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .brick-btn:active:not(:disabled) {
+      transform: translateY(calc(var(--brick-depth) - 1px));
+      box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.45),
+        0 1px 0 var(--slate-dark);
+    }
+
+    .brick-btn:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+
+    .brick-primary {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent-dark);
+      box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.35),
+        0 var(--brick-depth) 0 var(--accent-dark);
+    }
+    .brick-primary:active:not(:disabled) {
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.2), 0 1px 0 var(--accent-dark);
+    }
+
+    .brick-gold {
+      background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%);
+      color: #451a03;
+      border-color: var(--gold-dark);
+      box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.65),
+        0 var(--brick-depth) 0 var(--gold-dark);
+    }
+    .brick-gold:active:not(:disabled) {
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35), 0 1px 0 var(--gold-dark);
+    }
+
+    .brick-orange {
+      background: var(--orange);
+      color: #ffffff;
+      border-color: var(--orange-dark);
+      box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.35),
+        0 var(--brick-depth) 0 var(--orange-dark);
+    }
+    .brick-orange:active:not(:disabled) {
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.2), 0 1px 0 var(--orange-dark);
+    }
+
+    .brick-danger {
+      background: #ef4444;
+      color: #ffffff;
+      border-color: #b91c1c;
+      box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.3),
+        0 var(--brick-depth) 0 #b91c1c;
+    }
+    .brick-danger:active:not(:disabled) {
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.2), 0 1px 0 #b91c1c;
+    }
+
+    /* =====================================================================
+       APP SHELL (STRICT 100dvh ZERO-SCROLL CONTAINER)
+       ===================================================================== */
+    .app-shell {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      max-width: 560px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      padding:
+        calc(8px + var(--sat))
+        calc(10px + var(--sar))
+        calc(10px + var(--sab))
+        calc(10px + var(--sal));
+      gap: 7px;
+      overflow: hidden;
+    }
+
+    /* ---------- Top Bar: Dual-Mode Capsule + Star Chest + Settings + Mute ---------- */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .mode-capsule {
+      flex: 1;
+      min-width: 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding: 4px;
+      background: #dde4f0;
+      border-radius: 16px;
+      box-shadow: inset 0 3px 0 rgba(20, 25, 35, 0.1);
+    }
+
+    .mode-pill {
+      height: 38px;
+      border-radius: 12px;
+      font-size: clamp(13px, 3.6vw, 15px);
+      font-weight: 900;
+      color: var(--ink-sub);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .mode-pill.active-zh {
+      background: var(--zh-green);
+      color: #ffffff;
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.35), 0 3px 0 var(--zh-green-dark);
+      transform: translateY(-1px);
+    }
+
+    .mode-pill.active-en {
+      background: var(--en-blue);
+      color: #ffffff;
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.35), 0 3px 0 var(--en-blue-dark);
+      transform: translateY(-1px);
+    }
+
+    .star-chest-btn {
+      height: 44px;
+      padding: 0 11px;
+      border-radius: 14px;
+      font-size: 16px;
+      font-weight: 900;
+      --brick-depth: 4px;
+      flex-shrink: 0;
+      gap: 4px;
+    }
+
+    .star-chest-btn.can-redeem {
+      animation: goldPulse 1.8s ease-in-out infinite;
+    }
+
+    .star-chest-btn .chest-dot {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #ef4444;
+      border: 2px solid #ffffff;
+      display: none;
+    }
+    .star-chest-btn.can-redeem .chest-dot {
+      display: block;
+    }
+
+    .icon-tool-btn {
+      width: 40px;
+      height: 44px;
+      border-radius: 14px;
+      font-size: 18px;
+      --brick-depth: 4px;
+      flex-shrink: 0;
+    }
+    .icon-tool-btn.is-muted {
+      background: #ffe4e6;
+      border-color: #fda4af;
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.6), 0 4px 0 #fb7185;
+    }
+
+    /* ---------- Compact Single-Row Group Filter ---------- */
+    .group-strip {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      padding: 1px 0 4px;
+    }
+    .group-strip::-webkit-scrollbar { display: none; }
+
+    .group-chip {
+      flex: 0 0 auto;
+      min-width: 54px;
+      height: 30px;
+      padding: 0 9px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 800;
+      background: var(--surface);
+      color: var(--ink-sub);
+      border: 1.5px solid var(--border-brick);
+      box-shadow: 0 3px 0 #ced7e6;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.12s ease;
+    }
+    .group-chip:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #ced7e6;
+    }
+    .group-chip.active {
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+      border-color: var(--accent);
+      box-shadow: 0 3px 0 var(--accent-border);
+    }
+
+    /* ---------- 4 Chunky Game Tabs ---------- */
+    .game-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .game-tab {
+      height: 40px;
+      padding: 0 4px;
+      border-radius: 12px;
+      font-size: clamp(12px, 3.2vw, 14px);
+      font-weight: 800;
+      --brick-depth: 4px;
+      white-space: nowrap;
+    }
+
+    .game-tab.active {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent-dark);
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.35), 0 4px 0 var(--accent-dark);
+    }
+
+    /* ---------- Main Play Area (Portrait: single column; Wide: 2 columns) ---------- */
+    .play-area {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow: hidden;
+    }
+
+    .info-pane {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    /* ---------- 5-Step Voxel Progress & Status Badges ---------- */
+    .progress-bar-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 2px solid var(--border-brick);
+      border-radius: 14px;
+      padding: 6px 10px;
+      box-shadow: 0 3px 0 #d5deec;
+    }
+
+    .voxel-blocks-track {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex: 1;
+    }
+
+    .v-step {
+      flex: 1;
+      height: 16px;
+      border-radius: 5px;
+      background: #e6ecf5;
+      border: 1.5px solid #cfd8e8;
+      position: relative;
+      transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .v-step::before {
+      content: "";
+      position: absolute;
+      top: -4px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 44%;
+      height: 4px;
+      border-radius: 2px 2px 0 0;
+      background: inherit;
+      border: 1.5px solid transparent;
+      border-bottom: none;
+      opacity: 0;
+    }
+    .v-step.filled {
+      border-color: rgba(0, 0, 0, 0.18);
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45), 0 2px 0 rgba(0, 0, 0, 0.16);
+      animation: brickPop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .v-step.filled::before {
+      opacity: 1;
+    }
+    .v-step.filled[data-c="0"] { background: #ef4444; }
+    .v-step.filled[data-c="1"] { background: #f59e0b; }
+    .v-step.filled[data-c="2"] { background: #22c55e; }
+    .v-step.filled[data-c="3"] { background: #3b82f6; }
+    .v-step.filled[data-c="4"] { background: #a855f7; }
+    .v-step.current {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    .progress-count {
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--ink-sub);
+      white-space: nowrap;
+    }
+
+    .mini-build-chip {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--accent-dark);
+      background: var(--accent-soft);
+      padding: 2px 7px;
+      border-radius: 8px;
+      white-space: nowrap;
+    }
+
+    .status-badges {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .status-pill {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 7px;
+      background: #edf2f9;
+      color: var(--ink-sub);
+      border: 1px solid #d5deec;
+      white-space: nowrap;
+    }
+    .status-pill.hot {
+      background: #fee2e2;
+      color: #b91c1c;
+      border-color: #fca5a5;
+    }
+    .status-pill.dark {
+      background: #1e293b;
+      color: #ffffff;
+      border-color: #0f172a;
+    }
+
+    /* ---------- Voxel Build Tower Card (Shown in Wide / Pura X Landscape) ---------- */
+    .voxel-tower-card {
+      display: none;
+      background: var(--surface);
+      border: 2px solid var(--border-brick);
+      border-radius: var(--r-lg);
+      padding: 10px 12px;
+      box-shadow: 0 4px 0 #d5deec;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .voxel-tower-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--ink-sub);
+    }
+    .voxel-svg-wrap {
+      width: 112px;
+      height: 112px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* ---------- Prompt Stage + Giant Replay Speaker ---------- */
+    .prompt-card {
+      background: var(--surface);
+      border: 2.5px solid var(--border-brick);
+      border-radius: var(--r-lg);
+      padding: 10px 12px;
+      box-shadow: 0 5px 0 #d5deec;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 76px;
+    }
+
+    .prompt-content {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .prompt-emoji {
+      font-size: clamp(32px, 8.5vw, 44px);
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    .prompt-text-wrap {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .prompt-main {
+      font-size: clamp(16px, 4.4vw, 21px);
+      font-weight: 900;
+      line-height: 1.25;
+      color: var(--ink-main);
+    }
+
+    .prompt-sub {
+      font-size: clamp(12px, 3.2vw, 14px);
+      font-weight: 700;
+      color: var(--ink-sub);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .target-char-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 48px;
+      height: 48px;
+      border-radius: 13px;
+      background: #fffbeb;
+      border: 2.5px solid #f59e0b;
+      box-shadow: 0 4px 0 #d97706;
+      font-size: 30px;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+    .target-char-badge.is-red { color: var(--literacy-red); }
+    .target-char-badge.is-black { color: var(--ink-main); }
+
+    .find-slots {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .find-slot-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 7px;
+      background: #e6ecf5;
+      border: 2px solid #cbd5e1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 900;
+      color: #ffffff;
+      transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .find-slot-dot.done {
+      background: var(--success);
+      border-color: var(--success-dark);
+      transform: scale(1.1);
+    }
+
+    .speak-btn {
+      min-width: 96px;
+      height: 52px;
+      padding: 0 14px;
+      border-radius: 15px;
+      font-size: 15px;
+      font-weight: 900;
+      flex-shrink: 0;
+      --brick-depth: 5px;
+    }
+    .speak-btn.speaking {
+      animation: speakBounce 0.55s ease-in-out infinite;
+    }
+
+    /* ---------- Core Game Board Container ---------- */
+    .board-stage {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      position: relative;
+      overflow: hidden;
+      padding: 2px 2px 9px;
+    }
+
+    /* Mode 1: 3x3 Voxel Grid (找积木) */
+    .grid-3x3 {
+      width: min(100%, 420px);
+      height: 100%;
+      max-height: 410px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: clamp(8px, 2.2vw, 12px);
+    }
+
+    .voxel-tile {
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      border-radius: 16px;
+      font-size: clamp(32px, 9.5vw, 56px);
+      font-weight: 900;
+      background: #ffffff;
+      border: 2.5px solid #cfd8e8;
+      box-shadow:
+        inset 0 3px 0 rgba(255, 255, 255, 0.9),
+        0 6px 0 #b8c4d9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.16s ease, border-color 0.16s ease;
+    }
+    .voxel-tile:active:not(:disabled) {
+      transform: translateY(5px);
+      box-shadow: 0 1px 0 #b8c4d9;
+    }
+
+    /* Color classes for Red-Hint vs Pure-Black */
+    .char-red { color: var(--literacy-red); }
+    .char-black { color: var(--ink-main); }
+
+    .voxel-tile.found,
+    .choice-card.correct,
+    .brick-choice.correct {
+      background: #dcfce7 !important;
+      border-color: var(--success) !important;
+      box-shadow: inset 0 3px 0 rgba(255,255,255,0.8), 0 6px 0 var(--success-dark) !important;
+      animation: popWin 0.36s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .voxel-tile.found::after {
+      content: "★";
+      position: absolute;
+      top: 5px;
+      right: 7px;
+      font-size: 18px;
+      color: #f59e0b;
+      text-shadow: 0 1px 0 #ffffff;
+    }
+
+    .is-wrong {
+      background: #fff1f2 !important;
+      border-color: var(--coral) !important;
+      box-shadow: 0 5px 0 #e11d48 !important;
+      animation: springShake 0.44s ease;
+    }
+
+    .is-hint {
+      border-color: #f59e0b !important;
+      box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.55), 0 6px 0 #d97706 !important;
+      animation: hintPulse 0.9s ease-in-out infinite;
+    }
+
+    /* Mode 2: 2x2 Flashcards (听音拍 & Listen & Tap) */
+    .grid-2x2 {
+      width: min(100%, 460px);
+      height: 100%;
+      max-height: 390px;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      grid-template-rows: repeat(2, 1fr);
+      gap: clamp(10px, 2.8vw, 14px);
+    }
+
+    .choice-card {
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      padding: 10px 8px;
+      border-radius: 20px;
+      background: #ffffff;
+      border: 2.5px solid #cfd8e8;
+      box-shadow:
+        inset 0 3px 0 rgba(255, 255, 255, 0.92),
+        0 7px 0 #b8c4d9;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      position: relative;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+    .choice-card:active:not(:disabled) {
+      transform: translateY(6px);
+      box-shadow: 0 1px 0 #b8c4d9;
+    }
+
+    .card-emoji {
+      font-size: clamp(32px, 9vw, 52px);
+      line-height: 1.05;
+    }
+    .card-zh-single {
+      font-size: clamp(44px, 13vw, 72px);
+      font-weight: 900;
+      line-height: 1.05;
+    }
+    .card-zh-word {
+      font-size: clamp(32px, 9.5vw, 54px);
+      font-weight: 900;
+      letter-spacing: 3px;
+      line-height: 1.1;
+    }
+    .card-en-word {
+      font-size: clamp(22px, 6.2vw, 34px);
+      font-weight: 900;
+      color: var(--ink-main);
+      letter-spacing: 0.4px;
+      line-height: 1.1;
+    }
+    .card-en-word.pure-only {
+      font-size: clamp(28px, 7.8vw, 42px);
+    }
+    .card-gloss {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      line-height: 1;
+      margin-top: 2px;
+    }
+
+    /* Mode 3: Fill-in-the-Blank / Story Match / Letter Blocks */
+    .puzzle-layout {
+      width: min(100%, 480px);
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-evenly;
+      gap: 12px;
+    }
+
+    .scene-box {
+      width: 100%;
+      background: #ffffff;
+      border: 2.5px solid #d5deec;
+      border-radius: 22px;
+      padding: clamp(12px, 3vh, 22px) 16px;
+      box-shadow: 0 6px 0 #ccd6e7;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      text-align: center;
+    }
+
+    .scene-big-emoji {
+      font-size: clamp(44px, 12vw, 68px);
+      line-height: 1.05;
+    }
+
+    .scene-clue {
+      font-size: clamp(16px, 4.4vw, 22px);
+      font-weight: 800;
+      color: var(--ink-sub);
+      line-height: 1.35;
+    }
+
+    .word-slot-row {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .slot-char {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: clamp(50px, 14vw, 68px);
+      height: clamp(54px, 15vw, 72px);
+      padding: 0 10px;
+      border-radius: 15px;
+      background: #f8fafc;
+      border: 2.5px solid #cbd5e1;
+      font-size: clamp(32px, 9vw, 46px);
+      font-weight: 900;
+      color: var(--ink-main);
+    }
+
+    .slot-blank {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: clamp(54px, 15vw, 72px);
+      height: clamp(56px, 15.5vw, 74px);
+      padding: 0 10px;
+      border-radius: 15px;
+      background: #fffbeb;
+      border: 3px dashed #f59e0b;
+      font-size: clamp(32px, 9vw, 46px);
+      font-weight: 900;
+      color: #d97706;
+      box-shadow: inset 0 3px 6px rgba(245, 158, 11, 0.16);
+      transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .slot-blank.filled {
+      border-style: solid;
+      border-color: var(--success);
+      background: #dcfce7;
+      box-shadow: 0 4px 0 var(--success-dark);
+      animation: brickSnapIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* English Letter Blocks Row */
+    .letter-word-row {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(5px, 1.8vw, 10px);
+    }
+    .letter-cell {
+      width: clamp(42px, 11.5vw, 58px);
+      height: clamp(50px, 13vw, 66px);
+      border-radius: 13px;
+      background: #f1f5f9;
+      border: 2.5px solid #cbd5e1;
+      box-shadow: 0 4px 0 #cbd5e1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(28px, 7.6vw, 42px);
+      font-weight: 900;
+      color: var(--ink-main);
+    }
+    .letter-cell.missing {
+      background: #eff6ff;
+      border: 3px dashed var(--en-blue);
+      box-shadow: inset 0 3px 6px rgba(37, 99, 235, 0.14);
+      color: var(--en-blue);
+    }
+    .letter-cell.missing.filled {
+      border-style: solid;
+      border-color: var(--success);
+      background: #dcfce7;
+      color: var(--success-dark);
+      box-shadow: 0 4px 0 var(--success-dark);
+      animation: brickSnapIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* Story sentence blank highlight */
+    .story-sentence {
+      font-size: clamp(17px, 4.6vw, 23px);
+      font-weight: 800;
+      color: var(--ink-main);
+      line-height: 1.45;
+    }
+    .story-blank-pill {
+      display: inline-block;
+      min-width: 66px;
+      padding: 1px 10px;
+      margin: 0 3px;
+      border-radius: 10px;
+      background: #eff6ff;
+      border: 2.5px dashed var(--en-blue);
+      color: var(--en-blue);
+      font-weight: 900;
+    }
+    .story-blank-pill.filled {
+      border-style: solid;
+      border-color: var(--success);
+      background: #dcfce7;
+      color: var(--success-dark);
+    }
+
+    /* 3-Choice Brick Tray */
+    .tray-3 {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: clamp(8px, 2.5vw, 14px);
+    }
+
+    .brick-choice {
+      min-height: clamp(74px, 14vh, 108px);
+      padding: 10px 6px;
+      border-radius: 18px;
+      background: #ffffff;
+      border: 2.5px solid #cfd8e8;
+      box-shadow:
+        inset 0 3px 0 rgba(255, 255, 255, 0.9),
+        0 7px 0 #b8c4d9;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+    .brick-choice:active:not(:disabled) {
+      transform: translateY(6px);
+      box-shadow: 0 1px 0 #b8c4d9;
+    }
+    .brick-choice .zh-pick {
+      font-size: clamp(34px, 10vw, 52px);
+      font-weight: 900;
+      line-height: 1;
+    }
+    .brick-choice .letter-pick {
+      font-size: clamp(32px, 9.5vw, 48px);
+      font-weight: 900;
+      color: var(--en-blue-dark);
+      line-height: 1;
+    }
+    .brick-choice .story-pick-emoji {
+      font-size: clamp(26px, 7vw, 38px);
+      line-height: 1;
+    }
+    .brick-choice .story-pick-word {
+      font-size: clamp(16px, 4.4vw, 22px);
+      font-weight: 900;
+      color: var(--ink-main);
+    }
+
+    /* =====================================================================
+       WIDE / UNFOLDED HUAWEI PURA X MAX & LANDSCAPE ADAPTIVE TWO-COLUMN
+       ===================================================================== */
+    @media (min-width: 660px) and (min-aspect-ratio: 11/10), (min-width: 840px) {
+      .app-shell {
+        max-width: 1040px;
+        padding:
+          calc(10px + var(--sat))
+          calc(16px + var(--sar))
+          calc(12px + var(--sab))
+          calc(16px + var(--sal));
+        gap: 9px;
+      }
+
+      .play-area {
+        flex-direction: row;
+        align-items: stretch;
+        gap: 16px;
+      }
+
+      .info-pane {
+        width: 38%;
+        min-width: 260px;
+        max-width: 370px;
+        justify-content: space-between;
+      }
+
+      .voxel-tower-card {
+        display: flex;
+        flex: 1;
+        min-height: 0;
+      }
+
+      .prompt-card {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+        padding: 14px;
+      }
+
+      .speak-btn {
+        width: 100%;
+        height: 54px;
+        font-size: 17px;
+      }
+
+      .board-stage {
+        flex: 1;
+        padding: 2px 4px 6px;
+      }
+
+      .grid-3x3 {
+        width: min(100%, 440px);
+        max-height: min(100%, 440px);
+      }
+
+      .grid-2x2 {
+        width: min(100%, 500px);
+        max-height: min(100%, 420px);
+      }
+
+      .puzzle-layout {
+        width: min(100%, 520px);
+      }
+    }
+
+    /* Ultra-short phone screens (e.g., iPhone SE Safari with toolbars) */
+    @media (max-height: 670px) and (max-width: 659px) {
+      .app-shell { gap: 5px; padding-top: calc(5px + var(--sat)); padding-bottom: calc(6px + var(--sab)); }
+      .mode-pill { height: 34px; font-size: 13px; }
+      .star-chest-btn, .icon-tool-btn { height: 40px; }
+      .group-chip { height: 27px; font-size: 11px; }
+      .game-tab { height: 35px; font-size: 12px; }
+      .progress-bar-row { padding: 4px 8px; }
+      .prompt-card { padding: 7px 10px; min-height: 62px; }
+      .speak-btn { height: 44px; min-width: 84px; font-size: 14px; }
+      .target-char-badge { width: 42px; height: 42px; font-size: 26px; }
+      .scene-box { padding: 10px 12px; gap: 6px; }
+      .scene-big-emoji { font-size: 38px; }
+      .brick-choice { min-height: 66px; }
+    }
+
+    /* =====================================================================
+       IN-PAGE MODALS, START GATE, PARENT DRAWER & CELEBRATION OVERLAYS
+       (Strictly zero alert/confirm/prompt)
+       ===================================================================== */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(20, 25, 35, 0.56);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .overlay.open {
+      display: flex;
+      animation: fadeIn 0.18s ease;
+    }
+
+    .modal-card {
+      width: min(100%, 420px);
+      max-height: calc(100dvh - 32px);
+      overflow-y: auto;
+      background: #ffffff;
+      border: 3px solid var(--border-brick);
+      border-radius: 24px;
+      padding: 18px 18px 16px;
+      box-shadow: 0 10px 0 rgba(20, 25, 35, 0.22);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      animation: modalPop 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .modal-title {
+      font-size: 20px;
+      font-weight: 900;
+      color: var(--ink-main);
+      margin: 0;
+    }
+    .modal-close {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      font-size: 18px;
+      --brick-depth: 3px;
+    }
+
+    /* Start Audio Unlock Gate */
+    .start-card {
+      text-align: center;
+      align-items: center;
+      padding: 24px 20px;
+      gap: 14px;
+    }
+    .start-emblem {
+      font-size: 56px;
+      line-height: 1;
+      animation: floatGentle 2.2s ease-in-out infinite;
+    }
+    .start-desc {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink-sub);
+      margin: 0;
+      line-height: 1.5;
+    }
+    .start-cta {
+      width: 100%;
+      height: 58px;
+      font-size: 20px;
+      border-radius: 18px;
+      --brick-depth: 6px;
+    }
+
+    /* Parent Settings Drawer Rows */
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px;
+      border-radius: 15px;
+      background: var(--surface-soft);
+      border: 2px solid #e3e9f3;
+    }
+    .setting-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .setting-label {
+      font-size: 15px;
+      font-weight: 900;
+      color: var(--ink-main);
+    }
+    .setting-hint {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-sub);
+    }
+
+    .seg-toggle {
+      display: inline-flex;
+      background: #dde4f0;
+      padding: 3px;
+      border-radius: 11px;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+    .seg-opt {
+      padding: 7px 11px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--ink-sub);
+      white-space: nowrap;
+    }
+    .seg-opt.active {
+      background: var(--accent);
+      color: #ffffff;
+      box-shadow: 0 2px 0 var(--accent-dark);
+    }
+
+    /* Treasure Chest & Lego Bank Styles */
+    .chest-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .stat-box {
+      background: #fffbeb;
+      border: 2px solid #fde68a;
+      border-radius: 16px;
+      padding: 12px 10px;
+      text-align: center;
+    }
+    .stat-box.coins {
+      background: #eff6ff;
+      border-color: #bfdbfe;
+    }
+    .stat-num {
+      font-size: 28px;
+      font-weight: 900;
+      color: var(--ink-main);
+      line-height: 1.1;
+    }
+    .stat-lbl {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--ink-sub);
+      margin-top: 4px;
+    }
+
+    .redeem-progress-box {
+      background: var(--surface-soft);
+      border: 2px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .redeem-bar-bg {
+      width: 100%;
+      height: 16px;
+      background: #e2e8f0;
+      border-radius: 99px;
+      overflow: hidden;
+      padding: 2px;
+    }
+    .redeem-bar-fill {
+      height: 100%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #facc15 0%, #f59e0b 100%);
+      transition: width 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .redeem-hint-text {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--ink-main);
+      text-align: center;
+    }
+    .redeem-action-btn {
+      width: 100%;
+      height: 54px;
+      font-size: 16px;
+      border-radius: 16px;
+      --brick-depth: 5px;
+    }
+
+    .redeem-success-banner {
+      background: #fef9c3;
+      border: 2.5px solid #f59e0b;
+      border-radius: 16px;
+      padding: 14px;
+      text-align: center;
+      font-size: 15px;
+      font-weight: 900;
+      color: #78350f;
+      line-height: 1.45;
+      display: none;
+    }
+    .redeem-success-banner.show {
+      display: block;
+      animation: popWin 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .log-panel {
+      background: var(--surface-soft);
+      border: 1.5px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .log-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      max-height: 145px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .log-item {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-sub);
+      padding: 5px 8px;
+      background: #ffffff;
+      border-radius: 8px;
+      border: 1px solid #e5ebf4;
+    }
+    .log-empty {
+      font-size: 12px;
+      color: var(--ink-muted);
+      text-align: center;
+      padding: 8px 0;
+    }
+
+    .parent-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 6px;
+      border-top: 1.5px dashed #e2e8f0;
+      flex-wrap: wrap;
+    }
+    .parent-link-btn {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--ink-sub);
+      text-decoration: none;
+      padding: 6px 10px;
+      border-radius: 9px;
+      background: #f1f5f9;
+      border: 1px solid #d7dfec;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .parent-link-btn:active {
+      background: #e2e8f0;
+    }
+
+    .modal-actions-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .modal-actions-row .brick-btn {
+      height: 46px;
+      font-size: 15px;
+    }
+
+    /* Math Parent Gate for Clear Logs */
+    .math-choices {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .math-choices .brick-btn {
+      height: 52px;
+      font-size: 20px;
+    }
+
+    /* Celebration Modal (Every 5 Rounds) */
+    .celebrate-card {
+      text-align: center;
+      align-items: center;
+      gap: 12px;
+    }
+    .celebrate-build-box {
+      width: 126px;
+      height: 126px;
+      border-radius: 20px;
+      background: #f8fafc;
+      border: 2.5px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .celebrate-stars {
+      font-size: 28px;
+      letter-spacing: 4px;
+    }
+
+    /* Flying Star Toast & Confetti Canvas */
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 250;
+    }
+
+    .fly-star {
+      position: fixed;
+      z-index: 240;
+      font-size: 32px;
+      pointer-events: none;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.65s ease;
+    }
+
+    /* =====================================================================
+       KEYFRAMES
+       ===================================================================== */
+    @keyframes brickPop {
+      0% { transform: scale(0.5) translateY(-10px); }
+      70% { transform: scale(1.12) translateY(0); }
+      100% { transform: scale(1); }
+    }
+    @keyframes brickSnapIn {
+      0% { transform: scale(1.25) translateY(-12px); }
+      65% { transform: scale(0.94) translateY(2px); }
+      100% { transform: scale(1) translateY(0); }
+    }
+    @keyframes popWin {
+      0% { transform: scale(0.92); }
+      55% { transform: scale(1.06); }
+      100% { transform: scale(1); }
+    }
+    @keyframes springShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px) rotate(-2deg); }
+      45% { transform: translateX(7px) rotate(2deg); }
+      70% { transform: translateX(-4px) rotate(-1deg); }
+      85% { transform: translateX(3px); }
+    }
+    @keyframes hintPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.04); }
+    }
+    @keyframes goldPulse {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-2px) scale(1.04); }
+    }
+    @keyframes speakBounce {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+    @keyframes floatGentle {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes modalPop {
+      from { opacity: 0; transform: scale(0.9) translateY(12px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body data-lang="zh">
+  <canvas id="confettiCanvas" aria-hidden="true"></canvas>
+
+  <div class="app-shell">
+    <!-- 1. Top Bar: Big Dual-Mode Switcher + Shared Star Chest + Settings + Mute -->
+    <header class="top-bar">
+      <div class="mode-capsule" role="tablist" aria-label="中英文双模切换">
+        <button id="btnModeZh" class="mode-pill active-zh" type="button" role="tab" aria-selected="true">🧱 汉字积木</button>
+        <button id="btnModeEn" class="mode-pill" type="button" role="tab" aria-selected="false">🚀 英文方块</button>
+      </div>
+      <button id="btnChest" class="brick-btn brick-gold star-chest-btn" type="button" aria-label="星星宝箱">
+        <span>★</span>
+        <span id="starCountText">0</span>
+        <span class="chest-dot" aria-hidden="true"></span>
+      </button>
+      <button id="btnSettings" class="brick-btn icon-tool-btn" type="button" aria-label="家长设置">⚙️</button>
+      <button id="btnMute" class="brick-btn icon-tool-btn" type="button" aria-label="声音开关">🔊</button>
+    </header>
+
+    <!-- 2. Compact Single-Row Group Selector -->
+    <nav id="groupStrip" class="group-strip" aria-label="词库分组"></nav>
+
+    <!-- 3. 4 Chunky Play Mode Tabs -->
+    <nav id="gameTabs" class="game-tabs" aria-label="玩法切换"></nav>
+
+    <!-- 4. Main Play Area (Single column on iPhone portrait; Split 2-col on Pura X Max landscape/wide) -->
+    <main class="play-area">
+      <section class="info-pane">
+        <!-- 5-Step Voxel Progress Strip -->
+        <div class="progress-bar-row">
+          <div id="progressTrack" class="voxel-blocks-track" aria-label="当前轮次进度"></div>
+          <span id="progressCount" class="progress-count">0/5</span>
+          <div id="statusBadges" class="status-badges"></div>
+        </div>
+
+        <!-- Wide-Screen Voxel Mini-Build Tower (auto-shown on Huawei Pura X Max landscape / wide) -->
+        <div id="voxelTowerCard" class="voxel-tower-card">
+          <div id="towerTitle" class="voxel-tower-title">🚀 像素小火箭</div>
+          <div id="towerSvgWrap" class="voxel-svg-wrap"></div>
+        </div>
+
+        <!-- Prompt Card + Big Replay Speech Button -->
+        <div class="prompt-card">
+          <div id="promptContent" class="prompt-content"></div>
+          <button id="btnSpeak" class="brick-btn brick-orange speak-btn" type="button">🔊 读一读</button>
+        </div>
+      </section>
+
+      <!-- Core Interactive Board -->
+      <section id="boardStage" class="board-stage" aria-live="polite"></section>
+    </main>
+  </div>
+
+  <!-- ================= OVERLAY 1: 1-TAP AUDIO UNLOCK START GATE ================= -->
+  <div id="startOverlay" class="overlay open" role="dialog" aria-modal="true">
+    <div class="modal-card start-card">
+      <div class="start-emblem">🧱✨</div>
+      <h1 class="modal-title" style="font-size: 24px;">积木闪卡游乐场</h1>
+      <p class="start-desc">点一下大积木按钮出发，开启清晰朗读与积木音效！<br/>每闯 5 关建好一座像素积木并解锁宝箱。</p>
+      <button id="btnStartPlay" class="brick-btn brick-primary start-cta" type="button">▶ 开始玩！</button>
+    </div>
+  </div>
+
+  <!-- ================= OVERLAY 2: PARENT SETTINGS DRAWER ================= -->
+  <div id="settingsOverlay" class="overlay" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="settingsTitle" class="modal-title">⚙️ 家长设置</h2>
+        <button id="btnCloseSettings" class="brick-btn modal-close" type="button" aria-label="关闭">✕</button>
+      </div>
+      <div id="settingsBody" style="display:flex;flex-direction:column;gap:10px;"></div>
+    </div>
+  </div>
+
+  <!-- ================= OVERLAY 3: STAR TREASURE CHEST & LEGO BANK ================= -->
+  <div id="chestOverlay" class="overlay" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="chestTitle" class="modal-title">🎁 星星宝箱</h2>
+        <button id="btnCloseChest" class="brick-btn modal-close" type="button" aria-label="关闭">✕</button>
+      </div>
+
+      <div class="chest-stats">
+        <div class="stat-box">
+          <div class="stat-num">★ <span id="chestStarsNum">0</span></div>
+          <div class="stat-lbl">当前星星余额</div>
+        </div>
+        <div class="stat-box coins">
+          <div class="stat-num">🪙 <span id="chestCoinsNum">0</span></div>
+          <div class="stat-lbl">累计已换金币</div>
+        </div>
+      </div>
+
+      <div class="redeem-progress-box">
+        <div class="redeem-bar-bg">
+          <div id="redeemBarFill" class="redeem-bar-fill" style="width:0%"></div>
+        </div>
+        <div id="redeemHintText" class="redeem-hint-text"></div>
+        <button id="btnOpenRedeemConfirm" class="brick-btn brick-gold redeem-action-btn" type="button" style="display:none;">
+          🪙 兑换 1 枚奖励金币（-10 ★）
+        </button>
+      </div>
+
+      <div id="redeemSuccessBanner" class="redeem-success-banner">
+        🎉 兑换成功！请找爸爸妈妈领取 1 枚实体奖励金币放进小钱包！
+      </div>
+
+      <div id="logPanel" class="log-panel" style="display:none;">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <span style="font-size:13px;font-weight:900;color:var(--ink-main);">最近 10 条兑换流水</span>
+          <button id="btnAskClearLogs" type="button" style="font-size:12px;font-weight:800;color:#dc2626;padding:3px 6px;">清空记录</button>
+        </div>
+        <ul id="logList" class="log-list"></ul>
+      </div>
+
+      <div class="parent-footer">
+        <button id="btnToggleLogs" class="parent-link-btn" type="button">📜 兑换记录</button>
+        <a
+          class="parent-link-btn"
+          href="https://marsind7.github.io/gary-dashboards/legobank/"
+          target="_blank"
+          rel="noopener noreferrer"
+        >🏦 乐高银行后台 ↗</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= OVERLAY 4: REDEEM CONFIRMATION ================= -->
+  <div id="redeemConfirmOverlay" class="overlay" role="dialog" aria-modal="true" style="z-index:120;">
+    <div class="modal-card" style="text-align:center;">
+      <div style="font-size:48px;line-height:1;">🪙</div>
+      <h2 class="modal-title">兑换奖励金币？</h2>
+      <p id="redeemConfirmDesc" style="margin:0;font-size:15px;font-weight:700;color:var(--ink-sub);line-height:1.5;">
+        将扣除 10 颗星星，兑换 1 枚实体奖励金币。
+      </p>
+      <div class="modal-actions-row">
+        <button id="btnCancelRedeem" class="brick-btn" type="button">先不换</button>
+        <button id="btnDoRedeem" class="brick-btn brick-gold" type="button">确认兑换！</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= OVERLAY 5: PARENT MATH LOCK FOR CLEAR LOGS ================= -->
+  <div id="mathLockOverlay" class="overlay" role="dialog" aria-modal="true" style="z-index:130;">
+    <div class="modal-card" style="text-align:center;">
+      <div class="modal-head">
+        <h2 class="modal-title">🔒 家长验证</h2>
+        <button id="btnCloseMathLock" class="brick-btn modal-close" type="button">✕</button>
+      </div>
+      <p style="margin:0;font-size:14px;font-weight:700;color:var(--ink-sub);">防止小朋友误删流水，请家长点选正确答案以清空兑换记录：</p>
+      <div id="mathQuestionText" style="font-size:28px;font-weight:900;color:var(--ink-main);padding:4px 0;">6 + 3 = ?</div>
+      <div id="mathChoices" class="math-choices"></div>
+    </div>
+  </div>
+
+  <!-- ================= OVERLAY 6: 5-ROUND CELEBRATION MODAL ================= -->
+  <div id="celebrateOverlay" class="overlay" role="dialog" aria-modal="true" style="z-index:110;">
+    <div class="modal-card celebrate-card">
+      <div id="celebrateBuildBox" class="celebrate-build-box"></div>
+      <div class="celebrate-stars">★★★★★</div>
+      <h2 id="celebrateTitle" class="modal-title" style="font-size:23px;">太棒啦！积木拼好啦！</h2>
+      <p id="celebrateSub" style="margin:0;font-size:15px;font-weight:700;color:var(--ink-sub);"></p>
+      <div class="modal-actions-row" style="width:100%;">
+        <button id="btnCelebrateChest" class="brick-btn brick-gold" type="button">🎁 看宝箱</button>
+        <button id="btnNextRound" class="brick-btn brick-primary" type="button">再玩一轮 ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. EXTENSIBLE CONFIGURATION & DATA LAYER
+       -------------------------------------------------------------------------
+       - 调整兑换门槛：直接修改 STARS_PER_COIN（默认 10 颗星 = 1 枚实体金币）
+       - 新增中文 #20+ 核心字：
+           1) 在 DEFAULT_GAME_DATA.zh.groups 追加分组（或并入已有分组）
+           2) 在 DEFAULT_GAME_DATA.zh.chars 追加字项：
+              { id: 'zh_20', char: '日', group: '20-24', emoji: '☀️',
+                words: [{ text: '日出', emoji: '🌅' }, { text: '红日', emoji: '☀️' }],
+                fill: [{ emoji: '🌅', clue: '早上从东边升起的', before: '', after: '出', answer: '日' }] }
+       - 新增英文 #22+ 词条：
+           在 DEFAULT_GAME_DATA.en.words 追加词条：
+              { id: 'en_35', word: 'sun', zh: '太阳', emoji: '☀️', group: 'vol4',
+                story: 'The bright yellow ____ shines in the sky!',
+                letter: { mask: 's_n', missing: 'u', choices: ['u', 'a', 'o'] } }
+       - 外部 JSON 托管：
+           如果在同目录放置 flashcards.json（结构同 DEFAULT_GAME_DATA，可选带 starsPerCoin），
+           托管在 GitHub Pages（HTTP/HTTPS）时会自动异步加载并热替换；离线 file:// 或 404 时静默回退内置数据。
+       ========================================================================= */
+
+    const STARS_PER_COIN = 10;
+    const ROUNDS_PER_SESSION = 5;
+    const STORAGE_KEY = 'voxel_flashcard_arcade_v1';
+    const EXTERNAL_DATA_URL = './flashcards.json';
+    const NOTION_PROGRESS_URL = './notion-learned.json';
+
+    const DEFAULT_GAME_DATA = {
+      starsPerCoin: STARS_PER_COIN,
+      /* 最近一次同步 Notion「Learning Resources｜学习资源」的时间快照 */
+      notionSyncMeta: {
+        updatedAt: '2026-12-27',
+        source: '内置学习进度快照'
+      },
+
+      /* -------------------- 中文模块：汉字积木实验室（严格纯中文，无拼音无英文） -------------------- */
+      zh: {
+        groups: [
+          { id: 'learned', label: '✅ 已学习' },
+          { id: 'all', label: '全部 19 字' },
+          { id: '01-05', label: '01-05' },
+          { id: '06-09', label: '06-09' },
+          { id: '10-14', label: '10-14' },
+          { id: '15-19', label: '15-19' }
+        ],
+        /* 简单干扰字池（用于 3×3 九宫格填充，自动避开当前目标字） */
+        simpleDistractors: [
+          '大', '小', '人', '口', '日', '月', '土', '天',
+          '上', '下', '田', '目', '耳', '禾', '牛', '羊',
+          '鱼', '虫', '米', '白', '足', '牙', '竹', '马'
+        ],
+        chars: [
+          /* 01-05: 石、水、门、火、车 */
+          {
+            id: 'zh_01', char: '石', group: '01-05', emoji: '🪨',
+            learned: false, mastered: false,
+            words: [
+              { text: '石头', emoji: '🪨' },
+              { text: '矿石', emoji: '⛏️' },
+              { text: '石桥', emoji: '🌉' },
+              { text: '宝石', emoji: '💎' }
+            ],
+            fill: [
+              { emoji: '🪨', clue: '河边硬硬圆圆的小', before: '', after: '头', answer: '石' },
+              { emoji: '💎', clue: '山洞里亮闪闪的', before: '宝', after: '', answer: '石' }
+            ]
+          },
+          {
+            id: 'zh_02', char: '水', group: '01-05', emoji: '💧',
+            learned: false, mastered: false,
+            words: [
+              { text: '水果', emoji: '🍎' },
+              { text: '海水', emoji: '🌊' },
+              { text: '喝水', emoji: '💧' },
+              { text: '水桶', emoji: '🪣' }
+            ],
+            fill: [
+              { emoji: '🍎', clue: '甜滋滋的新鲜', before: '', after: '果', answer: '水' },
+              { emoji: '🌊', clue: '蓝蓝的大海里满是', before: '海', after: '', answer: '水' }
+            ]
+          },
+          {
+            id: 'zh_03', char: '门', group: '01-05', emoji: '🚪',
+            learned: false, mastered: false,
+            words: [
+              { text: '木门', emoji: '🚪' },
+              { text: '开门', emoji: '🔑' },
+              { text: '关门', emoji: '🚪' },
+              { text: '门口', emoji: '🏠' }
+            ],
+            fill: [
+              { emoji: '🔑', clue: '咚咚咚，快打', before: '开', after: '', answer: '门' },
+              { emoji: '🚪', clue: '用木头做成的', before: '木', after: '', answer: '门' }
+            ]
+          },
+          {
+            id: 'zh_04', char: '火', group: '01-05', emoji: '🔥',
+            learned: false, mastered: false,
+            words: [
+              { text: '火山', emoji: '🌋' },
+              { text: '火车', emoji: '🚂' },
+              { text: '火光', emoji: '✨' },
+              { text: '大火', emoji: '🔥' }
+            ],
+            fill: [
+              { emoji: '🌋', clue: '会喷出滚烫岩浆的', before: '', after: '山', answer: '火' },
+              { emoji: '🚂', clue: '呜呜呜在铁轨上跑的', before: '', after: '车', answer: '火' }
+            ]
+          },
+          {
+            id: 'zh_05', char: '车', group: '01-05', emoji: '🚗',
+            learned: false, mastered: false,
+            words: [
+              { text: '汽车', emoji: '🚗' },
+              { text: '矿车', emoji: '🛒' },
+              { text: '风车', emoji: '🎡' }
+            ],
+            fill: [
+              { emoji: '🚗', clue: '在马路上嘟嘟跑的', before: '汽', after: '', answer: '车' },
+              { emoji: '🚒', clue: '勇敢去救火的', before: '消防', after: '', answer: '车' }
+            ]
+          },
+
+          /* 06-09: 春、夏、秋、冬 */
+          {
+            id: 'zh_06', char: '春', group: '06-09', emoji: '🌱',
+            learned: false, mastered: false,
+            words: [
+              { text: '春风', emoji: '🍃' },
+              { text: '春天', emoji: '🌱' },
+              { text: '春雨', emoji: '🌦️' }
+            ],
+            fill: [
+              { emoji: '🍃', clue: '暖洋洋吹过小脸的', before: '', after: '风', answer: '春' },
+              { emoji: '🌱', clue: '小草发芽花儿开的', before: '', after: '天', answer: '春' }
+            ]
+          },
+          {
+            id: 'zh_07', char: '夏', group: '06-09', emoji: '☀️',
+            learned: false, mastered: false,
+            words: [
+              { text: '夏天', emoji: '🍉' },
+              { text: '夏日', emoji: '🏖️' },
+              { text: '初夏', emoji: '☀️' }
+            ],
+            fill: [
+              { emoji: '🍉', clue: '吃冰甜西瓜的', before: '', after: '天', answer: '夏' },
+              { emoji: '🏖️', clue: '去海边玩沙子的', before: '', after: '日', answer: '夏' }
+            ]
+          },
+          {
+            id: 'zh_08', char: '秋', group: '06-09', emoji: '🍁',
+            learned: false, mastered: false,
+            words: [
+              { text: '秋天', emoji: '🍁' },
+              { text: '秋风', emoji: '🍂' },
+              { text: '秋千', emoji: '🎠' }
+            ],
+            fill: [
+              { emoji: '🍁', clue: '树叶变黄飘落的', before: '', after: '天', answer: '秋' },
+              { emoji: '🍂', clue: '凉爽爽吹起来的', before: '', after: '风', answer: '秋' }
+            ]
+          },
+          {
+            id: 'zh_09', char: '冬', group: '06-09', emoji: '⛄',
+            learned: false, mastered: false,
+            words: [
+              { text: '冬天', emoji: '⛄' },
+              { text: '冬雪', emoji: '❄️' },
+              { text: '冬瓜', emoji: '🍈' }
+            ],
+            fill: [
+              { emoji: '⛄', clue: '下白雪堆雪人的', before: '', after: '天', answer: '冬' },
+              { emoji: '❄️', clue: '冷飕飕飘下来的', before: '', after: '雪', answer: '冬' }
+            ]
+          },
+
+          /* 10-14: 山、风、云、星、桥 */
+          {
+            id: 'zh_10', char: '山', group: '10-14', emoji: '⛰️',
+            learned: false, mastered: false,
+            words: [
+              { text: '高山', emoji: '⛰️' },
+              { text: '雪山', emoji: '🏔️' },
+              { text: '山羊', emoji: '🐐' }
+            ],
+            fill: [
+              { emoji: '⛰️', clue: '高高大大可以爬的', before: '高', after: '', answer: '山' },
+              { emoji: '🏔️', clue: '顶上盖满白雪的', before: '雪', after: '', answer: '山' }
+            ]
+          },
+          {
+            id: 'zh_11', char: '风', group: '10-14', emoji: '💨',
+            learned: false, mastered: false,
+            words: [
+              { text: '大风', emoji: '💨' },
+              { text: '风车', emoji: '🎡' },
+              { text: '台风', emoji: '🌪️' }
+            ],
+            fill: [
+              { emoji: '🎡', clue: '呼呼一吹就转动的', before: '', after: '车', answer: '风' },
+              { emoji: '💨', clue: '把树叶吹跑的', before: '大', after: '', answer: '风' }
+            ]
+          },
+          {
+            id: 'zh_12', char: '云', group: '10-14', emoji: '☁️',
+            learned: false, mastered: false,
+            words: [
+              { text: '白云', emoji: '☁️' },
+              { text: '乌云', emoji: '⛈️' },
+              { text: '云朵', emoji: '🌥️' }
+            ],
+            fill: [
+              { emoji: '☁️', clue: '天上软绵绵飘着的', before: '白', after: '', answer: '云' },
+              { emoji: '⛈️', clue: '快下雨时黑黑的', before: '乌', after: '', answer: '云' }
+            ]
+          },
+          {
+            id: 'zh_13', char: '星', group: '10-14', emoji: '⭐',
+            learned: false, mastered: false,
+            words: [
+              { text: '星空', emoji: '🌌' },
+              { text: '海星', emoji: '🌟' },
+              { text: '星星', emoji: '⭐' }
+            ],
+            fill: [
+              { emoji: '🌌', clue: '晚上亮晶晶的', before: '', after: '空', answer: '星' },
+              { emoji: '🌟', clue: '大海里五只角的', before: '海', after: '', answer: '星' }
+            ]
+          },
+          {
+            id: 'zh_14', char: '桥', group: '10-14', emoji: '🌉',
+            learned: false, mastered: false,
+            words: [
+              { text: '石桥', emoji: '🌉' },
+              { text: '木桥', emoji: '🪵' },
+              { text: '大桥', emoji: '🌁' }
+            ],
+            fill: [
+              { emoji: '🌉', clue: '跨过小河走过去的', before: '石', after: '', answer: '桥' },
+              { emoji: '🪵', clue: '用木板架起来的', before: '木', after: '', answer: '桥' }
+            ]
+          },
+
+          /* 15-19: 手、雨、花、鸟、木 */
+          {
+            id: 'zh_15', char: '手', group: '15-19', emoji: '🖐️',
+            learned: false, mastered: false,
+            words: [
+              { text: '小手', emoji: '🖐️' },
+              { text: '拍手', emoji: '👏' },
+              { text: '手套', emoji: '🧤' }
+            ],
+            fill: [
+              { emoji: '👏', clue: '开心鼓掌一起', before: '拍', after: '', answer: '手' },
+              { emoji: '🧤', clue: '冷天戴着保暖的', before: '', after: '套', answer: '手' }
+            ]
+          },
+          {
+            id: 'zh_16', char: '雨', group: '15-19', emoji: '🌧️',
+            learned: false, mastered: false,
+            words: [
+              { text: '雨伞', emoji: '☂️' },
+              { text: '下雨', emoji: '🌧️' },
+              { text: '雨鞋', emoji: '🥾' }
+            ],
+            fill: [
+              { emoji: '☂️', clue: '天上滴水时撑开的', before: '', after: '伞', answer: '雨' },
+              { emoji: '🥾', clue: '出去踩水坑穿的', before: '', after: '鞋', answer: '雨' }
+            ]
+          },
+          {
+            id: 'zh_17', char: '花', group: '15-19', emoji: '🌸',
+            learned: false, mastered: false,
+            words: [
+              { text: '花朵', emoji: '🌸' },
+              { text: '鲜花', emoji: '💐' },
+              { text: '雪花', emoji: '❄️' }
+            ],
+            fill: [
+              { emoji: '🌸', clue: '公园里香香美美的', before: '', after: '朵', answer: '花' },
+              { emoji: '❄️', clue: '从冷天空飘下来的', before: '雪', after: '', answer: '花' }
+            ]
+          },
+          {
+            id: 'zh_18', char: '鸟', group: '15-19', emoji: '🐦',
+            learned: false, mastered: false,
+            words: [
+              { text: '小鸟', emoji: '🐦' },
+              { text: '飞鸟', emoji: '🕊️' },
+              { text: '海鸟', emoji: '🦅' }
+            ],
+            fill: [
+              { emoji: '🐦', clue: '树枝上叽叽喳喳的', before: '小', after: '', answer: '鸟' },
+              { emoji: '🕊️', clue: '展开翅膀往天上飞的', before: '飞', after: '', answer: '鸟' }
+            ]
+          },
+          {
+            id: 'zh_19', char: '木', group: '15-19', emoji: '🪵',
+            learned: false, mastered: false,
+            words: [
+              { text: '积木', emoji: '🧱' },
+              { text: '木头', emoji: '🪵' },
+              { text: '木马', emoji: '🎠' }
+            ],
+            fill: [
+              { emoji: '🧱', clue: '拼搭城堡用的彩色', before: '积', after: '', answer: '木' },
+              { emoji: '🎠', clue: '游乐场里转圈圈的', before: '', after: '马', answer: '木' }
+            ]
+          }
+        ]
+      },
+
+      /* -------------------- 英文模块：方块双语闪卡（对齐 21 套主题与已学习状态） -------------------- */
+      en: {
+        groups: [
+          { id: 'learned', label: '✅ Learned' },
+          { id: 'all', label: 'All Topics' },
+          { id: 'vol1', label: 'Vol.1 奇幻' },
+          { id: 'vol2', label: 'Vol.2 探险' },
+          { id: 'vol3', label: 'Vol.3 冒险' },
+          { id: 'vol4', label: 'Vol.4 日常' }
+        ],
+        words: [
+          /* Vol.1 奇幻出发 */
+          {
+            id: 'en_01', word: 'snow', zh: '雪', emoji: '❄️', group: 'vol1',
+            learned: false, themeKey: 'snowy-treehouse',
+            story: 'Brr! Soft white ____ falls on the treehouse!',
+            letter: { mask: 'sn_w', missing: 'o', choices: ['o', 'a', 'u'] }
+          },
+          {
+            id: 'en_02', word: 'train', zh: '火车', emoji: '🚂', group: 'vol1',
+            learned: false, themeKey: 'steam-train',
+            story: 'Choo-choo! The steam ____ goes fast!',
+            letter: { mask: 'tr_in', missing: 'a', choices: ['a', 'e', 'o'] }
+          },
+          {
+            id: 'en_03', word: 'cloud', zh: '云朵', emoji: '☁️', group: 'vol1',
+            learned: false, themeKey: 'sky-island',
+            story: 'Look up! A fluffy white ____ floats high!',
+            letter: { mask: '_loud', missing: 'c', choices: ['c', 'b', 'p'] }
+          },
+          {
+            id: 'en_04', word: 'island', zh: '岛屿', emoji: '🏝️', group: 'vol1',
+            learned: false, themeKey: 'sky-island',
+            story: 'A floating ____ flies above the blue sea!',
+            letter: null
+          },
+          {
+            id: 'en_05', word: 'mango', zh: '芒果', emoji: '🥭', group: 'vol1',
+            learned: false, themeKey: 'thailand-trip',
+            story: 'Yum! Sweet yellow ____ sticky rice!',
+            letter: { mask: '_ango', missing: 'm', choices: ['m', 'n', 't'] }
+          },
+          {
+            id: 'en_06', word: 'bridge', zh: '桥', emoji: '🌉', group: 'vol1',
+            learned: false, themeKey: 'steam-train',
+            story: 'Walk across the big ____ over the river!',
+            letter: null
+          },
+          {
+            id: 'en_07', word: 'knock', zh: '敲门', emoji: '✊', group: 'vol1',
+            learned: false, themeKey: 'snowy-treehouse',
+            story: 'Tap, tap! ____ on the wooden door!',
+            letter: { mask: 'kn_ck', missing: 'o', choices: ['o', 'i', 'u'] }
+          },
+          {
+            id: 'en_08', word: 'door', zh: '门', emoji: '🚪', group: 'vol1',
+            learned: false, themeKey: 'snowy-treehouse',
+            story: 'Open the magic ____ to start our trip!',
+            letter: { mask: 'd_or', missing: 'o', choices: ['o', 'a', 'e'] }
+          },
+
+          /* Vol.2 超级探险 */
+          {
+            id: 'en_09', word: 'rocket', zh: '火箭', emoji: '🚀', group: 'vol2',
+            learned: false, themeKey: 'space-station',
+            story: '3, 2, 1, blast off! The ____ flies to space!',
+            letter: null
+          },
+          {
+            id: 'en_10', word: 'star', zh: '星星', emoji: '⭐', group: 'vol2',
+            learned: false, themeKey: 'space-station',
+            story: 'Twinkle, twinkle, little ____ in the night sky!',
+            letter: { mask: 'st_r', missing: 'a', choices: ['a', 'o', 'u'] }
+          },
+          {
+            id: 'en_11', word: 'shark', zh: '鲨鱼', emoji: '🦈', group: 'vol2',
+            learned: false, themeKey: 'deep-sea',
+            story: 'Swim fast! A big gray ____ is under the sea!',
+            letter: { mask: 'sh_rk', missing: 'a', choices: ['a', 'e', 'i'] }
+          },
+          {
+            id: 'en_12', word: 'dino', zh: '恐龙', emoji: '🦖', group: 'vol2',
+            learned: false, themeKey: 'dino-fossil',
+            story: 'Roar! We found a giant ____ bone!',
+            letter: { mask: 'd_no', missing: 'i', choices: ['i', 'a', 'u'] }
+          },
+          {
+            id: 'en_13', word: 'robot', zh: '机器人', emoji: '🤖', group: 'vol2',
+            learned: false, themeKey: 'robot-workshop',
+            story: 'Beep boop! The friendly ____ helps us build!',
+            letter: { mask: '_obot', missing: 'r', choices: ['r', 'l', 'b'] }
+          },
+          {
+            id: 'en_14', word: 'gear', zh: '齿轮', emoji: '⚙️', group: 'vol2',
+            learned: false, themeKey: 'robot-workshop',
+            story: 'Turn the shiny ____ on the time machine!',
+            letter: { mask: '_ear', missing: 'g', choices: ['g', 'p', 'd'] }
+          },
+          {
+            id: 'en_15', word: 'clock', zh: '时钟', emoji: '⏰', group: 'vol2',
+            learned: false, themeKey: 'time-machine',
+            story: 'Tick-tock! The ____ spins back in time!',
+            letter: { mask: 'cl_ck', missing: 'o', choices: ['o', 'a', 'i'] }
+          },
+          {
+            id: 'en_16', word: 'music', zh: '音乐', emoji: '🎵', group: 'vol2',
+            learned: false, themeKey: 'concert-night',
+            story: 'Clap your hands and dance to the happy ____!',
+            letter: { mask: '_usic', missing: 'm', choices: ['m', 's', 'p'] }
+          },
+
+          /* Vol.3 冒险岛屿 */
+          {
+            id: 'en_17', word: 'lava', zh: '岩浆', emoji: '🌋', group: 'vol3',
+            learned: false, themeKey: 'volcano-lava',
+            story: 'Watch out! Hot orange ____ comes out of the volcano!',
+            letter: { mask: '_ava', missing: 'l', choices: ['l', 't', 'b'] }
+          },
+          {
+            id: 'en_18', word: 'pirate', zh: '海盗', emoji: '🏴‍☠️', group: 'vol3',
+            learned: false, themeKey: 'pirate-island',
+            story: 'Ahoy! The ____ sails a big wooden ship!',
+            letter: null
+          },
+          {
+            id: 'en_19', word: 'gold', zh: '黄金', emoji: '🪙', group: 'vol3',
+            learned: false, themeKey: 'pirate-island',
+            story: 'Hooray! We found shiny ____ in the chest!',
+            letter: { mask: 'g_ld', missing: 'o', choices: ['o', 'a', 'e'] }
+          },
+          {
+            id: 'en_20', word: 'penguin', zh: '企鹅', emoji: '🐧', group: 'vol3',
+            learned: false, themeKey: 'arctic-polar',
+            story: 'Waddle, waddle! The cute ____ slides on ice!',
+            letter: null
+          },
+          {
+            id: 'en_21', word: 'forest', zh: '森林', emoji: '🌲', group: 'vol3',
+            learned: false, themeKey: 'treehouse-jungle',
+            story: 'Tall green trees grow in the quiet ____!',
+            letter: null
+          },
+          {
+            id: 'en_22', word: 'cake', zh: '蛋糕', emoji: '🎂', group: 'vol3',
+            learned: false, themeKey: 'candy-factory',
+            story: 'Blow out the candles on the birthday ____!',
+            letter: { mask: 'c_ke', missing: 'a', choices: ['a', 'o', 'u'] }
+          },
+          {
+            id: 'en_23', word: 'candy', zh: '糖果', emoji: '🍬', group: 'vol3',
+            learned: false, themeKey: 'candy-factory',
+            story: 'Sweet colorful ____ pops out of the factory!',
+            letter: { mask: '_andy', missing: 'c', choices: ['c', 'm', 'h'] }
+          },
+          {
+            id: 'en_24', word: 'magic', zh: '魔法', emoji: '✨', group: 'vol3',
+            learned: false, themeKey: 'candy-factory',
+            story: 'Abracadabra! Wave the sparkling ____ wand!',
+            letter: { mask: 'm_gic', missing: 'a', choices: ['a', 'i', 'o'] }
+          },
+
+          /* Vol.4 日常生活 */
+          {
+            id: 'en_25', word: 'apple', zh: '苹果', emoji: '🍎', group: 'vol4',
+            learned: false, themeKey: 'market-trip',
+            story: 'Crunch! Put a sweet red ____ in the basket!',
+            letter: { mask: '_pple', missing: 'a', choices: ['a', 'o', 'u'] }
+          },
+          {
+            id: 'en_26', word: 'cart', zh: '购物车', emoji: '🛒', group: 'vol4',
+            learned: false, themeKey: 'market-trip',
+            story: 'Push the shopping ____ around the store!',
+            letter: { mask: 'c_rt', missing: 'a', choices: ['a', 'o', 'i'] }
+          },
+          {
+            id: 'en_27', word: 'spoon', zh: '勺子', emoji: '🥄', group: 'vol4',
+            learned: false, themeKey: 'kitchen-chef',
+            story: 'Scoop up warm soup with a silver ____!',
+            letter: { mask: 'sp_on', missing: 'o', choices: ['o', 'a', 'e'] }
+          },
+          {
+            id: 'en_28', word: 'cow', zh: '奶牛', emoji: '🐄', group: 'vol4',
+            learned: false, themeKey: 'farm-day',
+            story: 'Moo, moo! The spotted ____ eats green grass!',
+            letter: { mask: 'c_w', missing: 'o', choices: ['o', 'a', 'u'] }
+          },
+          {
+            id: 'en_29', word: 'duck', zh: '鸭子', emoji: '🦆', group: 'vol4',
+            learned: false, themeKey: 'farm-day',
+            story: 'Quack, quack! The yellow ____ swims in the pond!',
+            letter: { mask: 'd_ck', missing: 'u', choices: ['u', 'a', 'o'] }
+          },
+          {
+            id: 'en_30', word: 'fire', zh: '火', emoji: '🔥', group: 'vol4',
+            learned: false, themeKey: 'fire-truck',
+            story: 'Spray water to put out the hot ____!',
+            letter: { mask: 'f_re', missing: 'i', choices: ['i', 'a', 'o'] }
+          },
+          {
+            id: 'en_31', word: 'truck', zh: '卡车', emoji: '🚒', group: 'vol4',
+            learned: false, themeKey: 'fire-truck',
+            story: 'Wee-woo! The big red rescue ____ races fast!',
+            letter: { mask: 'tr_ck', missing: 'u', choices: ['u', 'a', 'e'] }
+          },
+          {
+            id: 'en_32', word: 'rain', zh: '雨', emoji: '🌧️', group: 'vol4',
+            learned: false, themeKey: 'rainy-day',
+            story: 'Drip-drop! Open your umbrella in the ____!',
+            letter: { mask: 'r_in', missing: 'a', choices: ['a', 'o', 'e'] }
+          },
+          {
+            id: 'en_33', word: 'boot', zh: '雨靴', emoji: '🥾', group: 'vol4',
+            learned: false, themeKey: 'rainy-day',
+            story: 'Put on your yellow ____ before going outside!',
+            letter: { mask: 'b_ot', missing: 'o', choices: ['o', 'a', 'i'] }
+          },
+          {
+            id: 'en_34', word: 'splash', zh: '溅水花', emoji: '💦', group: 'vol4',
+            learned: false, themeKey: 'rainy-day',
+            story: 'Jump in the puddle and make a big ____!',
+            letter: null
+          }
+        ]
+      }
+    };
+
+    let GAME_DATA = DEFAULT_GAME_DATA;
+
+    /* =========================================================================
+       2. PERSISTENT STATE (try/catch wrapped localStorage)
+       ========================================================================= */
+    const DEFAULT_STORE = {
+      stars: 0,
+      coins: 0,
+      logs: [],
+      mistakes: {},
+      cachedNotionProgress: null,
+      prefs: {
+        lang: 'zh',
+        zhMode: 'find',      // find | listen | build | mix
+        enMode: 'listen',    // listen | story | letter | mix
+        zhGroup: 'learned',  // 默认优先复习 Notion 中已勾选「已学习」的字
+        enGroup: 'learned',  // 默认优先复习 Notion 中已勾选「已学习」的主题
+        redHint: true,       // 中文：红字提示 / 纯黑挑战
+        zhWordMode: false,   // 中文听音拍：单字模式 / 词语迁移
+        enImageMode: true,   // 英文：图文模式 / 纯词进阶
+        enShowZh: false,     // 英文：中文释义开关（默认关闭）
+        muted: false
+      }
+    };
+
+    function loadStore() {
+      try {
+        const raw = window.localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredCloneFallback(DEFAULT_STORE);
+        const parsed = JSON.parse(raw);
+        return {
+          stars: typeof parsed.stars === 'number' && parsed.stars >= 0 ? Math.floor(parsed.stars) : 0,
+          coins: typeof parsed.coins === 'number' && parsed.coins >= 0 ? Math.floor(parsed.coins) : 0,
+          logs: Array.isArray(parsed.logs) ? parsed.logs.slice(0, 10) : [],
+          mistakes: parsed.mistakes && typeof parsed.mistakes === 'object' ? parsed.mistakes : {},
+          cachedNotionProgress: parsed.cachedNotionProgress || null,
+          prefs: Object.assign({}, DEFAULT_STORE.prefs, parsed.prefs || {})
+        };
+      } catch (e) {
+        return structuredCloneFallback(DEFAULT_STORE);
+      }
+    }
+
+    function saveStore() {
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+      } catch (e) {
+        /* Ignore storage quota or private browsing errors gracefully */
+      }
+    }
+
+    function structuredCloneFallback(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    const store = loadStore();
+
+    /* Session Runtime State */
+    const session = {
+      started: false,
+      roundIndex: 0,            // 0..4 completed in current 5-round set
+      usedIds: new Set(),       // avoid repeating same word within 5 rounds
+      towerType: 0,             // 0: rocket, 1: dino, 2: castle
+      currentQ: null,           // active question object
+      locked: false,            // prevent double taps during win animation
+      wrongStreak: 0,           // triggers helpful audio + gentle hint after 2 misses
+      nextTimer: null,
+      mathAnswer: 9
+    };
+
+    /* =========================================================================
+       3. WEB AUDIO API SYNTHESIZER (Zero External Audio Files)
+       ========================================================================= */
+    const SoundFX = (() => {
+      let ctx = null;
+
+      function ensureCtx() {
+        if (store.prefs.muted) return null;
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return null;
+          if (!ctx) ctx = new AudioCtx();
+          if (ctx.state === 'suspended') ctx.resume();
+          return ctx;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function tone(freq, startOffset, duration, type = 'triangle', gainPeak = 0.16, freqEnd = null) {
+        const c = ensureCtx();
+        if (!c) return;
+        const now = c.currentTime + startOffset;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (freqEnd !== null) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), now + duration);
+        }
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(gainPeak, now + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+        osc.connect(gain);
+        gain.connect(c.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      }
+
+      return {
+        unlock() {
+          const c = ensureCtx();
+          if (!c) return;
+          try {
+            const buf = c.createBuffer(1, 1, 22050);
+            const src = c.createBufferSource();
+            src.buffer = buf;
+            src.connect(c.destination);
+            src.start(0);
+          } catch (e) {}
+        },
+        click() {
+          tone(540, 0, 0.045, 'triangle', 0.12, 340);
+        },
+        brickSnap() {
+          tone(420, 0, 0.055, 'square', 0.08, 660);
+          tone(760, 0.05, 0.08, 'triangle', 0.13, 880);
+        },
+        success() {
+          tone(523.25, 0.00, 0.11, 'triangle', 0.16);
+          tone(659.25, 0.08, 0.11, 'triangle', 0.16);
+          tone(783.99, 0.16, 0.13, 'triangle', 0.17);
+          tone(1046.5, 0.25, 0.22, 'triangle', 0.18);
+        },
+        wrong() {
+          tone(250, 0.00, 0.11, 'sine', 0.13, 175);
+          tone(185, 0.09, 0.15, 'sine', 0.11, 215);
+        },
+        fanfare() {
+          const notes = [523.25, 659.25, 783.99, 1046.5, 987.77, 1046.5];
+          const times = [0, 0.09, 0.18, 0.28, 0.42, 0.52];
+          const durs  = [0.1, 0.1, 0.1, 0.16, 0.1, 0.34];
+          notes.forEach((n, i) => tone(n, times[i], durs[i], 'triangle', 0.18));
+        },
+        coin() {
+          tone(987.77, 0.00, 0.09, 'sine', 0.17);
+          tone(1318.5, 0.08, 0.34, 'sine', 0.20);
+          tone(2637.0, 0.09, 0.24, 'triangle', 0.07);
+        }
+      };
+    })();
+
+    /* =========================================================================
+       4. WEB SPEECH API ENGINE (zh-CN @ 0.88, en-US @ 0.84, iOS Safari hardened)
+       ========================================================================= */
+    const SpeechFX = (() => {
+      let voices = [];
+      let speakTimer = null;
+
+      function refreshVoices() {
+        try {
+          if ('speechSynthesis' in window) {
+            voices = window.speechSynthesis.getVoices() || [];
+          }
+        } catch (e) {
+          voices = [];
+        }
+      }
+      refreshVoices();
+      if ('speechSynthesis' in window && window.speechSynthesis.onvoiceschanged !== undefined) {
+        window.speechSynthesis.onvoiceschanged = refreshVoices;
+      }
+
+      function pickVoice(langCode) {
+        if (!voices.length) refreshVoices();
+        const lower = langCode.toLowerCase();
+        const prefix = lower.split('-')[0];
+        const exact = voices.filter(v => (v.lang || '').toLowerCase().replace('_', '-').startsWith(lower));
+        if (exact.length) {
+          const preferred = exact.find(v =>
+            /tingting|xiaoxiao|meijia|samantha|ava|aria|allison|google/i.test(v.name)
+          );
+          return preferred || exact[0];
+        }
+        return voices.find(v => (v.lang || '').toLowerCase().startsWith(prefix)) || null;
+      }
+
+      function setSpeakingUI(active) {
+        const btn = document.getElementById('btnSpeak');
+        if (btn) btn.classList.toggle('speaking', active);
+      }
+
+      function speak(text, lang, onDone) {
+        if (!text || store.prefs.muted || !('speechSynthesis' in window)) {
+          if (onDone) onDone();
+          return;
+        }
+        clearTimeout(speakTimer);
+        try {
+          window.speechSynthesis.cancel();
+        } catch (e) {}
+
+        speakTimer = setTimeout(() => {
+          try {
+            const utter = new SpeechSynthesisUtterance(text);
+            const targetLang = lang === 'en' ? 'en-US' : 'zh-CN';
+            utter.lang = targetLang;
+            utter.rate = lang === 'en' ? 0.84 : 0.88;
+            utter.pitch = 1.05;
+            const voice = pickVoice(targetLang);
+            if (voice) utter.voice = voice;
+            utter.onstart = () => setSpeakingUI(true);
+            utter.onend = () => { setSpeakingUI(false); if (onDone) onDone(); };
+            utter.onerror = () => { setSpeakingUI(false); if (onDone) onDone(); };
+            window.speechSynthesis.speak(utter);
+          } catch (e) {
+            setSpeakingUI(false);
+            if (onDone) onDone();
+          }
+        }, 40);
+      }
+
+      function stop() {
+        clearTimeout(speakTimer);
+        setSpeakingUI(false);
+        try {
+          if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        } catch (e) {}
+      }
+
+      return { speak, stop };
+    })();
+
+    /* =========================================================================
+       5. CONFETTI ENGINE (Lightweight Offline Canvas Burst)
+       ========================================================================= */
+    const Confetti = (() => {
+      const canvas = document.getElementById('confettiCanvas');
+      const c2d = canvas.getContext('2d');
+      let pieces = [];
+      let rafId = null;
+
+      function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      function launch(goldOnly = false, count = 75) {
+        resize();
+        const colors = goldOnly
+          ? ['#fde047', '#facc15', '#f59e0b', '#fbbf24', '#fffbeb']
+          : ['#ef4444', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7', '#facc15'];
+        const cx = canvas.width * 0.5;
+        const cy = canvas.height * 0.36;
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 4 + Math.random() * 10;
+          pieces.push({
+            x: cx + (Math.random() - 0.5) * 90,
+            y: cy + (Math.random() - 0.5) * 40,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 5.5,
+            size: 7 + Math.random() * 7,
+            rot: Math.random() * Math.PI,
+            vrot: (Math.random() - 0.5) * 0.25,
+            color: colors[i % colors.length],
+            life: 1
+          });
+        }
+        if (!rafId) tick();
+      }
+
+      function tick() {
+        c2d.clearRect(0, 0, canvas.width, canvas.height);
+        for (let i = pieces.length - 1; i >= 0; i--) {
+          const p = pieces[i];
+          p.vy += 0.24;
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vrot;
+          p.life -= 0.013;
+          if (p.life <= 0 || p.y > canvas.height + 30) {
+            pieces.splice(i, 1);
+            continue;
+          }
+          c2d.save();
+          c2d.globalAlpha = Math.max(0, p.life);
+          c2d.translate(p.x, p.y);
+          c2d.rotate(p.rot);
+          c2d.fillStyle = p.color;
+          /* Square voxel brick confetti pieces */
+          c2d.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.72);
+          c2d.restore();
+        }
+        if (pieces.length > 0) {
+          rafId = requestAnimationFrame(tick);
+        } else {
+          rafId = null;
+        }
+      }
+
+      return { launch };
+    })();
+
+    /* =========================================================================
+       6. VOXEL MINI-BUILD SVG RENDERER (5 Layers: Rocket / Dino / Castle)
+       ========================================================================= */
+    const VOXEL_BUILDS = [
+      {
+        zhName: '🚀 像素小火箭',
+        enName: '🚀 Voxel Rocket',
+        layers: [
+          /* Layer 1 (bottom): Flame boosters */
+          `<rect x="26" y="84" width="14" height="12" rx="2" fill="#f97316" stroke="#c2410c" stroke-width="2"/>
+           <rect x="60" y="84" width="14" height="12" rx="2" fill="#f97316" stroke="#c2410c" stroke-width="2"/>
+           <rect x="43" y="86" width="14" height="10" rx="2" fill="#facc15" stroke="#ca8a04" stroke-width="2"/>`,
+          /* Layer 2: Red side fins & base */
+          `<rect x="18" y="66" width="16" height="18" rx="2" fill="#ef4444" stroke="#b91c1c" stroke-width="2"/>
+           <rect x="66" y="66" width="16" height="18" rx="2" fill="#ef4444" stroke="#b91c1c" stroke-width="2"/>
+           <rect x="34" y="66" width="32" height="18" rx="2" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/>`,
+          /* Layer 3: Mid white body */
+          `<rect x="32" y="48" width="36" height="18" rx="2" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
+           <rect x="38" y="54" width="24" height="6" rx="1" fill="#3b82f6"/>`,
+          /* Layer 4: Window cabin */
+          `<rect x="32" y="30" width="36" height="18" rx="2" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
+           <rect x="42" y="34" width="16" height="10" rx="3" fill="#38bdf8" stroke="#0284c7" stroke-width="2"/>`,
+          /* Layer 5 (top): Red nose cone */
+          `<rect x="36" y="18" width="28" height="12" rx="2" fill="#ef4444" stroke="#b91c1c" stroke-width="2"/>
+           <rect x="43" y="8" width="14" height="10" rx="2" fill="#ef4444" stroke="#b91c1c" stroke-width="2"/>`
+        ]
+      },
+      {
+        zhName: '🦖 像素小恐龙',
+        enName: '🦖 Voxel Dino',
+        layers: [
+          /* Layer 1: Feet */
+          `<rect x="30" y="80" width="16" height="14" rx="2" fill="#16a34a" stroke="#15803d" stroke-width="2"/>
+           <rect x="56" y="80" width="16" height="14" rx="2" fill="#16a34a" stroke="#15803d" stroke-width="2"/>`,
+          /* Layer 2: Tail & lower belly */
+          `<rect x="14" y="64" width="18" height="14" rx="2" fill="#22c55e" stroke="#15803d" stroke-width="2"/>
+           <rect x="32" y="62" width="40" height="18" rx="2" fill="#22c55e" stroke="#15803d" stroke-width="2"/>
+           <rect x="56" y="68" width="14" height="12" rx="2" fill="#fde047"/>`,
+          /* Layer 3: Upper body & tiny arm */
+          `<rect x="34" y="44" width="34" height="18" rx="2" fill="#22c55e" stroke="#15803d" stroke-width="2"/>
+           <rect x="68" y="50" width="12" height="8" rx="2" fill="#16a34a" stroke="#15803d" stroke-width="2"/>
+           <rect x="26" y="48" width="8" height="10" rx="2" fill="#f59e0b"/>`,
+          /* Layer 4: Neck & spikes */
+          `<rect x="42" y="30" width="24" height="14" rx="2" fill="#22c55e" stroke="#15803d" stroke-width="2"/>
+           <rect x="34" y="32" width="8" height="8" rx="2" fill="#f59e0b"/>`,
+          /* Layer 5: Smiling voxel head */
+          `<rect x="42" y="10" width="38" height="22" rx="3" fill="#22c55e" stroke="#15803d" stroke-width="2"/>
+           <rect x="62" y="15" width="7" height="7" rx="1" fill="#ffffff"/>
+           <rect x="65" y="17" width="4" height="4" fill="#0f172a"/>
+           <rect x="64" y="26" width="12" height="3" fill="#14532d"/>`
+        ]
+      },
+      {
+        zhName: '🏰 乐高小城堡',
+        enName: '🏰 Brick Castle',
+        layers: [
+          /* Layer 1: Base grass & gate floor */
+          `<rect x="14" y="78" width="72" height="16" rx="2" fill="#cbd5e1" stroke="#64748b" stroke-width="2"/>
+           <rect x="41" y="74" width="18" height="20" rx="3" fill="#92400e" stroke="#78350f" stroke-width="2"/>`,
+          /* Layer 2: Main castle wall */
+          `<rect x="18" y="60" width="64" height="18" rx="2" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/>
+           <rect x="41" y="64" width="18" height="14" rx="2" fill="#92400e" stroke="#78350f" stroke-width="2"/>`,
+          /* Layer 3: Side towers */
+          `<rect x="16" y="40" width="20" height="20" rx="2" fill="#f1f5f9" stroke="#64748b" stroke-width="2"/>
+           <rect x="64" y="40" width="20" height="20" rx="2" fill="#f1f5f9" stroke="#64748b" stroke-width="2"/>
+           <rect x="36" y="44" width="28" height="16" rx="2" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/>`,
+          /* Layer 4: Battlements & roofs */
+          `<rect x="14" y="28" width="24" height="12" rx="2" fill="#3b82f6" stroke="#1d4ed8" stroke-width="2"/>
+           <rect x="62" y="28" width="24" height="12" rx="2" fill="#3b82f6" stroke="#1d4ed8" stroke-width="2"/>
+           <rect x="38" y="26" width="24" height="18" rx="2" fill="#f8fafc" stroke="#64748b" stroke-width="2"/>`,
+          /* Layer 5: Central spire & golden flag */
+          `<rect x="42" y="16" width="16" height="10" rx="2" fill="#ef4444" stroke="#b91c1c" stroke-width="2"/>
+           <rect x="49" y="6" width="3" height="12" fill="#475569"/>
+           <rect x="52" y="6" width="14" height="8" rx="1" fill="#facc15" stroke="#ca8a04" stroke-width="1.5"/>`
+        ]
+      }
+    ];
+
+    function renderVoxelBuildSvg(buildIdx, filledCount) {
+      const build = VOXEL_BUILDS[buildIdx % VOXEL_BUILDS.length];
+      let inner = '';
+      for (let i = 0; i < 5; i++) {
+        const isOn = i < filledCount;
+        inner += `<g style="opacity:${isOn ? 1 : 0.14};transition:opacity 0.25s ease;">${build.layers[i]}</g>`;
+      }
+      return `<svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true">${inner}</svg>`;
+    }
+
+    /* =========================================================================
+       7. HELPER UTILITIES (Shuffle, Mistake-Weighted Selection, Date Format)
+       ========================================================================= */
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function pickWeightedItem(pool) {
+      if (!pool.length) return null;
+      let candidates = pool.filter(item => !session.usedIds.has(item.id));
+      if (!candidates.length) {
+        session.usedIds.clear();
+        candidates = pool.slice();
+      }
+      /* Prioritize recently missed items softly (weight 1 + mistakeCount * 2.5) */
+      const weights = candidates.map(item => 1 + (store.mistakes[item.id] || 0) * 2.5);
+      const total = weights.reduce((s, w) => s + w, 0);
+      let r = Math.random() * total;
+      for (let i = 0; i < candidates.length; i++) {
+        r -= weights[i];
+        if (r <= 0) {
+          session.usedIds.add(candidates[i].id);
+          return candidates[i];
+        }
+      }
+      const chosen = candidates[candidates.length - 1];
+      session.usedIds.add(chosen.id);
+      return chosen;
+    }
+
+    function recordMistake(itemId) {
+      if (!itemId) return;
+      store.mistakes[itemId] = Math.min(5, (store.mistakes[itemId] || 0) + 1);
+      saveStore();
+    }
+
+    function reduceMistake(itemId) {
+      if (!itemId || !store.mistakes[itemId]) return;
+      store.mistakes[itemId] = Math.max(0, store.mistakes[itemId] - 1);
+      if (store.mistakes[itemId] === 0) delete store.mistakes[itemId];
+      saveStore();
+    }
+
+    function formatTimestamp(date) {
+      const pad = n => String(n).padStart(2, '0');
+      return `${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+    }
+
+    function getStarsPerCoin() {
+      return typeof GAME_DATA.starsPerCoin === 'number' && GAME_DATA.starsPerCoin > 0
+        ? GAME_DATA.starsPerCoin
+        : STARS_PER_COIN;
+    }
+
+    /* =========================================================================
+       8. QUESTION GENERATORS (Chinese 3+Mix, English 3+Mix)
+       ========================================================================= */
+    function getActiveZhPool() {
+      const grp = store.prefs.zhGroup;
+      if (grp === 'all') return GAME_DATA.zh.chars;
+      if (grp === 'learned') {
+        const learned = GAME_DATA.zh.chars.filter(c => c.learned);
+        return learned.length ? learned : GAME_DATA.zh.chars;
+      }
+      const filtered = GAME_DATA.zh.chars.filter(c => c.group === grp);
+      return filtered.length ? filtered : GAME_DATA.zh.chars;
+    }
+
+    function getActiveEnPool() {
+      const grp = store.prefs.enGroup;
+      if (grp === 'all') return GAME_DATA.en.words;
+      if (grp === 'learned') {
+        const learned = GAME_DATA.en.words.filter(w => w.learned);
+        return learned.length ? learned : GAME_DATA.en.words;
+      }
+      const filtered = GAME_DATA.en.words.filter(w => w.group === grp);
+      return filtered.length ? filtered : GAME_DATA.en.words;
+    }
+
+    function generateZhQuestion(subMode) {
+      const pool = getActiveZhPool();
+      const target = pickWeightedItem(pool);
+      const allChars = GAME_DATA.zh.chars;
+
+      if (subMode === 'find') {
+        /* 3×3 九宫格：3 块相同目标核心字 + 6 块简单干扰字 */
+        const distractorPool = shuffle(
+          GAME_DATA.zh.simpleDistractors
+            .concat(allChars.map(c => c.char))
+            .filter(ch => ch !== target.char)
+        );
+        const uniqueDistractors = [];
+        for (const ch of distractorPool) {
+          if (!uniqueDistractors.includes(ch)) uniqueDistractors.push(ch);
+          if (uniqueDistractors.length === 6) break;
+        }
+        const cells = shuffle([
+          { char: target.char, isTarget: true, found: false },
+          { char: target.char, isTarget: true, found: false },
+          { char: target.char, isTarget: true, found: false },
+          ...uniqueDistractors.map(ch => ({ char: ch, isTarget: false, found: false }))
+        ]);
+
+        return {
+          lang: 'zh',
+          kind: 'zh_find',
+          itemId: target.id,
+          targetChar: target.char,
+          foundCount: 0,
+          cells,
+          speakText: `请找出全部的，${target.char}`
+        };
+      }
+
+      if (subMode === 'listen') {
+        /* 2×2 听音拍：支持单字模式 / 词语迁移 */
+        if (store.prefs.zhWordMode) {
+          const targetWord = target.words[Math.floor(Math.random() * target.words.length)];
+          const otherItems = shuffle(allChars.filter(c => c.char !== target.char));
+          const choices = [{
+            text: targetWord.text,
+            coreChar: target.char,
+            emoji: targetWord.emoji,
+            isAnswer: true
+          }];
+          const seenTexts = new Set([targetWord.text]);
+          for (const item of otherItems) {
+            const candidate = item.words.find(w => !seenTexts.has(w.text) && !w.text.includes(target.char))
+              || item.words.find(w => !seenTexts.has(w.text));
+            if (candidate) {
+              seenTexts.add(candidate.text);
+              choices.push({
+                text: candidate.text,
+                coreChar: item.char,
+                emoji: candidate.emoji,
+                isAnswer: false
+              });
+            }
+            if (choices.length === 4) break;
+          }
+          return {
+            lang: 'zh',
+            kind: 'zh_listen_word',
+            itemId: target.id,
+            answerText: targetWord.text,
+            choices: shuffle(choices),
+            speakText: `请拍一拍，${targetWord.text}`
+          };
+        } else {
+          const others = shuffle(allChars.filter(c => c.char !== target.char)).slice(0, 3);
+          const choices = shuffle([
+            { text: target.char, isAnswer: true },
+            ...others.map(o => ({ text: o.char, isAnswer: false }))
+          ]);
+          return {
+            lang: 'zh',
+            kind: 'zh_listen_char',
+            itemId: target.id,
+            answerText: target.char,
+            choices,
+            speakText: `请拍一拍，${target.char}`
+          };
+        }
+      }
+
+      /* subMode === 'build': 拼词语（跨语境填空） */
+      const puzzle = target.fill[Math.floor(Math.random() * target.fill.length)];
+      const others = shuffle(allChars.filter(c => c.char !== puzzle.answer)).slice(0, 2);
+      const choices = shuffle([
+        { char: puzzle.answer, isAnswer: true },
+        ...others.map(o => ({ char: o.char, isAnswer: false }))
+      ]);
+      const fullWord = `${puzzle.before}${puzzle.answer}${puzzle.after}`;
+
+      return {
+        lang: 'zh',
+        kind: 'zh_build',
+        itemId: target.id,
+        emoji: puzzle.emoji,
+        clue: puzzle.clue,
+        before: puzzle.before,
+        after: puzzle.after,
+        answer: puzzle.answer,
+        fullWord,
+        solved: false,
+        choices,
+        speakText: puzzle.before
+          ? `${puzzle.clue}，${puzzle.before}，什么？`
+          : `${puzzle.clue}，什么，${puzzle.after}？`
+      };
+    }
+
+    function generateEnQuestion(subMode) {
+      const pool = getActiveEnPool();
+      const allWords = GAME_DATA.en.words;
+
+      if (subMode === 'listen') {
+        const target = pickWeightedItem(pool);
+        const others = shuffle(allWords.filter(w => w.id !== target.id)).slice(0, 3);
+        const choices = shuffle([target, ...others]).map(w => ({
+          ...w,
+          isAnswer: w.id === target.id
+        }));
+        return {
+          lang: 'en',
+          kind: 'en_listen',
+          itemId: target.id,
+          answerWord: target.word,
+          choices,
+          speakText: target.word
+        };
+      }
+
+      if (subMode === 'story') {
+        const target = pickWeightedItem(pool);
+        const others = shuffle(allWords.filter(w => w.id !== target.id)).slice(0, 2);
+        const choices = shuffle([target, ...others]).map(w => ({
+          ...w,
+          isAnswer: w.id === target.id
+        }));
+        const spokenSentence = target.story.replace('____', ', hmm? ');
+        const fullSentence = target.story.replace('____', target.word);
+        return {
+          lang: 'en',
+          kind: 'en_story',
+          itemId: target.id,
+          emoji: target.emoji,
+          zh: target.zh,
+          storyTemplate: target.story,
+          answerWord: target.word,
+          fullSentence,
+          solved: false,
+          choices,
+          speakText: spokenSentence
+        };
+      }
+
+      /* subMode === 'letter': 3–5 字母高频词缺首字母或元音（全小写） */
+      let letterPool = pool.filter(w => w.letter);
+      if (!letterPool.length) letterPool = allWords.filter(w => w.letter);
+      const target = pickWeightedItem(letterPool);
+      const lData = target.letter;
+      const choices = shuffle(lData.choices).map(ch => ({
+        letter: ch.toLowerCase(),
+        isAnswer: ch.toLowerCase() === lData.missing.toLowerCase()
+      }));
+
+      return {
+        lang: 'en',
+        kind: 'en_letter',
+        itemId: target.id,
+        word: target.word.toLowerCase(),
+        zh: target.zh,
+        emoji: target.emoji,
+        mask: lData.mask.toLowerCase(),
+        missing: lData.missing.toLowerCase(),
+        solved: false,
+        choices,
+        speakText: target.word
+      };
+    }
+
+    function nextQuestion(autoSpeak = true) {
+      clearTimeout(session.nextTimer);
+      session.locked = false;
+      session.wrongStreak = 0;
+
+      const lang = store.prefs.lang;
+      if (lang === 'zh') {
+        let mode = store.prefs.zhMode;
+        if (mode === 'mix') {
+          const cycle = ['find', 'listen', 'build'];
+          mode = cycle[session.roundIndex % cycle.length];
+        }
+        session.currentQ = generateZhQuestion(mode);
+      } else {
+        let mode = store.prefs.enMode;
+        if (mode === 'mix') {
+          const cycle = ['listen', 'story', 'letter'];
+          mode = cycle[session.roundIndex % cycle.length];
+        }
+        session.currentQ = generateEnQuestion(mode);
+      }
+
+      renderProgressAndTower();
+      renderQuestion();
+
+      if (autoSpeak && session.started) {
+        SpeechFX.speak(session.currentQ.speakText, lang);
+      }
+    }
+
+    /* =========================================================================
+       9. UI RENDERING (Top Controls, Tabs, Prompt, Core Board)
+       ========================================================================= */
+    function renderShellChrome() {
+      const lang = store.prefs.lang;
+      document.body.setAttribute('data-lang', lang);
+      document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en-US';
+
+      /* Mode switcher pills */
+      const btnZh = document.getElementById('btnModeZh');
+      const btnEn = document.getElementById('btnModeEn');
+      btnZh.className = 'mode-pill' + (lang === 'zh' ? ' active-zh' : '');
+      btnEn.className = 'mode-pill' + (lang === 'en' ? ' active-en' : '');
+      btnZh.setAttribute('aria-selected', String(lang === 'zh'));
+      btnEn.setAttribute('aria-selected', String(lang === 'en'));
+
+      /* Star chest counter */
+      document.getElementById('starCountText').textContent = store.stars;
+      const chestBtn = document.getElementById('btnChest');
+      chestBtn.classList.toggle('can-redeem', store.stars >= getStarsPerCoin());
+
+      /* Mute button */
+      const btnMute = document.getElementById('btnMute');
+      btnMute.textContent = store.prefs.muted ? '🔇' : '🔊';
+      btnMute.classList.toggle('is-muted', store.prefs.muted);
+
+      /* Speak button label (Strictly Chinese-only in zh mode!) */
+      document.getElementById('btnSpeak').textContent = lang === 'zh' ? '🔊 读一读' : '🔊 Listen';
+
+      /* Group Filter Strip (with dynamic live counts for 已学习) */
+      const groupStrip = document.getElementById('groupStrip');
+      const groups = lang === 'zh' ? GAME_DATA.zh.groups : GAME_DATA.en.groups;
+      const activeGroup = lang === 'zh' ? store.prefs.zhGroup : store.prefs.enGroup;
+      const learnedCount = lang === 'zh'
+        ? GAME_DATA.zh.chars.filter(c => c.learned).length
+        : GAME_DATA.en.words.filter(w => w.learned).length;
+      groupStrip.innerHTML = groups.map(g => {
+        const label = g.id === 'learned'
+          ? (lang === 'zh' ? `✅ 已学习(${learnedCount})` : `✅ Learned(${learnedCount})`)
+          : g.label;
+        return `
+          <button class="group-chip ${g.id === activeGroup ? 'active' : ''}" type="button" data-group="${g.id}">
+            ${label}
+          </button>
+        `;
+      }).join('');
+
+      /* 4 Play Mode Tabs */
+      const gameTabs = document.getElementById('gameTabs');
+      const tabs = lang === 'zh'
+        ? [
+            { id: 'find', label: '🧱 找积木' },
+            { id: 'listen', label: '👂 听音拍' },
+            { id: 'build', label: '🧩 拼词语' },
+            { id: 'mix', label: '🎲 混合关' }
+          ]
+        : [
+            { id: 'listen', label: '👂 Listen' },
+            { id: 'story', label: '📖 Story' },
+            { id: 'letter', label: '🔤 Letters' },
+            { id: 'mix', label: '🎲 Mix' }
+          ];
+      const activeMode = lang === 'zh' ? store.prefs.zhMode : store.prefs.enMode;
+      gameTabs.innerHTML = tabs.map(t => `
+        <button class="brick-btn game-tab ${t.id === activeMode ? 'active' : ''}" type="button" data-mode="${t.id}">
+          ${t.label}
+        </button>
+      `).join('');
+
+      /* Compact Parent Status Badges */
+      const badges = document.getElementById('statusBadges');
+      if (lang === 'zh') {
+        const list = [];
+        list.push(store.prefs.redHint
+          ? '<span class="status-pill hot">红字</span>'
+          : '<span class="status-pill dark">纯黑</span>');
+        if (store.prefs.zhMode === 'listen' || store.prefs.zhMode === 'mix') {
+          list.push(store.prefs.zhWordMode
+            ? '<span class="status-pill">词语</span>'
+            : '<span class="status-pill">单字</span>');
+        }
+        badges.innerHTML = list.join('');
+      } else {
+        const list = [];
+        list.push(store.prefs.enImageMode
+          ? '<span class="status-pill">图文</span>'
+          : '<span class="status-pill dark">纯词</span>');
+        if (store.prefs.enShowZh) {
+          list.push('<span class="status-pill">释义</span>');
+        }
+        badges.innerHTML = list.join('');
+      }
+    }
+
+    function renderProgressAndTower() {
+      const track = document.getElementById('progressTrack');
+      let html = '';
+      for (let i = 0; i < ROUNDS_PER_SESSION; i++) {
+        const cls = i < session.roundIndex
+          ? `v-step filled`
+          : (i === session.roundIndex ? 'v-step current' : 'v-step');
+        html += `<div class="${cls}" data-c="${i}"></div>`;
+      }
+      track.innerHTML = html;
+      document.getElementById('progressCount').textContent = `${session.roundIndex}/${ROUNDS_PER_SESSION}`;
+
+      const build = VOXEL_BUILDS[session.towerType % VOXEL_BUILDS.length];
+      document.getElementById('towerTitle').textContent =
+        store.prefs.lang === 'zh' ? build.zhName : build.enName;
+      document.getElementById('towerSvgWrap').innerHTML =
+        renderVoxelBuildSvg(session.towerType, session.roundIndex);
+    }
+
+    function formatZhWordHtml(wordText, coreChar) {
+      /* Smart Red-Hint Rule: Only highlight core char(s) in red when redHint is ON; companion chars stay pure black */
+      return Array.from(wordText).map(ch => {
+        const isRed = store.prefs.redHint && ch === coreChar;
+        return `<span class="${isRed ? 'char-red' : 'char-black'}">${ch}</span>`;
+      }).join('');
+    }
+
+    function renderQuestion() {
+      const q = session.currentQ;
+      const promptEl = document.getElementById('promptContent');
+      const boardEl = document.getElementById('boardStage');
+      if (!q) return;
+
+      /* ---------------- CHINESE: 1. 找积木 (3x3) ---------------- */
+      if (q.kind === 'zh_find') {
+        const colorCls = store.prefs.redHint ? 'is-red' : 'is-black';
+        const charColorCls = store.prefs.redHint ? 'char-red' : 'char-black';
+        const dots = [0, 1, 2].map(i =>
+          `<span class="find-slot-dot ${i < q.foundCount ? 'done' : ''}">${i < q.foundCount ? '✓' : ''}</span>`
+        ).join('');
+
+        promptEl.innerHTML = `
+          <div class="target-char-badge ${colorCls}">${q.targetChar}</div>
+          <div class="prompt-text-wrap">
+            <div class="prompt-main">找出全部 3 块积木</div>
+            <div class="prompt-sub">已找到：<span class="find-slots">${dots}</span></div>
+          </div>
+        `;
+
+        boardEl.innerHTML = `
+          <div class="grid-3x3">
+            ${q.cells.map((cell, idx) => `
+              <button
+                class="voxel-tile ${charColorCls} ${cell.found ? 'found' : ''}"
+                type="button"
+                data-idx="${idx}"
+                ${cell.found ? 'disabled' : ''}
+              >${cell.char}</button>
+            `).join('')}
+          </div>
+        `;
+        return;
+      }
+
+      /* ---------------- CHINESE: 2. 听音拍 (2x2) ---------------- */
+      if (q.kind === 'zh_listen_char' || q.kind === 'zh_listen_word') {
+        const isWord = q.kind === 'zh_listen_word';
+        const charColorCls = store.prefs.redHint ? 'char-red' : 'char-black';
+
+        promptEl.innerHTML = `
+          <div class="prompt-emoji">👂</div>
+          <div class="prompt-text-wrap">
+            <div class="prompt-main">${isWord ? '听词语，拍正确积木' : '听读音，拍正确积木'}</div>
+            <div class="prompt-sub">${isWord ? '词语迁移挑战' : '单字辨认挑战'}</div>
+          </div>
+        `;
+
+        boardEl.innerHTML = `
+          <div class="grid-2x2">
+            ${q.choices.map((c, idx) => `
+              <button class="choice-card" type="button" data-idx="${idx}">
+                ${isWord
+                  ? `<div class="card-zh-word">${formatZhWordHtml(c.text, c.coreChar)}</div>`
+                  : `<div class="card-zh-single ${charColorCls}">${c.text}</div>`
+                }
+              </button>
+            `).join('')}
+          </div>
+        `;
+        return;
+      }
+
+      /* ---------------- CHINESE: 3. 拼词语 (Fill-in-the-Blank) ---------------- */
+      if (q.kind === 'zh_build') {
+        const pickColorCls = store.prefs.redHint ? 'char-red' : 'char-black';
+
+        promptEl.innerHTML = `
+          <div class="prompt-emoji">🧩</div>
+          <div class="prompt-text-wrap">
+            <div class="prompt-main">选积木拼出完整词语</div>
+            <div class="prompt-sub">点右侧按钮可再听提示</div>
+          </div>
+        `;
+
+        const beforeHtml = q.before
+          ? Array.from(q.before).map(ch => `<span class="slot-char">${ch}</span>`).join('')
+          : '';
+        const afterHtml = q.after
+          ? Array.from(q.after).map(ch => `<span class="slot-char">${ch}</span>`).join('')
+          : '';
+        const blankHtml = `<span id="zhSlotBlank" class="slot-blank ${q.solved ? 'filled ' + pickColorCls : ''}">${q.solved ? q.answer : '？'}</span>`;
+
+        boardEl.innerHTML = `
+          <div class="puzzle-layout">
+            <div class="scene-box">
+              <div class="scene-big-emoji">${q.emoji}</div>
+              <div class="scene-clue">${q.clue}</div>
+              <div class="word-slot-row">${beforeHtml}${blankHtml}${afterHtml}</div>
+            </div>
+            <div class="tray-3">
+              ${q.choices.map((c, idx) => `
+                <button class="brick-choice" type="button" data-idx="${idx}">
+                  <span class="zh-pick ${pickColorCls}">${c.char}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      /* ---------------- ENGLISH: 1. Listen & Tap (2x2) ---------------- */
+      if (q.kind === 'en_listen') {
+        const showImg = store.prefs.enImageMode;
+        const showZh = store.prefs.enShowZh;
+
+        promptEl.innerHTML = `
+          <div class="prompt-emoji">🎧</div>
+          <div class="prompt-text-wrap">
+            <div class="prompt-main">Listen &amp; Tap!</div>
+            <div class="prompt-sub">Tap the matching brick</div>
+          </div>
+        `;
+
+        boardEl.innerHTML = `
+          <div class="grid-2x2">
+            ${q.choices.map((c, idx) => `
+              <button class="choice-card" type="button" data-idx="${idx}">
+                ${showImg ? `<div class="card-emoji">${c.emoji}</div>` : ''}
+                <div class="card-en-word ${showImg ? '' : 'pure-only'}">${c.word}</div>
+                ${showZh ? `<div class="card-gloss">${c.zh}</div>` : ''}
+              </button>
+            `).join('')}
+          </div>
+        `;
+        return;
+      }
+
+      /* ---------------- ENGLISH: 2. Story Match (3 Choices) ---------------- */
+      if (q.kind === 'en_story') {
+        const showImg = store.prefs.enImageMode;
+        const showZh = store.prefs.enShowZh;
+        const sentenceHtml = q.storyTemplate.replace(
+          '____',
+          `<span id="enStoryBlank" class="story-blank-pill ${q.solved ? 'filled' : ''}">${q.solved ? q.answerWord : '?'}</span>`
+        );
+
+        promptEl.innerHTML = `
+          <div class="prompt-emoji">📖</div>
+          <div class="prompt-text-wrap">
+            <div class="prompt-main">Story Match</div>
+            <div class="prompt-sub">Pick the word for the story</div>
+          </div>
+        `;
+
+        boardEl.innerHTML = `
+          <div class="puzzle-layout">
+            <div class="scene-box">
+              ${showImg ? `<div class="scene-big-emoji">${q.emoji}</div>` : ''}
+              <div class="story-sentence">${sentenceHtml}</div>
+            </div>
+            <div class="tray-3">
+              ${q.choices.map((c, idx) => `
+                <button class="brick-choice" type="button" data-idx="${idx}">
+                  ${showImg ? `<span class="story-pick-emoji">${c.emoji}</span>` : ''}
+                  <span class="story-pick-word">${c.word}</span>
+                  ${showZh ? `<span class="card-gloss">${c.zh}</span>` : ''}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      /* ---------------- ENGLISH: 3. Letter Blocks (Lowercase) ---------------- */
+      if (q.kind === 'en_letter') {
+        const showImg = store.prefs.enImageMode;
+        const showZh = store.prefs.enShowZh;
+
+        promptEl.innerHTML = `
+          <div class="prompt-emoji">🔤</div>
+          <div class="prompt-text-wrap">
+            <div class="prompt-main">Letter Blocks</div>
+            <div class="prompt-sub">Tap the missing letter</div>
+          </div>
+        `;
+
+        const cellsHtml = Array.from(q.mask).map(ch => {
+          if (ch === '_') {
+            return `<span id="enLetterBlank" class="letter-cell missing ${q.solved ? 'filled' : ''}">${q.solved ? q.missing : '?'}</span>`;
+          }
+          return `<span class="letter-cell">${ch}</span>`;
+        }).join('');
+
+        boardEl.innerHTML = `
+          <div class="puzzle-layout">
+            <div class="scene-box">
+              ${showImg ? `<div class="scene-big-emoji">${q.emoji}</div>` : ''}
+              <div class="letter-word-row">${cellsHtml}</div>
+              ${showZh ? `<div class="card-gloss" style="font-size:13px;">${q.zh}</div>` : ''}
+            </div>
+            <div class="tray-3">
+              ${q.choices.map((c, idx) => `
+                <button class="brick-choice" type="button" data-idx="${idx}">
+                  <span class="letter-pick">${c.letter}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    /* =========================================================================
+       10. ANSWER HANDLING, FLYING STAR ANIMATION & ROUND COMPLETION
+       ========================================================================= */
+    function animateStarToChest(sourceEl) {
+      const chestEl = document.getElementById('btnChest');
+      if (!sourceEl || !chestEl) return;
+      const from = sourceEl.getBoundingClientRect();
+      const to = chestEl.getBoundingClientRect();
+      const star = document.createElement('div');
+      star.className = 'fly-star';
+      star.textContent = '⭐';
+      star.style.left = `${from.left + from.width / 2 - 16}px`;
+      star.style.top = `${from.top + from.height / 2 - 16}px`;
+      document.body.appendChild(star);
+
+      requestAnimationFrame(() => {
+        const dx = (to.left + to.width / 2) - (from.left + from.width / 2);
+        const dy = (to.top + to.height / 2) - (from.top + from.height / 2);
+        star.style.transform = `translate(${dx}px, ${dy}px) scale(0.45)`;
+        star.style.opacity = '0.2';
+      });
+      setTimeout(() => star.remove(), 700);
+    }
+
+    function applyWrongFeedback(btnEl) {
+      SoundFX.wrong();
+      btnEl.classList.remove('is-wrong');
+      void btnEl.offsetWidth;
+      btnEl.classList.add('is-wrong');
+      setTimeout(() => btnEl.classList.remove('is-wrong'), 480);
+
+      session.wrongStreak += 1;
+      recordMistake(session.currentQ.itemId);
+
+      /* Gentle scaffolding after 2 misses: replay speech + soft highlight on correct brick */
+      if (session.wrongStreak >= 2) {
+        SpeechFX.speak(session.currentQ.speakText, session.currentQ.lang);
+        highlightHintTarget();
+      }
+    }
+
+    function highlightHintTarget() {
+      const q = session.currentQ;
+      const board = document.getElementById('boardStage');
+      if (!q || !board) return;
+
+      if (q.kind === 'zh_find') {
+        const idx = q.cells.findIndex(c => c.isTarget && !c.found);
+        const targetBtn = board.querySelector(`[data-idx="${idx}"]`);
+        if (targetBtn) targetBtn.classList.add('is-hint');
+      } else {
+        const idx = q.choices.findIndex(c => c.isAnswer);
+        const targetBtn = board.querySelector(`[data-idx="${idx}"]`);
+        if (targetBtn) targetBtn.classList.add('is-hint');
+      }
+    }
+
+    function completeCurrentRound(sourceEl, celebrationSpeech) {
+      session.locked = true;
+      reduceMistake(session.currentQ.itemId);
+
+      /* +1 Star & update chest counter */
+      store.stars += 1;
+      session.roundIndex += 1;
+      saveStore();
+
+      SoundFX.success();
+      setTimeout(() => SoundFX.brickSnap(), 240);
+      animateStarToChest(sourceEl);
+      renderShellChrome();
+      renderProgressAndTower();
+
+      if (celebrationSpeech) {
+        SpeechFX.speak(celebrationSpeech.text, celebrationSpeech.lang);
+      }
+
+      const isSetFinished = session.roundIndex >= ROUNDS_PER_SESSION;
+      const delayMs = celebrationSpeech ? 1300 : 1050;
+
+      session.nextTimer = setTimeout(() => {
+        if (isSetFinished) {
+          openCelebrationModal();
+        } else {
+          nextQuestion(true);
+        }
+      }, delayMs);
+    }
+
+    function handleBoardClick(e) {
+      const btn = e.target.closest('[data-idx]');
+      if (!btn || session.locked || !session.currentQ) return;
+
+      const idx = Number(btn.getAttribute('data-idx'));
+      const q = session.currentQ;
+
+      /* --- Chinese 找积木 3×3 --- */
+      if (q.kind === 'zh_find') {
+        const cell = q.cells[idx];
+        if (!cell || cell.found) return;
+        if (cell.isTarget) {
+          cell.found = true;
+          q.foundCount += 1;
+          btn.classList.remove('is-hint');
+          btn.classList.add('found');
+          btn.disabled = true;
+
+          /* Update progress dots in prompt */
+          const dots = document.querySelectorAll('.find-slot-dot');
+          dots.forEach((d, i) => {
+            if (i < q.foundCount) {
+              d.classList.add('done');
+              d.textContent = '✓';
+            }
+          });
+
+          if (q.foundCount >= 3) {
+            completeCurrentRound(btn, { text: `太棒啦，${q.targetChar}`, lang: 'zh' });
+          } else {
+            SoundFX.brickSnap();
+            SpeechFX.speak(q.targetChar, 'zh');
+          }
+        } else {
+          applyWrongFeedback(btn);
+        }
+        return;
+      }
+
+      /* --- Chinese 听音拍 2×2 --- */
+      if (q.kind === 'zh_listen_char' || q.kind === 'zh_listen_word') {
+        const choice = q.choices[idx];
+        if (!choice) return;
+        if (choice.isAnswer) {
+          btn.classList.remove('is-hint');
+          btn.classList.add('correct');
+          completeCurrentRound(btn, { text: q.answerText, lang: 'zh' });
+        } else {
+          applyWrongFeedback(btn);
+        }
+        return;
+      }
+
+      /* --- Chinese 拼词语 --- */
+      if (q.kind === 'zh_build') {
+        const choice = q.choices[idx];
+        if (!choice) return;
+        if (choice.isAnswer) {
+          q.solved = true;
+          btn.classList.remove('is-hint');
+          btn.classList.add('correct');
+          const slot = document.getElementById('zhSlotBlank');
+          if (slot) {
+            slot.textContent = q.answer;
+            slot.classList.add('filled', store.prefs.redHint ? 'char-red' : 'char-black');
+          }
+          completeCurrentRound(btn, { text: q.fullWord, lang: 'zh' });
+        } else {
+          applyWrongFeedback(btn);
+        }
+        return;
+      }
+
+      /* --- English Listen & Tap 2×2 --- */
+      if (q.kind === 'en_listen') {
+        const choice = q.choices[idx];
+        if (!choice) return;
+        if (choice.isAnswer) {
+          btn.classList.remove('is-hint');
+          btn.classList.add('correct');
+          completeCurrentRound(btn, { text: `Great! ${q.answerWord}!`, lang: 'en' });
+        } else {
+          applyWrongFeedback(btn);
+        }
+        return;
+      }
+
+      /* --- English Story Match --- */
+      if (q.kind === 'en_story') {
+        const choice = q.choices[idx];
+        if (!choice) return;
+        if (choice.isAnswer) {
+          q.solved = true;
+          btn.classList.remove('is-hint');
+          btn.classList.add('correct');
+          const blank = document.getElementById('enStoryBlank');
+          if (blank) {
+            blank.textContent = q.answerWord;
+            blank.classList.add('filled');
+          }
+          completeCurrentRound(btn, { text: q.answerWord, lang: 'en' });
+        } else {
+          applyWrongFeedback(btn);
+        }
+        return;
+      }
+
+      /* --- English Letter Blocks --- */
+      if (q.kind === 'en_letter') {
+        const choice = q.choices[idx];
+        if (!choice) return;
+        if (choice.isAnswer) {
+          q.solved = true;
+          btn.classList.remove('is-hint');
+          btn.classList.add('correct');
+          const blank = document.getElementById('enLetterBlank');
+          if (blank) {
+            blank.textContent = q.missing;
+            blank.classList.add('filled');
+          }
+          /* Speak letter then joyfully speak full word */
+          completeCurrentRound(btn, { text: `${q.missing}! ${q.word}!`, lang: 'en' });
+        } else {
+          applyWrongFeedback(btn);
+        }
+      }
+    }
+
+    /* =========================================================================
+       11. 5-ROUND CELEBRATION MODAL
+       ========================================================================= */
+    function openCelebrationModal() {
+      const lang = store.prefs.lang;
+      const build = VOXEL_BUILDS[session.towerType % VOXEL_BUILDS.length];
+      const threshold = getStarsPerCoin();
+
+      document.getElementById('celebrateBuildBox').innerHTML = renderVoxelBuildSvg(session.towerType, 5);
+      if (lang === 'zh') {
+        document.getElementById('celebrateTitle').textContent = `${build.zhName}拼好啦！`;
+        const extra = store.stars >= threshold
+          ? `现在有 ${store.stars} 颗星，快去宝箱换 1 枚奖励金币吧！`
+          : `再攒 ${threshold - store.stars} 颗星就能换 1 枚实体奖励金币！`;
+        document.getElementById('celebrateSub').textContent = `本轮集齐 5 颗星星！${extra}`;
+        document.getElementById('btnCelebrateChest').textContent = '🎁 打开宝箱';
+        document.getElementById('btnNextRound').textContent = '再玩一轮 ▶';
+      } else {
+        document.getElementById('celebrateTitle').textContent = `${build.enName} Built!`;
+        const extra = store.stars >= threshold
+          ? `You have ${store.stars} stars — ready for a Gold Coin!`
+          : `${threshold - store.stars} more stars for a real Gold Coin!`;
+        document.getElementById('celebrateSub').textContent = `Awesome! +5 Stars earned! ${extra}`;
+        document.getElementById('btnCelebrateChest').textContent = '🎁 Chest';
+        document.getElementById('btnNextRound').textContent = 'Play Again ▶';
+      }
+
+      SoundFX.fanfare();
+      Confetti.launch(false, 95);
+      document.getElementById('celebrateOverlay').classList.add('open');
+    }
+
+    function startFreshSession(autoSpeak = true) {
+      session.roundIndex = 0;
+      session.usedIds.clear();
+      session.towerType = (session.towerType + 1) % VOXEL_BUILDS.length;
+      document.getElementById('celebrateOverlay').classList.remove('open');
+      nextQuestion(autoSpeak);
+    }
+
+    /* =========================================================================
+       12. PARENT SETTINGS DRAWER
+       ========================================================================= */
+    function renderParentSettings() {
+      const lang = store.prefs.lang;
+      const body = document.getElementById('settingsBody');
+      document.getElementById('settingsTitle').textContent = lang === 'zh' ? '⚙️ 家长设置' : '⚙️ Parent Settings';
+
+      const meta = GAME_DATA.notionSyncMeta || { updatedAt: '2026-12-27', source: '内置快照' };
+      const zhLearned = GAME_DATA.zh.chars.filter(c => c.learned).length;
+      const enLearned = GAME_DATA.en.words.filter(w => w.learned).length;
+
+      if (lang === 'zh') {
+        body.innerHTML = `
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-label">红字提示 / 纯黑挑战</div>
+              <div class="setting-hint">纯黑模式检验脱色后的真实识字迁移能力</div>
+            </div>
+            <div class="seg-toggle">
+              <button class="seg-opt ${store.prefs.redHint ? 'active' : ''}" type="button" data-pref="redHint" data-val="true">红字提示</button>
+              <button class="seg-opt ${!store.prefs.redHint ? 'active' : ''}" type="button" data-pref="redHint" data-val="false">纯黑挑战</button>
+            </div>
+          </div>
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-label">听音拍题型</div>
+              <div class="setting-hint">在单个汉字与双字词语迁移间切换</div>
+            </div>
+            <div class="seg-toggle">
+              <button class="seg-opt ${!store.prefs.zhWordMode ? 'active' : ''}" type="button" data-pref="zhWordMode" data-val="false">单字模式</button>
+              <button class="seg-opt ${store.prefs.zhWordMode ? 'active' : ''}" type="button" data-pref="zhWordMode" data-val="true">词语迁移</button>
+            </div>
+          </div>
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-label">已学习同步状态</div>
+              <div class="setting-hint">${meta.source}（${meta.updatedAt}）· 已学 ${zhLearned} 字</div>
+            </div>
+          </div>
+        `;
+      } else {
+        body.innerHTML = `
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-label">图文模式 / 纯词进阶</div>
+              <div class="setting-hint">纯词模式隐藏图标，训练直接认读单词</div>
+            </div>
+            <div class="seg-toggle">
+              <button class="seg-opt ${store.prefs.enImageMode ? 'active' : ''}" type="button" data-pref="enImageMode" data-val="true">图文模式</button>
+              <button class="seg-opt ${!store.prefs.enImageMode ? 'active' : ''}" type="button" data-pref="enImageMode" data-val="false">纯词进阶</button>
+            </div>
+          </div>
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-label">中文释义开关</div>
+              <div class="setting-hint">默认关闭；开启后卡片底部显示极小号中文</div>
+            </div>
+            <div class="seg-toggle">
+              <button class="seg-opt ${!store.prefs.enShowZh ? 'active' : ''}" type="button" data-pref="enShowZh" data-val="false">关闭</button>
+              <button class="seg-opt ${store.prefs.enShowZh ? 'active' : ''}" type="button" data-pref="enShowZh" data-val="true">开启</button>
+            </div>
+          </div>
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-label">已学习同步状态</div>
+              <div class="setting-hint">${meta.source}（${meta.updatedAt}）· 已学 ${enLearned} 词</div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    /* =========================================================================
+       13. STAR TREASURE CHEST & LEGO BANK REWARD SYSTEM
+       ========================================================================= */
+    function renderChestModal(showSuccessBanner = false) {
+      const threshold = getStarsPerCoin();
+      document.getElementById('chestStarsNum').textContent = store.stars;
+      document.getElementById('chestCoinsNum').textContent = store.coins;
+
+      const pct = Math.min(100, Math.round((store.stars / threshold) * 100));
+      document.getElementById('redeemBarFill').style.width = `${pct}%`;
+
+      const hintEl = document.getElementById('redeemHintText');
+      const redeemBtn = document.getElementById('btnOpenRedeemConfirm');
+
+      if (store.stars >= threshold) {
+        hintEl.textContent = `已攒满 ${threshold} 颗星！可以兑换实体奖励金币啦！`;
+        redeemBtn.textContent = `🪙 兑换 1 枚奖励金币（-${threshold} ★）`;
+        redeemBtn.style.display = 'inline-flex';
+      } else {
+        const need = threshold - store.stars;
+        hintEl.textContent = `再攒 ${need} 颗星就能换 1 枚奖励金币`;
+        redeemBtn.style.display = 'none';
+      }
+
+      const banner = document.getElementById('redeemSuccessBanner');
+      banner.classList.toggle('show', showSuccessBanner);
+
+      /* Render latest 10 logs */
+      const logList = document.getElementById('logList');
+      if (!store.logs.length) {
+        logList.innerHTML = '<li class="log-empty">还没有兑换记录，加油攒星星吧！</li>';
+      } else {
+        logList.innerHTML = store.logs.map(entry => `<li class="log-item">${entry}</li>`).join('');
+      }
+    }
+
+    function executeRedeemCoin() {
+      const threshold = getStarsPerCoin();
+      if (store.stars < threshold) return;
+
+      store.stars -= threshold;
+      store.coins += 1;
+      const entry = `${formatTimestamp(new Date())} · 兑换 +1 枚奖励金币`;
+      store.logs.unshift(entry);
+      if (store.logs.length > 10) store.logs.length = 10;
+      saveStore();
+
+      document.getElementById('redeemConfirmOverlay').classList.remove('open');
+      renderShellChrome();
+      renderChestModal(true);
+      document.getElementById('logPanel').style.display = 'flex';
+
+      SoundFX.coin();
+      Confetti.launch(true, 100);
+      SpeechFX.speak('兑换成功！请找爸爸妈妈领取一枚实体奖励金币放进小钱包！', 'zh');
+    }
+
+    function openMathLockForClearLogs() {
+      const a = 4 + Math.floor(Math.random() * 5); // 4..8
+      const b = 3 + Math.floor(Math.random() * 6); // 3..8
+      session.mathAnswer = a + b;
+      document.getElementById('mathQuestionText').textContent = `${a} + ${b} = ?`;
+
+      const opts = shuffle([
+        session.mathAnswer,
+        session.mathAnswer + 2,
+        Math.max(1, session.mathAnswer - 1)
+      ]);
+      document.getElementById('mathChoices').innerHTML = opts.map(n => `
+        <button class="brick-btn" type="button" data-math="${n}">${n}</button>
+      `).join('');
+      document.getElementById('mathLockOverlay').classList.add('open');
+    }
+
+    /* =========================================================================
+       14. OPTIONAL ASYNC EXTERNAL flashcards.json & notion-learned.json LOADER
+       -------------------------------------------------------------------------
+       支持两种免改 HTML 的自动更新方式（并自动写入 localStorage 供离线回退）：
+       1) 同目录放完整 flashcards.json -> 整体替换词库（适合扩充 #20+ 汉字 / #22+ 英文）
+       2) 同目录放轻量 notion-learned.json（由 GitHub Actions 定时从 Notion 导出）：
+          {
+            "updatedAt": "2026-12-27 20:00",
+            "learnedZhChars": ["石", "水", "门", "火", "车", "春", "夏"],
+            "masteredZhChars": ["石"],
+            "learnedEnTitles": ["雪山树屋的敲门声｜Snowy Treehouse", "..."]
+          }
+       ========================================================================= */
+    function applyNotionProgressOverlay(progress, sourceLabel) {
+      if (!progress || typeof progress !== 'object') return false;
+      let changed = false;
+      if (Array.isArray(progress.learnedZhChars)) {
+        const set = new Set(progress.learnedZhChars);
+        const mSet = new Set(Array.isArray(progress.masteredZhChars) ? progress.masteredZhChars : []);
+        GAME_DATA.zh.chars.forEach(c => {
+          c.learned = set.has(c.char);
+          c.mastered = mSet.has(c.char);
+        });
+        changed = true;
+      }
+      if (Array.isArray(progress.learnedEnThemes) || Array.isArray(progress.learnedEnWords)) {
+        const themeSet = new Set(Array.isArray(progress.learnedEnThemes) ? progress.learnedEnThemes : []);
+        const wordSet = new Set(Array.isArray(progress.learnedEnWords) ? progress.learnedEnWords : []);
+        GAME_DATA.en.words.forEach(w => {
+          w.learned = themeSet.has(w.themeKey) || wordSet.has(w.word);
+        });
+        changed = true;
+      }
+      if (changed) {
+        GAME_DATA.notionSyncMeta = {
+          updatedAt: progress.updatedAt || formatTimestamp(new Date()),
+          source: sourceLabel || '在线已同步'
+        };
+      }
+      return changed;
+    }
+
+    async function fetchJsonQuiet(url, timeoutMs = 1800) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, { cache: 'no-store', signal: controller.signal });
+        clearTimeout(timer);
+        if (!res.ok) return null;
+        return await res.json();
+      } catch (e) {
+        clearTimeout(timer);
+        return null;
+      }
+    }
+
+    async function tryLoadExternalData() {
+      /* 先应用本地已缓存的最近一次 Notion 进度（离线秒开也能用最新进度） */
+      if (store.cachedNotionProgress) {
+        applyNotionProgressOverlay(store.cachedNotionProgress, '离线缓存同步');
+        renderShellChrome();
+      }
+
+      /* file:// 协议直接跳过网络请求，保证零报错 */
+      if (window.location.protocol !== 'http:' && window.location.protocol !== 'https:') return;
+
+      const fullData = await fetchJsonQuiet(EXTERNAL_DATA_URL);
+      if (fullData && fullData.zh && Array.isArray(fullData.zh.chars) && fullData.en && Array.isArray(fullData.en.words)) {
+        GAME_DATA = fullData;
+        renderShellChrome();
+        if (session.started) nextQuestion(false);
+      }
+
+      const progress = await fetchJsonQuiet(NOTION_PROGRESS_URL);
+      if (progress && applyNotionProgressOverlay(progress, '在线自动同步')) {
+        store.cachedNotionProgress = progress;
+        saveStore();
+        renderShellChrome();
+        if (session.started) nextQuestion(false);
+      }
+    }
+
+    /* =========================================================================
+       15. EVENT BINDING & BOOTSTRAP
+       ========================================================================= */
+    function bindEvents() {
+      /* 1-Tap Audio Unlock Start Button */
+      document.getElementById('btnStartPlay').addEventListener('click', () => {
+        SoundFX.unlock();
+        SoundFX.brickSnap();
+        session.started = true;
+        document.getElementById('startOverlay').classList.remove('open');
+        nextQuestion(true);
+      });
+
+      /* Dual-Mode Switcher */
+      document.getElementById('btnModeZh').addEventListener('click', () => {
+        if (store.prefs.lang === 'zh') return;
+        SoundFX.click();
+        SpeechFX.stop();
+        store.prefs.lang = 'zh';
+        saveStore();
+        session.usedIds.clear();
+        renderShellChrome();
+        nextQuestion(true);
+      });
+
+      document.getElementById('btnModeEn').addEventListener('click', () => {
+        if (store.prefs.lang === 'en') return;
+        SoundFX.click();
+        SpeechFX.stop();
+        store.prefs.lang = 'en';
+        saveStore();
+        session.usedIds.clear();
+        renderShellChrome();
+        nextQuestion(true);
+      });
+
+      /* Group Filter Click */
+      document.getElementById('groupStrip').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-group]');
+        if (!btn) return;
+        SoundFX.click();
+        const grp = btn.getAttribute('data-group');
+        if (store.prefs.lang === 'zh') store.prefs.zhGroup = grp;
+        else store.prefs.enGroup = grp;
+        saveStore();
+        session.usedIds.clear();
+        renderShellChrome();
+        nextQuestion(true);
+      });
+
+      /* Play Mode Tab Click */
+      document.getElementById('gameTabs').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-mode]');
+        if (!btn) return;
+        SoundFX.click();
+        const mode = btn.getAttribute('data-mode');
+        if (store.prefs.lang === 'zh') store.prefs.zhMode = mode;
+        else store.prefs.enMode = mode;
+        saveStore();
+        session.usedIds.clear();
+        renderShellChrome();
+        nextQuestion(true);
+      });
+
+      /* Global Mute Toggle */
+      document.getElementById('btnMute').addEventListener('click', () => {
+        store.prefs.muted = !store.prefs.muted;
+        saveStore();
+        if (store.prefs.muted) SpeechFX.stop();
+        else SoundFX.click();
+        renderShellChrome();
+      });
+
+      /* Big Replay Speech Button */
+      document.getElementById('btnSpeak').addEventListener('click', () => {
+        SoundFX.click();
+        if (session.currentQ) {
+          SpeechFX.speak(session.currentQ.speakText, session.currentQ.lang);
+        }
+      });
+
+      /* Core Board Click Delegation */
+      document.getElementById('boardStage').addEventListener('click', handleBoardClick);
+
+      /* Parent Settings Drawer */
+      document.getElementById('btnSettings').addEventListener('click', () => {
+        SoundFX.click();
+        renderParentSettings();
+        document.getElementById('settingsOverlay').classList.add('open');
+      });
+      document.getElementById('btnCloseSettings').addEventListener('click', () => {
+        SoundFX.click();
+        document.getElementById('settingsOverlay').classList.remove('open');
+      });
+      document.getElementById('settingsOverlay').addEventListener('click', (e) => {
+        if (e.target === e.currentTarget) {
+          document.getElementById('settingsOverlay').classList.remove('open');
+        }
+      });
+      document.getElementById('settingsBody').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-pref]');
+        if (!btn) return;
+        SoundFX.click();
+        const key = btn.getAttribute('data-pref');
+        const val = btn.getAttribute('data-val') === 'true';
+        const prev = store.prefs[key];
+        store.prefs[key] = val;
+        saveStore();
+        renderParentSettings();
+        renderShellChrome();
+
+        /* Re-render current question immediately (or regenerate if switching single/word mode) */
+        if (key === 'zhWordMode' && prev !== val && (store.prefs.zhMode === 'listen' || store.prefs.zhMode === 'mix')) {
+          nextQuestion(true);
+        } else {
+          renderQuestion();
+        }
+      });
+
+      /* Star Treasure Chest Modal */
+      document.getElementById('btnChest').addEventListener('click', () => {
+        SoundFX.click();
+        renderChestModal(false);
+        document.getElementById('chestOverlay').classList.add('open');
+      });
+      document.getElementById('btnCloseChest').addEventListener('click', () => {
+        SoundFX.click();
+        document.getElementById('chestOverlay').classList.remove('open');
+      });
+      document.getElementById('chestOverlay').addEventListener('click', (e) => {
+        if (e.target === e.currentTarget) {
+          document.getElementById('chestOverlay').classList.remove('open');
+        }
+      });
+
+      document.getElementById('btnToggleLogs').addEventListener('click', () => {
+        SoundFX.click();
+        const panel = document.getElementById('logPanel');
+        panel.style.display = panel.style.display === 'none' ? 'flex' : 'none';
+      });
+
+      /* Redeem Secondary Confirmation */
+      document.getElementById('btnOpenRedeemConfirm').addEventListener('click', () => {
+        SoundFX.click();
+        const threshold = getStarsPerCoin();
+        document.getElementById('redeemConfirmDesc').textContent =
+          `确定扣除 ${threshold} 颗星星，兑换 1 枚实体奖励金币吗？`;
+        document.getElementById('redeemConfirmOverlay').classList.add('open');
+      });
+      document.getElementById('btnCancelRedeem').addEventListener('click', () => {
+        SoundFX.click();
+        document.getElementById('redeemConfirmOverlay').classList.remove('open');
+      });
+      document.getElementById('btnDoRedeem').addEventListener('click', executeRedeemCoin);
+
+      /* Clear Logs Math Lock */
+      document.getElementById('btnAskClearLogs').addEventListener('click', () => {
+        SoundFX.click();
+        openMathLockForClearLogs();
+      });
+      document.getElementById('btnCloseMathLock').addEventListener('click', () => {
+        SoundFX.click();
+        document.getElementById('mathLockOverlay').classList.remove('open');
+      });
+      document.getElementById('mathChoices').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-math]');
+        if (!btn) return;
+        const val = Number(btn.getAttribute('data-math'));
+        if (val === session.mathAnswer) {
+          SoundFX.brickSnap();
+          store.logs = [];
+          saveStore();
+          document.getElementById('mathLockOverlay').classList.remove('open');
+          renderChestModal(false);
+        } else {
+          SoundFX.wrong();
+          btn.classList.add('is-wrong');
+          setTimeout(() => btn.classList.remove('is-wrong'), 450);
+        }
+      });
+
+      /* 5-Round Celebration Buttons */
+      document.getElementById('btnNextRound').addEventListener('click', () => {
+        SoundFX.brickSnap();
+        startFreshSession(true);
+      });
+      document.getElementById('btnCelebrateChest').addEventListener('click', () => {
+        SoundFX.click();
+        session.roundIndex = 0;
+        session.usedIds.clear();
+        session.towerType = (session.towerType + 1) % VOXEL_BUILDS.length;
+        document.getElementById('celebrateOverlay').classList.remove('open');
+        nextQuestion(false);
+        renderChestModal(false);
+        document.getElementById('chestOverlay').classList.add('open');
+      });
+    }
+
+    /* Initial Boot */
+    bindEvents();
+    renderShellChrome();
+    nextQuestion(false);
+    tryLoadExternalData();
+  </script>
+</body>
+</html>

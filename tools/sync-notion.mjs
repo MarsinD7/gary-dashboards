@@ -42,6 +42,11 @@ export const DATABASES = {
     databaseId: process.env.NOTION_DB_MUSIC || "43c54584-e153-815a-a99b-f3e96ac50ac8",
     dataSourceId: process.env.NOTION_DS_MUSIC || "43c54584-e153-81ea-966d-000bb0b4ad8a",
   },
+  flashcards: {
+    label: "Learning Resources｜学习资源",
+    databaseId: process.env.NOTION_DB_FLASHCARDS || "43354584-e153-8102-94b3-de0e53c11d81",
+    dataSourceId: process.env.NOTION_DS_FLASHCARDS || "43354584-e153-8151-9d58-000bc86de17a",
+  },
 };
 
 // ---------- Notion property extractors ----------
@@ -1053,6 +1058,117 @@ async function writeJson(filePath, data) {
   await writeFile(filePath, JSON.stringify(data, null, 2) + "\n", "utf8");
 }
 
+const FLASHCARD_EN_THEME_MATCHERS = [
+  { key: "snowy-treehouse", pageId: "43954584e153817884faddea46032d96", pattern: /snowy\s*treehouse|雪山树屋/i },
+  { key: "steam-train", pageId: "43954584e15381a19316e2f1652de909", pattern: /steam\s*train|蒸汽火车/i },
+  { key: "sky-island", pageId: "43954584e153810587cedd5a70b9ef3f", pattern: /sky\s*island|浮空岛/i },
+  { key: "citywalk", pageId: "43954584e15381429b21d69f25266b52", pattern: /citywalk|漫步奇遇/i },
+  { key: "thailand-trip", pageId: "43954584e1538115b036c28d5976a84c", pattern: /thailand|热带之旅/i },
+  { key: "space-station", pageId: "43a54584e1538114b413f6ce19a5bf16", pattern: /space\s*station|空间站/i },
+  { key: "deep-sea", pageId: "43a54584e15381749747f4a6217fcda9", pattern: /submarine|深海潜艇/i },
+  { key: "dino-fossil", pageId: "43a54584e15381429abdc7cec42cd505", pattern: /dino\s*fossil|恐龙化石/i },
+  { key: "robot-workshop", pageId: "43a54584e15381ae88a7ceda18388949", pattern: /robot\s*gadget|机器人维修/i },
+  { key: "time-machine", pageId: "43a54584e1538161bc43cd716e9a4207", pattern: /time\s*machine|时光机/i },
+  { key: "concert-night", pageId: "43a54584e1538148816ac86818296096", pattern: /mayday|stadium|演唱会/i },
+  { key: "volcano-lava", pageId: "43c54584e15381e3bc71d29bcea52ea3", pattern: /volcano|火山岩浆/i },
+  { key: "pirate-island", pageId: "43c54584e15381feb9ddfeac3cd91737", pattern: /pirate|海盗宝藏/i },
+  { key: "arctic-polar", pageId: "43c54584e1538127ac8ff8a7547f0d18", pattern: /arctic|极地/i },
+  { key: "treehouse-jungle", pageId: "43c54584e15381bcbfcefa51bcbf602b", pattern: /treehouse\s*jungle|森林树屋/i },
+  { key: "candy-factory", pageId: "43c54584e15381a7942ecacf264b6f81", pattern: /candy\s*factory|甜品魔法/i },
+  { key: "market-trip", pageId: "43f54584e15381bcae3ad41b9c90b157", pattern: /trip\s*to\s*the\s*market|超市小帮手/i },
+  { key: "kitchen-chef", pageId: "43f54584e1538116b6fff8db214ecf41", pattern: /kitchen\s*chef|小厨房/i },
+  { key: "farm-day", pageId: "43f54584e15381438701e559dd7970ac", pattern: /farm\s*day|小农场/i },
+  { key: "fire-truck", pageId: "43f54584e15381e9aefcff561921b184", pattern: /fire\s*truck|消防车/i },
+  { key: "rainy-day", pageId: "43f54584e1538103bbbfc4271566207c", pattern: /rainy\s*day|踩水坑/i },
+];
+
+function formatShanghaiMinute(isoStr) {
+  const date = new Date(isoStr || Date.now());
+  if (Number.isNaN(date.getTime())) return String(isoStr || "").slice(0, 16).replace("T", " ");
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Shanghai",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(date);
+  const pick = (t) => parts.find((p) => p.type === t)?.value || "00";
+  return `${pick("year")}-${pick("month")}-${pick("day")} ${pick("hour")}:${pick("minute")}`;
+}
+
+export function transformFlashcardsProgress(pages, syncedAt) {
+  const learnedZh = [];
+  const masteredZh = [];
+  const learnedEn = [];
+  const masteredEn = [];
+  const seenZhL = new Set();
+  const seenZhM = new Set();
+  const seenEnL = new Set();
+  const seenEnM = new Set();
+
+  for (const page of pages || []) {
+    const props = page?.properties || {};
+    const moduleName = getSelect(props["学习模块"]);
+    const isLearned = getCheckbox(props["已学习"]);
+    const isMastered = getCheckbox(props["已掌握"]);
+    if (!isLearned && !isMastered) continue;
+
+    if (moduleName === "中文识字") {
+      const coreText = getText(props["核心字"]);
+      const chars = coreText.match(/[\u4e00-\u9fff]/g) || [];
+      for (const ch of chars) {
+        if ((isLearned || isMastered) && !seenZhL.has(ch)) {
+          seenZhL.add(ch);
+          learnedZh.push(ch);
+        }
+        if (isMastered && !seenZhM.has(ch)) {
+          seenZhM.add(ch);
+          masteredZh.push(ch);
+        }
+      }
+      continue;
+    }
+
+    if (moduleName === "英文学习") {
+      const cleanId = String(page?.id || "").replace(/-/g, "").toLowerCase();
+      const titleText = `${getText(props["材料"])} ${getText(props["主题"])}`;
+      const matched = FLASHCARD_EN_THEME_MATCHERS.find(
+        (m) => (cleanId && m.pageId === cleanId) || m.pattern.test(titleText)
+      );
+      if (matched) {
+        if ((isLearned || isMastered) && !seenEnL.has(matched.key)) {
+          seenEnL.add(matched.key);
+          learnedEn.push(matched.key);
+        }
+        if (isMastered && !seenEnM.has(matched.key)) {
+          seenEnM.add(matched.key);
+          masteredEn.push(matched.key);
+        }
+      }
+    }
+  }
+
+  return {
+    payload: {
+      version: 1,
+      updatedAt: formatShanghaiMinute(syncedAt),
+      syncedAt,
+      learnedZhChars: learnedZh,
+      masteredZhChars: masteredZh,
+      learnedEnThemes: learnedEn,
+      masteredEnThemes: masteredEn,
+    },
+    stats: {
+      totalPages: Array.isArray(pages) ? pages.length : 0,
+      learnedZh: learnedZh.length,
+      masteredZh: masteredZh.length,
+      learnedEnThemes: learnedEn.length,
+    },
+  };
+}
+
 export function buildCatalogMeta({ syncedAt, succeeded = [], failed = [], previousMeta = null }) {
   const hasSuccess = succeeded.length > 0;
   const updatedAt = hasSuccess ? syncedAt : (previousMeta?.updatedAt || syncedAt);
@@ -1121,6 +1237,17 @@ async function runSync(siteDir = DEFAULT_SITE_DIR) {
             const { payload, stats } = transformSpire(pages, catalogs.spireCards, syncedAt);
             return { payload: sanitizePublicSpirePayload(payload), stats };
           },
+        },
+      ],
+    },
+    {
+      name: "flashcards",
+      db: DATABASES.flashcards,
+      outputs: [
+        {
+          label: "flashcards (desensitized learned progress)",
+          out: path.join(siteDir, "flashcards", "notion-learned.json"),
+          transform: (pages) => transformFlashcardsProgress(pages, syncedAt),
         },
       ],
     },
