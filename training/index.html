@@ -6,11 +6,11 @@
   <meta name="theme-color" content="#F5F3EE">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="description" content="模块化力量训练手册 V3：方案 C 按部位单练与上下肢四练双切换、逐组 kg×次 记录与精准加重提醒、腿脚足踝专项、68 动作图示、消耗结算与 Notion 同步。">
-  <title>力量训练手册 · V3</title>
+  <meta name="description" content="模块化力量训练手册：方案 C 按部位单练与上下肢四练双切换、逐组 kg×次 记录与精准加重提醒、腿脚足踝专项、75 动作图示、消耗结算与 Notion 同步。">
+  <title>力量训练手册</title>
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
   <link rel="manifest" href="./manifest.json">
-  <link rel="stylesheet" href="./style.css?v=train7">
+  <link rel="stylesheet" href="./style.css?v=train8">
 </head>
 <body>
   <header class="masthead">
@@ -20,7 +20,7 @@
           <span class="brand-index" aria-hidden="true">09</span>
           <span class="brand-titles">
             <h1>力量训练手册</h1>
-            <span class="brand-meta">V3 · 逐组记录 · 消耗结算 · Notion 同步</span>
+            <span class="brand-meta">逐组记录 · 消耗结算 · Notion 同步</span>
           </span>
         </a>
       </div>
@@ -96,7 +96,7 @@
       </div>
     </section>
 
-    <!-- 视图二：59 动作标准图鉴 -->
+    <!-- 视图二：75 动作标准图鉴 -->
     <section id="view-library" class="view-panel" role="tabpanel" aria-labelledby="tab-library" hidden>
       <div class="section-intro">
         <div>
@@ -189,11 +189,11 @@
           <h3>云端同步、JSON 备份与真离线使用</h3>
           <span class="mono-sub" id="cache-detail">检查缓存状态中…</span>
         </div>
-        <p class="backup-desc">训练记录优先写入本机浏览器（地库断网照常打卡），联网登录右下角个人 Google 账号后自动同步到私有云端 Firestore。也可随时导出 JSON 备份（兼容导入 V1/V2/V3 备份）或下载单文件离线版。</p>
+        <p class="backup-desc">训练记录优先写入本机浏览器（地库断网照常打卡），联网登录右下角个人 Google 账号后自动同步到私有云端 Firestore。也可随时导出 JSON 备份（兼容导入历史备份）或下载单文件离线版。</p>
         <div class="backup-buttons">
           <button type="button" class="btn-solid" id="btn-export">导出完整备份 JSON</button>
           <button type="button" class="btn-outline" id="btn-import">导入备份 JSON</button>
-          <a class="btn-outline" id="btn-offline-download" href="./training-offline.html" download="gary-strength-v3-offline.html">下载单文件离线版</a>
+          <a class="btn-outline" id="btn-offline-download" href="./training-offline.html" download="gary-strength-offline.html">下载单文件离线版</a>
           <button type="button" class="btn-ghost" id="btn-refresh-cache" hidden>更新离线缓存</button>
           <input type="file" id="import-file" accept=".json,application/json" hidden>
         </div>
@@ -202,8 +202,8 @@
 
       <details class="credits-box">
         <summary>图示来源、修改说明与开源许可</summary>
-        <p>63 组常规力量、挂片器械、手臂孤立、核心与跑者下肢分帧图示源自 <a href="https://github.com/bryllim/workout-guide" target="_blank" rel="noopener">Workout Guide（Bryl Lim）</a>，其中部分首帧源自 <a href="https://github.com/everkinetic/data" target="_blank" rel="noopener">Everkinetic</a>，遵循 <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a> 许可。本手册基于原图做统一纸底炭墨线透明适配与无损 WebP 压缩（原版署名为 <a href="https://github.com/bryllim/workout-guide/blob/aac599224bb9780305239607ef98540b7e0ce389/ATTRIBUTION.md" target="_blank" rel="noopener">ATTRIBUTION.md</a>）。</p>
-        <p>「靠墙胫骨前肌抬脚尖」「短足足弓激活与单腿稳」「史密斯机上斜卧推」「双杠臂屈伸」「45° 罗马椅背伸」5 组线稿为本手册按同画风制作的配套图示（合计 68 动作、202 帧）。</p>
+        <p>69 组常规力量、挂片器械、手臂孤立、核心与跑者下肢分帧图示源自 <a href="https://github.com/bryllim/workout-guide" target="_blank" rel="noopener">Workout Guide（Bryl Lim）</a>，其中部分首帧源自 <a href="https://github.com/everkinetic/data" target="_blank" rel="noopener">Everkinetic</a>，遵循 <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a> 许可。本手册基于原图做统一纸底炭墨线透明适配与无损 WebP 压缩（原版署名为 <a href="https://github.com/bryllim/workout-guide/blob/aac599224bb9780305239607ef98540b7e0ce389/ATTRIBUTION.md" target="_blank" rel="noopener">ATTRIBUTION.md</a>）。</p>
+        <p>「靠墙胫骨前肌抬脚尖」「短足足弓激活与单腿稳」「史密斯机上斜卧推」「双杠臂屈伸」「45° 罗马椅背伸」「摆臂深蹲机（V-Squat）」6 组线稿为本手册按同画风制作的配套图示（合计 75 动作、223 帧）。</p>
       </details>
     </section>
   </main>
@@ -257,7 +257,7 @@
         </div>
         <div class="swap-chips" id="swap-chips"></div>
         <div class="swap-all-row">
-          <label for="swap-any-select" id="swap-any-label">或从全部 68 个动作中指定</label>
+          <label for="swap-any-select" id="swap-any-label">或从全部 75 个动作中指定</label>
           <select id="swap-any-select"></select>
         </div>
       </div>
@@ -371,9 +371,9 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <script defer src="../shared/notion-sync.js?v=train7"></script>
-  <script defer src="./data.js?v=train7"></script>
-  <script defer src="./state-core.js?v=train7"></script>
-  <script defer src="./app.js?v=train7"></script>
+  <script defer src="../shared/notion-sync.js?v=train8"></script>
+  <script defer src="./data.js?v=train8"></script>
+  <script defer src="./state-core.js?v=train8"></script>
+  <script defer src="./app.js?v=train8"></script>
 </body>
 </html>
