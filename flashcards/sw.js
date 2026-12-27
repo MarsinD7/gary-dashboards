@@ -1,7 +1,11 @@
 /* 积木闪卡游乐场 · 离线全缓存 Service Worker */
 const CACHE_PREFIX = 'voxel-arcade-';
-const CACHE_NAME = 'voxel-arcade-v1-cdaae9cd2f1a';
+const CACHE_NAME = 'voxel-arcade-island-461b07520252';
 const CORE_ASSETS = [
+  "./assets/family.js",
+  "./assets/island.css",
+  "./assets/island.js",
+  "./assets/island/cues.js",
   "./",
   "./index.html",
   "./manifest.json",
@@ -13,6 +17,29 @@ const OPTIONAL_ASSETS = [
   "./notion-learned.json"
 ];
 const MEDIA_ASSETS = [
+  "./assets/island/battleground.webp",
+  "./assets/island/build0.webp",
+  "./assets/island/build1.webp",
+  "./assets/island/build2.webp",
+  "./assets/island/build3.webp",
+  "./assets/island/cars.webp",
+  "./assets/island/cars2.webp",
+  "./assets/island/cavern.webp",
+  "./assets/island/foes.webp",
+  "./assets/island/friends.webp",
+  "./assets/island/gems.webp",
+  "./assets/island/gems2.webp",
+  "./assets/island/heroes.webp",
+  "./assets/island/island.mp3",
+  "./assets/island/rescue.webp",
+  "./assets/island/speedway.webp",
+  "./assets/island/valley.webp",
+  "./assets/island/welcome.webp",
+  "./assets/island/words1.webp",
+  "./assets/island/words2.webp",
+  "./assets/island/words3.webp",
+  "./assets/island/words4.webp",
+  "./assets/island/words5.webp",
   "./assets/sprites/build_castle__lego.webp",
   "./assets/sprites/build_castle__mc.webp",
   "./assets/sprites/build_dino__lego.webp",

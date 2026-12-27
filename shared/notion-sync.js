@@ -811,7 +811,7 @@
           if (state.dashboard === "training") {
             await pullLive({ fresh: false, showFeedback: false });
             await flushQueue({ interactive: false });
-          } else if (state.dashboard !== "maoku") {
+          } else if (state.dashboard !== "maoku" && state.dashboard !== "flashcards") {
             await flushQueue({ interactive: false });
             await pullLive({ fresh: false, showFeedback: false });
           }
@@ -1664,6 +1664,18 @@
 
   global.GaryNotionSync = {
     API_BASE,
+    // Flashcards draws its own controls in the parent drawer. It needs
+    // authentication only, without the generic dashboard widget or journal.
+    connectFlashcards(onAuthChange) {
+      state.dashboard = "flashcards";
+      state.handlers = { onAuthChange };
+      return initFirebase();
+    },
+    syncFlashcards(action, payload) {
+      if (state.dashboard !== "flashcards" || !state.user || state.authorized !== true ||
+          !["album", "mastery"].includes(action)) throw Error("请先登录家长账号");
+      return apiRequest("POST", "/api/flashcards/" + action, payload);
+    },
     journalReady: () => Boolean(liveUser && liveUser === state.user && state.authorized === true),
     freshJournal: async (target) => {
       if (!liveUser || liveUser !== state.user || state.authorized !== true) {
