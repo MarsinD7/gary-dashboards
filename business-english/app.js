@@ -189,6 +189,7 @@
     flashIndex: 0,
     flashRevealed: false,
     flashStats: { done: 0, review: 0, todo: 0 },
+    grades: new Map(),
   };
 
   function entryKey(entry) {
@@ -197,7 +198,7 @@
 
   function readLocalMastery() {
     try {
-      const raw = JSON.parse(localStorage.getItem(MASTERY_STORAGE_KEY) || "{}");
+      const raw = JSON.parse(window.GaryNotionSync.readStored(MASTERY_STORAGE_KEY) || "{}");
       return raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
     } catch {
       return {};
@@ -206,7 +207,7 @@
 
   function saveLocalMastery() {
     try {
-      localStorage.setItem(MASTERY_STORAGE_KEY, JSON.stringify(localMastery));
+      window.GaryNotionSync.saveStored(MASTERY_STORAGE_KEY, JSON.stringify(localMastery));
     } catch {
       // ignore
     }
@@ -214,7 +215,7 @@
 
   function readCustomTerms() {
     try {
-      const raw = JSON.parse(localStorage.getItem(CUSTOM_TERMS_KEY) || "[]");
+      const raw = JSON.parse(window.GaryNotionSync.readStored(CUSTOM_TERMS_KEY) || "[]");
       return Array.isArray(raw) ? raw.filter((x) => x && x.term && x.collection) : [];
     } catch {
       return [];
@@ -223,7 +224,7 @@
 
   function saveCustomTerms() {
     try {
-      localStorage.setItem(CUSTOM_TERMS_KEY, JSON.stringify(customLocalEntries));
+      window.GaryNotionSync.saveStored(CUSTOM_TERMS_KEY, JSON.stringify(customLocalEntries));
     } catch {
       // ignore
     }
@@ -273,6 +274,7 @@
   }
 
   function showToast(msg) {
+    if (window.GaryNotionSync.hasStorageError()) msg = "本机存储失败，请在离开前导出记录";
     const node = el("toast");
     node.textContent = msg;
     node.hidden = false;
@@ -631,8 +633,8 @@
     let deck = inCol.filter((e) => {
       if (state.flashGroup && e.group !== state.flashGroup) return false;
       const m = effectiveMastery(e);
-      if (state.flashScope === "due") return m !== "已掌握";
-      if (state.flashScope === "待学" || state.flashScope === "复习中") return m === state.flashScope;
+      if (state.flashScope === "due" || state.flashScope === "quick") return m !== "已掌握";
+      if (MASTERY_CYCLE.includes(state.flashScope)) return m === state.flashScope;
       return true;
     });
     if (shuffle) {
@@ -642,6 +644,11 @@
         [deck[i], deck[j]] = [deck[j], deck[i]];
       }
     }
+    if (state.flashScope === "quick") {
+      const last = e => Date.parse(localMastery[entryKey(e)]?.updated || e.updated) || 0;
+      deck = deck.sort((a,b) => Number(effectiveMastery(b) === "复习中") - Number(effectiveMastery(a) === "复习中") || last(a) - last(b)).slice(0,10);
+    }
+    state.grades.clear();
     state.flashDeck = deck;
     state.flashIndex = 0;
     state.flashRevealed = false;
@@ -658,7 +665,7 @@
     if (!deck.length) {
       el("flashCounter").textContent = "0 / 0";
       stage.innerHTML = `<div class="empty-state">
-        <h3 style="margin:0 0 8px;font-family:var(--serif)">这一组已经全部掌握啦</h3>
+        <h3 style="margin:0 0 8px;font-family:var(--serif)">这个范围内暂无词卡</h3>
         <p style="margin:0 0 16px">可以切到「当前词集全部」复习巩固，或换一个主题继续刷。</p>
         <button type="button" class="btn-solid" id="flashSwitchAll">刷当前词集全部</button>
       </div>`;
@@ -677,7 +684,7 @@
         <div>
           <span class="editorial-tag">SESSION COMPLETE</span>
           <h3 style="font:700 1.65rem/1.3 var(--serif);margin:6px 0 10px">本轮闪卡自测完成</h3>
-          <p style="color:var(--muted);margin:0 0 18px">本轮共复习 ${deck.length} 张 · 标为已掌握 ${state.flashStats.done} · 放进复习中 ${state.flashStats.review} · 仍待学 ${state.flashStats.todo}</p>
+          <p style="color:var(--muted);margin:0 0 18px">本轮已评分 ${state.grades.size} 张 · 跳过 ${deck.length - state.grades.size} 张 · 标为已掌握 ${state.flashStats.done} · 放进复习中 ${state.flashStats.review} · 仍待学 ${state.flashStats.todo}</p>
           <button type="button" class="btn-solid" id="flashRestartBtn">↻ 再来一轮（随机重排）</button>
         </div>
       </div>`;
@@ -689,6 +696,7 @@
     }
 
     const card = deck[state.flashIndex];
+    window.GaryNav?.remember({collection:state.collection, scope:state.flashScope, key:entryKey(card)});
     const m = effectiveMastery(card);
     const mClass = m === "已掌握" ? "mastery-done" : m === "复习中" ? "mastery-review" : "mastery-todo";
     el("flashCounter").textContent = `${state.flashIndex + 1} / ${deck.length}`;
@@ -749,9 +757,10 @@
   function gradeFlashcard(nextMastery) {
     const card = state.flashDeck[state.flashIndex];
     if (!card) return;
-    if (nextMastery === "已掌握") state.flashStats.done++;
-    else if (nextMastery === "复习中") state.flashStats.review++;
-    else state.flashStats.todo++;
+    state.grades.set(entryKey(card), nextMastery);
+    const values = [...state.grades.values()];
+    const count = grade => values.filter(v => v === grade).length;
+    state.flashStats = { done:count("已掌握"), review:count("复习中"), todo:count("待学") };
 
     setMastery(card, nextMastery, true);
     state.flashIndex++;
@@ -815,8 +824,8 @@
       pill.addEventListener("click", () => {
         state.masteryFilter = pill.dataset.masteryPill;
         if (state.mode === "flashcard") {
-          state.flashScope = state.masteryFilter || "due";
-          el("flashScope").value = state.flashScope === "已掌握" ? "all" : state.flashScope;
+          state.flashScope = state.masteryFilter || "all";
+          el("flashScope").value = state.flashScope;
           rebuildFlashDeck(false);
         }
         renderCurrentView();
@@ -1035,7 +1044,12 @@
       saveCustomTerms();
     }
     populateGroupSelects();
-    if (state.mode === "flashcard") rebuildFlashDeck(false);
+    if (state.mode === "flashcard") {
+      if (state.flashDeck.length && (state.flashIndex || state.flashRevealed || state.grades.size)) {
+        const byKey = new Map(allEntries().map(e => [entryKey(e), e]));
+        state.flashDeck = state.flashDeck.map(old => byKey.get(entryKey(old)) || old);
+      } else rebuildFlashDeck(false);
+    }
     renderCurrentView();
   }
 
@@ -1058,7 +1072,20 @@
   renderCurrentView();
   loadPublicCatalog();
 
+  window.GaryNav?.connect(task => {
+    if (!task.key || !allEntries().some(item => entryKey(item) === task.key)) return;
+    state.collection = task.collection;
+    state.mode = "flashcard";
+    state.flashScope = task.scope;
+    el("flashScope").value = task.scope;
+    populateGroupSelects();
+    rebuildFlashDeck();
+    state.flashIndex = Math.max(0, state.flashDeck.findIndex(card => entryKey(card) === task.key));
+    renderCurrentView();
+  });
   window.GaryNotionSync?.register("business-english", {
+    onScopeChange() { customLocalEntries=readCustomTerms(); localMastery=readLocalMastery(); renderCurrentView(); },
+    onDiscard(op) { delete localMastery[entryKey(op)]; saveLocalMastery(); renderCurrentView(); },
     onLiveState: (payload) => applyEntriesPayload(payload, true),
     onAuthChange: () => updateCollectionChrome(),
   });

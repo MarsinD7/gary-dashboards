@@ -110,6 +110,14 @@ function clampRating10(value) {
   return Math.round(num * 100) / 100;
 }
 
+function readingProgress(patch, existing = "") {
+  const text = String(patch.progressText ?? existing).trim();
+  if (!Object.hasOwn(patch, "progress")) return text;
+  const pct = Math.max(0, Math.min(100, Math.round(Number(patch.progress) || 0)));
+  const note = text.replace(/^\d{1,3}\s*%\s*(?:[·|｜,，]\s*)?/, "").trim();
+  return [pct ? pct + "%" : "", note].filter(Boolean).join(" · ");
+}
+
 function parsePercent(text) {
   const m = String(text || "").match(/(\d{1,3})\s*%/);
   if (!m) return 0;
@@ -401,8 +409,8 @@ function transformBooksLibrary(pages, baseBooks, syncedAt) {
 
     let id = normPageId ? byNotionId.get(normPageId) || "" : "";
     if (!id && rawSiteId && byId.has(rawSiteId)) id = rawSiteId;
-    if (!id && zh) id = byTitle.get(normalizeKey(zh)) || "";
-    if (!id && en) id = byTitle.get(normalizeKey(en)) || "";
+    if (!id && !rawSiteId.startsWith("custom-") && zh) id = byTitle.get(normalizeKey(zh)) || "";
+    if (!id && !rawSiteId.startsWith("custom-") && en) id = byTitle.get(normalizeKey(en)) || "";
 
     const rawStatus = getSelect(props["阅读状态"]);
     const status = BOOK_STATUS_TO_FRONT[rawStatus] || "unknown";
@@ -464,7 +472,8 @@ function transformBooksLibrary(pages, baseBooks, syncedAt) {
       pageIndex.set(id, meta);
     } else {
       const title = zh || en;
-      const extraId = normPageId ? `notion-${normPageId.slice(0, 12)}` : `notion-${normalizeKey(title).slice(0, 20)}`;
+      const extraId = /^custom-[\w-]+$/.test(rawSiteId) ? rawSiteId :
+        normPageId ? `notion-${normPageId.slice(0, 12)}` : `notion-${normalizeKey(title).slice(0, 20)}`;
       const rawPartition = getSelect(props["阅读分区"]);
       const partition = VALID_BOOK_PARTITIONS.has(rawPartition) ? rawPartition : "文学与人文";
       const author = getText(props["作者"]) || "作者待补充";
@@ -545,6 +554,7 @@ function transformBooksLibrary(pages, baseBooks, syncedAt) {
 function transformCosmic(pages, catalogBooks, syncedAt) {
   const knownIds = new Set(catalogBooks.map((b) => b.id));
   const byTitle = new Map();
+  const extraBooks = [];
   for (const book of catalogBooks) {
     if (book.title) byTitle.set(normalizeKey(book.title), book.id);
     if (book.en) byTitle.set(normalizeKey(book.en), book.id);
@@ -568,7 +578,14 @@ function transformCosmic(pages, catalogBooks, syncedAt) {
     if (zh) pageByTitle.set(normalizeKey(zh), meta);
     if (en) pageByTitle.set(normalizeKey(en), meta);
 
-    let id = knownIds.has(rawId) ? rawId : "";
+    const custom = /^custom-[0-9a-f-]{36}$/.test(rawId) && getSelect(props["阅读分区"]) === "科幻";
+    if (custom) extraBooks.push({
+      id: rawId, title: zh || en, en, author: getText(props["作者"]),
+      year: getNumber(props["首次出版年份"]), series: getText(props["系列"]),
+      description: getText(props["无剧透简介"]), tags: getMultiSelect(props["题材标签"]),
+      updated: getUpdated(page) || syncedAt
+    });
+    let id = knownIds.has(rawId) || custom ? rawId : "";
     if (!id && zh) id = byTitle.get(normalizeKey(zh)) || "";
     if (!id && en) id = byTitle.get(normalizeKey(en)) || "";
     if (!id) continue;
@@ -601,7 +618,7 @@ function transformCosmic(pages, catalogBooks, syncedAt) {
   }
 
   return {
-    payload: { version: 1, source: "notion-live", syncedAt, records },
+    payload: { version: 1, source: "notion-live", syncedAt, records, extraBooks },
     pageIndex,
     pageByTitle,
   };
@@ -712,7 +729,8 @@ function transformMusicLibrary(pages, baseTracks, syncedAt) {
     if (track.notionId) byNotionId.set(normalizeUuid(track.notionId), track.id);
     if (track.appleId) byAppleId.set(String(track.appleId).trim(), track.id);
     if (track.title && track.artist) {
-      byTitleArtist.set(`${normalizeKey(track.title)}::${normalizeKey(track.artist)}`, track.id);
+      const key = `${normalizeKey(track.title)}::${normalizeKey(track.artist)}`;
+      byTitleArtist.set(key, byTitleArtist.has(key) ? null : track.id);
     }
   }
 
@@ -731,9 +749,9 @@ function transformMusicLibrary(pages, baseTracks, syncedAt) {
 
     const appleId = getText(props["Apple ID"]);
     let id = normPageId ? byNotionId.get(normPageId) || "" : "";
-    if (!id && appleId) id = byAppleId.get(appleId) || "";
+    if (appleId) id = byAppleId.get(appleId) || "";
     if (!id && appleId && byId.has(`am-${appleId}`)) id = `am-${appleId}`;
-    if (!id && title && artist) {
+    if (!id && !appleId && title && artist) {
       id = byTitleArtist.get(`${normalizeKey(title)}::${normalizeKey(artist)}`) || "";
     }
 
@@ -770,7 +788,9 @@ function transformMusicLibrary(pages, baseTracks, syncedAt) {
       updatedAt,
     };
     if (title && artist) {
-      pageByTitle.set(`${normalizeKey(title)}::${normalizeKey(artist)}`, meta);
+      const key = `${normalizeKey(title)}::${normalizeKey(artist)}`;
+      if (pageByTitle.has(key)) pageByTitle.set(key, { ambiguous: true });
+      else pageByTitle.set(key, meta);
     }
     if (title && !pageByTitle.has(normalizeKey(title))) {
       pageByTitle.set(normalizeKey(title), meta);
@@ -778,6 +798,7 @@ function transformMusicLibrary(pages, baseTracks, syncedAt) {
 
     const rec = {
       pageId,
+      appleId,
       status,
       preference,
       favorite,
@@ -846,7 +867,7 @@ function transformMusicLibrary(pages, baseTracks, syncedAt) {
   }
 
   return {
-    payload: { version: 1, source: "notion-live", syncedAt, records, extraTracks },
+    payload: { version: 1, source: "notion-live", strictTrackIds:true, syncedAt, records, extraTracks },
     pageIndex,
     pageByTitle,
   };
@@ -1124,15 +1145,8 @@ export function buildNotionPatch(dashboard, patch, existingMeta = {}) {
     if (Object.hasOwn(patch, "rating")) {
       properties["个人评分（10分）"] = numberProp(clampRating10(patch.rating));
     }
-    if (Object.hasOwn(patch, "progressText")) {
-      properties["当前进度"] = richTextProp(patch.progressText, 2000);
-    } else if (Object.hasOwn(patch, "progress")) {
-      const p = Number(patch.progress);
-      if (Number.isFinite(p) && p > 0 && p < 100) {
-        properties["当前进度"] = richTextProp(`${Math.round(p)}%`, 2000);
-      } else if (p === 0 && patch.status !== "reading") {
-        properties["当前进度"] = richTextProp("", 2000);
-      }
+    if (Object.hasOwn(patch, "progressText") || Object.hasOwn(patch, "progress")) {
+      properties["当前进度"] = richTextProp(readingProgress(patch, existingMeta.rawProgress), 2000);
     }
     if (Object.hasOwn(patch, "review")) {
       properties["读后感"] = richTextProp(patch.review, 12000);
@@ -1181,15 +1195,8 @@ export function buildNotionPatch(dashboard, patch, existingMeta = {}) {
       const num = Number(patch.rating);
       properties["个人评分（10分）"] = numberProp(num > 0 ? clampRating10(num) : null);
     }
-    if (Object.hasOwn(patch, "progress")) {
-      const p = Number(patch.progress);
-      if (patch.status === "reading" && Number.isFinite(p) && p > 0) {
-        properties["当前进度"] = richTextProp(`${Math.min(99, Math.round(p))}%`, 2000);
-      } else if (patch.status === "read" || p === 0) {
-        if (existingMeta.rawProgress && /^\d{1,3}%$/.test(existingMeta.rawProgress.trim())) {
-          properties["当前进度"] = richTextProp("", 2000);
-        }
-      }
+    if (Object.hasOwn(patch, "progressText") || Object.hasOwn(patch, "progress")) {
+      properties["当前进度"] = richTextProp(readingProgress(patch, existingMeta.rawProgress), 2000);
     }
     if (Object.hasOwn(patch, "review")) {
       properties["读后感"] = richTextProp(patch.review, 12000);
@@ -1394,6 +1401,7 @@ export function buildNotionCreateProperties(dashboard, item) {
         : "文学与人文";
     properties["阅读分区"] = selectProp(partition);
 
+    if ("progress" in item || "progressText" in item) properties["当前进度"] = richTextProp(readingProgress(item), 2000);
     const statusMap = dashboard === "cosmic" ? COSMIC_STATUS_TO_NOTION : BOOK_STATUS_TO_NOTION;
     const status = statusMap[item.status] || "想读";
     properties["阅读状态"] = selectProp(status);
@@ -1701,3 +1709,21 @@ export function detectFieldConflicts(dashboard, patch, before, liveRecord) {
   return conflicts;
 }
 
+
+export function resolveTrack({ pageIndex, pageByTitle }, op) {
+  const item = { ...op.item, ...op };
+  const appleId = String(item.appleId || "").trim();
+  const hint = normalizeUuid(item.pageId || "");
+  const match = appleId ? pageIndex.get("aid:" + appleId) : pageIndex.get(item.id);
+  const page = hint && [...pageIndex.values()].find(row => normalizeUuid(row.pageId) === hint);
+  const key = `${normalizeKey(item.title)}::${normalizeKey(item.artist)}`;
+  const named = item.title && item.artist && pageByTitle.get(key);
+  if (hint && (!page || (match && normalizeUuid(match.pageId) !== hint) ||
+      (appleId && page.appleId && page.appleId !== appleId))) {
+    throw Object.assign(new Error("歌曲版本与页面不一致，请刷新后重试"), { status: 409 });
+  }
+  if (match || page) return match || page;
+  if (appleId) return null;
+  if (named?.ambiguous) throw Object.assign(new Error("歌曲有多个版本，请指定页面"), { status: 409 });
+  return named || null;
+}

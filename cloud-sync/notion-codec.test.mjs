@@ -7,6 +7,7 @@ import {
   detectFieldConflicts,
   extractLiveRecordByPageId,
   transformDashboard,
+  resolveTrack,
 } from "./notion-codec.mjs";
 
 test("chunkRichText splits long reviews cleanly within Notion 2000-char limit", () => {
@@ -628,3 +629,39 @@ test("P1-7: date properties read, patch, clear to null, and omit empty dates on 
 
 
 
+
+test("combined book progress survives edits from both readers and an empty note", () => {
+  const progress = props => props["当前进度"].rich_text[0]?.text.content || "";
+  assert.equal(progress(buildNotionPatch("books",{progress:45,progressText:""})), "45%");
+  assert.equal(progress(buildNotionPatch("books",{progress:45,progressText:"45% · 第三章"})), "45% · 第三章");
+  assert.equal(progress(buildNotionPatch("cosmic",{progress:50},{rawProgress:"45% · 第三章"})), "50% · 第三章");
+  assert.equal(progress(buildNotionCreateProperties("books",{title:"book",progress:60,progressText:"第五章"})), "60% · 第五章");
+});
+
+const notionText = plain_text => ({rich_text:[{plain_text}]});
+test("a custom sci-fi book returns its stable identity, metadata, dates and percentage", () => {
+  const id = "custom-76543210-1234-5555-8888-555555555555";
+  const page = {id:"abc",properties:{
+    "阅读分区":{select:{name:"科幻"}}, "历史站点书目 ID":notionText(id),
+    "中文名":notionText("书名"), "阅读状态":{select:{name:"阅读中"}},
+    "开始日期":{date:{start:"2027-01-02"}}, "当前进度":notionText("45% · 第三章")
+  }};
+  for (const name of ["cosmic","books"]) {
+    const data = transformDashboard(name,[page],{[name]:[{id:"other",title:"书名"}]},"").payload;
+    assert.equal(data.extraBooks[0].id,id);
+    const rec = data.records[id] || data.extraBooks[0].initialRecord;
+    assert.equal(rec.startDate,"2027-01-02");
+    assert.equal(rec.progress,45);
+  }
+});
+test("distinct Apple IDs and ambiguous title/artist pairs cannot overwrite another track", () => {
+  const page = (id,aid) => ({id,properties:{"曲目":notionText("Same"),"艺人":notionText("Artist"),"Apple ID":notionText(aid)}});
+  const library = [{id:"track",appleId:"123",title:"Same",artist:"Artist"}];
+  const view = transformDashboard("music",[page("p1","456"),page("p2","789")],{music:library},"");
+  assert.equal(view.payload.records.track,undefined);
+  const op = {...library[0]};
+  assert.equal(resolveTrack(view,op),null);
+  assert.equal(resolveTrack(view,{...op,appleId:"456"}).pageId,"p1");
+  assert.throws(()=>resolveTrack(view,{...op,pageId:"p1"}),/版本/);
+  assert.throws(()=>resolveTrack(view,{...op,appleId:""}),/多个版本/);
+});

@@ -2396,3 +2396,5 @@ code {
   min-width: 0;
 }
 
+
+.btn[hidden] { display: none !important; }

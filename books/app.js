@@ -119,6 +119,7 @@
   }
 
   function showToast(msg) {
+    if (window.GaryNotionSync.hasStorageError()) msg = "本机存储失败，请在离开前导出记录";
     const region = document.getElementById('toastRegion');
     if (!region) return;
     const el = document.createElement('div');
@@ -133,7 +134,7 @@
   // ==================== Storage & 3-Layer Merge ====================
   function loadLocalStore() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const raw = window.GaryNotionSync.readStored(STORAGE_KEY);
       if (!raw) return { version: 1, records: {}, customBooks: [] };
       const parsed = JSON.parse(raw);
       return {
@@ -148,7 +149,7 @@
 
   function saveLocalStore() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.localStore));
+      window.GaryNotionSync.saveStored(STORAGE_KEY, JSON.stringify(state.localStore));
     } catch {
       showToast('浏览器本地存储已满，请先导出 JSON 备份');
     }
@@ -158,24 +159,22 @@
     const base = DATA.books.slice();
     const seenIds = new Set(base.map((b) => b.id));
     const seenNotion = new Set(base.map((b) => b.notionId).filter(Boolean));
-    const seenTitles = new Set(base.map((b) => normalizeTitle(b.title)));
+
 
     for (const eb of state.notionSync.extraBooks || []) {
       if (!eb || !eb.title) continue;
-      if (seenIds.has(eb.id) || (eb.notionId && seenNotion.has(eb.notionId)) || seenTitles.has(normalizeTitle(eb.title))) {
+      if (seenIds.has(eb.id) || (eb.notionId && seenNotion.has(eb.notionId))) {
         continue;
       }
       seenIds.add(eb.id);
       if (eb.notionId) seenNotion.add(eb.notionId);
-      seenTitles.add(normalizeTitle(eb.title));
       base.push(eb);
     }
 
     for (const cb of state.localStore.customBooks || []) {
       if (!cb || !cb.title) continue;
-      if (seenIds.has(cb.id) || seenTitles.has(normalizeTitle(cb.title))) continue;
+      if (seenIds.has(cb.id)) continue;
       seenIds.add(cb.id);
-      seenTitles.add(normalizeTitle(cb.title));
       base.push(cb);
     }
 
@@ -267,9 +266,8 @@
 
     if (!window.GaryNotionSync.journalReady()) {
       rec.reason = rec.review = '';
-    } else if (notionRec) {
-      rec.reason = notionRec.reason || '';
-      rec.review = notionRec.review || '';
+    } else if (isLocalOverride && typeof localRec.shelf === 'string') {
+      shelf = localRec.shelf;
     }
     return {
       ...book,
@@ -312,12 +310,29 @@
     return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
   }
 
+  function chapterNote(value) {
+    return String(value || '').replace(/^\d{1,3}\s*%\s*(?:[·|｜,，]\s*)?/, '').trim();
+  }
+
   function updateBookRecord(bookId, rawPatch) {
     const all = getAllLibraryBooks();
     const book = all.find((b) => b.id === bookId);
     if (!book) return;
     const current = getBookEffective(book).record;
     const patch = { ...rawPatch };
+    if ('progress' in patch || 'progressText' in patch) {
+      const text = patch.progressText ?? current.progressText;
+      const pct = patch.progress || Number(patch.progressText?.match(/^(\d{1,3})\s*%/)?.[1] || 0);
+      patch.progress = patch.status === 'read' ? 100 : Math.min(100, Math.round(pct));
+      if (patch.progress === 100 && patch.status === 'reading') patch.status = 'read';
+      if (patch.progress > 0 && ['unknown','want'].includes(patch.status)) {
+        patch.status = patch.progress === 100 ? 'read' : 'reading';
+      }
+      patch.progressText = [patch.progress ? patch.progress + '%' : '', chapterNote(text)].filter(Boolean).join(' · ');
+      if (!state.backfillMode && patch.status === 'reading' && patch.progress !== current.progress) {
+        patch.lastExperienceDate = todayLocalIso();
+      }
+    }
 
     // P1-7: auto-record 开始日期 (on -> reading, if empty) and 结束日期 (on -> read, if empty), unless backfillMode is on
     if (!state.backfillMode) {
@@ -346,7 +361,7 @@
       next.progress = 100;
     }
     const {review: privateReview, reason: privateReason, ...publicRecord} = next;
-    state.localStore.records[bookId] = publicRecord;
+    state.localStore.records[bookId] = window.GaryNotionSync.journalReady() ? next : publicRecord;
     const live = state.notionSync.records[bookId];
     if (live && window.GaryNotionSync.journalReady()) {
       if ('review' in patch) live.review = privateReview;
@@ -362,7 +377,7 @@
     for (const k of Object.keys(remotePatch)) {
       if (Object.hasOwn(current, k)) before[k] = current[k];
     }
-    const pageId = book.notionId || state.notionSync.records[book.id]?.pageId || '';
+    const pageId = state.notionSync.records[book.id]?.pageId || book.notionId || '';
     const ext = buildExternalRatingMeta(book);
     window.GaryNotionSync?.push('books', {
       id: book.id,
@@ -606,7 +621,9 @@
   function renderHeaderAndStats(books) {
     const total = books.length;
     const readCount = books.filter((b) => b.record.status === 'read').length;
-    const readingBooks = books.filter((b) => b.record.status === 'reading');
+    const readingBooks = books.filter(b => b.record.status === 'reading').sort((a, b) =>
+      parseTimestamp(b.record.lastExperienceDate || b.record.updated) - parseTimestamp(a.record.lastExperienceDate || a.record.updated) ||
+      parseTimestamp(b.record.updated) - parseTimestamp(a.record.updated));
     const favCount = books.filter((b) => b.record.favorite).length;
     const shelfCount = books.filter((b) => b.shelf).length;
     const notedCount = books.filter((b) => (b.record.review || '').trim() || (b.record.reason || '').trim()).length;
@@ -635,7 +652,13 @@
     const readingCard = document.getElementById('btnContinueReading');
     const readingTitleEl = document.getElementById('readingShortcutTitle');
     const readingMetaEl = document.getElementById('readingShortcutMeta');
-    const currentReading = readingBooks[0] || books.find((b) => b.record.status === 'want') || books[0];
+    const currentReading = readingBooks[0] || books.find((b) => b.record.status === 'want');
+    if (!currentReading && readingCard) {
+      delete readingCard.dataset.bookId;
+      readingCard.querySelector('.shortcut-kicker').textContent = '书库';
+      readingTitleEl.textContent = '从书库选一本';
+      readingMetaEl.textContent = '标为在读，之后可从这里继续 →';
+    }
     if (currentReading && readingCard) {
       readingCard.dataset.bookId = currentReading.id;
       const kicker = readingCard.querySelector('.shortcut-kicker');
@@ -1594,6 +1617,7 @@
     if (!book) return;
 
     state.activeModalBookId = book.id;
+    window.GaryNav?.remember(book.id);
     state.activeModalIsDiscovery = isDiscovery;
 
     const tone = getTone(book.partition);
@@ -1709,7 +1733,7 @@
             </label>
             <label class="field">
               <span class="field-label">进度备注 / 当前章节</span>
-              <input type="text" name="progressText" placeholder="例如：读到第 3 章 / 45%" value="${esc(rec.progressText || '')}">
+              <input type="text" name="progressText" placeholder="章节备注，如第 3 章" value="${esc(chapterNote(rec.progressText))}">
             </label>
           </div>
 
@@ -1884,6 +1908,7 @@
           submitPatch.endDate = edEl.value || '';
         }
         updateBookRecord(book.id, submitPatch);
+        if (window.GaryNotionSync.hasStorageError()) return;
         dlg.close();
         showToast(`已保存《${book.title}》的阅读记录`);
       });
@@ -1904,7 +1929,8 @@
       <div><strong>Notion 自动同步：</strong>${esc(syncInfo)}</div>
       <div><strong>本机 localStorage 改动：</strong>${overrideCount} 条书籍记录覆盖</div>
     `;
-    document.getElementById('backupModal').showModal();
+    const dialog = document.getElementById('backupModal');
+    if (!dialog.open) dialog.showModal();
   }
 
   function downloadFile(filename, content, mime) {
@@ -1919,13 +1945,17 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  function exportJsonBackup() {
+  function exportJsonBackup(full = false) {
+    if (full && (!window.GaryNotionSync.journalReady() || !state.notionSync.loaded)) return showToast('请先登录并完成同步');
+    const books = getMergedLibrary();
     const payload = {
-      version: 1,
+      version: 2, full,
       exportedAt: new Date().toISOString(),
       source: 'gary-reading-library',
-      records: state.localStore.records,
-      customBooks: state.localStore.customBooks,
+      records: full ? Object.fromEntries(books.filter(b => state.localStore.records[b.id] || state.notionSync.records[b.id])
+        .map(b => [b.id, {...b.record, shelf:b.shelf, pageId:state.notionSync.records[b.id]?.pageId}])) : state.localStore.records,
+      customBooks: full ? [...state.notionSync.extraBooks, ...state.localStore.customBooks] : state.localStore.customBooks,
+      pending: window.GaryNotionSync.getQueue('books'),
     };
     const stamp = new Date().toISOString().slice(0, 10);
     downloadFile(`reading-library-backup-${stamp}.json`, JSON.stringify(payload, null, 2), 'application/json;charset=utf-8');
@@ -1966,28 +1996,39 @@
     reader.onload = () => {
       try {
         const parsed = JSON.parse(String(reader.result || ''));
-        if (!parsed || typeof parsed !== 'object') throw new Error('invalid');
-        const incomingRecs = parsed.records && typeof parsed.records === 'object' ? parsed.records : {};
-        let mergedCount = 0;
-        for (const [id, rec] of Object.entries(incomingRecs)) {
-          if (!rec || typeof rec !== 'object') continue;
-          const cur = state.localStore.records[id];
-          if (!cur || parseTimestamp(rec.updated) >= parseTimestamp(cur.updated)) {
-            state.localStore.records[id] = rec;
-            mergedCount += 1;
-          }
+        if (parsed?.source !== 'gary-reading-library' || ![1,2].includes(parsed.version) ||
+            !Array.isArray(parsed.customBooks) || !parsed.records || Array.isArray(parsed.records) ||
+            typeof parsed.records !== 'object') throw new Error();
+        const additions = new Map();
+        const current = new Map(getMergedLibrary().map(b => [b.id, b.record]));
+        for (const b of parsed.customBooks) {
+          if (!/^(custom|notion)-[\w-]+$/.test(b?.id) || typeof b.title !== 'string') throw new Error();
+          if (current.has(b.id)) continue;
+          additions.set(b.id, {...b, links: (Array.isArray(b.links) ? b.links : []).filter(link => /^https?:\/\//i.test(link?.url)),
+            tags: Array.isArray(b.tags) ? b.tags : [], isCustom:true});
         }
-        const incomingCustom = Array.isArray(parsed.customBooks) ? parsed.customBooks : [];
-        const existingIds = new Set(state.localStore.customBooks.map((c) => c.id));
-        let addedCustom = 0;
-        for (const cb of incomingCustom) {
-          if (cb && cb.id && cb.title && !existingIds.has(cb.id)) {
-            state.localStore.customBooks.push(cb);
-            existingIds.add(cb.id);
-            addedCustom += 1;
-          }
+        const rows = Object.entries(parsed.records).filter(([id, rec]) => {
+          if (!rec || typeof rec !== 'object' || !Object.hasOwn(STATUS_META, rec.status)) throw new Error();
+          if (!current.has(id)) return additions.has(id);
+          const latest = current.get(id).updated;
+          return !latest || parseTimestamp(rec.updated) > parseTimestamp(latest);
+        });
+        if ((parsed.full || parsed.customBooks.some(b => b.initialRecord?.review || b.initialRecord?.reason || b.shelf) || rows.some(([,r]) => r.reason || r.review || r.shelf)) && !window.GaryNotionSync.journalReady()) {
+          return showToast('含私人记录，请登录并完成同步后恢复');
         }
+        const mergedCount = rows.length, addedCustom = additions.size;
+        if (!confirm(`合并 ${mergedCount} 条记录，新增 ${addedCustom} 本书。跳过较新或相同记录，保留导入前快照，不自动上传。`)) return;
+        if (!window.GaryNotionSync.saveStored('books.beforeImport', JSON.stringify(state.localStore))) return;
+        state.localStore.customBooks.push(...additions.values());
+        for (const [id, rec] of rows) state.localStore.records[id] = rec;
         saveLocalStore();
+        window.GaryNotionSync.offerUndo('books.beforeImport', document.getElementById('undoImport'),
+          () => state.localStore, snapshot => {
+            state.localStore = snapshot;
+            saveLocalStore();
+            renderAll();
+            openBackupModal();
+          });
         renderAll();
         openBackupModal();
         showToast(`导入成功：合并 ${mergedCount} 条记录、新增 ${addedCustom} 本自建书`);
@@ -2029,12 +2070,13 @@
     document.getElementById('btnContinueReading').addEventListener('click', (e) => {
       const id = e.currentTarget.dataset.bookId;
       if (id) openBookModal(id, false);
+      else document.getElementById('libraryGrid').scrollIntoView();
     });
     document.getElementById('btnGoRecommend').addEventListener('click', () => setView('recommend'));
     document.getElementById('btnQuickTriage').addEventListener('click', () => {
       state.libraryFilter.status = 'unknown';
       state.libraryFilter.partition = 'all';
-      state.libraryFilter.limit = PAGE_SIZE;
+      state.libraryFilter.limit = 10;
       renderAll();
       document.getElementById('libraryGrid').scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
@@ -2355,6 +2397,8 @@
       const partition = addForm.elements.partition.value || '科幻';
       const yearRaw = addForm.elements.year.value.trim();
       const year = yearRaw ? Number(yearRaw) : null;
+      const same = getAllLibraryBooks().find(b => normalizeTitle(b.title) === normalizeTitle(title));
+      if (same && !confirm(`已有同名书《${same.title}》 · ${same.author} · ${same.year || '年份未知'}。仍单独加入这个版本吗？`)) return;
       const status = addForm.elements.status.value || 'want';
       const dbScoreRaw = addForm.elements.doubanScore.value.trim();
       const dbUrl = addForm.elements.doubanUrl.value.trim();
@@ -2421,7 +2465,7 @@
       state.localStore.customBooks.push(newBook);
       state.localStore.records[id] = { ...newBook.initialRecord };
       saveLocalStore();
-      addModal.close();
+      if (!window.GaryNotionSync.hasStorageError()) addModal.close();
       renderAll();
 
       const ext = buildExternalRatingMeta(newBook);
@@ -2463,14 +2507,15 @@
     backupModal.addEventListener('click', (e) => {
       if (e.target === backupModal) backupModal.close();
     });
-    document.getElementById('btnExportJson').addEventListener('click', exportJsonBackup);
+    document.getElementById('btnExportJson').addEventListener('click', () => exportJsonBackup(true));
+    document.getElementById('btnExportLocal').addEventListener('click', () => exportJsonBackup());
     document.getElementById('btnExportMd').addEventListener('click', exportMarkdownJournal);
     document.getElementById('importJsonInput').addEventListener('change', (e) => {
       handleImportJson(e.target.files?.[0]);
       e.target.value = '';
     });
     document.getElementById('btnResetLocal').addEventListener('click', () => {
-      if (!confirm('确定清除当前浏览器的本地记录覆盖与自建书目，并以 Notion / 初始快照为准恢复吗？建议先导出 JSON 备份。')) return;
+      if (!window.GaryNotionSync.clearLocalQueue('books')) return;
       state.localStore = { version: 1, records: {}, customBooks: [] };
       saveLocalStore();
       backupModal.close();
@@ -2518,7 +2563,15 @@
   const initialHash = window.location.hash.replace(/^#/, '');
   setView(initialHash || 'library', false);
   renderAll();
+  window.GaryNav?.connect(openBookModal);
   window.GaryNotionSync?.register('books', {
+    onScopeChange() { state.localStore=loadLocalStore(); renderAll(); },
+    onDiscard({id}) {
+      delete state.localStore.records[id];
+      saveLocalStore();
+      renderAll();
+      if (state.activeModalBookId === id && document.querySelector('dialog[open] #modalReviewTextarea')) openBookModal(id);
+    },
     onLiveState: applyNotionPayload,
     onSynced: ({ op, result }) => {
       if (result?.pageId && op?.id) {

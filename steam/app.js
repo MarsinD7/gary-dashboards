@@ -140,7 +140,7 @@ function updateSyncFooter(customMessage) {
 }
 function readRecords() {
   try {
-    const value = localStorage.getItem(stateKey);
+    const value = window.GaryNotionSync.readStored(stateKey);
     return value ? cleanRecords(JSON.parse(value)) : structuredClone(known);
   } catch {
     return structuredClone(known);
@@ -149,7 +149,7 @@ function readRecords() {
 function saveRecords(next, msg) {
   records = next;
   try {
-    localStorage.setItem(stateKey, JSON.stringify(next));
+    if (!window.GaryNotionSync.saveStored(stateKey, JSON.stringify(next))) throw Error();
     updateSyncFooter(msg || (notionSync.syncedAt ? '' : '标记已保存在当前浏览器'));
   } catch {
     updateSyncFooter('浏览器无法保存标记，可导出本次记录');
@@ -172,15 +172,23 @@ function renderPicks() {
   for (const button of by('pick-tabs').querySelectorAll('[data-pick]')) {
     button.setAttribute('aria-pressed', button.dataset.pick === state.pick);
   }
-  by('pick-grid').innerHTML = picks[state.pick].map(([id,art,note]) => {
-    const game = byId.get(id.toLowerCase());
+  const maxMinutes = Number(by('session').value) || 30;
+  const list = state.pick !== 'short' ? picks[state.pick] : games
+    .filter(game => game.score && game.minutes && game.minutes <= maxMinutes)
+    .map(game => ({game, mark:recordFor(game.id)}))
+    .filter(({mark}) => !['已通关', '搁置'].includes(mark?.status) && mark?.preference !== '不喜欢')
+    .sort((a,b) => Number(b.mark?.status === '游玩中') - Number(a.mark?.status === '游玩中') || b.game.score - a.game.score)
+    .slice(0,3)
+    .map(({game, mark}) => [game.id, '', `${mark?.status === '游玩中' ? '继续玩' : game.genre} · ${game.minutes} 分钟起`]);
+  by('pick-grid').innerHTML = list.map(([id,art,note]) => {
+    const game = byId.get(id) || byId.get(id.toLowerCase());
     if (!game) return '';
     const backdrop = art ? 'art/' + art + '.jpg' : game.art;
     return `<button type="button" class="pick" data-detail="${game.id}"${backdrop ? ` style="background-image:url('${escapeHtml(backdrop)}')"` : ''}>
       <span class="pill-score" aria-label="掌机推荐 ${game.score} 分">${game.score}</span>
       <div><strong>${escapeHtml(game.name)}</strong><span>${escapeHtml(note)}</span></div>
     </button>`;
-  }).join('');
+  }).join('') || '<p>这个时长暂无匹配游戏，请试试更长的时间。</p>';
 }
 function updateStats() {
   const scoredGames = games.filter(game => game.score != null);
@@ -269,6 +277,8 @@ function gameCard(game) {
   </article>`;
 }
 function renderLibrary(focus) {
+  by('pick-tabs').querySelector('[data-pick="short"]').textContent = (by('session').value || '30') + ' 分钟';
+  renderPicks();
   updateStats();
   const selected = selectedGames();
   by('result-count').textContent = `${selected.length} 个结果`;
@@ -367,6 +377,7 @@ function openGame(id, device) {
   const game = byId.get(id);
   if (!game) return;
   activeGame = id;
+  window.GaryNav?.remember(id);
   activeDevice = device;
   const large = device === 'aaa' ? largeById.get(id) : null;
   const story = game.story;
@@ -479,17 +490,19 @@ function downloadRecords() {
   const merged = {};
   for (const game of games) {
     const m = recordFor(game.id);
-    if (m && hasExplicitMark(m)) {
+    if (m && (hasExplicitMark(m) || m.updated || m.lastExperienceDate)) {
       merged[game.id] = {
         status: m.status,
         preference: m.preference,
         played: !!m.played,
         done: !!m.done,
         liked: !!m.liked,
+        updated: m.updated,
+        lastExperienceDate: m.lastExperienceDate,
       };
     }
   }
-  const data = JSON.stringify({version:2,marks:merged},null,2);
+  const data = JSON.stringify({version:3,marks:merged},null,2);
   const url = URL.createObjectURL(new Blob([data],{type:'application/json'}));
   const anchor = document.createElement('a');
   anchor.href = url;
@@ -506,9 +519,39 @@ async function restoreRecords(event) {
   try {
     if (file.size > 2000000) throw new Error('file too large');
     const parsed = JSON.parse(await file.text());
-    if (![1, 2].includes(parsed.version) || !parsed.marks || typeof parsed.marks !== 'object' || Array.isArray(parsed.marks)) throw new Error('invalid backup');
-    const valid = cleanRecords(parsed.marks);
-    saveRecords({...records,...valid}, `已导入 ${Object.keys(valid).length} 个条目的标记`);
+    if (![1, 2, 3].includes(parsed.version) || !parsed.marks || typeof parsed.marks !== 'object' || Array.isArray(parsed.marks)) throw new Error('invalid backup');
+    const next = {...records};
+    let count = 0;
+    for (const [id, value] of Object.entries(parsed.marks)) {
+      if (!byId.has(id)) continue;
+      if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error();
+      if ("status" in value && !GAME_STATUSES.includes(value.status)) throw new Error();
+      if ("preference" in value && value.preference !== "" && !GAME_PREFS.includes(value.preference)) throw new Error();
+      const current = recordFor(id) || {};
+      const newer = (Date.parse(value.updated) || 0) > (Date.parse(current.updated) || 0);
+      const mark = deriveMark(current);
+      const incoming = deriveMark(value);
+      // v1 booleans don't encode the full status/preference range. Fill gaps only.
+      if (newer || (!current.updated && mark.status === '未确认')) {
+        if ("status" in value || value.done === true || value.played === true) mark.status = incoming.status;
+      }
+      if (newer || (!current.updated && !mark.preference)) {
+        if ("preference" in value || value.liked === true) mark.preference = incoming.preference;
+      }
+      if (newer && /^\d{4}-\d{2}-\d{2}$/.test(value.lastExperienceDate)) mark.lastExperienceDate = value.lastExperienceDate;
+      const merged = deriveMark(mark);
+      if (JSON.stringify(merged) === JSON.stringify(deriveMark(current))) continue;
+      if (newer) merged.updated = new Date(value.updated).toISOString();
+      next[id] = merged;
+      count++;
+    }
+    if (!confirm(`合并 ${count} 个游戏标记，跳过 ${Object.keys(parsed.marks).length-count} 条。保留本机评分、进度和笔记，不自动上传。`)) return;
+    if (!window.GaryNotionSync.saveStored("steam.beforeImport", JSON.stringify({version:3,marks:records}))) return;
+    saveRecords(next, `已导入 ${count} 个条目的标记`);
+    window.GaryNotionSync.offerUndo("steam.beforeImport", by("undo-import"), () => records, snapshot => {
+      saveRecords(snapshot.marks, "已恢复导入前的记录");
+      applyRoute({scroll:false});
+    });
     renderLibrary();
     if (state.view === 'aaa') renderLarge();
   } catch {
@@ -547,6 +590,7 @@ by('help').addEventListener('click',() => by('method').showModal());
 by('backup').addEventListener('click',downloadRecords);
 by('restore').addEventListener('click',() => by('upload').click());
 by('clear-local')?.addEventListener('click',() => {
+  if (!window.GaryNotionSync.clearLocalQueue('steam')) return;
   saveRecords({}, '已清除本机覆盖，按 Notion 记录显示');
   renderLibrary();
   if (state.view === 'aaa') renderLarge();
@@ -630,7 +674,7 @@ function applyNotionPayload(data) {
 
 window.addEventListener('hashchange',() => applyRoute());
 window.addEventListener('storage',event => {
-  if (event.key !== stateKey && event.key !== null) return;
+  if (event.key !== window.GaryNotionSync.storageKey(stateKey) && event.key !== null) return;
   records = readRecords();
   updateSyncFooter();
   renderLibrary();
@@ -643,4 +687,9 @@ applyRoute({scroll:!!window.location.hash});
 window.GaryJournal.mount('steam', () => games.map(g=>({
   id:g.id,title:g.name,done:!!recordFor(g.id)?.done,rec:recordFor(g.id) || notionSync.records[g.id] || {}
 })));
-window.GaryNotionSync?.register('steam', { onLiveState: applyNotionPayload });
+window.GaryNav?.connect(openGame);
+window.GaryNotionSync?.register('steam', {
+  onScopeChange() { records = readRecords(); applyRoute({scroll:false}); },
+  onDiscard({id}) { delete records[id]; saveRecords(records); applyRoute({scroll:false}); if(by('detail').open) openGame(activeGame,activeDevice); },
+  onLiveState: applyNotionPayload
+});
