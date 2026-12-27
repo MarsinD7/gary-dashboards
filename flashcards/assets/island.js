@@ -234,7 +234,6 @@ function paintStamps(){
   el('testHome').hidden=!isTestProfile();
   el('homeStamps').innerHTML=stampRow();
   el('homeNote').textContent=store.stamps.pending?'宝箱里有 '+store.stamps.pending+' 枚金币待领取':stampNote();
-  el('chestStamps').innerHTML=stampRow();
   for(const l of ['zh','en']){
     const btn=el(l==='zh'?'btnModeZh':'btnModeEn');
     btn.classList.toggle('stamped',doneToday(l));

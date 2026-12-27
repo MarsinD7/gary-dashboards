@@ -23,7 +23,7 @@
 .side-trip .tile-img{width:clamp(27px,8vw,42px)}
 .passport{display:grid;justify-items:center;gap:6px}
 #homeNote{font-size:14px;font-weight:800;color:#6d5433}
-#homeStamps,#winStamps,#chestStamps{width:100%;container-type:inline-size}
+#homeStamps,#winStamps{width:100%;container-type:inline-size}
 .stamps,.stamp-pair{display:flex;align-items:center;justify-content:center;gap:min(2cqw,10px)}
 .stamp-pair{gap:min(1cqw,4px);padding:min(1cqw,4px);border:1.5px solid #efd498;background:#ffefd0;border-radius:15px}
 .stamps b{display:grid;place-items:center;background:#fffdf7;color:#a68d64;border:2px dashed #d5b887;font:bold clamp(14px,6cqw,18px) var(--font-zh);border-radius:11px;width:min(10.5cqw,42px);aspect-ratio:1}
