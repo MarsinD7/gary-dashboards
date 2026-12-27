@@ -351,7 +351,7 @@
       box-shadow: 0 3px 0 var(--accent-border);
     }
 
-    /* ---------- 4 Chunky Game Tabs ---------- */
+    /* ---------- 4 Chunky Arcade Game Tabs ---------- */
     .game-tabs {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -361,19 +361,64 @@
 
     .game-tab {
       height: 40px;
-      padding: 0 4px;
+      padding: 0 3px;
       border-radius: 12px;
-      font-size: clamp(12px, 3.2vw, 14px);
-      font-weight: 800;
+      font-size: clamp(11.5px, 3.1vw, 13.5px);
+      font-weight: 900;
       --brick-depth: 4px;
       white-space: nowrap;
+      gap: 3px;
     }
 
-    .game-tab.active {
+    .game-tab.active[data-game="build"] {
       background: var(--accent);
       color: #ffffff;
       border-color: var(--accent-dark);
       box-shadow: inset 0 2px 0 rgba(255,255,255,0.35), 0 4px 0 var(--accent-dark);
+    }
+    .game-tab.active[data-game="battle"] {
+      background: linear-gradient(180deg, #f97316 0%, #ea580c 100%);
+      color: #ffffff;
+      border-color: #9a3412;
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.35), 0 4px 0 #9a3412;
+    }
+    .game-tab.active[data-game="race"] {
+      background: linear-gradient(180deg, #ef4444 0%, #dc2626 100%);
+      color: #ffffff;
+      border-color: #991b1b;
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.35), 0 4px 0 #991b1b;
+    }
+    .game-tab.active[data-game="mine"] {
+      background: linear-gradient(180deg, #0891b2 0%, #0e7490 100%);
+      color: #ffffff;
+      border-color: #155e75;
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.35), 0 4px 0 #155e75;
+    }
+
+    /* ---------- Compact Question-Mode & Parent Status Strip ---------- */
+    .arena-meta-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-shrink: 0;
+      min-height: 24px;
+    }
+    .qmode-chip {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 7px;
+      background: var(--surface);
+      color: var(--ink-sub);
+      border: 1px solid var(--border-brick);
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+    .qmode-chip:active {
+      background: #e2e8f0;
     }
 
     /* ---------- Main Play Area (Portrait: single column; Wide: 2 columns) ---------- */
@@ -626,6 +671,464 @@
       border-color: #fdba74;
     }
 
+    /* ---------- Active Game Arena Visibility Matrix ---------- */
+    body:not([data-game="build"]) .progress-bar-row,
+    body:not([data-game="build"]) .voxel-tower-card {
+      display: none !important;
+    }
+
+    /* ---------- Monster Battle Arena (Compact Portrait + Full Theater on Wide) ---------- */
+    .battle-arena {
+      display: none;
+      position: relative;
+      background: linear-gradient(180deg, #fff7ed 0%, #ffffff 62%, #f1f5f9 100%);
+      border: 2.5px solid #fdba74;
+      border-radius: var(--r-lg);
+      padding: 7px 10px;
+      box-shadow: 0 4px 0 #ea580c;
+      flex-direction: column;
+      gap: 6px;
+      overflow: hidden;
+    }
+    body[data-game="battle"] .battle-arena {
+      display: flex;
+    }
+
+    /* ---------- Turbo Race Arena (🏎️ 极速赛车: 8-Step Dual-Lane Track) ---------- */
+    .race-arena {
+      display: none;
+      position: relative;
+      background: linear-gradient(180deg, #fef2f2 0%, #ffffff 42%, #f8fafc 100%);
+      border: 2.5px solid #fca5a5;
+      border-radius: var(--r-lg);
+      padding: 7px 10px;
+      box-shadow: 0 4px 0 #dc2626;
+      flex-direction: column;
+      gap: 6px;
+      overflow: hidden;
+    }
+    body[data-game="race"] .race-arena {
+      display: flex;
+    }
+    .race-arena.nitro-flash {
+      animation: ultShake 0.36s ease;
+    }
+    .race-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .race-car-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+    }
+    .race-car-name {
+      font-size: 12px;
+      font-weight: 900;
+      color: var(--ink-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .nitro-badge {
+      font-size: 10.5px;
+      font-weight: 900;
+      padding: 2px 7px;
+      border-radius: 7px;
+      background: #e2e8f0;
+      color: var(--ink-sub);
+      border: 1px solid #cbd5e1;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+    .nitro-badge.ready {
+      background: linear-gradient(90deg, #f97316, #ef4444);
+      color: #ffffff;
+      border-color: #b91c1c;
+      animation: speakBounce 0.7s ease-in-out infinite;
+    }
+
+    .race-showcase {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 4px;
+      cursor: pointer;
+    }
+    .race-showcase-svg {
+      width: 112px;
+      height: 104px;
+    }
+
+    .race-track-box {
+      position: relative;
+      background: #1e293b;
+      border: 2px solid #0f172a;
+      border-radius: 12px;
+      padding: 6px 18px 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      overflow: hidden;
+    }
+    .race-finish-strip {
+      position: absolute;
+      right: 0;
+      top: 0;
+      bottom: 0;
+      width: 14px;
+      background-image:
+        linear-gradient(45deg, #f8fafc 25%, transparent 25%),
+        linear-gradient(-45deg, #f8fafc 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #f8fafc 75%),
+        linear-gradient(-45deg, transparent 75%, #f8fafc 75%);
+      background-size: 10px 10px;
+      background-position: 0 0, 0 5px, 5px -5px, -5px 0;
+      background-color: #0f172a;
+      border-left: 1.5px solid #facc15;
+    }
+    .race-lane {
+      position: relative;
+      height: 28px;
+      display: flex;
+      align-items: center;
+    }
+    .race-lane-divider {
+      height: 0;
+      border-top: 2px dashed rgba(248, 250, 252, 0.35);
+    }
+    .race-pips {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 3px;
+      padding: 0 2px;
+    }
+    .race-pip {
+      height: 7px;
+      border-radius: 3px;
+      background: rgba(255, 255, 255, 0.14);
+    }
+    .race-pip.hero-done {
+      background: linear-gradient(90deg, #f97316, #facc15);
+    }
+    .race-pip.rival-done {
+      background: #38bdf8;
+    }
+    .race-car-token {
+      position: absolute;
+      top: 50%;
+      width: 34px;
+      height: 28px;
+      transform: translate(-25%, -50%);
+      transition: left 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+      z-index: 2;
+      pointer-events: none;
+    }
+    .race-car-token.spin {
+      animation: carSpin 0.48s ease;
+    }
+    .race-footer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--ink-sub);
+    }
+
+    /* ---------- Mine Treasure Hunt Arena (⛏️ 矿洞寻宝: 6-Layer Dig Shaft) ---------- */
+    .mine-arena {
+      display: none;
+      position: relative;
+      background: linear-gradient(180deg, #ecfeff 0%, #f8fafc 45%, #e2e8f0 100%);
+      border: 2.5px solid #22d3ee;
+      border-radius: var(--r-lg);
+      padding: 7px 10px;
+      box-shadow: 0 4px 0 #0e7490;
+      flex-direction: column;
+      gap: 6px;
+      overflow: hidden;
+    }
+    body[data-game="mine"] .mine-arena {
+      display: flex;
+    }
+    .mine-arena.dig-shake {
+      animation: ultShake 0.34s ease;
+    }
+    .mine-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .mine-depth-title {
+      font-size: 12px;
+      font-weight: 900;
+      color: var(--ink-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .mine-depth-count {
+      font-size: 12px;
+      font-weight: 900;
+      color: #0e7490;
+      white-space: nowrap;
+    }
+    .mine-shaft-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #1c1917;
+      border: 2px solid #0c0a09;
+      border-radius: 12px;
+      padding: 6px 8px;
+      position: relative;
+    }
+    .mine-strata-track {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 4px;
+    }
+    .mine-layer-cell {
+      height: 36px;
+      border-radius: 7px;
+      border: 1.5px solid rgba(255, 255, 255, 0.2);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      font-size: 10px;
+      font-weight: 900;
+      color: #ffffff;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.6);
+      position: relative;
+      transition: all 0.24s ease;
+    }
+    .mine-layer-cell .layer-ico {
+      font-size: 14px;
+      line-height: 1;
+    }
+    .mine-layer-cell .layer-lbl {
+      font-size: 9.5px;
+      line-height: 1;
+      white-space: nowrap;
+    }
+    .mine-layer-cell.dug {
+      background: #292524 !important;
+      border-color: #44403c !important;
+      opacity: 0.52;
+    }
+    .mine-layer-cell.active-layer {
+      border: 2px solid #facc15 !important;
+      box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.35), inset 0 2px 0 rgba(255,255,255,0.3);
+      transform: scale(1.04);
+    }
+    .mine-vault-btn {
+      width: 44px;
+      height: 44px;
+      flex-shrink: 0;
+      border-radius: 10px;
+      background: #292524;
+      border: 2px solid #22d3ee;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px;
+      cursor: pointer;
+    }
+    .mine-footer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .pickaxe-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 15px;
+      line-height: 1;
+    }
+    .pickaxe-pip {
+      display: inline-block;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+    .pickaxe-pip.broken {
+      opacity: 0.25;
+      transform: scale(0.8) rotate(-25deg);
+      filter: grayscale(1);
+    }
+    .pickaxe-row.danger .pickaxe-pip:not(.broken) {
+      animation: speakBounce 0.65s ease-in-out infinite;
+    }
+
+    .battle-arena.shake-ult {
+      animation: ultShake 0.48s ease;
+    }
+
+    .battle-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .battle-monster-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+    }
+    .battle-monster-name {
+      font-size: 12px;
+      font-weight: 900;
+      color: var(--ink-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .monster-hp-text {
+      font-size: 12px;
+      font-weight: 900;
+      color: #dc2626;
+      white-space: nowrap;
+    }
+
+    .monster-hp-track {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 2.5px;
+      width: 100%;
+    }
+    .hp-seg {
+      height: 10px;
+      border-radius: 3px;
+      background: #fee2e2;
+      border: 1px solid #fca5a5;
+      transition: all 0.22s ease;
+    }
+    .hp-seg.alive {
+      background: linear-gradient(180deg, #f87171 0%, #dc2626 100%);
+      border-color: #991b1b;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.4);
+    }
+
+    .battle-stage {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 58px;
+    }
+    .fighter-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+    .hero-svg-box {
+      width: 52px;
+      height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.16s ease;
+    }
+    .monster-svg-box {
+      width: 56px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.16s ease;
+    }
+    .hero-svg-box.lunge { animation: heroLunge 0.36s ease; }
+    .hero-svg-box.hurt { animation: springShake 0.42s ease; }
+    .monster-svg-box.lunge { animation: monsterLunge 0.36s ease; }
+    .monster-svg-box.hurt { animation: monsterHit 0.42s ease; }
+
+    .battle-center-hud {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+    .combo-meter {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .combo-pip {
+      font-size: 11px;
+      font-weight: 900;
+      padding: 2px 6px;
+      border-radius: 7px;
+      background: #e2e8f0;
+      color: var(--ink-muted);
+      border: 1px solid #cbd5e1;
+      white-space: nowrap;
+      transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .combo-pip.lit-1 { background: #fef3c7; color: #b45309; border-color: #f59e0b; transform: scale(1.05); }
+    .combo-pip.lit-2 { background: #dbeafe; color: #1d4ed8; border-color: #3b82f6; transform: scale(1.08); }
+    .combo-pip.lit-3 { background: linear-gradient(90deg, #f97316, #ef4444); color: #ffffff; border-color: #b91c1c; transform: scale(1.1); }
+
+    .battle-fx-beam {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%) scale(0.7);
+      padding: 4px 12px;
+      border-radius: 99px;
+      font-size: 14px;
+      font-weight: 900;
+      color: #ffffff;
+      pointer-events: none;
+      opacity: 0;
+      white-space: nowrap;
+      z-index: 5;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+    }
+    .battle-fx-beam.show {
+      animation: fxPopup 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .battle-fx-beam.atk1 { background: #f59e0b; }
+    .battle-fx-beam.atk2 { background: #2563eb; }
+    .battle-fx-beam.atk3 { background: linear-gradient(90deg, #ef4444, #f97316, #eab308); font-size: 16px; }
+    .battle-fx-beam.hurt { background: #e11d48; }
+
+    .battle-footer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .hero-hearts-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 15px;
+      line-height: 1;
+    }
+    .hero-hearts-row.danger .heart-pip:not(.lost) {
+      animation: speakBounce 0.65s ease-in-out infinite;
+    }
+
     /* ---------- Voxel Build Tower Card (Shown in Wide / Pura X Landscape) ---------- */
     .voxel-tower-card {
       display: none;
@@ -697,8 +1200,8 @@
     }
     .museum-tabs {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
     }
     .museum-tab {
       height: 36px;
@@ -709,11 +1212,52 @@
       color: var(--ink-sub);
       border: 1.5px solid var(--border-brick);
     }
-    .museum-tab.active {
-      background: var(--accent);
-      color: #ffffff;
-      border-color: var(--accent-dark);
-      box-shadow: 0 3px 0 var(--accent-dark);
+    .museum-subfilter {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .museum-subfilter.show {
+      display: flex;
+    }
+    .museum-sub-pill {
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 800;
+      background: #f1f5f9;
+      color: var(--ink-sub);
+      border: 1.5px solid #d7dfec;
+    }
+    .museum-sub-pill.active {
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+      border-color: var(--accent);
+    }
+
+    /* 4-Option Question Mode Selector in Settings */
+    .setting-row-col {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 12px;
+      border-radius: 15px;
+      background: var(--surface-soft);
+      border: 2px solid #e3e9f3;
+    }
+    .seg-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      background: #dde4f0;
+      padding: 3px;
+      border-radius: 11px;
+    }
+    .seg-grid-4 .seg-opt {
+      padding: 7px 4px;
+      font-size: 12px;
+      text-align: center;
     }
     .museum-spotlight {
       display: none;
@@ -767,6 +1311,77 @@
     .museum-cell-svg {
       width: 64px;
       height: 64px;
+    }
+    /* High-Res Gemini 3D Sprite Stage + Progressive Build Reveal + Safe SVG Fallback */
+    .sprite-stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      border-radius: 10px;
+    }
+    .sprite-img {
+      position: absolute;
+      inset: 2%;
+      width: 96%;
+      height: 96%;
+      object-fit: contain;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+    .sprite-ghost {
+      opacity: 0.2;
+      filter: grayscale(1) contrast(0.75);
+    }
+    .sprite-live {
+      transition: clip-path 0.36s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .sprite-locked {
+      filter: brightness(0) opacity(0.18);
+    }
+    .build-beam {
+      position: absolute;
+      left: 6%;
+      right: 6%;
+      height: 3px;
+      border-radius: 99px;
+      background: linear-gradient(90deg, transparent, #facc15, #22c55e, #facc15, transparent);
+      box-shadow: 0 0 8px rgba(250, 204, 21, 0.85);
+      pointer-events: none;
+      transition: bottom 0.36s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .sprite-fallback {
+      display: none;
+      width: 100%;
+      height: 100%;
+    }
+    .sprite-stage.use-fallback .sprite-img,
+    .sprite-stage.use-fallback .build-beam {
+      display: none;
+    }
+    .sprite-stage.use-fallback .sprite-fallback {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .nitro-flame-tail {
+      position: absolute;
+      left: -13px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 14px;
+      line-height: 1;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      pointer-events: none;
+    }
+    .race-car-token.nitro-on .nitro-flame-tail {
+      opacity: 1;
+      animation: speakBounce 0.35s ease-in-out infinite;
     }
     .museum-cell-name {
       font-size: 11px;
@@ -1311,6 +1926,73 @@
         display: none;
       }
 
+      body[data-game="battle"] .battle-arena,
+      body[data-game="race"] .race-arena,
+      body[data-game="mine"] .mine-arena {
+        flex: 1;
+        min-height: 0;
+        padding: 12px 14px;
+        justify-content: space-between;
+      }
+      body[data-game="battle"] .battle-stage {
+        flex: 1;
+        min-height: 108px;
+        padding: 0 6px;
+      }
+      body[data-game="battle"] .hero-svg-box {
+        width: 90px;
+        height: 90px;
+      }
+      body[data-game="battle"] .monster-svg-box {
+        width: 98px;
+        height: 98px;
+      }
+      body[data-game="battle"] .battle-monster-name {
+        font-size: 14px;
+      }
+      body[data-game="battle"] .hp-seg {
+        height: 13px;
+      }
+
+      body[data-game="race"] .race-showcase {
+        display: flex;
+        flex: 1;
+      }
+      body[data-game="race"] .race-lane {
+        height: 36px;
+      }
+      body[data-game="race"] .race-car-token {
+        width: 44px;
+        height: 34px;
+      }
+
+      body[data-game="mine"] .mine-shaft-wrap {
+        flex: 1;
+        flex-direction: column;
+        padding: 8px;
+      }
+      body[data-game="mine"] .mine-strata-track {
+        width: 100%;
+        flex: 1;
+        grid-template-columns: 1fr;
+        grid-template-rows: repeat(6, 1fr);
+        gap: 4px;
+      }
+      body[data-game="mine"] .mine-layer-cell {
+        height: auto;
+        flex-direction: row;
+        justify-content: space-between;
+        padding: 0 12px;
+      }
+      body[data-game="mine"] .mine-layer-cell .layer-lbl {
+        font-size: 12px;
+      }
+      body[data-game="mine"] .mine-vault-btn {
+        width: 100%;
+        height: 46px;
+        gap: 8px;
+      }
+
       .prompt-card {
         flex-direction: column;
         align-items: stretch;
@@ -1354,6 +2036,14 @@
       .progress-bar-row { padding: 4px 8px; gap: 7px; }
       .mini-tower-preview { width: 48px; height: 48px; }
       .mini-tower-svg { width: 44px; height: 44px; }
+      .battle-arena, .race-arena, .mine-arena { padding: 5px 8px; gap: 4px; }
+      .battle-stage { min-height: 48px; }
+      .hero-svg-box { width: 44px; height: 44px; }
+      .monster-svg-box { width: 48px; height: 48px; }
+      .race-lane { height: 24px; }
+      .race-car-token { width: 30px; height: 24px; }
+      .mine-layer-cell { height: 30px; }
+      .mine-vault-btn { width: 38px; height: 38px; }
       .prompt-card { padding: 7px 10px; min-height: 62px; }
       .speak-btn { height: 44px; min-width: 84px; font-size: 14px; }
       .target-char-badge { width: 42px; height: 42px; font-size: 26px; }
@@ -1748,6 +2438,40 @@
       from { opacity: 0; transform: scale(0.9) translateY(12px); }
       to { opacity: 1; transform: scale(1) translateY(0); }
     }
+    @keyframes heroLunge {
+      0% { transform: translateX(0) scale(1); }
+      45% { transform: translateX(22px) scale(1.12) rotate(5deg); }
+      100% { transform: translateX(0) scale(1); }
+    }
+    @keyframes monsterLunge {
+      0% { transform: translateX(0) scale(1); }
+      45% { transform: translateX(-22px) scale(1.12) rotate(-5deg); }
+      100% { transform: translateX(0) scale(1); }
+    }
+    @keyframes monsterHit {
+      0%, 100% { transform: translateX(0) scale(1); filter: brightness(1); }
+      25% { transform: translateX(8px) scale(0.92); filter: brightness(1.55) saturate(1.4); }
+      55% { transform: translateX(-6px) scale(1.04); filter: brightness(1.2); }
+    }
+    @keyframes ultShake {
+      0%, 100% { transform: translate(0, 0); }
+      15% { transform: translate(-6px, -3px); }
+      35% { transform: translate(6px, 3px); }
+      55% { transform: translate(-5px, 2px); }
+      75% { transform: translate(4px, -2px); }
+    }
+    @keyframes carSpin {
+      0% { transform: translate(-25%, -50%) rotate(0deg); }
+      35% { transform: translate(-25%, -50%) rotate(-18deg) scale(0.95); }
+      70% { transform: translate(-25%, -50%) rotate(16deg) scale(0.95); }
+      100% { transform: translate(-25%, -50%) rotate(0deg); }
+    }
+    @keyframes fxPopup {
+      0% { opacity: 0; transform: translate(-50%, -20%) scale(0.6); }
+      20% { opacity: 1; transform: translate(-50%, -55%) scale(1.12); }
+      75% { opacity: 1; transform: translate(-50%, -68%) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -92%) scale(0.92); }
+    }
 
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
@@ -1757,7 +2481,7 @@
     }
   </style>
 </head>
-<body data-lang="zh">
+<body data-lang="zh" data-game="build">
   <canvas id="confettiCanvas" aria-hidden="true"></canvas>
 
   <div class="app-shell">
@@ -1779,13 +2503,19 @@
     <!-- 2. Compact Single-Row Group Selector -->
     <nav id="groupStrip" class="group-strip" aria-label="词库分组"></nav>
 
-    <!-- 3. 4 Chunky Play Mode Tabs -->
-    <nav id="gameTabs" class="game-tabs" aria-label="玩法切换"></nav>
+    <!-- 3. 4 Chunky Arcade Game Type Tabs -->
+    <nav id="gameTabs" class="game-tabs" aria-label="游戏类型切换"></nav>
 
     <!-- 4. Main Play Area (Single column on iPhone portrait; Split 2-col on Pura X Max landscape/wide) -->
     <main class="play-area">
       <section class="info-pane">
-        <!-- 5-Step / 10-Step Voxel Progress Strip + Portrait Live 3D Build Preview + Pro Mode Hearts -->
+        <!-- Compact Question-Format Pill + Parent Status Badges + Museum Shortcut -->
+        <div class="arena-meta-bar">
+          <button id="btnQModeQuick" class="qmode-chip" type="button" aria-label="前往家长设置修改出题题型">🎲 混合出题</button>
+          <div id="statusBadges" class="status-badges"></div>
+        </div>
+
+        <!-- Arena 1: 5-Step / 10-Step Voxel Build Progress + Portrait Live 3D Build Preview -->
         <div class="progress-bar-row">
           <button id="miniTowerBtn" class="mini-tower-preview" type="button" aria-label="查看立体积木与积木博物馆">
             <div id="miniTowerSvgWrap" class="mini-tower-svg"></div>
@@ -1800,12 +2530,94 @@
                 <span id="miniBuildCaption" class="mini-build-caption">🚀 小火箭</span>
                 <span id="miniStyleTag" class="style-tag lego">🧱 乐高版</span>
               </div>
-              <div id="statusBadges" class="status-badges"></div>
             </div>
             <div id="heartsBar" class="hearts-bar" aria-label="剩余挑战机会">
               <div id="heartsRow" class="hearts-row"></div>
               <span id="heartsRewardTag" class="hearts-reward-tag">通关 +10 ★</span>
             </div>
+          </div>
+        </div>
+
+        <!-- Arena 2: Monster Battle Arena (👾 打怪兽) -->
+        <div id="battleArenaCard" class="battle-arena" aria-label="勇者打怪兽对战舞台">
+          <div class="battle-header">
+            <div class="battle-monster-meta">
+              <span id="battleMonsterName" class="battle-monster-name">🟩 苦力怕小炸弹</span>
+              <span id="battleMonsterStyle" class="style-tag mc">🟩 方块版</span>
+            </div>
+            <span id="monsterHpText" class="monster-hp-text">10/10</span>
+          </div>
+          <div id="monsterHpTrack" class="monster-hp-track" aria-label="怪兽血量"></div>
+          <div class="battle-stage">
+            <div class="fighter-wrap">
+              <div id="heroSvgWrap" class="hero-svg-box"></div>
+            </div>
+            <div class="battle-center-hud">
+              <div id="comboMeter" class="combo-meter">
+                <span id="comboPip1" class="combo-pip">⚔️ 普攻</span>
+                <span id="comboPip2" class="combo-pip">⚡ 小招</span>
+                <span id="comboPip3" class="combo-pip">🔥 大招</span>
+              </div>
+              <div id="battleFooterHint" style="font-size:11px;font-weight:800;color:var(--ink-sub);">连对 3 题放大招！</div>
+            </div>
+            <div class="fighter-wrap">
+              <button id="monsterSvgWrap" class="monster-svg-box" type="button" aria-label="查看怪兽图鉴"></button>
+            </div>
+            <div id="battleFxBeam" class="battle-fx-beam"></div>
+          </div>
+          <div class="battle-footer-row">
+            <div id="heroHeartsRow" class="hero-hearts-row" aria-label="勇者血量"></div>
+            <span id="battleRewardTag" class="hearts-reward-tag">胜 +6★ · 满血 +8★</span>
+          </div>
+        </div>
+
+        <!-- Arena 3: Turbo Race Arena (🏎️ 极速赛车: 8-Step Dual-Lane Race) -->
+        <div id="raceArenaCard" class="race-arena" aria-label="极速赛车双道竞速">
+          <div class="race-header">
+            <div class="race-car-meta">
+              <span id="raceCarName" class="race-car-name">🏎️ 烈焰赛车</span>
+              <span id="racePosText" class="monster-hp-text" style="color:#dc2626;">0/8</span>
+            </div>
+            <span id="raceNitroBadge" class="nitro-badge">连对 2 题开氮气</span>
+          </div>
+          <button id="raceShowcaseBtn" class="race-showcase" type="button" aria-label="打开赛车车库">
+            <div id="raceShowcaseSvg" class="race-showcase-svg"></div>
+          </button>
+          <div class="race-track-box">
+            <div class="race-finish-strip" aria-hidden="true"></div>
+            <div class="race-lane">
+              <div id="raceHeroPips" class="race-pips"></div>
+              <div id="raceHeroToken" class="race-car-token" style="left:4%;"></div>
+            </div>
+            <div class="race-lane-divider"></div>
+            <div class="race-lane">
+              <div id="raceRivalPips" class="race-pips"></div>
+              <div id="raceRivalToken" class="race-car-token" style="left:4%;"></div>
+            </div>
+            <div id="raceFxBeam" class="battle-fx-beam"></div>
+          </div>
+          <div class="race-footer-row">
+            <span id="raceRivalStatus">🔵 蓝车对手：0/8</span>
+            <span id="raceRewardTag" class="hearts-reward-tag">冠 +5★ · 零失误 +7★</span>
+          </div>
+        </div>
+
+        <!-- Arena 4: Mine Treasure Hunt Arena (⛏️ 矿洞寻宝: 6-Layer Dig Shaft) -->
+        <div id="mineArenaCard" class="mine-arena" aria-label="矿洞寻宝地下挖矿">
+          <div class="mine-header">
+            <span id="mineDepthTitle" class="mine-depth-title">⛏️ 正在挖掘：🟫 泥土层</span>
+            <span id="mineDepthCount" class="mine-depth-count">0/6 层</span>
+          </div>
+          <div class="mine-shaft-wrap">
+            <div id="mineStrataTrack" class="mine-strata-track"></div>
+            <button id="mineVaultBtn" class="mine-vault-btn" type="button" aria-label="查看宝藏展馆">
+              <span id="mineVaultIcon" style="font-size:22px;line-height:1;">🎁</span>
+            </button>
+            <div id="mineFxBeam" class="battle-fx-beam"></div>
+          </div>
+          <div class="mine-footer-row">
+            <div id="minePickaxeRow" class="pickaxe-row" aria-label="铁镐耐久度"></div>
+            <span id="mineRewardTag" class="hearts-reward-tag">宝 +6★ · 满镐 +8★</span>
           </div>
         </div>
 
@@ -1966,6 +2778,7 @@
         <button id="btnCloseMuseum" class="brick-btn modal-close" type="button" aria-label="关闭">✕</button>
       </div>
       <div id="museumTabs" class="museum-tabs"></div>
+      <div id="museumSubFilter" class="museum-subfilter"></div>
       <div id="museumSpotlight" class="museum-spotlight">
         <div id="museumSpotSvg" class="museum-spot-svg"></div>
         <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;">
@@ -2007,6 +2820,44 @@
       normal: { blocks: 5, maxMistakes: Infinity },
       hard: { blocks: 10, maxMistakes: 5 }
     };
+    const BATTLE_CONFIG = {
+      monsterMaxHp: 10,
+      heroMaxHp: 3,
+      winStars: 6,
+      flawlessBonus: 2
+    };
+    const RACE_CONFIG = {
+      trackSteps: 8,
+      normalStep: 1,
+      nitroStep: 2,
+      rivalWrongStep: 2,
+      winStars: 5,
+      flawlessBonus: 2
+    };
+    const MINE_CONFIG = {
+      totalLayers: 6,
+      maxPickaxe: 4,
+      winStars: 6,
+      flawlessBonus: 2
+    };
+    /* Generated high-res Gemini 3D WebP sprites available in ./assets/sprites/ */
+    const READY_SPRITES = new Set([
+      'build_rocket__lego', 'build_dino__lego', 'build_castle__lego',
+      'build_steam-train__lego', 'build_robot__lego', 'build_fire-truck__lego',
+      'build_ufo__lego', 'build_submarine__lego', 'build_volcano__lego',
+      'build_rocket__mc', 'build_dino__mc', 'build_castle__mc',
+      'build_steam-train__mc', 'build_robot__mc', 'build_fire-truck__mc',
+      'build_ufo__mc', 'build_submarine__mc', 'build_volcano__mc'
+    ]);
+    /* Optional inlined base64 sprites (populated automatically in standalone offline HTML builds) */
+    const INLINE_SPRITES = {};
+    function hasSpriteAsset(spriteKey) {
+      return Boolean((INLINE_SPRITES && INLINE_SPRITES[spriteKey]) || READY_SPRITES.has(spriteKey));
+    }
+    function getSpriteUrl(spriteKey) {
+      if (INLINE_SPRITES && INLINE_SPRITES[spriteKey]) return INLINE_SPRITES[spriteKey];
+      return `./assets/sprites/${spriteKey}.webp`;
+    }
     const STORAGE_KEY = 'voxel_flashcard_arcade_v1';
     const EXTERNAL_DATA_URL = './flashcards.json';
     const NOTION_PROGRESS_URL = './notion-learned.json';
@@ -2537,12 +3388,23 @@
       buildHistory: {},
       unlockedBuilds: [],
       unlockedDates: {},
+      monsterHistory: {},
+      defeatedMonsters: [],
+      defeatedDates: {},
+      carHistory: {},
+      unlockedCars: [],
+      carDates: {},
+      gemHistory: {},
+      unlockedGems: [],
+      gemDates: {},
       cachedNotionProgress: null,
       prefs: {
         lang: 'zh',
-        difficulty: 'normal', // normal (5块无限试) | hard (10块5颗心)
-        zhMode: 'find',      // find | listen | build | mix
-        enMode: 'listen',    // listen | story | letter | mix
+        gameType: 'build',   // build (🧱 搭积木) | battle (👾 打怪兽) | race (🏎️ 极速赛车) | mine (⛏️ 矿洞寻宝)
+        difficulty: 'normal', // normal (5块无限试) | hard (10块5颗心+形近字)
+        zhMode: 'mix',       // 默认混合闯关 (mix | find | listen | build)，可在家长设置切换
+        enMode: 'mix',       // 默认混合闯关 (mix | listen | story | letter)，可在家长设置切换
+        arcadeV2Migrated: true,
         zhGroup: 'learned',  // 默认优先复习 Notion 中已勾选「已学习」的字
         enGroup: 'learned',  // 默认优先复习 Notion 中已勾选「已学习」的主题
         redHint: true,       // 中文：红字提示 / 纯黑挑战
@@ -2572,6 +3434,19 @@
             if (mk) migratedHistory[mk] = v;
           });
         }
+        const mergedPrefs = Object.assign({}, DEFAULT_STORE.prefs, parsed.prefs || {});
+        if (!parsed.prefs || !parsed.prefs.gameType) {
+          mergedPrefs.gameType = (parsed.prefs && parsed.prefs.scene === 'battle') ? 'battle' : 'build';
+        }
+        if (!['build', 'battle', 'race', 'mine'].includes(mergedPrefs.gameType)) {
+          mergedPrefs.gameType = 'build';
+        }
+        /* One-time upgrade to default mixed questions when entering 4-Game Arcade */
+        if (!parsed.prefs || !parsed.prefs.arcadeV2Migrated) {
+          mergedPrefs.zhMode = 'mix';
+          mergedPrefs.enMode = 'mix';
+          mergedPrefs.arcadeV2Migrated = true;
+        }
         return {
           stars: typeof parsed.stars === 'number' && parsed.stars >= 0 ? Math.floor(parsed.stars) : 0,
           coins: typeof parsed.coins === 'number' && parsed.coins >= 0 ? Math.floor(parsed.coins) : 0,
@@ -2581,8 +3456,17 @@
           buildHistory: migratedHistory,
           unlockedBuilds: migratedUnlocked,
           unlockedDates: parsed.unlockedDates && typeof parsed.unlockedDates === 'object' ? parsed.unlockedDates : {},
+          monsterHistory: parsed.monsterHistory && typeof parsed.monsterHistory === 'object' ? parsed.monsterHistory : {},
+          defeatedMonsters: Array.isArray(parsed.defeatedMonsters) ? parsed.defeatedMonsters : [],
+          defeatedDates: parsed.defeatedDates && typeof parsed.defeatedDates === 'object' ? parsed.defeatedDates : {},
+          carHistory: parsed.carHistory && typeof parsed.carHistory === 'object' ? parsed.carHistory : {},
+          unlockedCars: Array.isArray(parsed.unlockedCars) ? parsed.unlockedCars : [],
+          carDates: parsed.carDates && typeof parsed.carDates === 'object' ? parsed.carDates : {},
+          gemHistory: parsed.gemHistory && typeof parsed.gemHistory === 'object' ? parsed.gemHistory : {},
+          unlockedGems: Array.isArray(parsed.unlockedGems) ? parsed.unlockedGems : [],
+          gemDates: parsed.gemDates && typeof parsed.gemDates === 'object' ? parsed.gemDates : {},
           cachedNotionProgress: parsed.cachedNotionProgress || null,
-          prefs: Object.assign({}, DEFAULT_STORE.prefs, parsed.prefs || {})
+          prefs: mergedPrefs
         };
       } catch (e) {
         return structuredCloneFallback(DEFAULT_STORE);
@@ -2606,16 +3490,45 @@
     /* Session Runtime State */
     const session = {
       started: false,
-      roundIndex: 0,            // completed blocks in current set (0..5 or 0..10)
+      roundIndex: 0,            // completed blocks in current build set (0..5 or 0..10)
       lives: DIFFICULTY_CONFIG.hard.maxMistakes,
       usedIds: new Set(),       // avoid repeating same word within a set
-      buildId: 'rocket',        // active voxel build ID (7-day non-repeating)
+      buildId: 'rocket__lego',  // active voxel build ID (7-day non-repeating)
+      battle: {
+        monsterId: 'creeper__mc',
+        monsterHp: BATTLE_CONFIG.monsterMaxHp,
+        heroHp: BATTLE_CONFIG.heroMaxHp,
+        combo: 0,               // 0..2 charge; 3rd hit triggers Ult (-3) & resets combo to 0
+        qCount: 0
+      },
+      race: {
+        carId: 'f1-red',
+        heroPos: 0,             // 0..8
+        rivalPos: 0,            // 0..8 (wrong => +2; 8 => loss)
+        streak: 0,              // >=2 triggers 🔥 Nitro +2!
+        qCount: 0
+      },
+      mine: {
+        gemId: 'diamond-crystal',
+        depth: 0,               // 0..6 layers dug
+        pickaxe: MINE_CONFIG.maxPickaxe, // 4..0 durability
+        qCount: 0
+      },
       currentQ: null,           // active question object
       locked: false,            // prevent double taps during win/fail animation
-      wrongStreak: 0,           // triggers helpful audio (+ hint in easy mode) after 2 misses
+      wrongStreak: 0,           // triggers helpful audio (+ hint in easy build mode) after 2 misses
       nextTimer: null,
       mathAnswer: 9
     };
+
+    function getGameType() {
+      return store.prefs.gameType || 'build';
+    }
+    function isBuildGame() { return getGameType() === 'build'; }
+    function isBattleGame() { return getGameType() === 'battle'; }
+    function isRaceGame() { return getGameType() === 'race'; }
+    function isMineGame() { return getGameType() === 'mine'; }
+    function isBattleScene() { return isBattleGame(); }
 
     function isHardMode() {
       return store.prefs.difficulty === 'hard';
@@ -2713,6 +3626,53 @@
           tone(987.77, 0.00, 0.09, 'sine', 0.17);
           tone(1318.5, 0.08, 0.34, 'sine', 0.20);
           tone(2637.0, 0.09, 0.24, 'triangle', 0.07);
+        },
+        atkNormal() {
+          tone(520, 0.00, 0.08, 'triangle', 0.16, 300);
+          tone(760, 0.05, 0.09, 'square', 0.09, 520);
+        },
+        atkSkill() {
+          tone(440, 0.00, 0.10, 'sawtooth', 0.11, 880);
+          tone(660, 0.08, 0.12, 'triangle', 0.16, 1100);
+          tone(990, 0.16, 0.14, 'triangle', 0.15, 720);
+        },
+        atkUlt() {
+          tone(330, 0.00, 0.12, 'sawtooth', 0.13, 660);
+          tone(523.25, 0.09, 0.13, 'sawtooth', 0.14, 1046.5);
+          tone(783.99, 0.18, 0.16, 'triangle', 0.18, 1318.5);
+          tone(1046.5, 0.28, 0.28, 'triangle', 0.19, 1568);
+        },
+        monsterHit() {
+          tone(220, 0.00, 0.12, 'sawtooth', 0.12, 120);
+          tone(150, 0.10, 0.16, 'sine', 0.14, 95);
+        },
+        raceMove() {
+          tone(180, 0.00, 0.14, 'sawtooth', 0.10, 420);
+          tone(320, 0.08, 0.14, 'triangle', 0.13, 560);
+        },
+        raceNitro() {
+          tone(220, 0.00, 0.16, 'sawtooth', 0.12, 780);
+          tone(440, 0.09, 0.18, 'sawtooth', 0.13, 1240);
+          tone(880, 0.18, 0.22, 'triangle', 0.16, 1560);
+        },
+        raceSkid() {
+          tone(520, 0.00, 0.10, 'sawtooth', 0.09, 190);
+          tone(240, 0.09, 0.18, 'sine', 0.12, 110);
+        },
+        mineDig() {
+          tone(920, 0.00, 0.05, 'square', 0.09, 640);
+          tone(340, 0.04, 0.10, 'triangle', 0.15, 160);
+          tone(680, 0.09, 0.08, 'triangle', 0.10, 480);
+        },
+        mineCrack() {
+          tone(190, 0.00, 0.11, 'sawtooth', 0.13, 110);
+          tone(130, 0.09, 0.16, 'square', 0.08, 75);
+        },
+        mineGem() {
+          tone(880, 0.00, 0.12, 'sine', 0.15);
+          tone(1174.6, 0.08, 0.14, 'sine', 0.16);
+          tone(1568, 0.16, 0.24, 'triangle', 0.18);
+          tone(2093, 0.24, 0.30, 'sine', 0.14);
         },
         playThemeSfx(themeId) {
           switch (themeId) {
@@ -2930,93 +3890,153 @@
 
     const STYLE_PALETTES = {
       lego: {
-        red: '#ef4444', red2: '#dc2626', orange: '#f97316', yellow: '#facc15', gold: '#f59e0b',
-        green: '#22c55e', green2: '#16a34a', blue: '#2563eb', sky: '#38bdf8', cyan: '#06b6d4',
-        purple: '#9333ea', pink: '#f472b6', white: '#f8fafc', silver: '#cbd5e1',
-        stone: '#94a3b8', dark: '#334155', black: '#1e293b', brown: '#b45309', wood: '#d97706', ice: '#bae6fd'
+        red: '#e3000b', red2: '#b91c1c', orange: '#ff6f00', yellow: '#ffd500', gold: '#f59e0b',
+        green: '#00a651', green2: '#00852b', blue: '#0055bf', sky: '#0ea5e9', cyan: '#06b6d4',
+        purple: '#9333ea', pink: '#f472b6', white: '#ffffff', silver: '#e2e8f0',
+        stone: '#94a3b8', dark: '#334155', black: '#1e293b', brown: '#9a4d1a', wood: '#d97706', ice: '#bae6fd'
       },
       mc: {
-        red: '#c83428', red2: '#9f231b', orange: '#e06824', yellow: '#ebd24a', gold: '#dfb830',
-        green: '#5da63a', green2: '#3f7c2a', blue: '#2e58b8', sky: '#5ec7e8', cyan: '#4be2dc',
-        purple: '#7e48b8', pink: '#d97aa2', white: '#e7e6de', silver: '#b4b8bf',
-        stone: '#7f8389', dark: '#4c515a', black: '#262930', brown: '#8c5e35', wood: '#ad7d4c', ice: '#98dbff'
+        red: '#b53126', red2: '#8a2219', orange: '#d96420', yellow: '#dec33a', gold: '#cfa627',
+        green: '#559633', green2: '#396b22', blue: '#2a4da3', sky: '#55b8d9', cyan: '#45d9d2',
+        purple: '#7340a8', pink: '#c96f95', white: '#dedcd3', silver: '#a6abb2',
+        stone: '#777b82', dark: '#464b54', black: '#21242b', brown: '#7d522d', wood: '#9e7042', ice: '#8bcff2'
       }
     };
 
-    function render3DBox(x, y, w, h, colorKey, style, opts = {}) {
-      const hex = (STYLE_PALETTES[style] && STYLE_PALETTES[style][colorKey]) || colorKey;
-      const topC = shadeHex(hex, style === 'lego' ? 32 : 26);
-      const sideC = shadeHex(hex, style === 'lego' ? -36 : -44);
-      const edgeC = shadeHex(hex, style === 'lego' ? -60 : -72);
-      const dx = opts.d !== undefined ? opts.d : (style === 'lego' ? 5 : 6.5);
-      const dy = opts.dy !== undefined ? opts.dy : (style === 'lego' ? -4 : -5.2);
-      const rx = style === 'lego' ? 2.2 : 0;
+    /* True 30-Degree Isometric Minecraft Voxel Projection Helpers */
+    function isoPt(u, v, z) {
+      /* u: left-to-right (-5..5), v: back-to-front (-3..3), z: elevation (0..10) */
+      const sx = 56 + u * 4.5 - v * 4.5;
+      const sy = 83 + u * 2.4 + v * 2.4 - z * 6.0;
+      return `${sx.toFixed(1)},${sy.toFixed(1)}`;
+    }
+
+    function renderIsoGrassPedestal() {
+      const u0 = -5.2, u1 = 5.2, v0 = -5.2, v1 = 5.2, zTop = 0, zGrass = -0.52, zBot = -1.75;
+      let out = '';
+      /* Top sunlit green grass diamond + checkered pixel grass patches */
+      out += `<polygon points="${isoPt(u0,v0,zTop)} ${isoPt(u1,v0,zTop)} ${isoPt(u1,v1,zTop)} ${isoPt(u0,v1,zTop)}" fill="#6ab942" stroke="#2d5719" stroke-width="1.4" stroke-linejoin="round"/>`;
+      out += `<polygon points="${isoPt(-3.6,-3.2,zTop)} ${isoPt(-1.2,-3.2,zTop)} ${isoPt(-1.2,-0.8,zTop)} ${isoPt(-3.6,-0.8,zTop)}" fill="#7fd152" opacity="0.72"/>`;
+      out += `<polygon points="${isoPt(1.0,0.4,zTop)} ${isoPt(3.4,0.4,zTop)} ${isoPt(3.4,2.8,zTop)} ${isoPt(1.0,2.8,zTop)}" fill="#529431" opacity="0.68"/>`;
+      out += `<polygon points="${isoPt(-2.4,1.6,zTop)} ${isoPt(-0.4,1.6,zTop)} ${isoPt(-0.4,3.6,zTop)} ${isoPt(-2.4,3.6,zTop)}" fill="#7fd152" opacity="0.58"/>`;
+      /* Left front dirt face (v = v1) + pixel grass overhang */
+      out += `<polygon points="${isoPt(u0,v1,zTop)} ${isoPt(u1,v1,zTop)} ${isoPt(u1,v1,zBot)} ${isoPt(u0,v1,zBot)}" fill="#8b5a2b" stroke="#361f0d" stroke-width="1.4" stroke-linejoin="round"/>`;
+      out += `<polygon points="${isoPt(u0,v1,zTop)} ${isoPt(u1,v1,zTop)} ${isoPt(u1,v1,zGrass)} ${isoPt(u0,v1,zGrass)}" fill="#5aa134"/>`;
+      out += `<polygon points="${isoPt(-3.6,v1,zGrass)} ${isoPt(-2.0,v1,zGrass)} ${isoPt(-2.0,v1,-0.95)} ${isoPt(-3.6,v1,-0.95)}" fill="#5aa134"/>`;
+      out += `<polygon points="${isoPt(0.8,v1,zGrass)} ${isoPt(2.6,v1,zGrass)} ${isoPt(2.6,v1,-1.05)} ${isoPt(0.8,v1,-1.05)}" fill="#5aa134"/>`;
+      out += `<polygon points="${isoPt(-1.2,v1,-1.1)} ${isoPt(0.2,v1,-1.1)} ${isoPt(0.2,v1,-1.5)} ${isoPt(-1.2,v1,-1.5)}" fill="#6b4423"/>`;
+      /* Right shaded dirt face (u = u1) + shaded grass overhang */
+      out += `<polygon points="${isoPt(u1,v1,zTop)} ${isoPt(u1,v0,zTop)} ${isoPt(u1,v0,zBot)} ${isoPt(u1,v1,zBot)}" fill="#5c391c" stroke="#361f0d" stroke-width="1.4" stroke-linejoin="round"/>`;
+      out += `<polygon points="${isoPt(u1,v1,zTop)} ${isoPt(u1,v0,zTop)} ${isoPt(u1,v0,zGrass)} ${isoPt(u1,v1,zGrass)}" fill="#417525"/>`;
+      out += `<polygon points="${isoPt(u1,2.6,zGrass)} ${isoPt(u1,0.8,zGrass)} ${isoPt(u1,0.8,-0.95)} ${isoPt(u1,2.6,-0.95)}" fill="#417525"/>`;
+      out += `<polygon points="${isoPt(u1,-1.4,zGrass)} ${isoPt(u1,-3.2,zGrass)} ${isoPt(u1,-3.2,-1.0)} ${isoPt(u1,-1.4,-1.0)}" fill="#417525"/>`;
+      return out;
+    }
+
+    function renderIsoVoxelBox(x, y, w, h, colorKey, opts = {}) {
+      const hex = (STYLE_PALETTES.mc && STYLE_PALETTES.mc[colorKey]) || colorKey;
+      const topC = shadeHex(hex, 30);
+      const leftC = hex;
+      const rightC = shadeHex(hex, -46);
+      const edgeC = shadeHex(hex, -76);
+
+      /* Convert front-canvas box [x,y,w,h] into true 3D isometric cuboid [u0..u1, v0..v1, z0..z1] */
+      const u0 = (x - 50) / 10.5;
+      const u1 = (x + w - 50) / 10.5;
+      const z0 = Math.max(0, (94 - (y + h)) / 10.2);
+      const z1 = Math.max(z0 + 0.35, (94 - y) / 10.2);
+      const isFlatDetail = opts.d !== undefined && opts.d <= 2.5;
+      const halfDepth = isFlatDetail ? 0.25 : Math.min(2.3, Math.max(0.75, (w / 10.5) * 0.44));
+      const v0 = isFlatDetail ? 1.85 : -halfDepth;
+      const v1 = isFlatDetail ? 2.25 : halfDepth;
 
       let out = '';
-      /* 3D Top Face */
-      out += `<polygon points="${x},${y} ${x + dx},${y + dy} ${x + w + dx},${y + dy} ${x + w},${y}" fill="${topC}" stroke="${edgeC}" stroke-width="1.3" stroke-linejoin="round"/>`;
-      /* 3D Right Extruded Wall */
-      out += `<polygon points="${x + w},${y} ${x + w + dx},${y + dy} ${x + w + dx},${y + h + dy} ${x + w},${y + h}" fill="${sideC}" stroke="${edgeC}" stroke-width="1.3" stroke-linejoin="round"/>`;
-      /* 3D Front Face */
-      out += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${hex}" stroke="${edgeC}" stroke-width="1.4"/>`;
-
-      if (style === 'lego') {
-        /* Glossy plastic specular sheen */
-        if (w >= 10 && h >= 8) {
-          out += `<rect x="${x + 2}" y="${y + 2}" width="${Math.max(4, w - 5)}" height="${Math.min(3.2, h * 0.28)}" rx="1.4" fill="#ffffff" opacity="0.34"/>`;
-        }
-        /* Raised 3D Lego Studs on top face */
-        if (opts.studs !== false && w >= 12) {
-          const count = Math.min(4, Math.max(1, Math.floor((w - 2) / 13)));
-          const step = w / count;
-          for (let i = 0; i < count; i++) {
-            const sx = x + step * (i + 0.5) + dx * 0.48;
-            const sy = y + dy * 0.52;
-            out += `<rect x="${(sx - 3.3).toFixed(1)}" y="${(sy - 3.2).toFixed(1)}" width="6.6" height="3.4" rx="1.2" fill="${sideC}" stroke="${edgeC}" stroke-width="0.9"/>`;
-            out += `<ellipse cx="${sx.toFixed(1)}" cy="${(sy - 3.2).toFixed(1)}" rx="3.4" ry="1.6" fill="${topC}" stroke="${edgeC}" stroke-width="0.9"/>`;
-          }
-        }
-      } else {
-        /* Authentic Minecraft Pixel Grain Texture on front & side */
-        const cell = 5;
-        for (let px = x + 2; px < x + w - 3; px += cell) {
-          for (let py = y + 2; py < y + h - 3; py += cell) {
-            const hash = ((Math.round(px) * 13 + Math.round(py) * 7) % 5);
-            if (hash === 0) {
-              out += `<rect x="${px}" y="${py}" width="3.5" height="3.5" fill="#ffffff" opacity="0.16"/>`;
-            } else if (hash === 2) {
-              out += `<rect x="${px}" y="${py}" width="3.5" height="3.5" fill="#000000" opacity="0.14"/>`;
-            }
-          }
-        }
+      /* Left Front Face (v = v1) */
+      out += `<polygon points="${isoPt(u0,v1,z1)} ${isoPt(u1,v1,z1)} ${isoPt(u1,v1,z0)} ${isoPt(u0,v1,z0)}" fill="${leftC}" stroke="${edgeC}" stroke-width="1.15" stroke-linejoin="round"/>`;
+      /* Pixel texture highlight block on front face */
+      if (u1 - u0 >= 1.2 && z1 - z0 >= 1.0) {
+        const um = (u0 + u1) * 0.5;
+        const zm = (z0 + z1) * 0.5;
+        out += `<polygon points="${isoPt(u0 + 0.2,v1,z1 - 0.15)} ${isoPt(um,v1,z1 - 0.15)} ${isoPt(um,v1,zm)} ${isoPt(u0 + 0.2,v1,zm)}" fill="#ffffff" opacity="0.16"/>`;
+        out += `<polygon points="${isoPt(um,v1,zm)} ${isoPt(u1 - 0.2,v1,zm)} ${isoPt(u1 - 0.2,v1,z0 + 0.15)} ${isoPt(um,v1,z0 + 0.15)}" fill="#000000" opacity="0.14"/>`;
       }
-
-      /* Optional Eyes (round glossy for Lego, sharp square pixel for Minecraft) */
+      /* Right Shaded Face (u = u1) */
+      out += `<polygon points="${isoPt(u1,v1,z1)} ${isoPt(u1,v0,z1)} ${isoPt(u1,v0,z0)} ${isoPt(u1,v1,z0)}" fill="${rightC}" stroke="${edgeC}" stroke-width="1.15" stroke-linejoin="round"/>`;
+      /* Top Sunlit Diamond Face (z = z1) */
+      out += `<polygon points="${isoPt(u0,v0,z1)} ${isoPt(u1,v0,z1)} ${isoPt(u1,v1,z1)} ${isoPt(u0,v1,z1)}" fill="${topC}" stroke="${edgeC}" stroke-width="1.15" stroke-linejoin="round"/>`;
+      /* Square Minecraft pixel eyes projected directly onto isometric front face (v = v1) */
       if (opts.eyes) {
         opts.eyes.forEach(([ex, ey]) => {
-          if (style === 'lego') {
-            out += `<circle cx="${ex}" cy="${ey}" r="3.4" fill="#ffffff" stroke="#1e293b" stroke-width="1"/>`;
-            out += `<circle cx="${ex + 0.9}" cy="${ey}" r="1.8" fill="#0f172a"/>`;
-            out += `<circle cx="${ex + 0.2}" cy="${ey - 0.8}" r="0.7" fill="#ffffff"/>`;
-          } else {
-            out += `<rect x="${ex - 3.5}" y="${ey - 3.2}" width="7" height="6.4" fill="#ffffff" stroke="#0f172a" stroke-width="1"/>`;
-            out += `<rect x="${ex - 0.5}" y="${ey - 2}" width="3.5" height="4" fill="#0f172a"/>`;
-          }
+          const eu = (ex - 50) / 10.5;
+          const ez = Math.max(0.2, (94 - ey) / 10.2);
+          out += `<polygon points="${isoPt(eu - 0.42,v1 + 0.04,ez + 0.34)} ${isoPt(eu + 0.42,v1 + 0.04,ez + 0.34)} ${isoPt(eu + 0.42,v1 + 0.04,ez - 0.28)} ${isoPt(eu - 0.42,v1 + 0.04,ez - 0.28)}" fill="#ffffff" stroke="#0f172a" stroke-width="0.9"/>`;
+          out += `<polygon points="${isoPt(eu - 0.02,v1 + 0.06,ez + 0.22)} ${isoPt(eu + 0.38,v1 + 0.06,ez + 0.22)} ${isoPt(eu + 0.38,v1 + 0.06,ez - 0.20)} ${isoPt(eu - 0.02,v1 + 0.06,ez - 0.20)}" fill="#0f172a"/>`;
+        });
+      }
+      return out;
+    }
+
+    function render3DBox(x, y, w, h, colorKey, style, opts = {}) {
+      if (style === 'mc') {
+        return renderIsoVoxelBox(x, y, w, h, colorKey, opts);
+      }
+      const hex = (STYLE_PALETTES[style] && STYLE_PALETTES[style][colorKey]) || colorKey;
+      const topC = shadeHex(hex, 40);
+      const sideC = shadeHex(hex, -28);
+      const edgeC = shadeHex(hex, -55);
+      const dx = opts.d !== undefined ? opts.d : 4.2;
+      const dy = opts.dy !== undefined ? opts.dy : -3.2;
+      const rx = 4.2;
+
+      let out = '';
+      /* Glossy LEGO 3D Top Face */
+      out += `<polygon points="${x},${y} ${x + dx},${y + dy} ${x + w + dx},${y + dy} ${x + w},${y}" fill="${topC}" stroke="${edgeC}" stroke-width="1.15" stroke-linejoin="round"/>`;
+      /* Glossy LEGO 3D Right Wall */
+      out += `<polygon points="${x + w},${y} ${x + w + dx},${y + dy} ${x + w + dx},${y + h + dy} ${x + w},${y + h}" fill="${sideC}" stroke="${edgeC}" stroke-width="1.15" stroke-linejoin="round"/>`;
+      /* Glossy Rounded ABS Plastic Front Brick */
+      out += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${hex}" stroke="${edgeC}" stroke-width="1.25"/>`;
+
+      /* Curved ABS plastic specular reflection */
+      if (w >= 10 && h >= 8) {
+        out += `<rect x="${x + 2.5}" y="${y + 2}" width="${Math.max(4, w - 5)}" height="${Math.min(4.2, h * 0.32)}" rx="2.2" fill="#ffffff" opacity="0.48"/>`;
+        out += `<circle cx="${x + 5}" cy="${y + 5}" r="1.5" fill="#ffffff" opacity="0.72"/>`;
+      }
+      /* Prominent cylindrical 3D LEGO studs on top */
+      if (opts.studs !== false && w >= 10) {
+        const count = Math.min(4, Math.max(1, Math.floor((w - 1) / 11)));
+        const step = w / count;
+        for (let i = 0; i < count; i++) {
+          const sx = x + step * (i + 0.5) + dx * 0.5;
+          const sy = y + dy * 0.52;
+          out += `<rect x="${(sx - 4.2).toFixed(1)}" y="${(sy - 4.6).toFixed(1)}" width="8.4" height="4.8" rx="1.6" fill="${sideC}" stroke="${edgeC}" stroke-width="0.95"/>`;
+          out += `<ellipse cx="${sx.toFixed(1)}" cy="${(sy - 4.6).toFixed(1)}" rx="4.3" ry="2.0" fill="${topC}" stroke="${edgeC}" stroke-width="0.95"/>`;
+          out += `<ellipse cx="${(sx - 1.0).toFixed(1)}" cy="${(sy - 5.1).toFixed(1)}" rx="1.7" ry="0.7" fill="#ffffff" opacity="0.55"/>`;
+        }
+      }
+      /* Glossy circular toy eyes */
+      if (opts.eyes) {
+        opts.eyes.forEach(([ex, ey]) => {
+          out += `<circle cx="${ex}" cy="${ey}" r="4.2" fill="#ffffff" stroke="#1e293b" stroke-width="1.15"/>`;
+          out += `<circle cx="${ex + 1.0}" cy="${ey}" r="2.2" fill="#0f172a"/>`;
+          out += `<circle cx="${ex + 0.1}" cy="${ey - 1.1}" r="0.95" fill="#ffffff"/>`;
         });
       }
       return out;
     }
 
     function renderBasePlatform(style) {
-      if (style === 'lego') {
-        return `<ellipse cx="55" cy="99" rx="43" ry="7.5" fill="#cbd5e1" stroke="#94a3b8" stroke-width="1.5"/>
-                <ellipse cx="55" cy="96.5" rx="41" ry="6" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.2"/>`;
+      if (style === 'mc') {
+        return renderIsoGrassPedestal();
       }
-      /* Minecraft 3D Grass/Dirt Voxel Pedestal */
-      return `<polygon points="12,95 20,88 100,88 92,95" fill="#6ab942" stroke="#366620" stroke-width="1.3"/>
-              <polygon points="92,95 100,88 100,97 92,104" fill="#6b4423" stroke="#3f2612" stroke-width="1.3"/>
-              <rect x="12" y="95" width="80" height="9" fill="#8b5a2b" stroke="#3f2612" stroke-width="1.3"/>
-              <rect x="12" y="95" width="80" height="3.2" fill="#5aa134"/>`;
+      /* Iconic Studded Gray LEGO Baseplate */
+      let studs = '';
+      for (let sx = 18; sx <= 92; sx += 11) {
+        studs += `<ellipse cx="${sx.toFixed(1)}" cy="95.0" rx="3.5" ry="1.45" fill="#f8fafc" stroke="#94a3b8" stroke-width="0.9"/>`;
+      }
+      return `<polygon points="10,98 20,91 100,91 90,98" fill="#e2e8f0" stroke="#64748b" stroke-width="1.3"/>` +
+             `<polygon points="90,98 100,91 100,97 90,104" fill="#94a3b8" stroke="#64748b" stroke-width="1.2"/>` +
+             `<rect x="10" y="98" width="80" height="6" rx="2" fill="#cbd5e1" stroke="#64748b" stroke-width="1.2"/>` +
+             studs;
     }
 
     /* 21 Theme Blueprints (each layer = array of 3D boxes: [x, y, w, h, colorKey, opts]) */
@@ -3289,6 +4309,41 @@
       return chosen.id;
     }
 
+    function renderSpriteStage(spriteKey, fallbackSvg, opts = {}) {
+      if (!hasSpriteAsset(spriteKey)) {
+        return fallbackSvg;
+      }
+      const url = getSpriteUrl(spriteKey);
+      const locked = Boolean(opts.locked);
+      const progress = opts.progress; // undefined for full single view; 0..1 for progressive build
+      if (progress !== undefined) {
+        const clamped = Math.max(0, Math.min(1, progress));
+        const topInset = Math.round((1 - clamped) * 100);
+        const showBeam = clamped > 0 && clamped < 1;
+        return `<div class="sprite-stage">` +
+          `<img class="sprite-img sprite-ghost" src="${url}" alt="" loading="eager" decoding="async" onerror="this.parentElement.classList.add('use-fallback')"/>` +
+          `<img class="sprite-img sprite-live" src="${url}" alt="" loading="eager" decoding="async" style="clip-path:inset(${topInset}% 0 0 0);"/>` +
+          (showBeam ? `<div class="build-beam" style="bottom:${Math.round(clamped * 100)}%;"></div>` : '') +
+          `<div class="sprite-fallback">${fallbackSvg}</div>` +
+        `</div>`;
+      }
+      return `<div class="sprite-stage">` +
+        `<img class="sprite-img ${locked ? 'sprite-locked' : ''}" src="${url}" alt="" loading="lazy" decoding="async" onerror="this.parentElement.classList.add('use-fallback')"/>` +
+        `<div class="sprite-fallback">${fallbackSvg}</div>` +
+      `</div>`;
+    }
+
+    function sortIsoBoxes(boxes) {
+      return boxes.slice().sort((a, b) => {
+        const aFlat = a[5] && a[5].d !== undefined && a[5].d <= 2.5 ? 1000 : 0;
+        const bFlat = b[5] && b[5].d !== undefined && b[5].d <= 2.5 ? 1000 : 0;
+        if (aFlat !== bFlat) return aFlat - bFlat;
+        const aDepth = (a[0] + a[2] * 0.5) - (a[1] + a[3] * 0.5) * 1.4;
+        const bDepth = (b[0] + b[2] * 0.5) - (b[1] + b[3] * 0.5) * 1.4;
+        return aDepth - bDepth;
+      });
+    }
+
     function renderVoxelBuildSvg(buildId, completedBlocks, totalBlocks = 5) {
       const build = getBuildById(buildId);
       const layerProgress = totalBlocks > 0 ? (completedBlocks / totalBlocks) * 5 : 0;
@@ -3297,12 +4352,350 @@
         let opacity = 0.14;
         if (layerProgress >= i + 1) opacity = 1;
         else if (layerProgress > i) opacity = 0.52;
-        const boxesHtml = build.layers[i]
+        const layerBoxes = build.style === 'mc' ? sortIsoBoxes(build.layers[i]) : build.layers[i];
+        const boxesHtml = layerBoxes
           .map(([x, y, w, h, colorKey, opts]) => render3DBox(x, y, w, h, colorKey, build.style, opts || {}))
           .join('');
         inner += `<g style="opacity:${opacity};transition:opacity 0.25s ease;">${boxesHtml}</g>`;
       }
-      return `<svg viewBox="0 0 112 108" width="100%" height="100%" aria-hidden="true">${inner}</svg>`;
+      const fallbackSvg = `<svg viewBox="0 0 112 108" width="100%" height="100%" aria-hidden="true">${inner}</svg>`;
+      const ratio = totalBlocks > 0 ? completedBlocks / totalBlocks : 0;
+      return renderSpriteStage(`build_${build.id}`, fallbackSvg, { progress: ratio });
+    }
+
+    /* =========================================================================
+       6B. RED-SHIRT VOXEL HERO + 28 3D MONSTERS (14 Species × Lego / Block 3D)
+       ========================================================================= */
+    function renderHeroSvg(style = 'lego', combo = 0) {
+      const swordColor = combo >= 2 ? 'orange' : (combo === 1 ? 'cyan' : 'silver');
+      const aura = combo >= 2
+        ? `<circle cx="54" cy="52" r="44" fill="#facc15" opacity="0.22"/><circle cx="88" cy="36" r="10" fill="#f97316" opacity="0.45"/>`
+        : (combo === 1 ? `<circle cx="86" cy="40" r="8" fill="#38bdf8" opacity="0.35"/>` : '');
+      const boxes = [
+        [30, 78, 16, 15, 'blue'],
+        [52, 78, 16, 15, 'blue'],
+        [26, 48, 46, 30, 'red'],
+        [14, 50, 12, 22, 'red2'],
+        [72, 50, 12, 22, 'red2'],
+        [43, 56, 12, 11, 'yellow', { studs: false, d: 2, dy: -1.5 }],
+        [30, 20, 38, 28, '#f6c79a', { eyes: [[42, 34], [58, 34]] }],
+        [28, 12, 42, 11, 'black'],
+        [84, 52, 10, 7, 'brown', { studs: false, d: 2, dy: -1.5 }],
+        [86, 20, 7, 32, swordColor, { studs: false, d: 3, dy: -2.5 }]
+      ];
+      const inner = aura + renderBasePlatform(style) +
+        boxes.map(([x, y, w, h, c, o]) => render3DBox(x, y, w, h, c, style, o || {})).join('');
+      const fallbackSvg = `<svg viewBox="0 0 112 108" width="100%" height="100%" aria-hidden="true">${inner}</svg>`;
+      return renderSpriteStage(`hero__${style === 'mc' ? 'mc' : 'lego'}`, fallbackSvg);
+    }
+
+    const MONSTER_SPECIES = [
+      {
+        speciesId: 'creeper', zhName: '🟩 苦力怕小炸弹', enName: '🟩 Blocky Creeper', sfx: 'dino',
+        boxes: [
+          [26,76,18,17,'green2'],[54,76,18,17,'green2'],
+          [32,44,34,34,'green'],
+          [28,14,42,32,'green',{eyes:[[40,26],[58,26]]}],
+          [44,33,10,9,'black',{studs:false,d:1.5,dy:-1}],
+          [38,37,6,8,'black',{studs:false,d:1,dy:-1}],[54,37,6,8,'black',{studs:false,d:1,dy:-1}]
+        ]
+      },
+      {
+        speciesId: 'slime', zhName: '🟢 弹跳史莱姆', enName: '🟢 Bouncy Slime', sfx: 'submarine',
+        boxes: [
+          [16,62,66,30,'green'],
+          [20,32,58,34,'green',{eyes:[[36,47],[60,47]]}],
+          [34,54,30,8,'green2',{studs:false,d:2,dy:-1.5}],
+          [28,22,42,12,'green'],
+          [44,58,10,6,'black',{studs:false,d:1,dy:-1}]
+        ]
+      },
+      {
+        speciesId: 'dragon', zhName: '🐉 岩浆小火龙', enName: '🐉 Lava Dragon', sfx: 'dino',
+        boxes: [
+          [26,78,16,15,'red2'],[56,78,16,15,'red2'],
+          [12,44,18,22,'orange'],[70,44,18,22,'orange'],
+          [28,46,44,32,'red'],[38,54,24,20,'yellow',{studs:false,d:2,dy:-1.5}],
+          [30,18,40,28,'red',{eyes:[[41,30],[59,30]]}],
+          [30,8,9,10,'yellow'],[61,8,9,10,'yellow']
+        ]
+      },
+      {
+        speciesId: 'enderman', zhName: '🟣 末影高个子', enName: '🟣 Tall Shadow', sfx: 'ufo',
+        boxes: [
+          [34,64,10,29,'black'],[56,64,10,29,'black'],
+          [32,38,36,28,'black'],[18,42,10,36,'black'],[72,42,10,36,'black'],
+          [30,12,40,28,'black'],
+          [35,23,11,6,'purple',{studs:false,d:1.5,dy:-1}],[54,23,11,6,'purple',{studs:false,d:1.5,dy:-1}]
+        ]
+      },
+      {
+        speciesId: 'skeleton', zhName: '💀 咔哒小骷髅', enName: '💀 Clicky Skeleton', sfx: 'robot',
+        boxes: [
+          [32,72,11,21,'silver'],[56,72,11,21,'silver'],
+          [30,44,38,28,'white'],[36,52,26,4,'dark',{studs:false,d:1,dy:-1}],[36,60,26,4,'dark',{studs:false,d:1,dy:-1}],
+          [16,46,12,24,'silver'],[70,46,12,24,'silver'],
+          [28,14,42,30,'white',{eyes:[[40,27],[58,27]]}],
+          [40,36,18,5,'black',{studs:false,d:1,dy:-1}]
+        ]
+      },
+      {
+        speciesId: 'octopus', zhName: '🐙 深海大章鱼', enName: '🐙 Sea Kraken', sfx: 'submarine',
+        boxes: [
+          [12,72,14,20,'purple'],[32,74,14,18,'purple'],[54,74,14,18,'purple'],[74,72,14,20,'purple'],
+          [22,42,56,34,'purple',{eyes:[[38,54],[62,54]]}],
+          [26,20,48,24,'pink'],[36,62,28,6,'black',{studs:false,d:1,dy:-1}]
+        ]
+      },
+      {
+        speciesId: 'mech', zhName: '🤖 捣蛋大铁甲', enName: '🤖 Mega Mech', sfx: 'robot',
+        boxes: [
+          [22,78,22,15,'dark'],[56,78,22,15,'dark'],
+          [22,42,56,36,'stone'],[38,50,24,14,'red',{studs:false,d:2,dy:-1.5}],
+          [8,44,14,28,'orange'],[78,44,14,28,'orange'],
+          [28,16,44,26,'dark'],[36,24,28,9,'yellow',{studs:false,d:2,dy:-1.5}]
+        ]
+      },
+      {
+        speciesId: 'spider', zhName: '🕷️ 洞穴大蜘蛛', enName: '🕷️ Cave Spider', sfx: 'dino',
+        boxes: [
+          [8,72,14,18,'black'],[22,76,12,16,'black'],[66,76,12,16,'black'],[78,72,14,18,'black'],
+          [20,46,60,30,'dark'],
+          [28,28,44,26,'black'],
+          [36,36,8,7,'red',{studs:false,d:1,dy:-1}],[56,36,8,7,'red',{studs:false,d:1,dy:-1}],
+          [46,42,8,6,'red',{studs:false,d:1,dy:-1}]
+        ]
+      },
+      {
+        speciesId: 'yeti', zhName: '❄️ 冰霜大雪怪', enName: '❄️ Frost Yeti', sfx: 'dino',
+        boxes: [
+          [24,78,20,15,'ice'],[56,78,20,15,'ice'],
+          [10,44,16,28,'white'],[74,44,16,28,'white'],
+          [24,42,52,36,'white'],
+          [28,16,44,28,'ice',{eyes:[[40,28],[60,28]]}],
+          [30,6,9,11,'sky'],[61,6,9,11,'sky']
+        ]
+      },
+      {
+        speciesId: 'ghost', zhName: '👻 调皮小幽灵', enName: '👻 Cheeky Ghost', sfx: 'ufo',
+        boxes: [
+          [22,72,14,16,'silver'],[43,72,14,16,'silver'],[64,72,14,16,'silver'],
+          [22,38,56,36,'white'],
+          [26,16,48,26,'white',{eyes:[[40,29],[60,29]]}],
+          [43,38,14,10,'pink',{studs:false,d:1.5,dy:-1}]
+        ]
+      },
+      {
+        speciesId: 'golem', zhName: '🪨 岩石大傀儡', enName: '🪨 Rock Golem', sfx: 'dino',
+        boxes: [
+          [24,76,20,17,'stone'],[56,76,20,17,'stone'],
+          [10,38,16,38,'stone'],[74,38,16,38,'stone'],
+          [24,36,52,40,'silver'],[26,38,20,12,'green',{studs:false,d:2,dy:-1.5}],
+          [32,14,36,24,'stone',{eyes:[[42,24],[58,24]]}]
+        ]
+      },
+      {
+        speciesId: 'croc', zhName: '🐊 沼泽大鳄鱼', enName: '🐊 Swamp Gator', sfx: 'submarine',
+        boxes: [
+          [22,78,16,14,'green2'],[62,78,16,14,'green2'],
+          [14,52,72,26,'green'],[24,66,52,10,'yellow',{studs:false,d:2,dy:-1.5}],
+          [24,26,56,28,'green',{eyes:[[38,35],[62,35]]}],
+          [32,46,7,6,'white',{studs:false,d:1,dy:-1}],[46,46,7,6,'white',{studs:false,d:1,dy:-1}],[60,46,7,6,'white',{studs:false,d:1,dy:-1}]
+        ]
+      },
+      {
+        speciesId: 'bat', zhName: '🦇 夜空大蝙蝠', enName: '🦇 Night Bat', sfx: 'ufo',
+        boxes: [
+          [6,38,24,24,'dark'],[70,38,24,24,'dark'],
+          [30,44,40,34,'purple'],
+          [32,20,36,26,'black',{eyes:[[42,31],[58,31]]}],
+          [32,8,10,12,'purple'],[58,8,10,12,'purple']
+        ]
+      },
+      {
+        speciesId: 'boss', zhName: '👑 暗影大魔王', enName: '👑 Shadow King', sfx: 'fire-truck',
+        boxes: [
+          [22,76,20,17,'black'],[58,76,20,17,'black'],
+          [12,42,14,30,'purple'],[74,42,14,30,'purple'],
+          [24,42,52,36,'black'],[36,50,28,14,'red',{studs:false,d:2,dy:-1.5}],
+          [28,18,44,26,'purple',{eyes:[[40,30],[60,30]]}],
+          [28,7,44,11,'gold'],[30,3,8,6,'yellow'],[46,3,8,6,'yellow'],[62,3,8,6,'yellow']
+        ]
+      }
+    ];
+
+    /* Expand 14 Species × 2 Distinct 3D Styles = 28 Collectible Monsters */
+    const VOXEL_MONSTERS = [];
+    MONSTER_SPECIES.forEach(m => {
+      VOXEL_MONSTERS.push({
+        id: `${m.speciesId}__lego`,
+        speciesId: m.speciesId,
+        style: 'lego',
+        zhName: m.zhName,
+        enName: m.enName,
+        sfx: m.sfx,
+        boxes: m.boxes
+      });
+      VOXEL_MONSTERS.push({
+        id: `${m.speciesId}__mc`,
+        speciesId: m.speciesId,
+        style: 'mc',
+        zhName: m.zhName,
+        enName: m.enName,
+        sfx: m.sfx,
+        boxes: m.boxes
+      });
+    });
+
+    function getMonsterById(monsterId) {
+      return VOXEL_MONSTERS.find(m => m.id === monsterId) || VOXEL_MONSTERS[0];
+    }
+
+    function pickNextMonsterId(excludeId = null) {
+      const now = Date.now();
+      if (!store.monsterHistory || typeof store.monsterHistory !== 'object') {
+        store.monsterHistory = {};
+      }
+      const excludeSpecies = excludeId ? getMonsterById(excludeId).speciesId : null;
+      let pool = VOXEL_MONSTERS.filter(m =>
+        m.id !== excludeId &&
+        m.speciesId !== excludeSpecies &&
+        (!store.monsterHistory[m.id] || (now - store.monsterHistory[m.id]) >= BUILD_NO_REPEAT_MS)
+      );
+      if (!pool.length) {
+        pool = VOXEL_MONSTERS.filter(m =>
+          m.id !== excludeId && (!store.monsterHistory[m.id] || (now - store.monsterHistory[m.id]) >= BUILD_NO_REPEAT_MS)
+        );
+      }
+      if (!pool.length) {
+        const sorted = VOXEL_MONSTERS
+          .filter(m => m.id !== excludeId && m.speciesId !== excludeSpecies)
+          .sort((a, b) => (store.monsterHistory[a.id] || 0) - (store.monsterHistory[b.id] || 0));
+        pool = sorted.slice(0, Math.min(5, sorted.length));
+      }
+      const chosen = pool[Math.floor(Math.random() * pool.length)] || VOXEL_MONSTERS[0];
+      store.monsterHistory[chosen.id] = now;
+      saveStore();
+      return chosen.id;
+    }
+
+    function renderMonsterSvg(monsterId, unlocked = true) {
+      const m = getMonsterById(monsterId);
+      const opacity = unlocked ? 1 : 0.16;
+      const ordered = m.style === 'mc' ? sortIsoBoxes(m.boxes) : m.boxes;
+      const inner = `<g style="opacity:${opacity};">` +
+        renderBasePlatform(m.style) +
+        ordered.map(([x, y, w, h, c, o]) => render3DBox(x, y, w, h, c, m.style, o || {})).join('') +
+        `</g>`;
+      const fallbackSvg = `<svg viewBox="0 0 112 108" width="100%" height="100%" aria-hidden="true">${inner}</svg>`;
+      return renderSpriteStage(`mon_${m.id}`, fallbackSvg, { locked: !unlocked });
+    }
+
+    /* =========================================================================
+       6C. 8 COLLECTIBLE 3D RACE CARS + BLUE RIVAL (🏎️ 极速赛车)
+       ========================================================================= */
+    const VOXEL_CARS = [
+      { id: 'f1-red', zhName: '🏎️ 烈焰赛车', enName: '🏎️ Flame Racer', color: 'red', trim: 'yellow' },
+      { id: 'monster-truck', zhName: '🚙 巨轮越野兽', enName: '🚙 Monster Truck', color: 'green', trim: 'orange' },
+      { id: 'police-interceptor', zhName: '🚓 闪电警车', enName: '🚓 Turbo Police', color: 'black', trim: 'white' },
+      { id: 'thunder-bolt', zhName: '⚡ 雷霆闪电号', enName: '⚡ Thunder Bolt', color: 'yellow', trim: 'blue' },
+      { id: 'cyber-drift', zhName: '🟣 幻影漂移王', enName: '🟣 Cyber Drift', color: 'purple', trim: 'cyan' },
+      { id: 'golden-gt', zhName: '🏆 黄金超跑', enName: '🏆 Golden Racer', color: 'gold', trim: 'red' },
+      { id: 'dino-buggy', zhName: '🦖 恐龙冲锋车', enName: '🦖 Dino Buggy', color: 'green2', trim: 'orange' },
+      { id: 'space-rover', zhName: '🚀 星际探月车', enName: '🚀 Lunar Racer', color: 'white', trim: 'sky' }
+    ];
+
+    function getCarById(carId) {
+      return VOXEL_CARS.find(c => c.id === carId) || VOXEL_CARS[0];
+    }
+
+    function pickNextCarId(excludeId = null) {
+      const now = Date.now();
+      if (!store.carHistory || typeof store.carHistory !== 'object') store.carHistory = {};
+      let pool = VOXEL_CARS.filter(c => c.id !== excludeId && (!store.carHistory[c.id] || (now - store.carHistory[c.id]) >= BUILD_NO_REPEAT_MS));
+      if (!pool.length) {
+        const sorted = VOXEL_CARS.filter(c => c.id !== excludeId).sort((a, b) => (store.carHistory[a.id] || 0) - (store.carHistory[b.id] || 0));
+        pool = sorted.slice(0, Math.min(3, sorted.length));
+      }
+      const chosen = pool[Math.floor(Math.random() * pool.length)] || VOXEL_CARS[0];
+      store.carHistory[chosen.id] = now;
+      saveStore();
+      return chosen.id;
+    }
+
+    function renderCarSvg(carId, unlocked = true) {
+      const isRival = carId === 'rival-blue';
+      const car = isRival ? { id: 'rival-blue', color: 'blue', trim: 'sky' } : getCarById(carId);
+      const opacity = unlocked ? 1 : 0.16;
+      const boxes = [
+        [16, 70, 18, 16, 'black', { studs: false }],
+        [68, 70, 18, 16, 'black', { studs: false }],
+        [10, 50, 82, 22, car.color],
+        [24, 34, 44, 18, car.trim],
+        [52, 37, 14, 12, 'ice', { studs: false, d: 2, dy: -1.5 }],
+        [10, 38, 12, 12, car.trim]
+      ];
+      const inner = `<g style="opacity:${opacity};">` +
+        boxes.map(([x, y, w, h, c, o]) => render3DBox(x, y, w, h, c, 'lego', o || {})).join('') +
+        `</g>`;
+      const fallbackSvg = `<svg viewBox="0 0 112 108" width="100%" height="100%" aria-hidden="true">${inner}</svg>`;
+      return renderSpriteStage(`car_${car.id}`, fallbackSvg, { locked: !unlocked });
+    }
+
+    /* =========================================================================
+       6D. 6 UNDERGROUND MINE STRATA + 8 3D GEMS / TREASURES (⛏️ 矿洞寻宝)
+       ========================================================================= */
+    const MINE_LAYERS = [
+      { id: 'dirt', zhName: '泥土层', enName: 'Dirt', icon: '🟫', bg: 'linear-gradient(180deg,#5da63a 0%,#5da63a 24%,#8b5a2b 24%,#6b4423 100%)' },
+      { id: 'cobble', zhName: '圆石层', enName: 'Stone', icon: '🪨', bg: 'linear-gradient(180deg,#94a3b8 0%,#64748b 100%)' },
+      { id: 'iron', zhName: '铁矿层', enName: 'Iron', icon: '⚙️', bg: 'linear-gradient(180deg,#78716c 0%,#a8a29e 45%,#57534e 100%)' },
+      { id: 'gold', zhName: '金矿层', enName: 'Gold', icon: '🪙', bg: 'linear-gradient(180deg,#a16207 0%,#eab308 50%,#854d0e 100%)' },
+      { id: 'lapis', zhName: '青金石', enName: 'Lapis', icon: '🔷', bg: 'linear-gradient(180deg,#1d4ed8 0%,#2563eb 55%,#1e3a8a 100%)' },
+      { id: 'diamond', zhName: '钻石库', enName: 'Diamond', icon: '💎', bg: 'linear-gradient(180deg,#0891b2 0%,#22d3ee 50%,#155e75 100%)' }
+    ];
+
+    const VOXEL_GEMS = [
+      { id: 'diamond-crystal', zhName: '💎 闪耀大钻石', enName: '💎 Giant Diamond', color: 'cyan', accent: 'ice' },
+      { id: 'emerald-block', zhName: '💚 翡翠绿宝石', enName: '💚 Royal Emerald', color: 'green', accent: 'green2' },
+      { id: 'ruby-heart', zhName: '❤️ 烈焰红宝石', enName: '❤️ Flame Ruby', color: 'red', accent: 'pink' },
+      { id: 'gold-crown', zhName: '👑 黄金矿王冠', enName: '👑 Golden Crown', color: 'gold', accent: 'yellow' },
+      { id: 'amethyst-cluster', zhName: '🔮 紫水晶晶簇', enName: '🔮 Amethyst Geode', color: 'purple', accent: 'pink' },
+      { id: 'amber-fossil', zhName: '🦴 琥珀恐龙蛋', enName: '🦴 Amber Fossil', color: 'orange', accent: 'yellow' },
+      { id: 'treasure-chest', zhName: '🧰 黄金大宝箱', enName: '🧰 Gold Chest', color: 'brown', accent: 'gold' },
+      { id: 'nether-star', zhName: '🌟 矿洞星辰核', enName: '🌟 Star Core', color: 'yellow', accent: 'cyan' }
+    ];
+
+    function getGemById(gemId) {
+      return VOXEL_GEMS.find(g => g.id === gemId) || VOXEL_GEMS[0];
+    }
+
+    function pickNextGemId(excludeId = null) {
+      const now = Date.now();
+      if (!store.gemHistory || typeof store.gemHistory !== 'object') store.gemHistory = {};
+      let pool = VOXEL_GEMS.filter(g => g.id !== excludeId && (!store.gemHistory[g.id] || (now - store.gemHistory[g.id]) >= BUILD_NO_REPEAT_MS));
+      if (!pool.length) {
+        const sorted = VOXEL_GEMS.filter(g => g.id !== excludeId).sort((a, b) => (store.gemHistory[a.id] || 0) - (store.gemHistory[b.id] || 0));
+        pool = sorted.slice(0, Math.min(3, sorted.length));
+      }
+      const chosen = pool[Math.floor(Math.random() * pool.length)] || VOXEL_GEMS[0];
+      store.gemHistory[chosen.id] = now;
+      saveStore();
+      return chosen.id;
+    }
+
+    function renderGemSvg(gemId, unlocked = true) {
+      const isMystery = gemId === 'mystery-box';
+      const gem = isMystery ? { id: 'mystery-box', color: 'dark', accent: 'gold' } : getGemById(gemId);
+      const opacity = unlocked ? 1 : 0.16;
+      const boxes = isMystery
+        ? [[22, 42, 60, 44, 'brown'], [20, 32, 64, 14, 'wood'], [46, 44, 12, 16, 'gold']]
+        : [[28, 60, 48, 26, gem.color], [34, 34, 36, 28, gem.accent], [42, 16, 20, 20, gem.color]];
+      const inner = `<g style="opacity:${opacity};">` +
+        renderBasePlatform('mc') +
+        boxes.map(([x, y, w, h, c, o]) => render3DBox(x, y, w, h, c, 'mc', o || {})).join('') +
+        `</g>`;
+      const fallbackSvg = `<svg viewBox="0 0 112 108" width="100%" height="100%" aria-hidden="true">${inner}</svg>`;
+      return renderSpriteStage(`gem_${gem.id}`, fallbackSvg, { locked: !unlocked });
     }
 
     /* =========================================================================
@@ -3598,23 +4991,30 @@
       session.wrongStreak = 0;
 
       const lang = store.prefs.lang;
+      const g = getGameType();
+      const stepNum = g === 'battle' ? session.battle.qCount
+        : (g === 'race' ? session.race.qCount
+        : (g === 'mine' ? session.mine.qCount : session.roundIndex));
       if (lang === 'zh') {
         let mode = store.prefs.zhMode;
         if (mode === 'mix') {
           const cycle = ['find', 'listen', 'build'];
-          mode = cycle[session.roundIndex % cycle.length];
+          mode = cycle[stepNum % cycle.length];
         }
         session.currentQ = generateZhQuestion(mode);
       } else {
         let mode = store.prefs.enMode;
         if (mode === 'mix') {
           const cycle = ['listen', 'story', 'letter'];
-          mode = cycle[session.roundIndex % cycle.length];
+          mode = cycle[stepNum % cycle.length];
         }
         session.currentQ = generateEnQuestion(mode);
       }
 
       renderProgressAndTower();
+      renderBattleArena();
+      renderRaceArena();
+      renderMineArena();
       renderQuestion();
 
       if (autoSpeak && session.started) {
@@ -3623,11 +5023,33 @@
     }
 
     /* =========================================================================
-       9. UI RENDERING (Top Controls, Tabs, Prompt, Core Board)
+       9. UI RENDERING (Top Controls, 4 Game Tabs, Prompt, Core Board)
        ========================================================================= */
+    function getQModeLabel(lang) {
+      if (lang === 'zh') {
+        const map = { mix: '🎲 混合出题', find: '🧱 找积木', listen: '👂 听音拍', build: '🧩 拼词语' };
+        return map[store.prefs.zhMode] || '🎲 混合出题';
+      }
+      const map = { mix: '🎲 Mix Mode', listen: '👂 Listen', story: '📖 Story', letter: '🔤 Letters' };
+      return map[store.prefs.enMode] || '🎲 Mix Mode';
+    }
+
+    function getTotalMuseumUnlocked() {
+      return (store.unlockedBuilds ? store.unlockedBuilds.length : 0)
+        + (store.defeatedMonsters ? store.defeatedMonsters.length : 0)
+        + (store.unlockedCars ? store.unlockedCars.length : 0)
+        + (store.unlockedGems ? store.unlockedGems.length : 0);
+    }
+
+    function getTotalMuseumItems() {
+      return VOXEL_BUILDS.length + VOXEL_MONSTERS.length + VOXEL_CARS.length + VOXEL_GEMS.length;
+    }
+
     function renderShellChrome() {
       const lang = store.prefs.lang;
+      const g = getGameType();
       document.body.setAttribute('data-lang', lang);
+      document.body.setAttribute('data-game', g);
       document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en-US';
 
       /* Mode switcher pills */
@@ -3651,6 +5073,10 @@
       /* Speak button label (Strictly Chinese-only in zh mode!) */
       document.getElementById('btnSpeak').textContent = lang === 'zh' ? '🔊 读一读' : '🔊 Listen';
 
+      /* Quick Question-Mode chip */
+      const qChip = document.getElementById('btnQModeQuick');
+      if (qChip) qChip.textContent = getQModeLabel(lang);
+
       /* Group Filter Strip (with dynamic live counts for 已学习) */
       const groupStrip = document.getElementById('groupStrip');
       const groups = lang === 'zh' ? GAME_DATA.zh.groups : GAME_DATA.en.groups;
@@ -3658,51 +5084,57 @@
       const learnedCount = lang === 'zh'
         ? GAME_DATA.zh.chars.filter(c => c.learned).length
         : GAME_DATA.en.words.filter(w => w.learned).length;
-      groupStrip.innerHTML = groups.map(g => {
-        const label = g.id === 'learned'
+      groupStrip.innerHTML = groups.map(grp => {
+        const label = grp.id === 'learned'
           ? (lang === 'zh' ? `✅ 已学习(${learnedCount})` : `✅ Learned(${learnedCount})`)
-          : g.label;
+          : grp.label;
         return `
-          <button class="group-chip ${g.id === activeGroup ? 'active' : ''}" type="button" data-group="${g.id}">
+          <button class="group-chip ${grp.id === activeGroup ? 'active' : ''}" type="button" data-group="${grp.id}">
             ${label}
           </button>
         `;
       }).join('');
 
-      /* 4 Play Mode Tabs */
+      /* 4 Chunky Arcade Game Type Tabs */
       const gameTabs = document.getElementById('gameTabs');
       const tabs = lang === 'zh'
         ? [
-            { id: 'find', label: '🧱 找积木' },
-            { id: 'listen', label: '👂 听音拍' },
-            { id: 'build', label: '🧩 拼词语' },
-            { id: 'mix', label: '🎲 混合关' }
+            { id: 'build', label: '🧱 搭积木' },
+            { id: 'battle', label: '👾 打怪兽' },
+            { id: 'race', label: '🏎️ 极速赛车' },
+            { id: 'mine', label: '⛏️ 矿洞寻宝' }
           ]
         : [
-            { id: 'listen', label: '👂 Listen' },
-            { id: 'story', label: '📖 Story' },
-            { id: 'letter', label: '🔤 Letters' },
-            { id: 'mix', label: '🎲 Mix' }
+            { id: 'build', label: '🧱 Build' },
+            { id: 'battle', label: '👾 Battle' },
+            { id: 'race', label: '🏎️ Race' },
+            { id: 'mine', label: '⛏️ Mine' }
           ];
-      const activeMode = lang === 'zh' ? store.prefs.zhMode : store.prefs.enMode;
       gameTabs.innerHTML = tabs.map(t => `
-        <button class="brick-btn game-tab ${t.id === activeMode ? 'active' : ''}" type="button" data-mode="${t.id}">
+        <button class="brick-btn game-tab ${t.id === g ? 'active' : ''}" type="button" data-game="${t.id}">
           ${t.label}
         </button>
       `).join('');
 
-      /* Start Gate description reflects current difficulty */
+      /* Start Gate description reflects current game */
       const startDesc = document.getElementById('startDescText');
       if (startDesc) {
-        startDesc.innerHTML = isHardMode()
-          ? '点一下大积木按钮出发，开启清晰朗读与积木音效！<br/>当前为进阶挑战：拼满 10 块赢 10 ★，共 5 次失误机会！'
-          : '点一下大积木按钮出发，开启清晰朗读与积木音效！<br/>每闯 5 关建好一座像素积木并解锁宝箱。';
+        if (g === 'battle') {
+          startDesc.innerHTML = '点一下大积木按钮出发，开启清晰朗读与战斗音效！<br/>勇者打怪兽：连对升级普攻 → 小招 → 大招，打败怪兽赢星星！';
+        } else if (g === 'race') {
+          startDesc.innerHTML = '点一下大积木按钮出发，开启清晰朗读与引擎音效！<br/>极速赛车：连对开启氮气喷火冲刺 8 格，赢取立体酷炫赛车！';
+        } else if (g === 'mine') {
+          startDesc.innerHTML = '点一下大积木按钮出发，开启清晰朗读与挖矿音效！<br/>矿洞寻宝：一路挖穿 6 层地下矿脉，开启神秘钻石宝藏！';
+        } else {
+          startDesc.innerHTML = isHardMode()
+            ? '点一下大积木按钮出发，开启清晰朗读与积木音效！<br/>当前为进阶挑战：拼满 10 块赢 10 ★，共 5 次失误机会！'
+            : '点一下大积木按钮出发，开启清晰朗读与积木音效！<br/>每闯 5 关建好一座立体乐高或方块世界模型并解锁宝箱。';
+        }
       }
 
-      /* Compact Parent Status Badges + 1-Tap Museum Shortcut */
+      /* Compact Parent Status Badges + 1-Tap 86-Item Museum Shortcut */
       const badges = document.getElementById('statusBadges');
-      const unlockedCnt = Array.isArray(store.unlockedBuilds) ? store.unlockedBuilds.length : 0;
-      const museumChip = `<button type="button" class="museum-mini-trigger" data-open-museum="1">🏛️ ${unlockedCnt}/${VOXEL_BUILDS.length}</button>`;
+      const museumChip = `<button type="button" class="museum-mini-trigger" data-open-museum="1">🏛️ ${getTotalMuseumUnlocked()}/${getTotalMuseumItems()}</button>`;
       if (lang === 'zh') {
         const list = [];
         if (isHardMode()) list.push('<span class="status-pill pro">进阶</span>');
@@ -3806,6 +5238,214 @@
           ? `🏛️ 积木博物馆 ${unlockedCount}/${VOXEL_BUILDS.length}`
           : `🏛️ Museum ${unlockedCount}/${VOXEL_BUILDS.length}`;
       }
+    }
+
+    function renderBattleArena() {
+      const b = session.battle;
+      const monster = getMonsterById(b.monsterId);
+      const lang = store.prefs.lang;
+
+      document.getElementById('battleMonsterName').textContent = lang === 'zh' ? monster.zhName : monster.enName;
+      const stEl = document.getElementById('battleMonsterStyle');
+      stEl.textContent = getStyleLabel(monster.style, lang);
+      stEl.className = `style-tag ${monster.style}`;
+      document.getElementById('monsterHpText').textContent = `${b.monsterHp}/${BATTLE_CONFIG.monsterMaxHp}`;
+
+      const hpTrack = document.getElementById('monsterHpTrack');
+      hpTrack.innerHTML = Array.from({ length: BATTLE_CONFIG.monsterMaxHp }, (_, i) =>
+        `<div class="hp-seg ${i < b.monsterHp ? 'alive' : ''}"></div>`
+      ).join('');
+
+      document.getElementById('heroSvgWrap').innerHTML = renderHeroSvg(monster.style, b.combo);
+      document.getElementById('monsterSvgWrap').innerHTML = renderMonsterSvg(monster.id, true);
+
+      /* 3-Tier Combo Energy Pips (strictly zero English letters in Chinese mode!) */
+      const p1 = document.getElementById('comboPip1');
+      const p2 = document.getElementById('comboPip2');
+      const p3 = document.getElementById('comboPip3');
+      p1.textContent = lang === 'zh' ? '⚔️ 普攻' : '⚔️ Hit';
+      p2.textContent = lang === 'zh' ? '⚡ 小招' : '⚡ Zap';
+      p3.textContent = lang === 'zh' ? '🔥 大招' : '🔥 Ult';
+      p1.className = 'combo-pip' + (b.combo >= 1 ? ' lit-1' : '');
+      p2.className = 'combo-pip' + (b.combo >= 2 ? ' lit-2' : '');
+      p3.className = 'combo-pip' + (b.combo >= 3 ? ' lit-3' : '');
+
+      const hintEl = document.getElementById('battleFooterHint');
+      if (lang === 'zh') {
+        hintEl.textContent = b.combo === 2 ? '下题答对就放 🔥 超级大招！'
+          : (b.combo === 1 ? '再对 1 题放 ⚡ 小招！' : '连对 3 题放大招！');
+      } else {
+        hintEl.textContent = b.combo === 2 ? 'Next hit unleashes 🔥 ULT!'
+          : (b.combo === 1 ? '1 more for ⚡ Power Zap!' : '3 in a row = 🔥 ULT!');
+      }
+
+      const heroHearts = document.getElementById('heroHeartsRow');
+      heroHearts.classList.toggle('danger', b.heroHp === 1);
+      heroHearts.innerHTML = Array.from({ length: BATTLE_CONFIG.heroMaxHp }, (_, i) => {
+        const alive = i < b.heroHp;
+        return `<span class="heart-pip ${alive ? '' : 'lost'}">${alive ? '❤️' : '🤍'}</span>`;
+      }).join('');
+
+      document.getElementById('battleRewardTag').textContent = lang === 'zh'
+        ? `胜 +${BATTLE_CONFIG.winStars}★ · 满血 +${BATTLE_CONFIG.winStars + BATTLE_CONFIG.flawlessBonus}★`
+        : `Win +${BATTLE_CONFIG.winStars}★ · Full +${BATTLE_CONFIG.winStars + BATTLE_CONFIG.flawlessBonus}★`;
+    }
+
+    function triggerBattleFx(type, label) {
+      const heroEl = document.getElementById('heroSvgWrap');
+      const monEl = document.getElementById('monsterSvgWrap');
+      const beamEl = document.getElementById('battleFxBeam');
+      const arenaEl = document.getElementById('battleArenaCard');
+
+      [heroEl, monEl, beamEl, arenaEl].forEach(el => {
+        if (!el) return;
+        el.classList.remove('lunge', 'hurt', 'show', 'atk1', 'atk2', 'atk3', 'shake-ult');
+        void el.offsetWidth;
+      });
+
+      if (type === 'hurt') {
+        if (monEl) monEl.classList.add('lunge');
+        if (heroEl) heroEl.classList.add('hurt');
+        if (beamEl) {
+          beamEl.textContent = label;
+          beamEl.classList.add('show', 'hurt');
+        }
+      } else {
+        if (heroEl) heroEl.classList.add('lunge');
+        if (monEl) monEl.classList.add('hurt');
+        if (beamEl) {
+          beamEl.textContent = label;
+          beamEl.classList.add('show', type);
+        }
+        if (type === 'atk3' && arenaEl) {
+          arenaEl.classList.add('shake-ult');
+        }
+      }
+    }
+
+    function renderRaceArena() {
+      const r = session.race;
+      const car = getCarById(r.carId);
+      const lang = store.prefs.lang;
+
+      document.getElementById('raceCarName').textContent = lang === 'zh' ? car.zhName : car.enName;
+      document.getElementById('racePosText').textContent = `${r.heroPos}/${RACE_CONFIG.trackSteps}`;
+
+      const nitroEl = document.getElementById('raceNitroBadge');
+      const nitroReady = r.streak >= 1;
+      nitroEl.classList.toggle('ready', nitroReady);
+      if (lang === 'zh') {
+        nitroEl.textContent = r.streak >= 2 ? '🔥 氮气全开 +2'
+          : (nitroReady ? '🔥 下题氮气 +2' : '连对 2 题开氮气');
+      } else {
+        nitroEl.textContent = r.streak >= 2 ? '🔥 NITRO +2!'
+          : (nitroReady ? '🔥 Next = NITRO!' : '2 streak = Nitro');
+      }
+
+      document.getElementById('raceShowcaseSvg').innerHTML = renderCarSvg(car.id, true);
+
+      document.getElementById('raceHeroPips').innerHTML = Array.from({ length: RACE_CONFIG.trackSteps }, (_, i) =>
+        `<div class="race-pip ${i < r.heroPos ? 'hero-done' : ''}"></div>`
+      ).join('');
+      document.getElementById('raceRivalPips').innerHTML = Array.from({ length: RACE_CONFIG.trackSteps }, (_, i) =>
+        `<div class="race-pip ${i < r.rivalPos ? 'rival-done' : ''}"></div>`
+      ).join('');
+
+      const heroToken = document.getElementById('raceHeroToken');
+      const rivalToken = document.getElementById('raceRivalToken');
+      const heroPct = 4 + Math.min(RACE_CONFIG.trackSteps, r.heroPos) * (88 / RACE_CONFIG.trackSteps);
+      const rivalPct = 4 + Math.min(RACE_CONFIG.trackSteps, r.rivalPos) * (88 / RACE_CONFIG.trackSteps);
+      heroToken.style.left = `${heroPct.toFixed(1)}%`;
+      rivalToken.style.left = `${rivalPct.toFixed(1)}%`;
+      heroToken.classList.toggle('nitro-on', r.streak >= 2);
+      heroToken.innerHTML = `<span class="nitro-flame-tail">🔥</span>${renderCarSvg(car.id, true)}`;
+      rivalToken.innerHTML = renderCarSvg('rival-blue', true);
+
+      document.getElementById('raceRivalStatus').textContent = lang === 'zh'
+        ? `🔵 蓝车对手：${r.rivalPos}/${RACE_CONFIG.trackSteps}`
+        : `🔵 Blue Rival: ${r.rivalPos}/${RACE_CONFIG.trackSteps}`;
+      document.getElementById('raceRewardTag').textContent = lang === 'zh'
+        ? `冠 +${RACE_CONFIG.winStars}★ · 零失误 +${RACE_CONFIG.winStars + RACE_CONFIG.flawlessBonus}★`
+        : `Win +${RACE_CONFIG.winStars}★ · Clean +${RACE_CONFIG.winStars + RACE_CONFIG.flawlessBonus}★`;
+    }
+
+    function triggerRaceFx(type, label) {
+      const beam = document.getElementById('raceFxBeam');
+      const arena = document.getElementById('raceArenaCard');
+      const heroToken = document.getElementById('raceHeroToken');
+      [beam, arena, heroToken].forEach(el => {
+        if (!el) return;
+        el.classList.remove('show', 'atk1', 'atk3', 'hurt', 'nitro-flash', 'spin');
+        void el.offsetWidth;
+      });
+      if (beam) {
+        beam.textContent = label;
+        beam.classList.add('show', type === 'nitro' ? 'atk3' : (type === 'skid' ? 'hurt' : 'atk1'));
+      }
+      if (type === 'nitro' && arena) arena.classList.add('nitro-flash');
+      if (type === 'skid' && heroToken) heroToken.classList.add('spin');
+    }
+
+    function renderMineArena() {
+      const m = session.mine;
+      const lang = store.prefs.lang;
+      const activeIdx = Math.min(MINE_CONFIG.totalLayers - 1, m.depth);
+      const curLayer = MINE_LAYERS[activeIdx];
+
+      document.getElementById('mineDepthTitle').textContent = m.depth >= MINE_CONFIG.totalLayers
+        ? (lang === 'zh' ? '💎 已挖穿钻石宝库！' : '💎 Diamond Vault Opened!')
+        : (lang === 'zh' ? `⛏️ 正在挖掘：${curLayer.icon} ${curLayer.zhName}` : `⛏️ Digging: ${curLayer.icon} ${curLayer.enName}`);
+      document.getElementById('mineDepthCount').textContent = lang === 'zh'
+        ? `${m.depth}/${MINE_CONFIG.totalLayers} 层`
+        : `${m.depth}/${MINE_CONFIG.totalLayers}`;
+
+      document.getElementById('mineStrataTrack').innerHTML = MINE_LAYERS.map((layer, idx) => {
+        const dug = idx < m.depth;
+        const active = idx === m.depth;
+        const lbl = lang === 'zh' ? layer.zhName : layer.enName;
+        return `
+          <div class="mine-layer-cell ${dug ? 'dug' : ''} ${active ? 'active-layer' : ''}" style="background:${layer.bg};">
+            <span class="layer-ico">${dug ? '✓' : (active ? '⛏️' : layer.icon)}</span>
+            <span class="layer-lbl">${lbl}</span>
+          </div>
+        `;
+      }).join('');
+
+      const vaultIcon = document.getElementById('mineVaultIcon');
+      if (vaultIcon) {
+        vaultIcon.innerHTML = m.depth >= MINE_CONFIG.totalLayers
+          ? renderGemSvg(m.gemId, true)
+          : renderGemSvg('mystery-box', true);
+        vaultIcon.style.width = '38px';
+        vaultIcon.style.height = '38px';
+        vaultIcon.style.display = 'block';
+      }
+
+      const pickRow = document.getElementById('minePickaxeRow');
+      pickRow.classList.toggle('danger', m.pickaxe === 1);
+      pickRow.innerHTML = Array.from({ length: MINE_CONFIG.maxPickaxe }, (_, i) => {
+        const ok = i < m.pickaxe;
+        return `<span class="pickaxe-pip ${ok ? '' : 'broken'}">⛏️</span>`;
+      }).join('');
+
+      document.getElementById('mineRewardTag').textContent = lang === 'zh'
+        ? `宝 +${MINE_CONFIG.winStars}★ · 满镐 +${MINE_CONFIG.winStars + MINE_CONFIG.flawlessBonus}★`
+        : `Gem +${MINE_CONFIG.winStars}★ · Full +${MINE_CONFIG.winStars + MINE_CONFIG.flawlessBonus}★`;
+    }
+
+    function triggerMineFx(type, label) {
+      const beam = document.getElementById('mineFxBeam');
+      const arena = document.getElementById('mineArenaCard');
+      [beam, arena].forEach(el => {
+        if (!el) return;
+        el.classList.remove('show', 'atk2', 'atk3', 'hurt', 'dig-shake');
+        void el.offsetWidth;
+      });
+      if (beam) {
+        beam.textContent = label;
+        beam.classList.add('show', type === 'gem' ? 'atk3' : (type === 'crack' ? 'hurt' : 'atk2'));
+      }
+      if (arena) arena.classList.add('dig-shake');
     }
 
     function formatZhWordHtml(wordText, coreChar) {
@@ -4079,6 +5719,53 @@
       recordMistake(session.currentQ.itemId);
       recordMasteryResult(session.currentQ, true);
 
+      /* --- Monster Battle Mode: Monster counterattacks (-1 HP) & resets combo --- */
+      if (isBattleGame()) {
+        session.battle.combo = 0;
+        session.battle.heroHp = Math.max(0, session.battle.heroHp - 1);
+        renderBattleArena();
+        SoundFX.monsterHit();
+        triggerBattleFx('hurt', store.prefs.lang === 'zh' ? '💥 怪兽反击 -1' : '💥 Ouch -1');
+
+        if (session.battle.heroHp <= 0) {
+          openFailModal();
+          return;
+        }
+        SpeechFX.speak(session.currentQ.speakText, session.currentQ.lang);
+        return;
+      }
+
+      /* --- Turbo Race Mode: Mud spin + combo reset + Blue Rival zooms +2 --- */
+      if (isRaceGame()) {
+        session.race.streak = 0;
+        session.race.rivalPos = Math.min(RACE_CONFIG.trackSteps, session.race.rivalPos + RACE_CONFIG.rivalWrongStep);
+        renderRaceArena();
+        SoundFX.raceSkid();
+        triggerRaceFx('skid', store.prefs.lang === 'zh' ? '💨 打滑！蓝车 +2' : '💨 Spin! Rival +2');
+
+        if (session.race.rivalPos >= RACE_CONFIG.trackSteps) {
+          openFailModal();
+          return;
+        }
+        SpeechFX.speak(session.currentQ.speakText, session.currentQ.lang);
+        return;
+      }
+
+      /* --- Mine Treasure Hunt Mode: Pickaxe cracks -1 durability --- */
+      if (isMineGame()) {
+        session.mine.pickaxe = Math.max(0, session.mine.pickaxe - 1);
+        renderMineArena();
+        SoundFX.mineCrack();
+        triggerMineFx('crack', store.prefs.lang === 'zh' ? '💥 碰到硬岩！镐子 -1' : '💥 Hard Rock! -1');
+
+        if (session.mine.pickaxe <= 0) {
+          openFailModal();
+          return;
+        }
+        SpeechFX.speak(session.currentQ.speakText, session.currentQ.lang);
+        return;
+      }
+
       if (isHardMode()) {
         session.lives = Math.max(0, session.lives - 1);
         renderProgressAndTower();
@@ -4109,6 +5796,65 @@
       SoundFX.tumble();
 
       const lang = store.prefs.lang;
+      if (isBattleGame()) {
+        const dealt = BATTLE_CONFIG.monsterMaxHp - session.battle.monsterHp;
+        const m = getMonsterById(session.battle.monsterId);
+        if (lang === 'zh') {
+          document.getElementById('failTitle').textContent = '哎呀，勇者能量用完啦！';
+          document.getElementById('failSub').textContent = dealt > 0
+            ? `刚才已经打掉了${m.zhName} ${dealt} 滴血，真勇敢！休息一下深呼吸，我们满血重新挑战它吧！`
+            : `差一点就打中啦！休息一下深呼吸，我们满血重新挑战${m.zhName}吧！`;
+          document.getElementById('btnRetryChallenge').textContent = '⚔️ 重新挑战怪兽';
+          SpeechFX.speak('哎呀，勇者能量用完啦！没关系，深呼吸，我们重新挑战它！', 'zh');
+        } else {
+          document.getElementById('failTitle').textContent = 'Hero Out of Hearts!';
+          document.getElementById('failSub').textContent = dealt > 0
+            ? `Brave fight! You dealt ${dealt} damage! Take a deep breath and challenge ${m.enName} again!`
+            : `Almost had it! Take a deep breath and try again!`;
+          document.getElementById('btnRetryChallenge').textContent = '⚔️ Battle Again!';
+          SpeechFX.speak('Hero is out of hearts! Take a deep breath and battle again!', 'en');
+        }
+        document.getElementById('failOverlay').classList.add('open');
+        return;
+      }
+
+      if (isRaceGame()) {
+        const car = getCarById(session.race.carId);
+        if (lang === 'zh') {
+          document.getElementById('failTitle').textContent = '哎呀，蓝车对手先冲线啦！';
+          document.getElementById('failSub').textContent = session.race.heroPos > 0
+            ? `${car.zhName}刚才冲到了第 ${session.race.heroPos} 格！没关系，深呼吸踩油门，我们重新发车超过它！`
+            : `蓝车跑太快啦！没关系，深呼吸握紧方向盘，我们重新发车赢回来！`;
+          document.getElementById('btnRetryChallenge').textContent = '🏎️ 重新发车比赛';
+          SpeechFX.speak('哎呀，蓝车对手先冲线啦！没关系，我们重新发车超过它！', 'zh');
+        } else {
+          document.getElementById('failTitle').textContent = 'Blue Rival Finished First!';
+          document.getElementById('failSub').textContent = `Great driving with ${car.enName}! Take a deep breath and race again!`;
+          document.getElementById('btnRetryChallenge').textContent = '🏎️ Race Again!';
+          SpeechFX.speak('Blue rival finished first! Take a deep breath and race again!', 'en');
+        }
+        document.getElementById('failOverlay').classList.add('open');
+        return;
+      }
+
+      if (isMineGame()) {
+        if (lang === 'zh') {
+          document.getElementById('failTitle').textContent = '哎呀，小矿镐崩断啦！';
+          document.getElementById('failSub').textContent = session.mine.depth > 0
+            ? `刚才已经挖穿了 ${session.mine.depth} 层矿脉，离钻石宝库很近啦！回地面修好新矿镐重新出发吧！`
+            : '地下岩石太硬啦！没关系，回地面换把闪亮新矿镐重新挖宝吧！';
+          document.getElementById('btnRetryChallenge').textContent = '⛏️ 换新矿镐再挖';
+          SpeechFX.speak('哎呀，小矿镐崩断啦！没关系，换把新矿镐我们重新挖宝！', 'zh');
+        } else {
+          document.getElementById('failTitle').textContent = 'Pickaxe Snapped!';
+          document.getElementById('failSub').textContent = `You dug through ${session.mine.depth} layers! Grab a fresh pickaxe and dig again!`;
+          document.getElementById('btnRetryChallenge').textContent = '⛏️ Dig Again!';
+          SpeechFX.speak('Oh no, the pickaxe broke! Grab a fresh one and dig again!', 'en');
+        }
+        document.getElementById('failOverlay').classList.add('open');
+        return;
+      }
+
       const builtSoFar = session.roundIndex;
       if (lang === 'zh') {
         document.getElementById('failTitle').textContent = '哎呀，积木塔塌啦！';
@@ -4129,8 +5875,24 @@
     }
 
     function restartAfterFail() {
-      session.roundIndex = 0;
-      session.lives = getMaxMistakes();
+      if (isBattleGame()) {
+        session.battle.monsterHp = BATTLE_CONFIG.monsterMaxHp;
+        session.battle.heroHp = BATTLE_CONFIG.heroMaxHp;
+        session.battle.combo = 0;
+        session.battle.qCount = 0;
+      } else if (isRaceGame()) {
+        session.race.heroPos = 0;
+        session.race.rivalPos = 0;
+        session.race.streak = 0;
+        session.race.qCount = 0;
+      } else if (isMineGame()) {
+        session.mine.depth = 0;
+        session.mine.pickaxe = MINE_CONFIG.maxPickaxe;
+        session.mine.qCount = 0;
+      } else {
+        session.roundIndex = 0;
+        session.lives = getMaxMistakes();
+      }
       session.usedIds.clear();
       document.getElementById('failOverlay').classList.remove('open');
       nextQuestion(true);
@@ -4157,6 +5919,137 @@
       reduceMistake(session.currentQ.itemId);
       if (session.wrongStreak === 0) {
         recordMasteryResult(session.currentQ, false);
+      }
+
+      /* --- Monster Battle Mode: 1 -> 2 -> 3 (Ult & Reset) Attack Loop --- */
+      if (isBattleGame()) {
+        const b = session.battle;
+        const lang = store.prefs.lang;
+        const hitTier = b.combo + 1; // 1 = 普攻(-1), 2 = 小招(-2), 3 = 大招(-3)
+        const dmg = hitTier;
+        b.monsterHp = Math.max(0, b.monsterHp - dmg);
+        b.combo = hitTier >= 3 ? 0 : hitTier;
+        b.qCount += 1;
+
+        const isVictory = b.monsterHp <= 0;
+        let rewardStars = 0;
+        if (isVictory) {
+          const flawless = b.heroHp >= BATTLE_CONFIG.heroMaxHp;
+          rewardStars = BATTLE_CONFIG.winStars + (flawless ? BATTLE_CONFIG.flawlessBonus : 0);
+          store.stars += rewardStars;
+          saveStore();
+          animateStarToChest(sourceEl);
+        }
+
+        if (hitTier === 1) {
+          SoundFX.atkNormal();
+          triggerBattleFx('atk1', lang === 'zh' ? '⚔️ 普攻 -1' : '⚔️ Hit -1');
+        } else if (hitTier === 2) {
+          SoundFX.atkSkill();
+          triggerBattleFx('atk2', lang === 'zh' ? '⚡ 小招 -2！' : '⚡ Zap -2!');
+        } else {
+          SoundFX.atkUlt();
+          triggerBattleFx('atk3', lang === 'zh' ? '🔥 超级大招 -3！' : '🔥 SUPER ULT -3!');
+          Confetti.launch(false, 42);
+        }
+
+        renderShellChrome();
+        renderBattleArena();
+
+        if (hitTier === 3 && !isVictory) {
+          SpeechFX.speak(lang === 'zh' ? '超级大招！' : 'Super Ultimate!', lang);
+        } else if (celebrationSpeech) {
+          SpeechFX.speak(celebrationSpeech.text, celebrationSpeech.lang);
+        }
+
+        const delayMs = hitTier === 3 ? 1350 : 1100;
+        session.nextTimer = setTimeout(() => {
+          if (isVictory) {
+            openBattleWinModal(rewardStars);
+          } else {
+            nextQuestion(true);
+          }
+        }, delayMs);
+        return;
+      }
+
+      /* --- Turbo Race Mode: +1 step normal, >=2 streak => 🔥 Nitro +2 steps! --- */
+      if (isRaceGame()) {
+        const r = session.race;
+        const lang = store.prefs.lang;
+        r.streak += 1;
+        const isNitro = r.streak >= 2;
+        const steps = isNitro ? RACE_CONFIG.nitroStep : RACE_CONFIG.normalStep;
+        r.heroPos = Math.min(RACE_CONFIG.trackSteps, r.heroPos + steps);
+        r.qCount += 1;
+
+        const isVictory = r.heroPos >= RACE_CONFIG.trackSteps;
+        let rewardStars = 0;
+        if (isVictory) {
+          const flawless = r.rivalPos === 0;
+          rewardStars = RACE_CONFIG.winStars + (flawless ? RACE_CONFIG.flawlessBonus : 0);
+          store.stars += rewardStars;
+          saveStore();
+          animateStarToChest(sourceEl);
+        }
+
+        if (isNitro) {
+          SoundFX.raceNitro();
+          triggerRaceFx('nitro', lang === 'zh' ? '🔥 氮气喷火 +2！' : '🔥 NITRO BOOST +2!');
+          if (!isVictory) Confetti.launch(false, 28);
+        } else {
+          SoundFX.raceMove();
+          triggerRaceFx('move', lang === 'zh' ? '🏎️ 冲刺 +1' : '🏎️ Zoom +1');
+        }
+
+        renderShellChrome();
+        renderRaceArena();
+
+        if (celebrationSpeech) {
+          SpeechFX.speak(celebrationSpeech.text, celebrationSpeech.lang);
+        }
+
+        session.nextTimer = setTimeout(() => {
+          if (isVictory) openRaceWinModal(rewardStars);
+          else nextQuestion(true);
+        }, isNitro ? 1200 : 1050);
+        return;
+      }
+
+      /* --- Mine Treasure Hunt Mode: Dig 1 rock layer deeper (6 layers to Gem Vault!) --- */
+      if (isMineGame()) {
+        const m = session.mine;
+        const lang = store.prefs.lang;
+        m.depth = Math.min(MINE_CONFIG.totalLayers, m.depth + 1);
+        m.qCount += 1;
+
+        const isVictory = m.depth >= MINE_CONFIG.totalLayers;
+        let rewardStars = 0;
+        if (isVictory) {
+          const flawless = m.pickaxe >= MINE_CONFIG.maxPickaxe;
+          rewardStars = MINE_CONFIG.winStars + (flawless ? MINE_CONFIG.flawlessBonus : 0);
+          store.stars += rewardStars;
+          saveStore();
+          animateStarToChest(sourceEl);
+          SoundFX.mineGem();
+          triggerMineFx('gem', lang === 'zh' ? '💎 挖到宝藏啦！' : '💎 TREASURE FOUND!');
+        } else {
+          SoundFX.mineDig();
+          triggerMineFx('dig', lang === 'zh' ? `⛏️ 挖穿第 ${m.depth} 层！` : `⛏️ Layer ${m.depth} Cleared!`);
+        }
+
+        renderShellChrome();
+        renderMineArena();
+
+        if (celebrationSpeech) {
+          SpeechFX.speak(celebrationSpeech.text, celebrationSpeech.lang);
+        }
+
+        session.nextTimer = setTimeout(() => {
+          if (isVictory) openMineWinModal(rewardStars);
+          else nextQuestion(true);
+        }, isVictory ? 1250 : 1050);
+        return;
       }
 
       const hard = isHardMode();
@@ -4376,12 +6269,184 @@
       document.getElementById('celebrateOverlay').classList.add('open');
     }
 
-    function startFreshSession(autoSpeak = true) {
-      session.roundIndex = 0;
-      session.lives = getMaxMistakes();
+    function openBattleWinModal(rewardStars) {
+      const lang = store.prefs.lang;
+      const b = session.battle;
+      const monster = getMonsterById(b.monsterId);
+      const flawless = b.heroHp >= BATTLE_CONFIG.heroMaxHp;
+
+      if (!store.defeatedMonsters.includes(monster.id)) {
+        store.defeatedMonsters.push(monster.id);
+        if (!store.defeatedDates || typeof store.defeatedDates !== 'object') store.defeatedDates = {};
+        store.defeatedDates[monster.id] = formatTimestamp(new Date()).slice(0, 5);
+        saveStore();
+      }
+      const threshold = getStarsPerCoin();
+      const styleLabel = getStyleLabel(monster.style, lang);
+
+      document.getElementById('celebrateBuildBox').innerHTML = renderMonsterSvg(monster.id, true);
+      document.getElementById('celebrateStarsRow').textContent = flawless
+        ? `🏆 ★ × ${rewardStars} 🏆`
+        : `⚔️ ★ × ${rewardStars} ⚔️`;
+
+      if (lang === 'zh') {
+        document.getElementById('celebrateTitle').textContent = `打败了 ${monster.zhName}（${styleLabel}）！`;
+        const bonusNote = flawless ? `满血无伤额外 +${BATTLE_CONFIG.flawlessBonus} ★，` : '';
+        const extra = store.stars >= threshold
+          ? `现在有 ${store.stars} 颗星，快去宝箱换 1 枚奖励金币吧！`
+          : `再攒 ${threshold - store.stars} 颗星就能换 1 枚实体奖励金币！`;
+        document.getElementById('celebrateSub').textContent = `${bonusNote}赢得 ${rewardStars} 颗星星！${extra}`;
+        document.getElementById('btnCelebrateChest').textContent = '🎁 打开宝箱';
+        document.getElementById('btnNextRound').textContent = '打下一只怪兽 ▶';
+        document.getElementById('btnCelebrateMuseum').textContent = `👾 去怪兽墙看看战利品（${store.defeatedMonsters.length}/${VOXEL_MONSTERS.length}）`;
+      } else {
+        document.getElementById('celebrateTitle').textContent = `Defeated ${monster.enName} (${styleLabel})!`;
+        const bonusNote = flawless ? `Flawless +${BATTLE_CONFIG.flawlessBonus}★ bonus! ` : '';
+        const extra = store.stars >= threshold
+          ? `You have ${store.stars} stars — ready for a Gold Coin!`
+          : `${threshold - store.stars} more stars for a real Gold Coin!`;
+        document.getElementById('celebrateSub').textContent = `${bonusNote}+${rewardStars} Stars earned! ${extra}`;
+        document.getElementById('btnCelebrateChest').textContent = '🎁 Chest';
+        document.getElementById('btnNextRound').textContent = 'Next Monster ▶';
+        document.getElementById('btnCelebrateMuseum').textContent = `👾 Open Monster Wall (${store.defeatedMonsters.length}/${VOXEL_MONSTERS.length})`;
+      }
+
+      SoundFX.fanfare();
+      Confetti.launch(false, 130);
+      document.getElementById('celebrateOverlay').classList.add('open');
+    }
+
+    function openRaceWinModal(rewardStars) {
+      const lang = store.prefs.lang;
+      const r = session.race;
+      const car = getCarById(r.carId);
+      const flawless = r.rivalPos === 0;
+
+      if (!store.unlockedCars.includes(car.id)) {
+        store.unlockedCars.push(car.id);
+        if (!store.carDates || typeof store.carDates !== 'object') store.carDates = {};
+        store.carDates[car.id] = formatTimestamp(new Date()).slice(0, 5);
+        saveStore();
+      }
+      const threshold = getStarsPerCoin();
+
+      document.getElementById('celebrateBuildBox').innerHTML = renderCarSvg(car.id, true);
+      document.getElementById('celebrateStarsRow').textContent = flawless
+        ? `🏆 ★ × ${rewardStars} 🏆`
+        : `🏁 ★ × ${rewardStars} 🏁`;
+
+      if (lang === 'zh') {
+        document.getElementById('celebrateTitle').textContent = `冲线夺冠！解锁 ${car.zhName}！`;
+        const bonusNote = flawless ? `零失误大满贯额外 +${RACE_CONFIG.flawlessBonus} ★，` : '';
+        const extra = store.stars >= threshold
+          ? `现在有 ${store.stars} 颗星，快去宝箱换 1 枚奖励金币吧！`
+          : `再攒 ${threshold - store.stars} 颗星就能换 1 枚实体奖励金币！`;
+        document.getElementById('celebrateSub').textContent = `${bonusNote}赢得 ${rewardStars} 颗星星！${extra}`;
+        document.getElementById('btnCelebrateChest').textContent = '🎁 打开宝箱';
+        document.getElementById('btnNextRound').textContent = '开下一辆赛车 ▶';
+        document.getElementById('btnCelebrateMuseum').textContent = `🏎️ 去赛车车库看看收藏（${store.unlockedCars.length}/${VOXEL_CARS.length}）`;
+      } else {
+        document.getElementById('celebrateTitle').textContent = `Champion! Unlocked ${car.enName}!`;
+        const bonusNote = flawless ? `Clean Sweep +${RACE_CONFIG.flawlessBonus}★! ` : '';
+        const extra = store.stars >= threshold
+          ? `You have ${store.stars} stars — ready for a Gold Coin!`
+          : `${threshold - store.stars} more stars for a real Gold Coin!`;
+        document.getElementById('celebrateSub').textContent = `${bonusNote}+${rewardStars} Stars earned! ${extra}`;
+        document.getElementById('btnCelebrateChest').textContent = '🎁 Chest';
+        document.getElementById('btnNextRound').textContent = 'Next Race ▶';
+        document.getElementById('btnCelebrateMuseum').textContent = `🏎️ Open Car Garage (${store.unlockedCars.length}/${VOXEL_CARS.length})`;
+      }
+
+      SoundFX.fanfare();
+      Confetti.launch(false, 130);
+      document.getElementById('celebrateOverlay').classList.add('open');
+    }
+
+    function openMineWinModal(rewardStars) {
+      const lang = store.prefs.lang;
+      const m = session.mine;
+      const gem = getGemById(m.gemId);
+      const flawless = m.pickaxe >= MINE_CONFIG.maxPickaxe;
+
+      if (!store.unlockedGems.includes(gem.id)) {
+        store.unlockedGems.push(gem.id);
+        if (!store.gemDates || typeof store.gemDates !== 'object') store.gemDates = {};
+        store.gemDates[gem.id] = formatTimestamp(new Date()).slice(0, 5);
+        saveStore();
+      }
+      const threshold = getStarsPerCoin();
+
+      document.getElementById('celebrateBuildBox').innerHTML = renderGemSvg(gem.id, true);
+      document.getElementById('celebrateStarsRow').textContent = flawless
+        ? `🏆 ★ × ${rewardStars} 🏆`
+        : `💎 ★ × ${rewardStars} 💎`;
+
+      if (lang === 'zh') {
+        document.getElementById('celebrateTitle').textContent = `挖到稀世宝藏！${gem.zhName}！`;
+        const bonusNote = flawless ? `满耐久完美挖穿额外 +${MINE_CONFIG.flawlessBonus} ★，` : '';
+        const extra = store.stars >= threshold
+          ? `现在有 ${store.stars} 颗星，快去宝箱换 1 枚奖励金币吧！`
+          : `再攒 ${threshold - store.stars} 颗星就能换 1 枚实体奖励金币！`;
+        document.getElementById('celebrateSub').textContent = `${bonusNote}赢得 ${rewardStars} 颗星星！${extra}`;
+        document.getElementById('btnCelebrateChest').textContent = '🎁 打开宝箱';
+        document.getElementById('btnNextRound').textContent = '再挖一座矿洞 ▶';
+        document.getElementById('btnCelebrateMuseum').textContent = `💎 去宝藏展馆看看收藏（${store.unlockedGems.length}/${VOXEL_GEMS.length}）`;
+      } else {
+        document.getElementById('celebrateTitle').textContent = `Treasure Found! ${gem.enName}!`;
+        const bonusNote = flawless ? `Full Pickaxe +${MINE_CONFIG.flawlessBonus}★! ` : '';
+        const extra = store.stars >= threshold
+          ? `You have ${store.stars} stars — ready for a Gold Coin!`
+          : `${threshold - store.stars} more stars for a real Gold Coin!`;
+        document.getElementById('celebrateSub').textContent = `${bonusNote}+${rewardStars} Stars earned! ${extra}`;
+        document.getElementById('btnCelebrateChest').textContent = '🎁 Chest';
+        document.getElementById('btnNextRound').textContent = 'Next Cave ▶';
+        document.getElementById('btnCelebrateMuseum').textContent = `💎 Open Gem Vault (${store.unlockedGems.length}/${VOXEL_GEMS.length})`;
+      }
+
+      SoundFX.fanfare();
+      Confetti.launch(true, 130);
+      document.getElementById('celebrateOverlay').classList.add('open');
+    }
+
+    function resetBattleWithNewMonster() {
+      session.battle.monsterId = pickNextMonsterId(session.battle.monsterId);
+      session.battle.monsterHp = BATTLE_CONFIG.monsterMaxHp;
+      session.battle.heroHp = BATTLE_CONFIG.heroMaxHp;
+      session.battle.combo = 0;
+      session.battle.qCount = 0;
+    }
+
+    function resetRaceWithNewCar() {
+      session.race.carId = pickNextCarId(session.race.carId);
+      session.race.heroPos = 0;
+      session.race.rivalPos = 0;
+      session.race.streak = 0;
+      session.race.qCount = 0;
+    }
+
+    function resetMineWithNewGem() {
+      session.mine.gemId = pickNextGemId(session.mine.gemId);
+      session.mine.depth = 0;
+      session.mine.pickaxe = MINE_CONFIG.maxPickaxe;
+      session.mine.qCount = 0;
+    }
+
+    function resetCurrentGameProgress() {
+      if (isBattleGame()) resetBattleWithNewMonster();
+      else if (isRaceGame()) resetRaceWithNewCar();
+      else if (isMineGame()) resetMineWithNewGem();
+      else {
+        session.roundIndex = 0;
+        session.lives = getMaxMistakes();
+        session.buildId = pickNextBuildId(session.buildId);
+      }
       session.usedIds.clear();
-      session.buildId = pickNextBuildId(session.buildId);
+    }
+
+    function startFreshSession(autoSpeak = true) {
+      resetCurrentGameProgress();
       document.getElementById('celebrateOverlay').classList.remove('open');
+      renderShellChrome();
       nextQuestion(autoSpeak);
     }
 
@@ -4421,15 +6486,45 @@
       const enLearned = GAME_DATA.en.words.filter(w => w.learned).length;
       const radar = getMasteryRadar(lang);
 
+      const qModeRow = lang === 'zh'
+        ? `
+          <div class="setting-row-col">
+            <div class="setting-info">
+              <div class="setting-label">出题题型（默认混合闯关）</div>
+              <div class="setting-hint">4 款游戏通用；可默认轮换出题，或锁定专项练习某一种题型</div>
+            </div>
+            <div class="seg-grid-4">
+              <button class="seg-opt ${store.prefs.zhMode === 'mix' ? 'active' : ''}" type="button" data-pref="zhMode" data-val="mix">🎲 混合</button>
+              <button class="seg-opt ${store.prefs.zhMode === 'find' ? 'active' : ''}" type="button" data-pref="zhMode" data-val="find">🧱 找积木</button>
+              <button class="seg-opt ${store.prefs.zhMode === 'listen' ? 'active' : ''}" type="button" data-pref="zhMode" data-val="listen">👂 听音拍</button>
+              <button class="seg-opt ${store.prefs.zhMode === 'build' ? 'active' : ''}" type="button" data-pref="zhMode" data-val="build">🧩 拼词语</button>
+            </div>
+          </div>
+        `
+        : `
+          <div class="setting-row-col">
+            <div class="setting-info">
+              <div class="setting-label">Question Format (Default Mix)</div>
+              <div class="setting-hint">Applies to all 4 games: mix automatically or lock a single drill type</div>
+            </div>
+            <div class="seg-grid-4">
+              <button class="seg-opt ${store.prefs.enMode === 'mix' ? 'active' : ''}" type="button" data-pref="enMode" data-val="mix">🎲 Mix</button>
+              <button class="seg-opt ${store.prefs.enMode === 'listen' ? 'active' : ''}" type="button" data-pref="enMode" data-val="listen">👂 Listen</button>
+              <button class="seg-opt ${store.prefs.enMode === 'story' ? 'active' : ''}" type="button" data-pref="enMode" data-val="story">📖 Story</button>
+              <button class="seg-opt ${store.prefs.enMode === 'letter' ? 'active' : ''}" type="button" data-pref="enMode" data-val="letter">🔤 Letters</button>
+            </div>
+          </div>
+        `;
+
       const difficultyRow = `
         <div class="setting-row">
           <div class="setting-info">
-            <div class="setting-label">挑战难度</div>
-            <div class="setting-hint">轻松 5 块无限试；进阶 10 块仅 5 次失误机会并开启形近字干扰</div>
+            <div class="setting-label">${lang === 'zh' ? '挑战难度' : 'Difficulty'}</div>
+            <div class="setting-hint">${lang === 'zh' ? '搭积木 5/10 块切换，进阶同步开启全游戏形近字干扰' : 'Easy 5 blocks or Pro 10 blocks + harder distractors'}</div>
           </div>
           <div class="seg-toggle">
-            <button class="seg-opt ${!isHardMode() ? 'active' : ''}" type="button" data-pref="difficulty" data-val="normal">轻松 5 块</button>
-            <button class="seg-opt ${isHardMode() ? 'active' : ''}" type="button" data-pref="difficulty" data-val="hard">进阶 10 块</button>
+            <button class="seg-opt ${!isHardMode() ? 'active' : ''}" type="button" data-pref="difficulty" data-val="normal">${lang === 'zh' ? '轻松 5 块' : 'Easy 5'}</button>
+            <button class="seg-opt ${isHardMode() ? 'active' : ''}" type="button" data-pref="difficulty" data-val="hard">${lang === 'zh' ? '进阶 10 块' : 'Pro 10'}</button>
           </div>
         </div>
       `;
@@ -4457,7 +6552,7 @@
       `;
 
       if (lang === 'zh') {
-        body.innerHTML = difficultyRow + `
+        body.innerHTML = qModeRow + difficultyRow + `
           <div class="setting-row">
             <div class="setting-info">
               <div class="setting-label">红字提示 / 纯黑挑战</div>
@@ -4484,11 +6579,11 @@
               <div class="setting-label">已学习同步状态</div>
               <div class="setting-hint">${meta.source}（${meta.updatedAt}）· 已学 ${zhLearned} 字</div>
             </div>
-            <button type="button" class="parent-link-btn" data-open-museum="1">🏛️ 积木博物馆</button>
+            <button type="button" class="parent-link-btn" data-open-museum="1">🏛️ 收藏博物馆</button>
           </div>
         `;
       } else {
-        body.innerHTML = difficultyRow + `
+        body.innerHTML = qModeRow + difficultyRow + `
           <div class="setting-row">
             <div class="setting-info">
               <div class="setting-label">图文模式 / 纯词进阶</div>
@@ -4522,77 +6617,188 @@
     }
 
     /* =========================================================================
-       12B. 42-MODEL INTERACTIVE BRICK MUSEUM (21 Themes × Lego / Block 3D)
+       12B. 4-WING INTERACTIVE 3D MUSEUM (42 Builds + 28 Monsters + 8 Cars + 8 Gems = 86)
        ========================================================================= */
-    let museumFilter = 'all';
-    let museumSpotId = null;
+    let museumWing = 'builds';      // builds | monsters | cars | gems
+    let museumBuildStyle = 'all';   // all | lego | mc
+    let museumSpot = null;          // { wing, id }
 
-    function openMuseumModal(focusBuildId = null) {
-      museumSpotId = focusBuildId && store.unlockedBuilds.includes(focusBuildId) ? focusBuildId : null;
+    function openMuseumModal(focusId = null, initialWing = null) {
+      if (initialWing) museumWing = initialWing;
+      else {
+        const g = getGameType();
+        museumWing = g === 'battle' ? 'monsters' : (g === 'race' ? 'cars' : (g === 'mine' ? 'gems' : 'builds'));
+      }
+      museumSpot = null;
+      if (focusId) {
+        if (museumWing === 'builds' && (store.unlockedBuilds || []).includes(focusId)) museumSpot = { wing: 'builds', id: focusId };
+        if (museumWing === 'monsters' && (store.defeatedMonsters || []).includes(focusId)) museumSpot = { wing: 'monsters', id: focusId };
+        if (museumWing === 'cars' && (store.unlockedCars || []).includes(focusId)) museumSpot = { wing: 'cars', id: focusId };
+        if (museumWing === 'gems' && (store.unlockedGems || []).includes(focusId)) museumSpot = { wing: 'gems', id: focusId };
+      }
       renderMuseumModal();
       document.getElementById('museumOverlay').classList.add('open');
     }
 
     function renderMuseumModal() {
       const lang = store.prefs.lang;
-      const unlockedSet = new Set(store.unlockedBuilds || []);
-      const totalUnlocked = unlockedSet.size;
-      const legoUnlocked = VOXEL_BUILDS.filter(b => b.style === 'lego' && unlockedSet.has(b.id)).length;
-      const mcUnlocked = VOXEL_BUILDS.filter(b => b.style === 'mc' && unlockedSet.has(b.id)).length;
+      const buildSet = new Set(store.unlockedBuilds || []);
+      const monSet = new Set(store.defeatedMonsters || []);
+      const carSet = new Set(store.unlockedCars || []);
+      const gemSet = new Set(store.unlockedGems || []);
+
+      const totalGot = buildSet.size + monSet.size + carSet.size + gemSet.size;
+      const totalAll = getTotalMuseumItems();
 
       document.getElementById('museumTitle').textContent = lang === 'zh'
-        ? `🏛️ 积木博物馆（${totalUnlocked}/${VOXEL_BUILDS.length}）`
-        : `🏛️ Brick Museum (${totalUnlocked}/${VOXEL_BUILDS.length})`;
+        ? `🏛️ 立体收藏博物馆（${totalGot}/${totalAll}）`
+        : `🏛️ 3D Museum (${totalGot}/${totalAll})`;
 
       const tabs = lang === 'zh'
         ? [
-            { id: 'all', label: `全部 ${totalUnlocked}/42` },
-            { id: 'lego', label: `🧱 乐高款 ${legoUnlocked}/21` },
-            { id: 'mc', label: `🟩 方块款 ${mcUnlocked}/21` }
+            { id: 'builds', label: `🧱 积木 ${buildSet.size}/42` },
+            { id: 'monsters', label: `👾 怪兽 ${monSet.size}/28` },
+            { id: 'cars', label: `🏎️ 赛车 ${carSet.size}/8` },
+            { id: 'gems', label: `💎 宝藏 ${gemSet.size}/8` }
           ]
         : [
-            { id: 'all', label: `All ${totalUnlocked}/42` },
-            { id: 'lego', label: `🧱 Lego ${legoUnlocked}/21` },
-            { id: 'mc', label: `🟩 Block ${mcUnlocked}/21` }
+            { id: 'builds', label: `🧱 Builds ${buildSet.size}/42` },
+            { id: 'monsters', label: `👾 Boss ${monSet.size}/28` },
+            { id: 'cars', label: `🏎️ Cars ${carSet.size}/8` },
+            { id: 'gems', label: `💎 Gems ${gemSet.size}/8` }
           ];
       document.getElementById('museumTabs').innerHTML = tabs.map(t => `
-        <button class="museum-tab ${museumFilter === t.id ? 'active' : ''}" type="button" data-mfilter="${t.id}">
+        <button class="museum-tab ${museumWing === t.id ? 'active' : ''}" type="button" data-mwing="${t.id}">
           ${t.label}
         </button>
       `).join('');
 
+      /* Sub-filter pills for Builds wing (All 42 / Lego 21 / Block 21) */
+      const subEl = document.getElementById('museumSubFilter');
+      if (museumWing === 'builds') {
+        const legoCnt = VOXEL_BUILDS.filter(b => b.style === 'lego' && buildSet.has(b.id)).length;
+        const mcCnt = VOXEL_BUILDS.filter(b => b.style === 'mc' && buildSet.has(b.id)).length;
+        const subs = lang === 'zh'
+          ? [
+              { id: 'all', label: `全部 ${buildSet.size}/42` },
+              { id: 'lego', label: `🧱 乐高版 ${legoCnt}/21` },
+              { id: 'mc', label: `🟩 方块版 ${mcCnt}/21` }
+            ]
+          : [
+              { id: 'all', label: `All ${buildSet.size}/42` },
+              { id: 'lego', label: `🧱 Lego ${legoCnt}/21` },
+              { id: 'mc', label: `🟩 Block ${mcCnt}/21` }
+            ];
+        subEl.classList.add('show');
+        subEl.innerHTML = subs.map(s => `
+          <button class="museum-sub-pill ${museumBuildStyle === s.id ? 'active' : ''}" type="button" data-bstyle="${s.id}">${s.label}</button>
+        `).join('');
+      } else {
+        subEl.classList.remove('show');
+        subEl.innerHTML = '';
+      }
+
       /* Spotlight Banner */
       const spotEl = document.getElementById('museumSpotlight');
-      if (museumSpotId && unlockedSet.has(museumSpotId)) {
-        const b = getBuildById(museumSpotId);
+      if (museumSpot && museumSpot.wing === museumWing) {
+        let svgHtml = '', name = '', tagText = '', tagCls = 'lego', dt = '';
+        if (museumSpot.wing === 'builds') {
+          const b = getBuildById(museumSpot.id);
+          svgHtml = renderVoxelBuildSvg(b.id, 5, 5);
+          name = lang === 'zh' ? b.zhName : b.enName;
+          tagText = getStyleLabel(b.style, lang);
+          tagCls = b.style;
+          dt = (store.unlockedDates && store.unlockedDates[b.id]) || '';
+        } else if (museumSpot.wing === 'monsters') {
+          const m = getMonsterById(museumSpot.id);
+          svgHtml = renderMonsterSvg(m.id, true);
+          name = lang === 'zh' ? m.zhName : m.enName;
+          tagText = getStyleLabel(m.style, lang);
+          tagCls = m.style;
+          dt = (store.defeatedDates && store.defeatedDates[m.id]) || '';
+        } else if (museumSpot.wing === 'cars') {
+          const c = getCarById(museumSpot.id);
+          svgHtml = renderCarSvg(c.id, true);
+          name = lang === 'zh' ? c.zhName : c.enName;
+          tagText = lang === 'zh' ? '🏎️ 冠军赛车' : '🏎️ Pro Racer';
+          tagCls = 'lego';
+          dt = (store.carDates && store.carDates[c.id]) || '';
+        } else if (museumSpot.wing === 'gems') {
+          const gItem = getGemById(museumSpot.id);
+          svgHtml = renderGemSvg(gItem.id, true);
+          name = lang === 'zh' ? gItem.zhName : gItem.enName;
+          tagText = lang === 'zh' ? '💎 地下稀宝' : '💎 Rare Gem';
+          tagCls = 'mc';
+          dt = (store.gemDates && store.gemDates[gItem.id]) || '';
+        }
         spotEl.classList.add('show');
-        document.getElementById('museumSpotSvg').innerHTML = renderVoxelBuildSvg(b.id, 5, 5);
-        document.getElementById('museumSpotName').textContent = lang === 'zh' ? b.zhName : b.enName;
+        document.getElementById('museumSpotSvg').innerHTML = svgHtml;
+        document.getElementById('museumSpotName').textContent = name;
         const tag = document.getElementById('museumSpotTag');
-        tag.textContent = getStyleLabel(b.style, lang);
-        tag.className = `style-tag ${b.style}`;
-        const dt = (store.unlockedDates && store.unlockedDates[b.id]) || '';
+        tag.textContent = tagText;
+        tag.className = `style-tag ${tagCls}`;
         document.getElementById('museumSpotDate').textContent = lang === 'zh'
-          ? (dt ? `解锁日期：${dt} · 点右侧听专属音效！` : '已收录进博物馆 · 点右侧听专属音效！')
-          : (dt ? `Built on ${dt} · Tap for sound!` : 'Collected! Tap for sound!');
+          ? (dt ? `收录日期：${dt} · 点右侧听专属音效！` : '已收录进博物馆 · 点右侧听专属音效！')
+          : (dt ? `Collected ${dt} · Tap for sound!` : 'Collected! Tap for sound!');
         document.getElementById('btnMuseumPlaySfx').textContent = lang === 'zh' ? '🔊 彩蛋' : '🔊 Sound';
       } else {
         spotEl.classList.remove('show');
       }
 
-      const list = VOXEL_BUILDS.filter(b => museumFilter === 'all' || b.style === museumFilter);
-      document.getElementById('museumGrid').innerHTML = list.map(b => {
-        const unlocked = unlockedSet.has(b.id);
-        const name = lang === 'zh' ? b.zhName : b.enName;
-        const styleTag = getStyleLabel(b.style, lang);
-        return `
-          <button class="museum-cell ${unlocked ? '' : 'locked'}" type="button" data-mbuild="${b.id}">
-            <div class="museum-cell-svg">${renderVoxelBuildSvg(b.id, unlocked ? 5 : 0, 5)}</div>
-            <div class="museum-cell-name">${unlocked ? name : '？？？'}</div>
-            <span class="style-tag ${b.style}" style="font-size:9px;padding:1px 5px;">${styleTag}</span>
-          </button>
-        `;
-      }).join('');
+      /* Render active wing grid */
+      const gridEl = document.getElementById('museumGrid');
+      if (museumWing === 'builds') {
+        const list = VOXEL_BUILDS.filter(b => museumBuildStyle === 'all' || b.style === museumBuildStyle);
+        gridEl.innerHTML = list.map(b => {
+          const unlocked = buildSet.has(b.id);
+          const name = lang === 'zh' ? b.zhName : b.enName;
+          const styleTag = getStyleLabel(b.style, lang);
+          return `
+            <button class="museum-cell ${unlocked ? '' : 'locked'}" type="button" data-mbuild="${b.id}">
+              <div class="museum-cell-svg">${renderVoxelBuildSvg(b.id, unlocked ? 5 : 0, 5)}</div>
+              <div class="museum-cell-name">${unlocked ? name : '？？？'}</div>
+              <span class="style-tag ${b.style}" style="font-size:9px;padding:1px 5px;">${styleTag}</span>
+            </button>
+          `;
+        }).join('');
+      } else if (museumWing === 'monsters') {
+        gridEl.innerHTML = VOXEL_MONSTERS.map(m => {
+          const unlocked = monSet.has(m.id);
+          const name = lang === 'zh' ? m.zhName : m.enName;
+          const styleTag = getStyleLabel(m.style, lang);
+          return `
+            <button class="museum-cell ${unlocked ? '' : 'locked'}" type="button" data-mmonster="${m.id}">
+              <div class="museum-cell-svg">${renderMonsterSvg(m.id, unlocked)}</div>
+              <div class="museum-cell-name">${unlocked ? name : '？？？'}</div>
+              <span class="style-tag ${m.style}" style="font-size:9px;padding:1px 5px;">${styleTag}</span>
+            </button>
+          `;
+        }).join('');
+      } else if (museumWing === 'cars') {
+        gridEl.innerHTML = VOXEL_CARS.map(c => {
+          const unlocked = carSet.has(c.id);
+          const name = lang === 'zh' ? c.zhName : c.enName;
+          return `
+            <button class="museum-cell ${unlocked ? '' : 'locked'}" type="button" data-mcar="${c.id}">
+              <div class="museum-cell-svg">${renderCarSvg(c.id, unlocked)}</div>
+              <div class="museum-cell-name">${unlocked ? name : '？？？'}</div>
+              <span class="style-tag lego" style="font-size:9px;padding:1px 5px;">${lang === 'zh' ? '🏎️ 赛车' : '🏎️ Car'}</span>
+            </button>
+          `;
+        }).join('');
+      } else {
+        gridEl.innerHTML = VOXEL_GEMS.map(gItem => {
+          const unlocked = gemSet.has(gItem.id);
+          const name = lang === 'zh' ? gItem.zhName : gItem.enName;
+          return `
+            <button class="museum-cell ${unlocked ? '' : 'locked'}" type="button" data-mgem="${gItem.id}">
+              <div class="museum-cell-svg">${renderGemSvg(gItem.id, unlocked)}</div>
+              <div class="museum-cell-name">${unlocked ? name : '？？？'}</div>
+              <span class="style-tag mc" style="font-size:9px;padding:1px 5px;">${lang === 'zh' ? '💎 宝藏' : '💎 Gem'}</span>
+            </button>
+          `;
+        }).join('');
+      }
     }
 
     /* =========================================================================
@@ -4801,18 +7007,27 @@
         nextQuestion(true);
       });
 
-      /* Play Mode Tab Click */
+      /* 4 Arcade Game Type Tab Click */
       document.getElementById('gameTabs').addEventListener('click', (e) => {
-        const btn = e.target.closest('[data-mode]');
+        const btn = e.target.closest('[data-game]');
         if (!btn) return;
-        SoundFX.click();
-        const mode = btn.getAttribute('data-mode');
-        if (store.prefs.lang === 'zh') store.prefs.zhMode = mode;
-        else store.prefs.enMode = mode;
+        const g = btn.getAttribute('data-game');
+        if (store.prefs.gameType === g) return;
+        SoundFX.brickSnap();
+        store.prefs.gameType = g;
         saveStore();
-        session.usedIds.clear();
         renderShellChrome();
-        nextQuestion(true);
+        renderProgressAndTower();
+        renderBattleArena();
+        renderRaceArena();
+        renderMineArena();
+      });
+
+      /* Quick Question-Format pill opens Parent Settings */
+      document.getElementById('btnQModeQuick').addEventListener('click', () => {
+        SoundFX.click();
+        renderParentSettings();
+        document.getElementById('settingsOverlay').classList.add('open');
       });
 
       /* Global Mute Toggle */
@@ -4884,12 +7099,15 @@
         renderParentSettings();
         renderShellChrome();
 
-        /* Reset current session cleanly when switching difficulty */
+        /* Reset current session cleanly when switching difficulty or question format */
         if (key === 'difficulty' && prev !== val) {
           session.roundIndex = 0;
           session.lives = getMaxMistakes();
           session.usedIds.clear();
           document.getElementById('failOverlay').classList.remove('open');
+          nextQuestion(session.started);
+        } else if ((key === 'zhMode' || key === 'enMode') && prev !== val) {
+          session.usedIds.clear();
           nextQuestion(session.started);
         } else if (key === 'zhWordMode' && prev !== val && (store.prefs.zhMode === 'listen' || store.prefs.zhMode === 'mix')) {
           nextQuestion(true);
@@ -4898,31 +7116,45 @@
         }
       });
 
-      /* 42-Model Museum Open & Interactive Controls */
+      /* 4-Wing 86-Item Museum Open & Interactive Controls */
       document.getElementById('voxelTowerCard').addEventListener('click', () => {
         SoundFX.click();
-        openMuseumModal();
+        openMuseumModal(null, 'builds');
       });
       document.getElementById('miniTowerBtn').addEventListener('click', () => {
         SoundFX.click();
-        openMuseumModal();
+        openMuseumModal(null, 'builds');
+      });
+      document.getElementById('monsterSvgWrap').addEventListener('click', () => {
+        SoundFX.click();
+        openMuseumModal(null, 'monsters');
+      });
+      document.getElementById('raceShowcaseBtn').addEventListener('click', () => {
+        SoundFX.click();
+        openMuseumModal(null, 'cars');
+      });
+      document.getElementById('mineVaultBtn').addEventListener('click', () => {
+        SoundFX.click();
+        openMuseumModal(null, 'gems');
       });
       document.getElementById('statusBadges').addEventListener('click', (e) => {
         if (e.target.closest('[data-open-museum]')) {
           SoundFX.click();
-          openMuseumModal();
+          openMuseumModal(null, null);
         }
       });
       document.getElementById('btnCelebrateMuseum').addEventListener('click', () => {
         SoundFX.click();
-        const justBuilt = session.buildId;
-        session.roundIndex = 0;
-        session.lives = getMaxMistakes();
-        session.usedIds.clear();
-        session.buildId = pickNextBuildId(session.buildId);
+        const g = getGameType();
+        const wing = g === 'battle' ? 'monsters' : (g === 'race' ? 'cars' : (g === 'mine' ? 'gems' : 'builds'));
+        const focusId = g === 'battle' ? session.battle.monsterId
+          : (g === 'race' ? session.race.carId
+          : (g === 'mine' ? session.mine.gemId : session.buildId));
+        resetCurrentGameProgress();
         document.getElementById('celebrateOverlay').classList.remove('open');
+        renderShellChrome();
         nextQuestion(false);
-        openMuseumModal(justBuilt);
+        openMuseumModal(focusId, wing);
       });
       document.getElementById('btnCloseMuseum').addEventListener('click', () => {
         SoundFX.click();
@@ -4934,34 +7166,79 @@
         }
       });
       document.getElementById('museumTabs').addEventListener('click', (e) => {
-        const tab = e.target.closest('[data-mfilter]');
+        const tab = e.target.closest('[data-mwing]');
         if (!tab) return;
         SoundFX.click();
-        museumFilter = tab.getAttribute('data-mfilter');
+        museumWing = tab.getAttribute('data-mwing');
+        museumSpot = null;
+        renderMuseumModal();
+      });
+      document.getElementById('museumSubFilter').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-bstyle]');
+        if (!btn) return;
+        SoundFX.click();
+        museumBuildStyle = btn.getAttribute('data-bstyle');
         renderMuseumModal();
       });
       document.getElementById('museumGrid').addEventListener('click', (e) => {
+        const lang = store.prefs.lang;
+        const mCell = e.target.closest('[data-mmonster]');
+        if (mCell) {
+          const mid = mCell.getAttribute('data-mmonster');
+          if (!(store.defeatedMonsters || []).includes(mid)) { SoundFX.wrong(); return; }
+          museumSpot = { wing: 'monsters', id: mid };
+          const m = getMonsterById(mid);
+          SoundFX.playThemeSfx(m.sfx);
+          renderMuseumModal();
+          const spoken = lang === 'zh'
+            ? `${m.style === 'lego' ? '乐高版' : '方块版'}，${m.zhName.replace(/^[^\u4e00-\u9fff]+/, '')}`
+            : `${m.style === 'lego' ? 'Lego' : 'Blocky'} ${m.enName.replace(/^[^a-zA-Z]+/, '')}`;
+          SpeechFX.speak(spoken, lang);
+          return;
+        }
+        const cCell = e.target.closest('[data-mcar]');
+        if (cCell) {
+          const cid = cCell.getAttribute('data-mcar');
+          if (!(store.unlockedCars || []).includes(cid)) { SoundFX.wrong(); return; }
+          museumSpot = { wing: 'cars', id: cid };
+          const c = getCarById(cid);
+          SoundFX.raceNitro();
+          renderMuseumModal();
+          const spoken = lang === 'zh' ? c.zhName.replace(/^[^\u4e00-\u9fff]+/, '') : c.enName.replace(/^[^a-zA-Z]+/, '');
+          SpeechFX.speak(spoken, lang);
+          return;
+        }
+        const gCell = e.target.closest('[data-mgem]');
+        if (gCell) {
+          const gid = gCell.getAttribute('data-mgem');
+          if (!(store.unlockedGems || []).includes(gid)) { SoundFX.wrong(); return; }
+          museumSpot = { wing: 'gems', id: gid };
+          const gItem = getGemById(gid);
+          SoundFX.mineGem();
+          renderMuseumModal();
+          const spoken = lang === 'zh' ? gItem.zhName.replace(/^[^\u4e00-\u9fff]+/, '') : gItem.enName.replace(/^[^a-zA-Z]+/, '');
+          SpeechFX.speak(spoken, lang);
+          return;
+        }
         const cell = e.target.closest('[data-mbuild]');
         if (!cell) return;
         const id = cell.getAttribute('data-mbuild');
-        if (!(store.unlockedBuilds || []).includes(id)) {
-          SoundFX.wrong();
-          return;
-        }
-        museumSpotId = id;
+        if (!(store.unlockedBuilds || []).includes(id)) { SoundFX.wrong(); return; }
+        museumSpot = { wing: 'builds', id };
         const b = getBuildById(id);
         SoundFX.playThemeSfx(b.themeId);
         renderMuseumModal();
-        const lang = store.prefs.lang;
         const spoken = lang === 'zh'
           ? `${b.style === 'lego' ? '乐高版' : '方块版'}，${b.zhName.replace(/^[^\u4e00-\u9fff]+/, '')}`
           : `${b.style === 'lego' ? 'Lego' : 'Blocky'} ${b.enName.replace(/^[^a-zA-Z]+/, '')}`;
         SpeechFX.speak(spoken, lang);
       });
       document.getElementById('btnMuseumPlaySfx').addEventListener('click', () => {
-        if (!museumSpotId) return;
-        const b = getBuildById(museumSpotId);
-        SoundFX.playThemeSfx(b.themeId);
+        if (!museumSpot) return;
+        if (museumSpot.wing === 'monsters') SoundFX.playThemeSfx(getMonsterById(museumSpot.id).sfx);
+        else if (museumSpot.wing === 'cars') SoundFX.raceNitro();
+        else if (museumSpot.wing === 'gems') SoundFX.mineGem();
+        else SoundFX.playThemeSfx(getBuildById(museumSpot.id).themeId);
       });
 
       /* Star Treasure Chest Modal */
@@ -5039,11 +7316,9 @@
       });
       document.getElementById('btnCelebrateChest').addEventListener('click', () => {
         SoundFX.click();
-        session.roundIndex = 0;
-        session.lives = getMaxMistakes();
-        session.usedIds.clear();
-        session.buildId = pickNextBuildId(session.buildId);
+        resetCurrentGameProgress();
         document.getElementById('celebrateOverlay').classList.remove('open');
+        renderShellChrome();
         nextQuestion(false);
         renderChestModal(false);
         document.getElementById('chestOverlay').classList.add('open');
@@ -5053,6 +7328,9 @@
     /* Initial Boot */
     session.lives = getMaxMistakes();
     session.buildId = pickNextBuildId();
+    session.battle.monsterId = pickNextMonsterId();
+    session.race.carId = pickNextCarId();
+    session.mine.gemId = pickNextGemId();
     bindEvents();
     renderShellChrome();
     nextQuestion(false);
