@@ -1508,7 +1508,7 @@
   /* ── 渲染动作图鉴视图 ── */
   function renderLibrary() {
     const parts = ['全部', ...DATA.parts];
-    const equips = ['全部器械', '杠铃', '哑铃', '器械', '绳索', '自重', '弹力带'];
+    const equips = ['全部器械', '杠铃', '哑铃', '壶铃', '器械', '绳索', '自重', '弹力带'];
 
     $('part-filters').innerHTML = parts.map(p => {
       const val = p === '全部' ? '' : p;
@@ -1899,7 +1899,7 @@
 
     $('drawer-credit').innerHTML = move.source === 'wg'
       ? `图示来源：<a href="${esc(move.sourceUrl)}" target="_blank" rel="noopener">Workout Guide / Everkinetic</a> · CC BY-SA 4.0（纸底炭墨线适配）`
-      : '图示来源：本手册足踝专项配套线稿';
+      : '图示来源：本手册同画风配套线稿';
 
     renderDrawerFrame();
 
@@ -2020,10 +2020,10 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `gary-strength-v3-backup-${CURRENT_WEEK}.json`;
+    a.download = `gary-strength-backup-${CURRENT_WEEK}.json`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    setBackupStatus('已导出 V3 完整备份（含逐组 kg×次 记录、体重、结算日志与重量趋势）。', false);
+    setBackupStatus('已导出完整备份（含逐组 kg×次 记录、体重、结算日志与重量趋势）。', false);
   }
 
   function setBackupStatus(msg, isError) {
@@ -2058,7 +2058,7 @@
     saveState();
     renderWorkout();
     renderLogView();
-    setBackupStatus(`已兼容导入 V1 勾选备份（${targetWeek}，共迁入 ${count} 项已完成动作）。`, false);
+    setBackupStatus(`已兼容导入旧版勾选备份（${targetWeek}，共迁入 ${count} 项已完成动作）。`, false);
   }
 
   async function handleImportFile(file) {

@@ -1,7 +1,7 @@
 {
-  "name": "力量训练手册 · V2",
+  "name": "力量训练手册",
   "short_name": "力量手册",
-  "description": "模块化一周四练力量训练手册，含腿脚足踝专项、触碰图示示范与离线打卡。",
+  "description": "模块化力量训练手册，含腿脚足踝专项、触碰图示示范、逐组 kg×次 记录、消耗结算与离线打卡。",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -358,7 +358,47 @@ window.TRAINING_V2 = (function () {
         '控制下放到耳朵附近，避免猛坠。'
       ],
       mistake: '过度挺腰拱背，把推肩做成上斜卧推。',
-      alts: ['arnold-press', 'cable-lateral-raise', 'lateral-raise']
+      alts: ['overhead-press', 'arnold-press', 'upright-row', 'cable-lateral-raise']
+    }),
+    move({
+      id: 'overhead-press',
+      name: '站姿小杠铃推举',
+      en: 'Standing Barbell Overhead Press',
+      part: '肩部',
+      pattern: '垂直推',
+      equipment: '杠铃',
+      cue: '臀腹夹紧锁骨盆，杆贴鼻尖前直上推起，头在杆过头后顺势微前探。',
+      tempo: '推起 1 秒 · 顶端稳停 · 下放 2 秒',
+      steps: [
+        '双手略宽于肩握住 15–20 kg 固定直杆或自由杠铃，杠置于锁骨前方，小臂垂直地面。',
+        '双脚与肩同宽踩稳，夹臀收紧核心，垂直向上推起至手臂伸直、杆落在耳朵正上方。',
+        '有控制地沿原路下放回锁骨前，避免猛砸胸口。'
+      ],
+      mistake: '借弯膝蹬腿甩起或腰椎大幅反弓，把推肩做成上斜推胸。',
+      note: '直接用健身房 20 kg 固定直杆就能站姿开练，兼顾核心抗伸展与前中束力量。',
+      frameLabels: ['锁骨起始', '推举中段', '头顶锁定'],
+      wgSlug: 'overhead-press',
+      alts: ['seated-dumbbell-press', 'arnold-press', 'upright-row']
+    }),
+    move({
+      id: 'upright-row',
+      name: '宽握小杠铃提拉',
+      en: 'Wide-Grip Upright Row',
+      part: '肩部',
+      pattern: '肩外展提拉',
+      equipment: '杠铃',
+      cue: '一定要宽握（约 1.3–1.5 倍肩宽），手肘领向两侧、拉到胸口/腋下高度即止，不耸肩。',
+      tempo: '提拉 1 秒 · 顶峰停 0.5 秒 · 慢放 2–3 秒',
+      steps: [
+        '用比肩宽出一掌的握距握住 15–20 kg 固定曲杆或直杆，沉肩挺胸站稳。',
+        '保持手腕中立，以双肘向两侧外上方带动杆身贴近躯干拉起至上胸/腋下高度（大臂约齐平或略低于肩）。',
+        '停顿半秒感受三角肌中束发酸，再有控制地慢放至大腿前侧。'
+      ],
+      mistake: '握距过窄或硬拉到下巴高度、耸肩挤上斜方肌，容易诱发肩峰撞击不适。',
+      note: '护肩口诀：宁宽勿窄、宁低勿高。用曲杆对腕关节更友好；肩前侧若有弹响或刺痛直接切回绳索侧平举。',
+      frameLabels: ['自然下垂', '提拉中段', '胸高顶峰'],
+      wgSlug: 'upright-row',
+      alts: ['cable-lateral-raise', 'lateral-raise', 'overhead-press', 'seated-dumbbell-press']
     }),
     move({
       id: 'arnold-press',
@@ -375,7 +415,7 @@ window.TRAINING_V2 = (function () {
         '沿原轨迹边内旋边控制回落。'
       ],
       mistake: '重量过大导致腰部后仰，或旋转节奏僵硬卡顿。',
-      alts: ['seated-dumbbell-press', 'lateral-raise', 'cable-lateral-raise']
+      alts: ['seated-dumbbell-press', 'overhead-press', 'upright-row', 'lateral-raise']
     }),
     move({
       id: 'cable-lateral-raise',
@@ -392,7 +432,7 @@ window.TRAINING_V2 = (function () {
         '控制速度慢慢放回，保持持续张力。'
       ],
       mistake: '耸肩借斜方肌，或躯干侧摆把配重甩起来。',
-      alts: ['lateral-raise', 'seated-dumbbell-press', 'reverse-pec-deck']
+      alts: ['upright-row', 'lateral-raise', 'face-pull', 'seated-dumbbell-press']
     }),
     move({
       id: 'lateral-raise',
@@ -409,7 +449,27 @@ window.TRAINING_V2 = (function () {
         '缓慢回落至大腿外侧，不靠惯性甩动。'
       ],
       mistake: '耸肩、躯干晃动，或举过头顶。',
-      alts: ['cable-lateral-raise', 'seated-dumbbell-press', 'arnold-press']
+      alts: ['cable-lateral-raise', 'upright-row', 'seated-dumbbell-press', 'face-pull']
+    }),
+    move({
+      id: 'face-pull',
+      name: '绳索面拉',
+      en: 'Cable Face Pull',
+      part: '肩部',
+      pattern: '后束与肩外旋',
+      equipment: '绳索',
+      cue: '滑轮调到额头至上胸高，双头绳拉向眉心两侧并主动外旋拳背朝后。',
+      tempo: '后拉外旋 1 秒 · 顶峰停 1 秒 · 慢放 2 秒',
+      steps: [
+        '双头绳挂龙门架高位或额头高，拇指朝向自己握住绳结，退后两步站稳。',
+        '沉肩不耸起，将绳尾向额头与双耳两侧拉开，终点像做“展示二头肌”一样让拳背朝后。',
+        '顶峰夹紧肩后束与肩胛 1 秒，再带控制前放至双臂伸展。'
+      ],
+      mistake: '重量过重变成靠身体后倒硬拽，或手肘压太低丢了肩外旋。',
+      note: '卧推和伏案后的护肩王牌：用小重量高次数打质量，把圆肩和肩袖外旋一次补齐。',
+      frameLabels: ['前伸起始', '后拉中段', '外旋顶峰'],
+      wgSlug: 'face-pull',
+      alts: ['reverse-pec-deck', 'rear-delt-fly', 'cable-lateral-raise']
     }),
     move({
       id: 'reverse-pec-deck',
@@ -426,7 +486,7 @@ window.TRAINING_V2 = (function () {
         '控制速度回到起始位，全程不耸肩。'
       ],
       mistake: '重量过大变成靠甩背和夹斜方肌硬扯。',
-      alts: ['rear-delt-fly', 'cable-lateral-raise', 'lateral-raise']
+      alts: ['face-pull', 'rear-delt-fly', 'cable-lateral-raise', 'lateral-raise']
     }),
     move({
       id: 'rear-delt-fly',
@@ -443,7 +503,7 @@ window.TRAINING_V2 = (function () {
         '带着控制慢慢放下。'
       ],
       mistake: '重量过重，曲肘角度变大做成俯身划船。',
-      alts: ['reverse-pec-deck', 'cable-lateral-raise', 'lateral-raise']
+      alts: ['face-pull', 'reverse-pec-deck', 'cable-lateral-raise', 'lateral-raise']
     }),
 
     /* ── 二头 ── */
@@ -716,9 +776,9 @@ window.TRAINING_V2 = (function () {
         '全脚掌均匀蹬板推回，顶端膝盖保留微屈不锁死，结束扣紧保险。'
       ],
       mistake: '脚站太靠下导致脚跟翘起顶膝，或底部松核心猛撞限位块。',
-      note: '弧线轨迹比直线哈克更贴合髋膝联动，护膝又省腰；记录 kg 时按总挂片重或单边挂片重统一记即可（图示暂用肩垫深蹲参考）。',
+      note: '弧线轨迹比直线哈克更贴合髋膝联动，护膝又省腰；记录 kg 时按总挂片重或单边挂片重统一记即可。',
       frameLabels: ['站立起始', '下蹲中段', '底部承重'],
-      wgSlug: 'hack-squat',
+      source: 'custom',
       alts: ['hack-squat', 'smith-machine-squat', 'squat', 'leg-press']
     }),
     move({
@@ -966,7 +1026,67 @@ window.TRAINING_V2 = (function () {
         '顶峰夹紧臀部停 1 秒，再缓慢落回地面。'
       ],
       mistake: '顶到太高变成挺腰反弓，大腿后侧抽筋多是脚离臀部太远。',
-      alts: ['dumbbell-hip-thrust', 'hip-thrust', 'hip-airplane']
+      alts: ['hip-abduction-machine', 'dumbbell-hip-thrust', 'hip-thrust', 'hip-airplane']
+    }),
+    move({
+      id: 'hip-abduction-machine',
+      name: '坐姿髋外展机',
+      en: 'Hip Abduction Machine',
+      part: '腿部',
+      pattern: '髋外展',
+      equipment: '器械',
+      cue: '臀背稳贴靠垫、双手轻抓扶手，用膝外侧顶垫平稳外展，不靠甩身借力。',
+      tempo: '外展 1 秒 · 顶峰停 1 秒 · 慢放 2 秒',
+      steps: [
+        '调好挡垫起始角度，大腿外侧紧贴软垫，双脚踩稳踏板、坐直靠实椅背（微微前倾更偏臀大肌上束）。',
+        '用臀外侧发力将双膝向两侧推开至最大舒适幅度，顶峰停顿 1 秒。',
+        '控制速度缓缓收回，配重片轻触前进入下一次。'
+      ],
+      mistake: '重量过重猛甩借力，或放回时双腿啪地弹撞。',
+      note: '长跑臀中肌补量神器：10 km 后程稳住骨盆不掉胯、减少膝盖外侧代偿非常实用。',
+      frameLabels: ['合拢起始', '外展中段', '打开顶峰'],
+      wgSlug: 'hip-abduction-machine',
+      alts: ['banded-lateral-walk', 'hip-airplane', 'side-plank', 'hip-adduction-machine']
+    }),
+    move({
+      id: 'hip-adduction-machine',
+      name: '坐姿髋内收机',
+      en: 'Hip Adduction Machine',
+      part: '腿部',
+      pattern: '髋内收',
+      equipment: '器械',
+      cue: '幅度循序渐进，别一上来撑到最开猛拉腹股沟。',
+      tempo: '夹紧 1 秒 · 停顿 0.5 秒 · 慢放 2–3 秒',
+      steps: [
+        '将挡垫调至舒适微开角度，大腿内侧贴实软垫，腰背贴稳椅背。',
+        '大腿内侧发力平滑向内夹拢双膝，顶峰停半秒。',
+        '带着张力慢慢向外打开至轻度拉伸，绝不猛弹。'
+      ],
+      mistake: '起始角度调太宽或用过重配重拉伤内收肌群。',
+      note: '补齐大腿内侧薄弱环，还能顺便提升深蹲起立稳度与跑步变向稳定。',
+      frameLabels: ['微开起始', '夹拢中段', '合拢顶峰'],
+      wgSlug: 'hip-adduction-machine',
+      alts: ['hip-abduction-machine', 'bulgarian-split-squat', 'split-squat']
+    }),
+    move({
+      id: 'kettlebell-swing',
+      name: '壶铃摇摆',
+      en: 'Kettlebell Swing',
+      part: '腿部',
+      pattern: '爆发力髋铰链',
+      equipment: '壶铃',
+      cue: '不是靠手臂往前抬，而是靠屈髋后坐 + 夹臀顶髋把壶铃“弹”到胸高。',
+      tempo: '爆发顶髋 · 自然下摆 · 脊柱全程笔直',
+      steps: [
+        '双脚略宽于肩，双手抓 16–20 kg 壶铃置于双脚前方一脚处，沉肩挺背先向胯后引摆。',
+        '顺势爆发伸髋夹臀站直，核心绷紧如同平板支撑，壶铃借惯性飘至胸前高度。',
+        '壶铃落下至接近胯部时再顺势折髋缓冲，衔接下一次摆动。'
+      ],
+      mistake: '做成深蹲（膝盖弯太深）或靠肩膀硬甩壶铃、顶峰反弓腰椎。',
+      note: '健身房现成 16–20 kg 壶铃极适合后链爆发力与跑步蹬伸；高心肺消耗，建议放后半程收尾或替代下肢 B 辅助项。',
+      frameLabels: ['折髋蓄力', '伸髋发力', '胸高悬停'],
+      wgSlug: 'kettlebell-swing',
+      alts: ['roman-chair-back-extension', 'dumbbell-romanian-deadlift', 'hip-thrust']
     }),
 
     /* ── 足踝与跑者稳定（腿脚专项） ── */
@@ -985,8 +1105,28 @@ window.TRAINING_V2 = (function () {
         '用 3 秒慢放脚跟至充分拉伸位，底部停顿半秒再起。'
       ],
       mistake: '利用跟腱弹性上下弹跳，或抬起时脚踝向外翻倒。',
-      note: '直腿主要强化腓肠肌与跟腱刚性；健身房用提踵机、史密斯机或持哑铃皆可。',
-      alts: ['single-leg-calf-raise', 'seated-calf-raise', 'tibialis-raise']
+      note: '直腿主要强化腓肠肌与跟腱刚性；无专门提踵机时直接用「腿举机提踵」或单腿持哑铃。',
+      alts: ['leg-press-calf-raise', 'single-leg-calf-raise', 'seated-calf-raise', 'tibialis-raise']
+    }),
+    move({
+      id: 'leg-press-calf-raise',
+      name: '腿举机提踵',
+      en: 'Leg Press Calf Raise',
+      part: '足踝',
+      pattern: '踝跖屈（腓肠肌）',
+      equipment: '器械',
+      cue: '坐姿腿举机踏板下沿只踩前脚掌，膝微屈定角不锁死，满行程慢放慢顶。',
+      tempo: '顶起 1 秒 · 顶峰停 1 秒 · 慢放 3 秒',
+      steps: [
+        '坐稳坐姿腿举机，将双脚前脚掌踩在踏板最下缘，确认防滑稳妥后再轻推解锁。',
+        '膝关节保持近乎伸直但留轻微余量，仅靠脚踝向远端推蹬伸展脚背。',
+        '控制 3 秒慢收脚尖至小腿充分拉伸，再进入下一次。'
+      ],
+      mistake: '前脚掌踩太少导致打滑，或上下借膝盖屈伸快速弹震。',
+      note: '没有专门站姿/坐姿提踵机时最好用的大重量替代方案，腰背贴垫几乎零负担。',
+      frameLabels: ['底端拉伸', '发力中段', '跖屈顶峰'],
+      wgSlug: 'leg-press-calf-raise',
+      alts: ['single-leg-calf-raise', 'standing-calf-raise', 'tibialis-raise']
     }),
     move({
       id: 'seated-calf-raise',
@@ -998,13 +1138,13 @@ window.TRAINING_V2 = (function () {
       cue: '屈膝 90° 专攻比目鱼肌——跑步落地承重最关键的小腿肌。',
       tempo: '抬起 1 秒 · 顶峰停 1 秒 · 慢放 3 秒',
       steps: [
-        '坐上坐姿提踵机（或坐训练凳把哑铃/杠铃片放膝上），前脚掌踩实踏板。',
-        '松开卡扣，缓慢下放脚跟感受深层小腿拉伸，避免猛坠。',
+        '无专门坐姿提踵机时，坐训练凳把哑铃/杠铃片放膝盖上方，前脚掌垫低片或踏板。',
+        '缓慢下放脚跟感受深层小腿拉伸，避免猛坠。',
         '前脚掌平稳发力顶起至最高位停 1 秒，再控制回落。'
       ],
       mistake: '上下晃动过快、行程缩水，只练了半程。',
-      note: '跑步配速 5′45″–6′00″/km 的耐力跑者，比目鱼肌耐力直接关系后程小腿与跟腱疲劳。',
-      alts: ['single-leg-calf-raise', 'standing-calf-raise', 'wall-calf-stretch']
+      note: '跑步配速 5′45″–6′00″/km 的耐力跑者，比目鱼肌耐力直接关系后程小腿与跟腱疲劳；也可在健身房切腿举机提踵。',
+      alts: ['leg-press-calf-raise', 'single-leg-calf-raise', 'standing-calf-raise', 'wall-calf-stretch']
     }),
     move({
       id: 'single-leg-calf-raise',
@@ -1303,32 +1443,32 @@ window.TRAINING_V2 = (function () {
           note: '正式组前做 2–3 组递增热身；留出约 2 次余量。'
         },
         {
-          slotId: 'la-p2', block: 'primary', moveId: 'hack-squat',
-          alts: ['v-squat', 'smith-machine-squat', 'leg-press', 'goblet-squat'],
+          slotId: 'la-p2', block: 'primary', moveId: 'v-squat',
+          alts: ['smith-machine-squat', 'leg-press', 'hack-squat', 'goblet-squat'],
           m45: { sets: 3, reps: '8–12 次', rest: 120, rir: '1–2' },
           m30: { sets: 2, reps: '8–12 次', rest: 90, rir: '1–2' },
-          note: '固定轨迹稳定补量，也可直接切摆臂深蹲机（V-Squat）或史密斯机深蹲。'
+          note: '摆臂弧线护膝又省腰；器械被占可直接切史密斯机深蹲或坐姿腿举。'
         },
         {
           slotId: 'la-a1', block: 'accessory', moveId: 'bulgarian-split-squat',
-          alts: ['split-squat', 'step-down'],
+          alts: ['hip-adduction-machine', 'split-squat', 'step-down'],
           m45: { sets: 2, reps: '8–12 次／侧', rest: 90, rir: '2' },
           m30: { sets: 2, reps: '8–10 次／侧', rest: 75, rir: '2' },
-          note: '练单腿稳定与左右平衡；若当天状态偏累换原地分腿蹲。'
+          note: '练单腿稳定与左右平衡；想补大腿内侧可直接换坐姿髋内收机。'
         },
         {
           slotId: 'la-a2', block: 'accessory', moveId: 'leg-extension',
-          alts: ['step-down', 'goblet-squat'],
+          alts: ['hip-adduction-machine', 'step-down', 'goblet-squat'],
           m45: { sets: 2, reps: '12–20 次', rest: 75, rir: '1–2' },
           m30: null,
           note: '孤立补齐股四头肌，慢放控住膝盖。'
         },
         {
-          slotId: 'la-f1', block: 'finisher', moveId: 'standing-calf-raise',
-          alts: ['single-leg-calf-raise', 'seated-calf-raise'],
+          slotId: 'la-f1', block: 'finisher', moveId: 'leg-press-calf-raise',
+          alts: ['single-leg-calf-raise', 'standing-calf-raise', 'seated-calf-raise'],
           m45: { sets: 3, reps: '12–20 次', rest: 60, rir: '1–2' },
           m30: { sets: 2, reps: '15–20 次', rest: 45, rir: '1–2' },
-          note: '直腿提踵练腓肠肌；顶峰停 1 秒、慢放 3 秒。'
+          note: '直接用坐姿腿举机踏板下沿提踵；顶峰停 1 秒、慢放 3 秒。'
         },
         {
           slotId: 'la-f2', block: 'finisher', moveId: 'tibialis-raise',
@@ -1363,39 +1503,39 @@ window.TRAINING_V2 = (function () {
           note: '设好安全杆；无人保护时严守 RIR 2，或直接切史密斯机上斜卧推。'
         },
         {
-          slotId: 'ua-p2', block: 'primary', moveId: 'seated-row',
-          alts: ['plate-seated-row', 'chest-supported-row', 't-bar-row', 'barbell-row'],
+          slotId: 'ua-p2', block: 'primary', moveId: 'plate-seated-row',
+          alts: ['seated-row', 'chest-supported-row', 'barbell-row'],
           m45: { sets: 3, reps: '8–12 次', rest: 120, rir: '1–2' },
           m30: { sets: 3, reps: '8–12 次', rest: 90, rir: '1–2' },
-          note: '水平拉与卧推成对，稳住肩胛后缩。'
+          note: '挂片坐姿胸托划船与卧推成对，护下背又稳住肩胛后缩。'
         },
         {
           slotId: 'ua-a1', block: 'accessory', moveId: 'machine-chest-press',
           alts: ['smith-incline-press', 'parallel-bar-dip', 'incline-dumbbell-press'],
           m45: { sets: 3, reps: '8–12 次', rest: 90, rir: '1–2' },
           m30: { sets: 2, reps: '8–12 次', rest: 75, rir: '1–2' },
-          note: '有推胸机或史密斯机优先，也可换双杠臂屈伸。'
+          note: '坐姿推胸机稳控补量，也可直接切史密斯机上斜卧推或双杠臂屈伸。'
         },
         {
-          slotId: 'ua-a2', block: 'accessory', moveId: 't-bar-row',
-          alts: ['plate-seated-row', 'chest-supported-row', 'barbell-row', 'seated-row'],
+          slotId: 'ua-a2', block: 'accessory', moveId: 'seated-row',
+          alts: ['plate-seated-row', 'one-arm-dumbbell-row', 'chest-supported-row'],
           m45: { sets: 3, reps: '8–12 次', rest: 90, rir: '1–2' },
           m30: null,
-          note: '昨天刚跑完长距离下背紧时，直接切挂片坐姿胸托划船。'
+          note: '用下拉划船二合一机的低位划船补水平拉容量，下背疲劳时切胸托或单臂哑铃划船。'
         },
         {
           slotId: 'ua-a3', block: 'accessory', moveId: 'seated-dumbbell-press',
-          alts: ['arnold-press', 'lateral-raise'],
+          alts: ['overhead-press', 'upright-row', 'arnold-press'],
           m45: { sets: 2, reps: '8–12 次', rest: 90, rir: '2' },
           m30: { sets: 2, reps: '8–12 次', rest: 75, rir: '2' },
           note: '小臂垂直、不挺腰代偿。'
         },
         {
-          slotId: 'ua-f1', block: 'finisher', moveId: 'reverse-pec-deck',
-          alts: ['rear-delt-fly', 'cable-lateral-raise'],
-          m45: { sets: 2, reps: '12–20 次', rest: 60, rir: '1–2' },
+          slotId: 'ua-f1', block: 'finisher', moveId: 'face-pull',
+          alts: ['reverse-pec-deck', 'rear-delt-fly', 'cable-lateral-raise'],
+          m45: { sets: 2, reps: '15–20 次', rest: 60, rir: '1–2' },
           m30: null,
-          note: '平衡推胸体态，避免圆肩。'
+          note: '龙门架双头绳拉向眉心两侧并外旋，平衡推胸体态、护肩袖。'
         },
         {
           slotId: 'ua-f2', block: 'finisher', moveId: 'dead-bug',
@@ -1410,9 +1550,9 @@ window.TRAINING_V2 = (function () {
       id: 'lower-b',
       code: 'DAY 03',
       title: '下肢 B',
-      subtitle: '后链铰链 · 比目鱼肌',
-      focus: '腘绳肌 / 臀大肌 / 比目鱼肌与髋踝稳定',
-      shoeNote: '后链日练完腘绳肌和比目鱼肌会有明显酸胀，次日建议安排轻松跑或休息。',
+      subtitle: '后链铰链 · 臀中肌与小腿',
+      focus: '腘绳肌 / 臀大肌 / 臀中肌外展 / 单腿小腿耐力',
+      shoeNote: '后链日练完腘绳肌和臀腿会有明显酸胀，次日建议安排轻松跑或休息。',
       minutes: { m30: 30, m45: 45 },
       slots: [
         {
@@ -1431,7 +1571,7 @@ window.TRAINING_V2 = (function () {
         },
         {
           slotId: 'lb-p1', block: 'primary', moveId: 'romanian-deadlift',
-          alts: ['roman-chair-back-extension', 'dumbbell-romanian-deadlift', 'single-leg-romanian-deadlift'],
+          alts: ['roman-chair-back-extension', 'kettlebell-swing', 'dumbbell-romanian-deadlift'],
           m45: { sets: 4, reps: '6–10 次', rest: 150, rir: '2' },
           m30: { sets: 3, reps: '6–10 次', rest: 120, rir: '2' },
           note: '杠贴腿走，下放 3 秒保持脊柱中立；下背偏累时可换 45° 罗马椅背伸。'
@@ -1448,28 +1588,28 @@ window.TRAINING_V2 = (function () {
           alts: ['v-squat', 'smith-machine-squat', 'hack-squat', 'goblet-squat'],
           m45: { sets: 3, reps: '10–15 次', rest: 120, rir: '1–2' },
           m30: { sets: 2, reps: '10–12 次', rest: 90, rir: '1–2' },
-          note: '下肢 B 顺带补一点股四头肌频率，下背压力小。'
+          note: '坐姿腿举补一点股四头肌频率，下背压力小。'
         },
         {
-          slotId: 'lb-a2', block: 'accessory', moveId: 'seated-leg-curl',
-          alts: ['roman-chair-back-extension', 'lying-leg-curl', 'dumbbell-romanian-deadlift'],
-          m45: { sets: 3, reps: '10–15 次', rest: 75, rir: '1–2' },
+          slotId: 'lb-a2', block: 'accessory', moveId: 'roman-chair-back-extension',
+          alts: ['kettlebell-swing', 'dumbbell-romanian-deadlift', 'glute-bridge'],
+          m45: { sets: 3, reps: '12–15 次', rest: 75, rir: '1–2' },
           m30: null,
-          note: '升级自 V1 的弹力带腿弯举；坐姿器械没空位就换 45° 罗马椅背伸或俯卧腿弯举。'
+          note: '45° 罗马椅强化后链（替代无独立腿弯举机）；想加爆发力心肺可切壶铃摇摆。'
         },
         {
-          slotId: 'lb-f1', block: 'finisher', moveId: 'seated-calf-raise',
-          alts: ['single-leg-calf-raise', 'standing-calf-raise'],
-          m45: { sets: 3, reps: '12–20 次', rest: 60, rir: '1–2' },
-          m30: { sets: 2, reps: '15–20 次', rest: 45, rir: '1–2' },
-          note: '屈膝专练比目鱼肌，跑 10 km 后程稳不稳很吃这块。'
+          slotId: 'lb-f1', block: 'finisher', moveId: 'single-leg-calf-raise',
+          alts: ['leg-press-calf-raise', 'standing-calf-raise', 'seated-calf-raise'],
+          m45: { sets: 3, reps: '12–15 次／侧', rest: 60, rir: '1–2' },
+          m30: { sets: 2, reps: '12 次／侧', rest: 45, rir: '1–2' },
+          note: '无坐姿提踵机时直接用单腿提踵找弱侧，也可切腿举机提踵。'
         },
         {
-          slotId: 'lb-f2', block: 'finisher', moveId: 'side-plank',
-          alts: ['decline-sit-up', 'banded-lateral-walk', 'wall-calf-stretch'],
-          m45: { sets: 2, reps: '35 秒／侧', rest: 45, rir: '稳控' },
+          slotId: 'lb-f2', block: 'finisher', moveId: 'hip-abduction-machine',
+          alts: ['banded-lateral-walk', 'side-plank', 'hip-adduction-machine'],
+          m45: { sets: 3, reps: '15–20 次', rest: 60, rir: '1–2' },
           m30: null,
-          note: '强化侧链与骨盆水平稳定，跑步落地不塌髋。'
+          note: '坐姿髋外展机专练臀中肌，帮 10 km 后程稳住骨盆、护膝。'
         }
       ]
     },
@@ -1497,22 +1637,22 @@ window.TRAINING_V2 = (function () {
           note: '若单组不满 6 次，把本项换挂片分动高位下拉、第三项换挂片坐姿胸托划船。'
         },
         {
-          slotId: 'ub-p2', block: 'primary', moveId: 'incline-dumbbell-press',
-          alts: ['smith-incline-press', 'machine-chest-press', 'dumbbell-bench-press'],
+          slotId: 'ub-p2', block: 'primary', moveId: 'smith-incline-press',
+          alts: ['incline-dumbbell-press', 'machine-chest-press', 'parallel-bar-dip'],
           m45: { sets: 3, reps: '8–12 次', rest: 120, rir: '1–2' },
           m30: { sets: 3, reps: '8–12 次', rest: 90, rir: '1–2' },
-          note: '凳角控制在 25°–30°，主打上胸；独自冲重量可直接切史密斯机上斜卧推。'
+          note: '凳角调 25°–30° 主打上胸，史密斯导轨不受 25 kg 哑铃上限约束。'
         },
         {
-          slotId: 'ub-a1', block: 'accessory', moveId: 'lat-pulldown',
-          alts: ['plate-front-pulldown', 'plate-seated-row', 'chest-supported-row'],
-          m45: { sets: 3, reps: '10–15 次', rest: 90, rir: '1–2' },
+          slotId: 'ub-a1', block: 'accessory', moveId: 'plate-front-pulldown',
+          alts: ['lat-pulldown', 'plate-seated-row', 'chest-supported-row'],
+          m45: { sets: 3, reps: '10–12 次', rest: 90, rir: '1–2' },
           m30: { sets: 2, reps: '10–12 次', rest: 75, rir: '1–2' },
-          note: '垂直拉补量；有挂片分动下拉机直接点「换动作」切过去单独记重。'
+          note: '挂片分动下拉独立记重，也可切二合一机绳索高位下拉。'
         },
         {
           slotId: 'ub-a2', block: 'accessory', moveId: 'seated-dumbbell-press',
-          alts: ['arnold-press', 'cable-lateral-raise'],
+          alts: ['overhead-press', 'upright-row', 'arnold-press'],
           m45: { sets: 2, reps: '8–12 次', rest: 90, rir: '2' },
           m30: { sets: 2, reps: '8–12 次', rest: 75, rir: '2' },
           note: '和上肢 A 保持一周两次推肩频率。'
@@ -1526,10 +1666,10 @@ window.TRAINING_V2 = (function () {
         },
         {
           slotId: 'ub-f1', block: 'finisher', moveId: 'cable-lateral-raise',
-          alts: ['lateral-raise', 'reverse-pec-deck'],
+          alts: ['upright-row', 'lateral-raise', 'face-pull'],
           m45: { sets: 2, reps: '12–20 次／侧', rest: 60, rir: '1–2' },
           m30: null,
-          note: '时间紧可和反向飞鸟交替做超级组。'
+          note: '时间紧可和面拉交替做超级组。'
         },
         {
           slotId: 'ub-f2', block: 'finisher', moveId: 'pallof-press',
@@ -1566,17 +1706,17 @@ window.TRAINING_V2 = (function () {
         },
         {
           slotId: 'fa-p1', block: 'primary', moveId: 'single-leg-calf-raise',
-          alts: ['standing-calf-raise', 'seated-calf-raise'],
+          alts: ['leg-press-calf-raise', 'standing-calf-raise', 'seated-calf-raise'],
           m45: { sets: 3, reps: '12–15 次／侧', rest: 60, rir: '2' },
           m30: { sets: 2, reps: '12 次／侧', rest: 45, rir: '2' },
           note: '慢下 3 秒练跟腱与小腿离心耐力，留意左右对称性。'
         },
         {
           slotId: 'fa-p2', block: 'primary', moveId: 'seated-calf-raise',
-          alts: ['standing-calf-raise', 'single-leg-calf-raise'],
+          alts: ['leg-press-calf-raise', 'single-leg-calf-raise', 'standing-calf-raise'],
           m45: { sets: 3, reps: '15–20 次', rest: 60, rir: '1–2' },
           m30: null,
-          note: '在家里可坐椅子把哑铃或背包压在膝盖上做。'
+          note: '无坐姿提踵机时把哑铃压在膝盖上做，或直接换腿举机提踵。'
         },
         {
           slotId: 'fa-a1', block: 'accessory', moveId: 'tibialis-raise',
@@ -1626,18 +1766,18 @@ window.TRAINING_V2 = (function () {
           note: '胸日核心主项，设好安全杆；每组都做到 8 次且稳控再考虑加片。'
         },
         {
-          slotId: 'ch-p2', block: 'primary', moveId: 'incline-dumbbell-press',
-          alts: ['smith-incline-press', 'machine-chest-press', 'dumbbell-bench-press'],
+          slotId: 'ch-p2', block: 'primary', moveId: 'smith-incline-press',
+          alts: ['incline-dumbbell-press', 'machine-chest-press', 'parallel-bar-dip'],
           m45: { sets: 3, reps: '8–12 次', rest: 120, rir: '1–2' },
           m30: { sets: 3, reps: '8–12 次', rest: 90, rir: '1–2' },
-          note: '靠背调至 25°–30° 低角度上斜，主打上胸饱满度；也可直接切史密斯机上斜卧推。'
+          note: '靠背调至 25°–30° 低角度上斜，独自冲重量不受 25 kg 哑铃上限约束。'
         },
         {
           slotId: 'ch-a1', block: 'accessory', moveId: 'machine-chest-press',
           alts: ['smith-incline-press', 'parallel-bar-dip', 'dumbbell-bench-press'],
           m45: { sets: 3, reps: '10–12 次', rest: 90, rir: '1–2' },
           m30: { sets: 2, reps: '10–12 次', rest: 75, rir: '1–2' },
-          note: '固定轨迹安全补容量，最后 2 次可放心接近力竭。'
+          note: '坐姿推胸机稳控补容量，最后 2 次可放心接近力竭。'
         },
         {
           slotId: 'ch-a2', block: 'accessory', moveId: 'pec-deck',
@@ -1651,14 +1791,14 @@ window.TRAINING_V2 = (function () {
           alts: ['parallel-bar-dip', 'pec-deck', 'bench-dip'],
           m45: { sets: 2, reps: '12–15 次', rest: 60, rir: '1–2' },
           m30: null,
-          note: '高位或中位滑轮抱合，也可换双杠臂屈伸强化下胸。'
+          note: '龙门架双滑轮抱合，也可换双杠臂屈伸强化下胸。'
         },
         {
-          slotId: 'ch-f1', block: 'finisher', moveId: 'dead-bug',
-          alts: ['decline-sit-up', 'pallof-press', 'hanging-knee-raise'],
-          m45: { sets: 2, reps: '10 次／侧', rest: 45, rir: '稳控' },
+          slotId: 'ch-f1', block: 'finisher', moveId: 'decline-sit-up',
+          alts: ['dead-bug', 'pallof-press', 'hanging-knee-raise'],
+          m45: { sets: 2, reps: '12–15 次', rest: 45, rir: '稳控' },
           m30: null,
-          note: '收尾补一组抗伸展核心，把卧推起桥后的下背放平。'
+          note: '下斜腹肌板卷腹收尾，留空重量即记自重，进阶可抱小片。'
         }
       ]
     },
@@ -1666,9 +1806,9 @@ window.TRAINING_V2 = (function () {
       id: 'back',
       code: '背部',
       title: '背部训练',
-      subtitle: '垂直拉宽 · 水平划厚 · 背阔孤立',
+      subtitle: '垂直拉宽 · 胸托划厚 · 背阔孤立',
       focus: '背阔肌宽度 / 斜方中下与菱形肌厚度 / 下背友好划船组合',
-      shoeNote: '跑完长距离下背发紧时，把自由重量划船优先换成「挂片坐姿胸托划船」或「单臂哑铃划船」。',
+      shoeNote: '默认直接上健身房挂片分动划船与下拉机，低疲劳护腰；也随时可一键切回绳索版。',
       minutes: { m30: 30, m45: 45 },
       slots: [
         {
@@ -1676,7 +1816,7 @@ window.TRAINING_V2 = (function () {
           alts: ['wall-calf-stretch'],
           m45: { sets: 1, reps: '4 次／侧', rest: 30, rir: '热身' },
           m30: { sets: 1, reps: '4 次／侧', rest: 30, rir: '热身' },
-          note: '先活动胸椎与肩胛滑动，正式组前用轻重量高位下拉热身 2 组。'
+          note: '先活动胸椎与肩胛滑动，正式组前用轻重量下拉热身 2 组。'
         },
         {
           slotId: 'bk-p1', block: 'primary', moveId: 'pull-up',
@@ -1686,39 +1826,39 @@ window.TRAINING_V2 = (function () {
           note: '垂直拉主打背宽；若单组不满 6 次，直接点「换动作」切挂片分动高位下拉。'
         },
         {
-          slotId: 'bk-p2', block: 'primary', moveId: 'seated-row',
-          alts: ['plate-seated-row', 'chest-supported-row', 'barbell-row', 't-bar-row'],
+          slotId: 'bk-p2', block: 'primary', moveId: 'plate-seated-row',
+          alts: ['seated-row', 'chest-supported-row', 'barbell-row'],
           m45: { sets: 3, reps: '8–12 次', rest: 120, rir: '1–2' },
           m30: { sets: 3, reps: '8–12 次', rest: 90, rir: '1–2' },
-          note: '坐直稳住躯干，厚实中背；可一键切挂片坐姿胸托划船机。'
+          note: '胸口压实垫面、对握打中下背 / 横握打上背；建议统一按总或单边挂片重记。'
         },
         {
-          slotId: 'bk-a1', block: 'accessory', moveId: 'lat-pulldown',
-          alts: ['plate-front-pulldown', 'pull-up', 'plate-seated-row'],
+          slotId: 'bk-a1', block: 'accessory', moveId: 'plate-front-pulldown',
+          alts: ['lat-pulldown', 'pull-up', 'plate-seated-row'],
           m45: { sets: 3, reps: '10–12 次', rest: 90, rir: '1–2' },
           m30: { sets: 2, reps: '10–12 次', rest: 75, rir: '1–2' },
-          note: '可用挂片分动高位下拉机单独记重，或绳索反握/对握切换角度。'
+          note: '分动弧线下拉左右独立发力；也可一键切回二合一机绳索高位下拉。'
         },
         {
           slotId: 'bk-a2', block: 'accessory', moveId: 'one-arm-dumbbell-row',
-          alts: ['plate-seated-row', 'chest-supported-row', 't-bar-row', 'barbell-row'],
+          alts: ['seated-row', 'chest-supported-row', 'barbell-row'],
           m45: { sets: 3, reps: '10–12 次／侧', rest: 75, rir: '1–2' },
           m30: { sets: 2, reps: '10–12 次／侧', rest: 60, rir: '1–2' },
           note: '单侧补齐左右背力差，手肘往髋部口袋方向弧线拉。'
         },
         {
           slotId: 'bk-a3', block: 'accessory', moveId: 'straight-arm-pulldown',
-          alts: ['plate-front-pulldown', 'reverse-pec-deck', 'rear-delt-fly'],
+          alts: ['face-pull', 'plate-front-pulldown', 'reverse-pec-deck'],
           m45: { sets: 3, reps: '12–15 次', rest: 60, rir: '1–2' },
           m30: null,
           note: '背阔肌孤立收尾，不吃前臂握力，泵感极佳。'
         },
         {
           slotId: 'bk-f1', block: 'finisher', moveId: 'reverse-pec-deck',
-          alts: ['rear-delt-fly', 'decline-sit-up', 'hanging-knee-raise'],
+          alts: ['face-pull', 'rear-delt-fly', 'decline-sit-up'],
           m45: { sets: 2, reps: '15–20 次', rest: 60, rir: '1–2' },
           m30: null,
-          note: '顺手把上背和三角肌后束扫干净，改善圆肩体态。'
+          note: '顺手把上背和三角肌后束扫干净；蝴蝶机占用时直接切绳索面拉。'
         }
       ]
     },
@@ -1726,52 +1866,52 @@ window.TRAINING_V2 = (function () {
       id: 'shoulders',
       code: '肩部',
       title: '肩部训练',
-      subtitle: '过头推举 · 中束雕形 · 后束平衡',
-      focus: '三角肌前中后三束均衡 / 肩袖稳定 / 抗旋转核心',
-      shoeNote: '肩日侧平举宁轻勿重、控住不耸肩；如果前一天刚大重量练完胸，推肩组数可减 1 组。',
+      subtitle: '过头推举 · 宽握提拉 · 面拉护肩',
+      focus: '三角肌前中后三束均衡 / 宽握提拉强化中束 / 面拉肩袖外旋',
+      shoeNote: '小杠铃提拉务必宽握且只拉到胸口/腋下高度；如果前一天刚大重量练完胸，推肩组数可减 1 组。',
       minutes: { m30: 30, m45: 45 },
       slots: [
         {
           slotId: 'sh-w1', block: 'warmup', moveId: 'worlds-greatest-stretch',
-          alts: ['wall-calf-stretch'],
+          alts: ['face-pull', 'wall-calf-stretch'],
           m45: { sets: 1, reps: '4 次／侧', rest: 30, rir: '热身' },
           m30: { sets: 1, reps: '4 次／侧', rest: 30, rir: '热身' },
           note: '推肩前先做轻重量侧平举与肩外旋热身，把肩关节滑液叫醒。'
         },
         {
           slotId: 'sh-p1', block: 'primary', moveId: 'seated-dumbbell-press',
-          alts: ['arnold-press', 'smith-incline-press', 'incline-dumbbell-press'],
+          alts: ['overhead-press', 'arnold-press', 'smith-incline-press'],
           m45: { sets: 4, reps: '6–10 次', rest: 120, rir: '2' },
           m30: { sets: 3, reps: '8–10 次', rest: 105, rir: '2' },
-          note: '肩日主项，凳背约 80°，手肘略微在肩胛平面前收更护肩。'
+          note: '肩日主项，凳背约 80°；也可用 20 kg 固定直杆切站姿小杠铃推举。'
         },
         {
-          slotId: 'sh-p2', block: 'primary', moveId: 'arnold-press',
-          alts: ['seated-dumbbell-press', 'cable-lateral-raise'],
-          m45: { sets: 3, reps: '8–12 次', rest: 90, rir: '1–2' },
+          slotId: 'sh-p2', block: 'primary', moveId: 'upright-row',
+          alts: ['overhead-press', 'arnold-press', 'cable-lateral-raise'],
+          m45: { sets: 3, reps: '10–12 次', rest: 90, rir: '1–2' },
           m30: null,
-          note: '重量比常规推肩轻一档，平滑旋转兼顾前束与中束。'
+          note: '15–20 kg 固定曲杆/直杆：宽握、手肘领向两侧、拉到胸口/腋下即止不耸肩。'
         },
         {
           slotId: 'sh-a1', block: 'accessory', moveId: 'cable-lateral-raise',
-          alts: ['lateral-raise'],
+          alts: ['lateral-raise', 'upright-row'],
           m45: { sets: 3, reps: '12–15 次／侧', rest: 60, rir: '1–2' },
           m30: { sets: 3, reps: '12–15 次／侧', rest: 60, rir: '1–2' },
           note: '绳索底端张力足，最适合把肩宽中束拉出来。'
         },
         {
           slotId: 'sh-a2', block: 'accessory', moveId: 'lateral-raise',
-          alts: ['cable-lateral-raise'],
+          alts: ['cable-lateral-raise', 'upright-row'],
           m45: { sets: 3, reps: '15–20 次', rest: 60, rir: '1–2' },
           m30: { sets: 2, reps: '15–20 次', rest: 45, rir: '1–2' },
           note: '轻重量高次数堆中束代谢压力，抬到齐肩即止不耸肩。'
         },
         {
-          slotId: 'sh-a3', block: 'accessory', moveId: 'reverse-pec-deck',
-          alts: ['rear-delt-fly'],
+          slotId: 'sh-a3', block: 'accessory', moveId: 'face-pull',
+          alts: ['reverse-pec-deck', 'rear-delt-fly'],
           m45: { sets: 3, reps: '15–20 次', rest: 60, rir: '1–2' },
           m30: { sets: 2, reps: '15–20 次', rest: 60, rir: '1–2' },
-          note: '沉肩向两侧画弧打开，把立体肩的后束补齐。'
+          note: '双头绳拉向眉心两侧并外旋，把立体肩后束与肩袖保护一次补齐。'
         },
         {
           slotId: 'sh-f1', block: 'finisher', moveId: 'pallof-press',
@@ -1786,31 +1926,31 @@ window.TRAINING_V2 = (function () {
       id: 'arms',
       code: '手臂',
       title: '二头三头',
-      subtitle: '二头弯举 × 三头伸展 · 拮抗超级组',
+      subtitle: '牧师凳 × 双杠主项 · 拮抗超级组',
       focus: '肱二头肌长短头与肱肌 / 肱三头肌长头与外侧头 / 上臂围度与线条',
       shoeNote: '二头与三头是天然拮抗肌：时间紧时可以把同序号二头与三头交替做超级组，30 分钟就能打满高质量容量。',
       minutes: { m30: 30, m45: 45 },
       slots: [
         {
-          slotId: 'ar-p1', block: 'primary', moveId: 'ez-bar-curl',
-          alts: ['preacher-curl', 'bicep-curl', 'cable-curl'],
+          slotId: 'ar-p1', block: 'primary', moveId: 'preacher-curl',
+          alts: ['ez-bar-curl', 'bicep-curl', 'cable-curl'],
           m45: { sets: 3, reps: '8–12 次', rest: 90, rir: '1–2' },
           m30: { sets: 3, reps: '8–12 次', rest: 75, rir: '1–2' },
-          note: '二头主项：大臂稳夹体侧，慢放 2–3 秒控制离心；也可用牧师凳曲杆弯举锁定孤立。'
+          note: '牧师凳大臂贴垫防借力，底端留约 10° 微弯保护肌腱，慢放 2–3 秒。'
         },
         {
-          slotId: 'ar-p2', block: 'primary', moveId: 'close-grip-bench-press',
-          alts: ['parallel-bar-dip', 'rope-tricep-pushdown', 'dumbbell-skull-crusher'],
-          m45: { sets: 3, reps: '8–10 次', rest: 105, rir: '2' },
+          slotId: 'ar-p2', block: 'primary', moveId: 'parallel-bar-dip',
+          alts: ['close-grip-bench-press', 'rope-tricep-pushdown', 'dumbbell-skull-crusher'],
+          m45: { sets: 3, reps: '8–12 次', rest: 105, rir: '2' },
           m30: { sets: 3, reps: '8–10 次', rest: 90, rir: '2' },
-          note: '三头复合主项：握距与肩同宽；也可直接切双杠臂屈伸。'
+          note: '双杠直立偏打三头（留空记自重，负重直接填 kg）；肩紧可换窄距卧推或绳索下压。'
         },
         {
           slotId: 'ar-a1', block: 'accessory', moveId: 'incline-dumbbell-curl',
-          alts: ['preacher-curl', 'bicep-curl', 'cable-curl'],
+          alts: ['ez-bar-curl', 'bicep-curl', 'cable-curl'],
           m45: { sets: 3, reps: '10–12 次', rest: 75, rir: '1–2' },
           m30: { sets: 2, reps: '10–12 次', rest: 60, rir: '1–2' },
-          note: '二头长头拉伸位刺激；可与下方「绳索过顶臂屈伸」配超级组。'
+          note: '二头长头拉伸位刺激；和牧师凳一短一长互补，可与下方过顶臂屈伸配超级组。'
         },
         {
           slotId: 'ar-a2', block: 'accessory', moveId: 'overhead-tricep-extension',
@@ -1834,11 +1974,11 @@ window.TRAINING_V2 = (function () {
           note: '底端把绳尾向两侧微撕定格 0.5 秒，收尾泵感拉满。'
         },
         {
-          slotId: 'ar-f1', block: 'finisher', moveId: 'hanging-knee-raise',
-          alts: ['decline-sit-up', 'dead-bug', 'pallof-press'],
-          m45: { sets: 2, reps: '10–15 次', rest: 45, rir: '稳控' },
+          slotId: 'ar-f1', block: 'finisher', moveId: 'decline-sit-up',
+          alts: ['hanging-knee-raise', 'dead-bug', 'pallof-press'],
+          m45: { sets: 2, reps: '12–15 次', rest: 45, rir: '稳控' },
           m30: null,
-          note: '收尾练核心，顺便拉伸放松悬垂时的上臂与肩背。'
+          note: '下斜腹肌板卷腹收尾，留空重量即记自重。'
         }
       ]
     }

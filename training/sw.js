@@ -1,18 +1,18 @@
 /* 力量训练手册 V3 · 全量离线缓存 Service Worker（由 build-offline.mjs 自动生成） */
 const CACHE_PREFIX = 'gary-strength-';
-const CACHE_NAME = 'gary-strength-v3-6bb7c9d1a326';
+const CACHE_NAME = 'gary-strength-v3-81adc8efa041';
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
   "./icon.svg",
-  "./data.js?v=train7",
-  "./state-core.js?v=train7",
-  "./app.js?v=train7",
-  "./style.css?v=train7"
+  "./data.js?v=train8",
+  "./state-core.js?v=train8",
+  "./app.js?v=train8",
+  "./style.css?v=train8"
 ];
 const OPTIONAL_ASSETS = [
-  "../shared/notion-sync.js?v=train7"
+  "../shared/notion-sync.js?v=train8"
 ];
 const MEDIA_ASSETS = [
   "./media/arnold-press-1.webp",
@@ -72,6 +72,9 @@ const MEDIA_ASSETS = [
   "./media/ez-bar-curl-1.webp",
   "./media/ez-bar-curl-2.webp",
   "./media/ez-bar-curl-3.webp",
+  "./media/face-pull-1.webp",
+  "./media/face-pull-2.webp",
+  "./media/face-pull-3.webp",
   "./media/glute-bridge-1.webp",
   "./media/glute-bridge-2.webp",
   "./media/glute-bridge-3.webp",
@@ -87,6 +90,12 @@ const MEDIA_ASSETS = [
   "./media/hanging-knee-raise-1.webp",
   "./media/hanging-knee-raise-2.webp",
   "./media/hanging-knee-raise-3.webp",
+  "./media/hip-abduction-machine-1.webp",
+  "./media/hip-abduction-machine-2.webp",
+  "./media/hip-abduction-machine-3.webp",
+  "./media/hip-adduction-machine-1.webp",
+  "./media/hip-adduction-machine-2.webp",
+  "./media/hip-adduction-machine-3.webp",
   "./media/hip-airplane-1.webp",
   "./media/hip-airplane-2.webp",
   "./media/hip-airplane-3.webp",
@@ -99,6 +108,9 @@ const MEDIA_ASSETS = [
   "./media/incline-dumbbell-press-1.webp",
   "./media/incline-dumbbell-press-2.webp",
   "./media/incline-dumbbell-press-3.webp",
+  "./media/kettlebell-swing-1.webp",
+  "./media/kettlebell-swing-2.webp",
+  "./media/kettlebell-swing-3.webp",
   "./media/lat-pulldown-1.webp",
   "./media/lat-pulldown-2.webp",
   "./media/lat-pulldown-3.webp",
@@ -111,6 +123,9 @@ const MEDIA_ASSETS = [
   "./media/leg-press-1.webp",
   "./media/leg-press-2.webp",
   "./media/leg-press-3.webp",
+  "./media/leg-press-calf-raise-1.webp",
+  "./media/leg-press-calf-raise-2.webp",
+  "./media/leg-press-calf-raise-3.webp",
   "./media/lying-leg-curl-1.webp",
   "./media/lying-leg-curl-2.webp",
   "./media/lying-leg-curl-3.webp",
@@ -120,6 +135,9 @@ const MEDIA_ASSETS = [
   "./media/one-arm-dumbbell-row-1.webp",
   "./media/one-arm-dumbbell-row-2.webp",
   "./media/one-arm-dumbbell-row-3.webp",
+  "./media/overhead-press-1.webp",
+  "./media/overhead-press-2.webp",
+  "./media/overhead-press-3.webp",
   "./media/overhead-tricep-extension-1.webp",
   "./media/overhead-tricep-extension-2.webp",
   "./media/overhead-tricep-extension-3.webp",
@@ -208,6 +226,9 @@ const MEDIA_ASSETS = [
   "./media/t-bar-row-3.webp",
   "./media/tibialis-raise-1.webp",
   "./media/tibialis-raise-2.webp",
+  "./media/upright-row-1.webp",
+  "./media/upright-row-2.webp",
+  "./media/upright-row-3.webp",
   "./media/v-squat-1.webp",
   "./media/v-squat-2.webp",
   "./media/v-squat-3.webp",
@@ -238,7 +259,7 @@ self.addEventListener('install', event => {
         })
       );
     }
-    // 分批预缓存全部 202 帧动作线稿，避免并发拥塞
+    // 分批预缓存全部 223 帧动作线稿，避免并发拥塞
     const batchSize = 12;
     for (let i = 0; i < MEDIA_ASSETS.length; i += batchSize) {
       const slice = MEDIA_ASSETS.slice(i, i + batchSize);
