@@ -23,12 +23,13 @@
 .side-trip .tile-img{width:clamp(27px,8vw,42px)}
 .passport{display:grid;justify-items:center;gap:6px}
 #homeNote{font-size:14px;font-weight:800;color:#6d5433}
-.stamps,.stamp-pair{display:flex;align-items:center;justify-content:center;gap:10px}
-.stamp-pair{gap:4px;padding:4px;border:1.5px solid #efd498;background:#ffefd0;border-radius:15px}
-.stamps b{display:grid;place-items:center;background:#fffdf7;color:#a68d64;border:2px dashed #d5b887;font:bold 18px var(--font-zh);border-radius:11px;width:clamp(32px,5dvh,42px);aspect-ratio:1}
+#homeStamps,#winStamps,#chestStamps{width:100%;container-type:inline-size}
+.stamps,.stamp-pair{display:flex;align-items:center;justify-content:center;gap:min(2cqw,10px)}
+.stamp-pair{gap:min(1cqw,4px);padding:min(1cqw,4px);border:1.5px solid #efd498;background:#ffefd0;border-radius:15px}
+.stamps b{display:grid;place-items:center;background:#fffdf7;color:#a68d64;border:2px dashed #d5b887;font:bold clamp(14px,6cqw,18px) var(--font-zh);border-radius:11px;width:min(10.5cqw,42px);aspect-ratio:1}
 .stamps b.got{color:white;background:#21b665;border:2px solid #10924a;box-shadow:inset 0 2px #fff5;transform:rotate(-5deg)}
 .stamps b.english.got{background:#3586fb;border-color:#115dd2;transform:rotate(5deg)}
-.coin-art{width:clamp(40px,6dvh,56px);transform:rotate(9deg)}
+.coin-art{width:min(14cqw,56px);transform:rotate(9deg)}
 @media(min-width:600px) and (min-aspect-ratio:11/10){
  .landing{width:min(100%,1050px);grid-template-columns:55fr 45fr;grid-template-rows:auto}
  .poster{min-height:min(74dvh,49vw);background-size:cover;background-position:center}
@@ -251,7 +252,6 @@ body[data-game=rescue] #rescueField{display:block}
 #celebrateStarsRow{font-size:19px;color:#ba5806}
 #celebrateSub{font-size:13px!important}
 #celebrateBuildBox>.tile-img{width:95%}
-#startOverlay .passport .stamps{gap:8px}
 .museum-cell:not(.locked){background:linear-gradient(160deg,#fffcf4,#ffedbb);border-color:#e7bc5e}
 .museum-cell.locked .figure{filter:brightness(0) opacity(.23)}
 .museum-cell.locked .fog,.museum-cell.locked .shade{opacity:1}
@@ -272,6 +272,18 @@ body[data-game=rescue] #rescueField{display:block}
 .family-buttons button{font-size:13px;color:#174384;background:#edf5ff;border:1px solid #aecaf0;border-radius:12px;padding:10px 12px;font-weight:bold}
 .family-buttons button:disabled{opacity:.55}
 #portableNote,#syncStatus{font-size:12px;color:#0d755c;font-weight:700;overflow-wrap:anywhere}
+#reviewOverlay{z-index:120}
+#reviewItems{min-height:54px;overflow:auto;flex:1 1 auto;overscroll-behavior:contain}
+#reviewItems label{display:flex;align-items:center;gap:10px;border:2px solid #e0e9f4;border-radius:15px;margin:0 0 6px;padding:8px 10px;min-height:54px;font-size:15px;font-weight:800}
+#reviewItems label:has(:checked){background:#eaf5ff;border-color:#589ae9}
+#reviewItems small{display:block;color:var(--ink-sub);font-size:12px;margin-top:3px}
+#reviewItems input{appearance:auto;width:23px;height:23px;flex-shrink:0;margin-left:auto;accent-color:#2563eb}
+.review-icon{display:grid;place-items:center;width:48px;height:48px;flex-shrink:0}
+#reviewOverlay .modal-actions-row{display:flex}
+#reviewOverlay .brick-btn{font-size:14px}
+#reviewOverlay #reviewAll{flex:0 0 70px}
+#approveSelection{flex:1;min-width:0}
+#approveSelection:disabled{opacity:.55}
 .prompt-sub.audio-fallback{display:block;font-size:16px;color:#0c55b3;font-weight:bold}
 @media(max-width:360px){.game-tab{font-size:11px}.game-tab .tile-img{width:17px}}
 

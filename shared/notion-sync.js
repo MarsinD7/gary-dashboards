@@ -780,8 +780,17 @@
         import(`https://www.gstatic.com/firebasejs/${FIREBASE_SDK_VER}/firebase-app.js`),
         import(`https://www.gstatic.com/firebasejs/${FIREBASE_SDK_VER}/firebase-auth.js`),
       ]);
-      const app = appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(FIREBASE_CONFIG);
-      const auth = authMod.getAuth(app);
+      // A child's game must not inherit or persist the dashboard owner's login.
+      const game = state.dashboard === "flashcards";
+      const app = game
+        ? appMod.initializeApp(FIREBASE_CONFIG, "flashcards-parent")
+        : appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(FIREBASE_CONFIG);
+      const auth = game
+        ? authMod.initializeAuth(app, {
+            persistence: authMod.inMemoryPersistence,
+            popupRedirectResolver: authMod.browserPopupRedirectResolver,
+          })
+        : authMod.getAuth(app);
       state.auth = auth;
       state.firebaseMod = authMod;
       authMod.onAuthStateChanged(auth, async (user) => {
@@ -1671,10 +1680,28 @@
       state.handlers = { onAuthChange };
       return initFirebase();
     },
-    syncFlashcards(action, payload) {
-      if (state.dashboard !== "flashcards" || !state.user || state.authorized !== true ||
-          !["album", "mastery"].includes(action)) throw Error("请先登录家长账号");
-      return apiRequest("POST", "/api/flashcards/" + action, payload);
+    readFlashcardAlbum() {
+      if (state.dashboard !== "flashcards" || !state.user || state.authorized !== true)
+        throw Error("请先登录家长账号");
+      return apiRequest("POST", "/api/flashcards/album", {profile: "kid"});
+    },
+    async approveFlashcards(selection, stillOpen) {
+      const owner = state.user;
+      const valid = () => state.dashboard === "flashcards" && owner && owner === state.user &&
+        state.authorized === true && stillOpen();
+      if (!valid()) throw Error("请重新打开家长审核");
+      const provider = new state.firebaseMod.GoogleAuthProvider();
+      provider.setCustomParameters({prompt: "select_account"});
+      await state.firebaseMod.reauthenticateWithPopup(owner, provider);
+      await owner.getIdToken(true);
+      if (!valid()) throw Error("审核已取消");
+      // The original owner-only /me API also works before the review service
+      // is deployed. In this case authorize a local import only, with no upload.
+      if (selection.kind === "local") {
+        const me = await apiRequest("GET", "/api/me");
+        return {ok: me?.ok === true && valid(), local: true};
+      }
+      return apiRequest("POST", "/api/flashcards/approve", selection);
     },
     journalReady: () => Boolean(liveUser && liveUser === state.user && state.authorized === true),
     freshJournal: async (target) => {
