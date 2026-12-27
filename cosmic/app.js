@@ -29,7 +29,7 @@ let backfillMode = false;
 let notionSync = { syncedAt: "", records: {} };
 
 try {
-  state = readBackup(localStorage.getItem(storageKey) || JSON.stringify(blankState()));
+  state = readBackup(window.GaryNotionSync.readStored(storageKey) || JSON.stringify(blankState()));
 } catch {
   state = blankState();
   storageProblem = true;
@@ -66,9 +66,9 @@ function updateSyncFooter() {
   const el = document.querySelector("#sync-status");
   if (!el) return;
   const stamp = formatSyncTime(notionSync.syncedAt);
-  el.textContent = stamp
+  el.textContent = "思想笔记仅存本机，建议定期备份。 " + (stamp
     ? `已同步 Notion（${stamp}）· 本机修改保留在当前浏览器`
-    : "阅读记录保存在当前浏览器。跨设备可通过备份迁移。";
+    : "阅读记录保存在当前浏览器。跨设备可通过备份迁移。");
 }
 const getPage = () => views.includes(location.hash.slice(1)) ? location.hash.slice(1) : "library";
 const now = () => new Date().toISOString();
@@ -82,7 +82,7 @@ const dataButton = (action, label, id = "", css = "button") => `<button type="bu
 
 function save(message) {
   try {
-    localStorage.setItem(storageKey, JSON.stringify(state));
+    if (!window.GaryNotionSync.saveStored(storageKey, JSON.stringify(state))) throw Error();
     storageProblem = false;
     notify(message);
   } catch {
@@ -92,6 +92,7 @@ function save(message) {
 }
 
 function notify(message) {
+    if (window.GaryNotionSync.hasStorageError()) message = "本机存储失败，请在离开前导出记录";
   const messageBox = document.querySelector("#toast");
   messageBox.textContent = message;
   messageBox.hidden = false;
@@ -107,6 +108,7 @@ function todayLocalIso() {
 function updateRecord(id, rawChanges) {
   const prev = recordFor(id);
   const changes = { ...rawChanges };
+  if (!backfillMode && changes.status === "reading" && changes.progress !== prev.progress) changes.lastExperienceDate = todayLocalIso();
   // P1-7: auto-record 开始日期 (on -> reading, if empty) and 结束日期 (on -> read, if empty), unless backfillMode is on
   if (!backfillMode) {
     if (changes.status === "reading" && !Object.hasOwn(changes, "startDate") && !prev.startDate) {
@@ -360,7 +362,7 @@ function renderNoteResults() {
     .filter(({ book, record }) => record.review && [book.title, record.review].join(" ").toLowerCase().includes(query));
   document.querySelector("#note-results").innerHTML = [
     ...entries.map(note => `<article class="panel"><h3>${escape(note.title)}</h3><p class="meta">${escape(linkLabel(note.link) || "独立笔记")}</p>
-      <p class="note-content">${escape(note.body)}</p><div class="related">${dataButton("edit-note", "编辑", note.id, "button compact")}</div></article>`),
+      <p class="note-content">${escape(note.body)}</p><div class="related">${note.link ? dataButton(note.link.split(":")[0], "返回关联条目", note.link.split(":")[1], "button compact") : ""}${dataButton("edit-note", "编辑", note.id, "button compact")}</div></article>`),
     ...reviews.map(({ book, record }) => `<article class="panel"><h3>《${escape(book.title)}》读后感</h3><p class="note-content">${escape(record.review)}</p>
       <div class="related">${dataButton("book", "打开书籍记录", book.id, "button compact")}</div></article>`)
   ].join("") || '<div class="empty">这里会汇集你的思想笔记和读后感。</div>';
@@ -376,6 +378,7 @@ function showBook(id) {
   const book = bookById(id);
   const record = recordFor(id);
   const rating = book.rating;
+  window.GaryNav?.remember(id);
   const relatedConcepts = catalog.concepts.filter(c => c.books.includes(id));
   const fact = (label, content) => `<div><dt>${label}</dt><dd>${content}</dd></div>`;
   const externalLink = (url, label) => `<a href="${escape(url)}" target="_blank" rel="noopener noreferrer">${escape(label)}</a>`;
@@ -513,6 +516,8 @@ function readBackup(content) {
   const str = (value, size) => typeof value === "string" ? value.slice(0, size) : "";
   const num = (value, max) => Number.isInteger(value) ? Math.max(0, Math.min(max, value)) : 0;
   const score10 = value => typeof value === "number" && Number.isFinite(value) ? Math.max(0, Math.min(10, Math.round(value * 100) / 100)) : 0;
+  const date = value => /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value)) &&
+    new Date(value).toISOString().slice(0, 10) === value ? value : "";
   const stamp = value => typeof value === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/.test(value) ? value : "";
   const known = new Set(catalog.books.map(book => book.id));
   const result = blankState();
@@ -533,6 +538,7 @@ function readBackup(content) {
       status, previous: Object.hasOwn(statuses, record.previous) ? record.previous : "unknown",
       favorite: record.favorite === true, rating: score10(record.rating),
       progress: status === "read" ? 100 : num(record.progress, 99), undoProgress: num(record.undoProgress, 99),
+      startDate: date(record.startDate), endDate: date(record.endDate), lastExperienceDate: date(record.lastExperienceDate),
       review: str(record.review, 12000), updated: stamp(record.updated)
     };
   }
@@ -590,6 +596,7 @@ document.addEventListener("click", event => {
   if (action === "backup") showBackup();
   if (action === "export") downloadBackup(id);
   if (action === "clear-local-records") {
+    if (!window.GaryNotionSync.clearLocalQueue("cosmic")) return;
     state.records = {};
     save("已清除本机覆盖，按 Notion 记录显示");
     modal.close();
@@ -754,13 +761,19 @@ document.addEventListener("submit", async event => {
       return;
     }
   }
-  modal.close();
+  if (!window.GaryNotionSync.hasStorageError()) modal.close();
   render();
 });
 
 function applyNotionPayload(data) {
   if (!data || typeof data.records !== "object" || Array.isArray(data.records)) return;
-  const known = new Set(catalog.books.map(book => book.id));
+  if (Array.isArray(data.extraBooks)) {
+    const extras = readBackup(JSON.stringify({...blankState(), books:data.extraBooks}));
+    const ids = new Set(bookList().map(book => book.id));
+    state.books.push(...extras.books.filter(book => !ids.has(book.id)));
+    if (extras.books.length) window.GaryNotionSync.saveStored(storageKey, JSON.stringify(state));
+  }
+  const known = new Set(bookList().map(book => book.id));
   const parsed = {};
   for (const [id, rec] of Object.entries(data.records)) {
     if (!known.has(id) || !rec || typeof rec !== "object") continue;
@@ -805,9 +818,18 @@ document.addEventListener("error", event => {
 }, true);
 window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); });
 window.addEventListener("storage", event => {
-  if (event.key !== storageKey || !event.newValue) return;
+  if (event.key !== window.GaryNotionSync.storageKey(storageKey) || !event.newValue) return;
   try { state = mergeBackups(state, readBackup(event.newValue)); render(); }
   catch { notify("另一标签页的记录暂时无法读取。"); }
 });
 render();
-window.GaryNotionSync?.register("cosmic", { onLiveState: applyNotionPayload });
+window.GaryNav?.connect(id => { if (bookById(id)) showBook(id); });
+window.GaryNotionSync?.register("cosmic", {
+  onScopeChange() {
+    try { state = readBackup(window.GaryNotionSync.readStored(storageKey) || JSON.stringify(blankState())); }
+    catch { state=blankState(); storageProblem=true; }
+    render();
+  },
+  onDiscard({id}) { delete state.records[id]; save("已撤回本机覆盖"); render(); },
+  onLiveState: applyNotionPayload
+});

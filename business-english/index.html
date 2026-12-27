@@ -8,8 +8,9 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23153126'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-size='28' font-family='Georgia,serif' font-weight='700' fill='%23f6f1e7'%3EF%26amp;E%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css?v=20261219">
   <script src="entries-seed.js?v=20261219" defer></script>
-  <script src="../shared/notion-sync.js?v=vault2" defer></script>
-  <script src="app.js?v=20261219" defer></script>
+  <script src="../shared/notion-sync.js?v=1227" defer></script>
+  <script src="app.js?v=1227" defer></script>
+<script src="../shared/navigation.js?v=1227"></script>
 </head>
 <body>
   <header class="masthead">
@@ -137,6 +138,8 @@
           <label class="inline-field">
             <span>刷词范围</span>
             <select id="flashScope">
+              <option value="quick">5 分钟复习 · 最多 10 张</option>
+              <option value="已掌握">仅已掌握</option>
               <option value="due">待学 + 复习中（优先）</option>
               <option value="待学">仅待学</option>
               <option value="复习中">仅复习中</option>

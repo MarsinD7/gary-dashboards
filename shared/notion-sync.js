@@ -75,8 +75,112 @@
     })[ch]);
   }
 
+  // Never let the pre-auth UI or a different visitor read personal records.
+  const scoped = new Set(["steam","books","music","series","business-english","cosmic"]);
+  let activeOwner = "";
+  const volatile = new Map();
+  function storageKey(key) {
+    return activeOwner ? key + ".uid." + activeOwner : key + ".guest";
+  }
+  function readStored(key) {
+    const scopedKey = storageKey(key);
+    if (volatile.has(scopedKey)) return volatile.get(scopedKey);
+    try {
+      const current = localStorage.getItem(scopedKey);
+      if (current !== null || !activeOwner || key.startsWith(QUEUE_PREFIX)) return current;
+      // Existing installations stored all records under an unscoped key.
+      // Claim these only after the server verifies the owner.
+      const old = localStorage.getItem(key);
+      if (old !== null) {
+        if (saveStored(key,old)) localStorage.removeItem(key);
+        return old;
+      }
+    } catch { return null; }
+    return null;
+  }
+  function saveStored(key,value) {
+    const scopedKey = storageKey(key);
+    try {
+      if (value === null) localStorage.removeItem(scopedKey);
+      else localStorage.setItem(scopedKey,value);
+      volatile.delete(scopedKey);
+      if (!volatile.size) document.getElementById?.("gary-storage-warning")?.remove();
+      return true;
+    } catch {
+      volatile.set(scopedKey,value);
+      if (document.body && !document.getElementById("gary-storage-warning")) {
+        const bar = document.createElement("div");
+        bar.id = "gary-storage-warning";
+        bar.setAttribute("role","alert");
+        bar.style.cssText = "position:fixed;inset:0 0 auto;z-index:2147483647;padding:12px;background:#7b1b17;color:white;text-align:center";
+        bar.textContent = "本机存储失败，修改仅在当前页。离开前请先备份。 ";
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = "导出未保存记录";
+        button.style.cssText = "color:#111;background:white;padding:6px;border-radius:6px";
+        button.onclick = () => {
+          const link=document.createElement("a");
+          link.href=URL.createObjectURL(new Blob([JSON.stringify(Object.fromEntries(volatile),null,2)],{type:"application/json"}));
+          link.download="gary-unsaved.json";
+          link.click();
+          setTimeout(()=>URL.revokeObjectURL(link.href),3000);
+        };
+        bar.append(button);
+        document.body.append(bar);
+        const dialog = document.querySelector("dialog[open]");
+        if (dialog) {
+          dialog.append(bar);
+          dialog.addEventListener("close", () => {
+            if (bar.isConnected) document.body.append(bar);
+          }, {once:true});
+        }
+      }
+      return false;
+    }
+  }
   function queueKey(dashboard) {
     return QUEUE_PREFIX + dashboard;
+  }
+  const sameRevision = (a,b) => entryStableKey(a) === entryStableKey(b) &&
+    (a.revision || a.queuedAt) === (b.revision || b.queuedAt);
+
+  // Legacy / guest writes stay separate until explicitly reviewed after sign-in.
+  function waitingImports() {
+    if (!activeOwner || state.authorized !== true || !scoped.has(state.dashboard)) return [];
+    const key = queueKey(state.dashboard);
+    return [key,key+".guest"].flatMap(source=>{
+      try {
+        const rows=JSON.parse(volatile.get(source) ?? localStorage.getItem(source) ?? "[]");
+        return Array.isArray(rows) ? rows.filter(x=>x && (x.patch||x.item)).map(op=>({source,op})) : [];
+      } catch { return []; }
+    });
+  }
+  function importPending() {
+    if (state.syncing || state.pulling || !activeOwner) return;
+    const list=waitingImports();
+    const current=readQueue(state.dashboard);
+    const seen=new Set(current.map(entryStableKey));
+    const allowed=list.filter(({op})=>{
+      if(seen.has(entryStableKey(op))) return false;
+      seen.add(entryStableKey(op));
+      return true;
+    });
+    if (!allowed.length) return setFlash("请先处理当前账号队列的同名记录");
+    const names=allowed.map(({op})=>entryDisplayTitle(op)+" · "+Object.keys(op.patch||op.item).join("、"));
+    if(!confirm("将以下本机修改加入当前账号同步队列？未选中的同名项会保留。\n"+names.join("\n")))return;
+    if (!writeQueue(state.dashboard,current.concat(allowed.map(({op})=>({...op,force:false,revision:crypto.randomUUID()}))))) return;
+    for (const key of new Set(allowed.map(x=>x.source))) {
+      try {
+        const left=JSON.parse(volatile.get(key) ?? localStorage.getItem(key) ?? "[]").filter(row=>
+          !allowed.some(({source,op})=>source===key && sameRevision(row,op)));
+        if (left.length) localStorage.setItem(key,JSON.stringify(left));
+        else localStorage.removeItem(key);
+        volatile.delete(key);
+      } catch { state.lastError = "本机队列未清理，请核对后再导入"; }
+    }
+    notifyQueueChange(state.dashboard);
+    renderWidget();
+    scheduleFlush();
   }
 
   function entryStableKey(entry) {
@@ -100,7 +204,7 @@
   function readQueue(dashboard) {
     if (!dashboard) return [];
     try {
-      const raw = localStorage.getItem(queueKey(dashboard));
+      const raw = readStored(queueKey(dashboard));
       const parsed = raw ? JSON.parse(raw) : [];
       if (!Array.isArray(parsed)) return [];
       return parsed.map((item) => ({
@@ -117,13 +221,8 @@
   }
 
   function writeQueue(dashboard, list) {
-    if (!dashboard) return;
-    try {
-      if (!list.length) localStorage.removeItem(queueKey(dashboard));
-      else localStorage.setItem(queueKey(dashboard), JSON.stringify(list));
-    } catch {
-      // ignore storage quota errors
-    }
+    if (!dashboard) return false;
+    return saveStored(queueKey(dashboard), list.length ? JSON.stringify(list) : null);
   }
 
   function readTrainingPending() {
@@ -358,12 +457,21 @@
     host.id = "gary-notion-sync-root";
     host.style.cssText =
       "position:fixed;right:14px;bottom:14px;z-index:2147483000;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans SC',sans-serif;";
+    if (state.dashboard === "music") {
+      const player = document.querySelector(".mini-player");
+      if (player && window.ResizeObserver) {
+        const adjust = () => { host.style.bottom = Math.ceil(player.getBoundingClientRect().height + 12) + "px"; };
+        new ResizeObserver(adjust).observe(player);
+        adjust();
+      } else host.style.bottom = "calc(92px + env(safe-area-inset-bottom))";
+    }
     const shadow = host.attachShadow({ mode: "open" });
     shadow.innerHTML = `
       <style>
         :host { all: initial; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC", sans-serif; }
         .wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
         .panel {
+          ${scoped.has(state.dashboard) ? "box-sizing:border-box;" : ""}
           width: min(370px, calc(100vw - 24px));
           max-height: min(62vh, 440px);
           overflow-y: auto;
@@ -453,6 +561,7 @@
         @media (max-width: 600px) {
           .pill { padding: 6px 9px; font-size: 12px; gap: 5px; }
           .label { max-width: 145px; }
+          ${scoped.has(state.dashboard) ? ".pill {box-sizing:border-box;flex-wrap:wrap;justify-content:flex-end;border-radius:16px}" : ""}
         }
       </style>
       <div class="wrap">
@@ -466,6 +575,7 @@
         <div class="pill" part="pill" role="region" aria-label="私人数据同步">
           <span class="dot" id="dot" aria-hidden="true"></span>
           <span class="label" id="label">同步准备中…</span>
+          <button type="button" class="warn-btn hidden" id="btnImport"></button>
           <button type="button" class="ghost hidden" id="btnInspect">详情</button>
           <button type="button" class="primary hidden" id="btnSignIn">Google 登录</button>
           <a class="btn primary hidden" id="linkStandalone" target="_blank" rel="noopener noreferrer">在浏览器打开登录</a>
@@ -484,6 +594,7 @@
       btnClosePanel: shadow.getElementById("btnClosePanel"),
       dot: shadow.getElementById("dot"),
       label: shadow.getElementById("label"),
+      btnImport: shadow.getElementById("btnImport"),
       btnInspect: shadow.getElementById("btnInspect"),
       btnSignIn: shadow.getElementById("btnSignIn"),
       linkStandalone: shadow.getElementById("linkStandalone"),
@@ -492,6 +603,7 @@
       btnSignOut: shadow.getElementById("btnSignOut"),
     };
 
+    el.btnImport.addEventListener("click", importPending);
     el.btnSignIn.addEventListener("click", () => signIn());
     el.btnRetry.addEventListener("click", () => flushQueue({ interactive: true }));
     el.btnRefresh.addEventListener("click", () => pullLive({ fresh: true, showFeedback: true }));
@@ -624,6 +736,9 @@
     const retryableCount = queue.filter((q) => q.status !== "conflict").length;
     const isHttpsOrLocal = location.protocol === "https:" || location.protocol === "http:";
 
+    const imports=waitingImports().length;
+    state.widget.btnImport.classList.toggle("hidden", !imports || state.syncing || state.pulling);
+    state.widget.btnImport.textContent = "合入本机 (" + imports + ")";
     renderQueuePanel(queue);
 
     btnInspect.classList.add("hidden");
@@ -692,7 +807,7 @@
         label.textContent = pending > 0 ? "本地训练待上云" : "登录云同步训练记录";
       } else {
         label.textContent = pending > 0
-          ? `待写回 Notion（${pending} 项）`
+          ? `本机待确认（${pending} 项）`
           : isVaultOnly
             ? "私密手账已锁定"
             : "登录同步个人记录";
@@ -701,7 +816,7 @@
         linkStandalone.href = location.href;
         linkStandalone.classList.remove("hidden");
       } else {
-        btnSignIn.textContent = pending > 0 ? (isTraining ? "登录并上云" : "登录并写回") : "Google 登录";
+        btnSignIn.textContent = pending > 0 ? (isTraining ? "登录并上云" : "登录后确认") : "Google 登录";
         btnSignIn.classList.remove("hidden");
       }
       return;
@@ -807,12 +922,19 @@
           if (owner !== state.user) return;
           state.authorized = true;
           liveUser = owner;
+          if (scoped.has(state.dashboard) && activeOwner !== user.uid) {
+            activeOwner = user.uid;
+            state.handlers?.onScopeChange?.();
+          }
           renderWidget();
           notifyAuthChange();
 
           if (state.dashboard === "training") {
             await pullLive({ fresh: false, showFeedback: false });
             await flushQueue({ interactive: false });
+          } else if (state.dashboard === "music") {
+            await pullLive({ fresh: true, showFeedback:false });
+            await flushQueue({ interactive:false });
           } else if (state.dashboard !== "maoku" && state.dashboard !== "flashcards") {
             await flushQueue({ interactive: false });
             await pullLive({ fresh: false, showFeedback: false });
@@ -943,6 +1065,7 @@
 
   async function pullLive({ fresh = false, showFeedback = false } = {}) {
     if (!state.dashboard || state.dashboard === "maoku" || !state.user) return null;
+    if (scoped.has(state.dashboard) && !activeOwner) return null;
     if (state.authorized === false) return null;
     if (state.pulling) return null;
 
@@ -968,10 +1091,12 @@
           writeTrainingPending(null);
         }
       } else {
+        state.knownRecords.clear();
         indexKnownRecordsFromPayload(payload);
       }
       if (typeof state.handlers?.onLiveState === "function") {
         state.handlers.onLiveState(payload);
+        if (scoped.has(state.dashboard)) window.GaryNav?.restore();
       }
       if (showFeedback) setFlash(isTraining ? "已从云端刷新训练记录" : "已从 Notion 刷新");
       notifyAuthChange();
@@ -1011,6 +1136,7 @@
 
   function enqueue(dashboard, entry) {
     const list = readQueue(dashboard);
+    entry = { ...entry, revision: crypto.randomUUID() };
     const key = entryStableKey(entry);
     const idx = list.findIndex((x) => entryStableKey(x) === key);
     if (idx >= 0) {
@@ -1045,9 +1171,20 @@
         queuedAt: new Date().toISOString(),
       });
     }
-    writeQueue(dashboard, list);
+    const stored=writeQueue(dashboard, list);
     renderWidget();
     notifyQueueChange(dashboard);
+    return stored;
+  }
+
+  // A second edit queued during PATCH now starts from our acknowledged values.
+  function afterWrite(row, sent) {
+    if (entryStableKey(row) !== entryStableKey(sent)) return row;
+    const before = {...row.before};
+    for (const [key, value] of Object.entries(sent.patch || {})) {
+      if (Object.hasOwn(row.patch || {}, key) && key !== "changedKey") before[key] = value;
+    }
+    return {...row, before};
   }
 
   function formatSyncError(err) {
@@ -1064,6 +1201,7 @@
   }
 
   async function executeSingleNotionOp(dashboard, op, { force = false } = {}) {
+    state.handlers?.beforeWrite?.(op);
     const isCreate = op.mode === "create";
     const endpoint = isCreate
       ? `/api/sync/${dashboard}/create`
@@ -1096,7 +1234,7 @@
       const u = await signIn();
       if (!u) return;
     }
-    if (state.authorized === false || state.syncing) return;
+    if (state.authorized !== true || !activeOwner || state.syncing) return;
 
     const queue = readQueue(dashboard);
     const target = queue.find((q) => entryStableKey(q) === targetKey);
@@ -1113,7 +1251,7 @@
         const msg = "服务端未检测到有效写入字段，已跳过写入";
         state.lastError = msg;
         const nextQueue = readQueue(dashboard).map((q) =>
-          entryStableKey(q) === targetKey
+          sameRevision(q,target)
             ? { ...q, status: "failed", errorCode: "SKIPPED", error: msg }
             : q
         );
@@ -1124,8 +1262,9 @@
       }
       state.lastSyncedAt = result.updated || new Date().toISOString();
       updateKnownRecordAfterSync(target, result);
-      const nextQueue = readQueue(dashboard).filter((q) => entryStableKey(q) !== targetKey);
+      const nextQueue = readQueue(dashboard).filter(q => !sameRevision(q,target)).map(q => afterWrite(q,target));
       writeQueue(dashboard, nextQueue);
+      if (nextQueue.some(q=>entryStableKey(q)===targetKey)) scheduleFlush();
       if (!nextQueue.length) state.panelOpen = false;
       if (typeof state.handlers?.onSynced === "function") {
         state.handlers.onSynced({ op: target, result });
@@ -1135,7 +1274,7 @@
     } catch (err) {
       const errMsg = formatSyncError(err);
       const nextQueue = readQueue(dashboard).map((q) => {
-        if (entryStableKey(q) !== targetKey) return q;
+        if (!sameRevision(q,target)) return q;
         if (err?.status === 409 && err?.data?.code === "FIELD_CONFLICT") {
           return {
             ...q,
@@ -1167,30 +1306,31 @@
   }
 
   async function adoptRemoteEntry(targetKey) {
-    const dashboard = state.dashboard;
-    if (!dashboard) return;
-    const nextQueue = readQueue(dashboard).filter((q) => entryStableKey(q) !== targetKey);
-    writeQueue(dashboard, nextQueue);
-    state.confirmDiscardKey = "";
-    if (!nextQueue.length) state.panelOpen = false;
-    renderWidget();
-    notifyQueueChange(dashboard);
-    await pullLive({ fresh: true, showFeedback: false });
-    setFlash("已采用云端版本");
+    const dashboard=state.dashboard;
+    const target=readQueue(dashboard).find(q=>entryStableKey(q)===targetKey);
+    if (!target || state.syncing || state.pulling) return;
+    const fresh=await pullLive({fresh:true});
+    if (!fresh || !readQueue(dashboard).some(q=>sameRevision(q,target))) return;
+    if (!lookupKnownRecord(target)) return setFlash("未找到云端记录，已保留本机修改");
+    discardEntry(targetKey, "已采用云端版本");
   }
 
-  function discardEntry(targetKey) {
-    const dashboard = state.dashboard;
-    if (!dashboard) return;
-    const nextQueue = readQueue(dashboard).filter((q) => entryStableKey(q) !== targetKey);
-    writeQueue(dashboard, nextQueue);
-    state.confirmDiscardKey = "";
-    if (!nextQueue.length) {
-      state.panelOpen = false;
-      state.lastError = "";
+  function discardEntry(targetKey, message="已放弃该条本地修改") {
+    const dashboard=state.dashboard;
+    if (!dashboard || state.syncing) return;
+    const queue=readQueue(dashboard);
+    const target=queue.find(q=>entryStableKey(q)===targetKey);
+    if (!target) return;
+    const left=queue.filter(q=>!sameRevision(q,target));
+    if (!writeQueue(dashboard,left)) return;
+    state.handlers?.onDiscard?.(target);
+    state.confirmDiscardKey="";
+    if (!left.length) {
+      state.panelOpen=false;
+      state.lastError="";
     }
     notifyQueueChange(dashboard);
-    setFlash("已放弃该条本地修改");
+    setFlash(message);
   }
 
   async function flushTrainingState({ interactive = false, attempt = 0 } = {}) {
@@ -1459,10 +1599,10 @@
         renderWidget();
         return;
       }
-      const u = await signIn();
-      if (!u) return;
+      await signIn();
+      return;
     }
-    if (state.authorized === false) {
+    if (state.authorized !== true || !activeOwner) {
       renderWidget();
       return;
     }
@@ -1472,13 +1612,18 @@
     state.lastError = "";
     renderWidget();
 
-    const remaining = queue.filter((op) => op.status === "conflict");
+    const remaining = [];
+    const attempted = [];
+    const owner = activeOwner;
     let syncedCount = 0;
     let sawConflict = false;
     let sawFatalAuth = false;
 
     try {
       for (const op of toProcess) {
+        if (owner !== activeOwner || !state.user || state.authorized !== true) break;
+        if (!readQueue(dashboard).some(row=>sameRevision(row,op))) continue;
+        attempted.push(op);
         try {
           const result = await executeSingleNotionOp(dashboard, op, { force: Boolean(op.force) });
           state.authorized = true;
@@ -1529,13 +1674,16 @@
       }
     } finally {
       const latest = readQueue(dashboard);
-      const processedKeys = new Set(queue.map((q) => q.queuedAt + ":" + entryStableKey(q)));
-      const newlyAdded = latest.filter((q) => !processedKeys.has(q.queuedAt + ":" + entryStableKey(q)));
-      const newerKeys = new Set(newlyAdded.map(entryStableKey));
-      const mergedQueue = [
-        ...remaining.filter((op) => !newerKeys.has(entryStableKey(op))),
-        ...newlyAdded,
-      ];
+      const newlyAdded = latest.filter(q=>!queue.some(row=>sameRevision(row,q)));
+      // A response acknowledges only the revision we actually sent. Never revive
+      // discarded items, drop unattempted ones or overwrite edits made in flight.
+      const mergedQueue = latest.flatMap(q=>{
+        const sent = attempted.find(op => entryStableKey(op) === entryStableKey(q));
+        if (!sent) return [q];
+        if (!sameRevision(q,sent)) return remaining.some(op=>sameRevision(op,sent)) ? [q] : [afterWrite(q,sent)];
+        const failed=remaining.find(op=>sameRevision(q,op));
+        return failed ? [failed] : [];
+      });
       writeQueue(dashboard, mergedQueue);
       state.syncing = false;
 
@@ -1544,7 +1692,7 @@
         state.lastError = "";
       }
 
-      if (syncedCount > 0 && remaining.length === 0) {
+      if (syncedCount > 0 && mergedQueue.length === 0 && !volatile.size) {
         state.lastError = "";
         state.panelOpen = false;
         setFlash(syncedCount === 1 ? "已同步写入 Notion" : `已同步 ${syncedCount} 项到 Notion`);
@@ -1569,8 +1717,9 @@
 
   function push(dashboard, payload) {
     if (!dashboard || !payload) return;
-    enqueue(dashboard, { ...payload, mode: "patch" });
+    const stored = enqueue(dashboard, { ...payload, mode: "patch" });
     if (state.user && state.authorized === true) scheduleFlush(280);
+    return stored;
   }
 
   function pushTrainingState(snapshot) {
@@ -1584,8 +1733,9 @@
 
   function create(dashboard, payload) {
     if (!dashboard || !payload) return;
-    enqueue(dashboard, { ...payload, mode: "create", createIfMissing: true });
+    const stored = enqueue(dashboard, { ...payload, mode: "create", createIfMissing: true });
     if (state.user && state.authorized === true) scheduleFlush(150);
+    return stored;
   }
 
   function triggerResumeSync() {
@@ -1606,6 +1756,11 @@
   }
 
   function renderCatalogFreshnessBar(meta) {
+    if (scoped.has(state.dashboard)) {
+      const source = meta?.sources?.[state.dashboard];
+      if (source?.status !== "ok") return;
+      meta = { updatedAt:source.checkedAt };
+    }
     if (!meta || !meta.updatedAt || state.dashboard === "maoku" || state.dashboard === "legobank") return;
     if (document.getElementById("gary-catalog-freshness-strip")) return;
     const ts = Date.parse(meta.updatedAt);
@@ -1619,8 +1774,8 @@
       ? "width:100%;box-sizing:border-box;padding:8px 14px;text-align:center;font:600 12px/1.5 system-ui,-apple-system,sans-serif;background:rgba(185,125,44,0.16);color:#d98a1b;border-top:1px solid rgba(185,125,44,0.4);"
       : "width:100%;box-sizing:border-box;padding:7px 14px;text-align:center;font:400 12px/1.5 system-ui,-apple-system,sans-serif;opacity:0.68;";
     bar.textContent = isStale
-      ? `公开目录上次更新：${formatted}（超过 24 小时未刷新，可能存在延迟）`
-      : `公开目录上次更新：${formatted}（定时更新，可能延迟）`;
+      ? `${scoped.has(state.dashboard) ? "该目录核对时间" : "公开目录上次更新"}：${formatted}（超过 24 小时未刷新，可能存在延迟）`
+      : `${scoped.has(state.dashboard) ? "该目录核对时间" : "公开目录上次更新"}：${formatted}（定时更新，可能延迟）`;
     const footer = document.querySelector("footer");
     if (footer && footer.parentNode) {
       footer.parentNode.insertBefore(bar, footer.nextSibling);
@@ -1641,6 +1796,9 @@
   function register(dashboard, handlers = {}) {
     state.dashboard = dashboard;
     state.handlers = handlers;
+    if (scoped.has(dashboard)) window.addEventListener("beforeunload", event => {
+      if (volatile.size) { event.preventDefault(); event.returnValue = ""; }
+    });
     recordLastVisited(dashboard);
     if (document.readyState === "loading") {
       document.addEventListener("DOMContentLoaded", () => {
@@ -1664,7 +1822,38 @@
     });
   }
 
+  // Undo is available only while the imported values are still untouched.
+  function offerUndo(key, button, snapshot, restore) {
+    const scope = storageKey(key);
+    const after = JSON.stringify(snapshot());
+    button.hidden = false;
+    button.onclick = () => {
+      const raw = readStored(key);
+      if (scope !== storageKey(key) || !raw || after !== JSON.stringify(snapshot())) {
+        button.hidden = true;
+        alert("记录已发生变化，已取消撤销以保留后续编辑。");
+        return;
+      }
+      if (!confirm("恢复导入前的本机记录？云端和待发队列保持不变。")) return;
+      restore(JSON.parse(raw));
+      if (!volatile.size) { saveStored(key, null); button.hidden = true; }
+    };
+  }
+  function clearLocalQueue(dashboard) {
+    if (state.syncing || state.pulling) {
+      alert("正在同步，请稍后再清除。");
+      return false;
+    }
+    const count=readQueue(dashboard).length;
+    if (!confirm("清除当前本机覆盖记录"+(count ? "，同时放弃 "+count+" 项未同步修改" : "")+"？不会删除云端记录。")) return false;
+    if (!writeQueue(dashboard,[])) return false;
+    notifyQueueChange(dashboard);
+    renderWidget();
+    return true;
+  }
   global.GaryNotionSync = {
+    clearLocalQueue,
+    offerUndo,
     API_BASE,
     // Flashcards draws its own controls in the parent drawer. It needs
     // authentication only, without the generic dashboard widget or journal.
@@ -1727,6 +1916,8 @@
     getTrainingNotionQueue: () => readTrainingNotionQueue(),
     getTrainingSnapshots: () => state.trainingSnapshots.slice(),
     getTrainingRev: () => state.trainingRev,
+    storageKey, readStored, saveStored,
+    hasStorageError: () => volatile.size > 0,
     register,
     push,
     create,

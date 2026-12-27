@@ -13,11 +13,24 @@ const sourceLink = (source, label = '来源') => '<a target="_blank" rel="noopen
 const matchMap = new Map(seed.matches.map(row => [row.id, row]));
 const playerMap = new Map(seed.players.map(row => [row.id, row]));
 const dateOK = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && !isNaN(Date.parse(value)) && new Date(value).toISOString().slice(0,10) === value;
+const ukClock = new Intl.DateTimeFormat('en-GB', {timeZone:'Europe/London',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+const wallTime = row => Date.parse(row.date+'T'+row.time+':00Z');
+function london(row) {
+  const wall = wallTime(row);
+  if (!Number.isFinite(wall)) return NaN;
+  // London is either UTC or UTC+1. Reject nonexistent times in the spring gap.
+  return [wall,wall-3600000].find(t => ukClock.format(t) === row.time) ?? NaN;
+}
+const localMatch = row => /^local-[a-f0-9-]{36}$/.test(row.id) &&
+  ['name','stadium'].every(field => typeof row[field]==='string' && row[field].trim() &&
+    row[field].length<=80 && !/[\r\n]/.test(row[field])) &&
+  ['主','客'].includes(row.venue) && ['英超','欧冠','杯赛'].includes(row.comp) &&
+  /^\d{1,2}$/.test(row.week);
 const valid = row => {
   if (!row || !dateOK(row.updated)) return false;
   try { if (new URL(row.source).protocol !== 'https:') return false; } catch { return false; }
-  if (row.kind === 'match') return matchMap.has(row.id) && dateOK(row.date) &&
-    row.date >= '2026-11-07' && row.date <= '2026-12-31' &&
+  if (row.kind === 'match') return (String(row.id).startsWith('local-') ? localMatch(row) : matchMap.has(row.id)) &&
+    dateOK(row.date) && row.date >= '2026-07-01' && Number.isFinite(london(row)) &&
     /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(row.time) &&
     typeof row.score === 'string' && /^(?:\d{1,2}-\d{1,2})?$/.test(row.score);
   return row.kind === 'player' && playerMap.has(row.id) &&
@@ -27,7 +40,9 @@ function normalize(row) {
   const {kind,id,updated,source} = row;
   if (kind === 'match') {
     const {date,time,score} = row;
-    return {kind,id,updated,source,date,time,score};
+    const sequence = Number.isSafeInteger(row.sequence) && row.sequence >= 0 ? row.sequence : 0;
+    const {name,stadium,week,venue,comp} = row;
+    return {kind,id,updated,source,date,time,score,sequence,...(localMatch(row) ? {name,stadium,week,venue,comp} : {})};
   }
   const {injury,status,eta,note} = row;
   return {kind,id,updated,source,injury,status,eta,note};
@@ -39,7 +54,7 @@ const published = (seed.updates || []).filter(valid).map(normalize);
 const base = [...seed.matches.map(row => ({...row, kind:'match'})), ...seed.players.map(row => ({...row, kind:'player'}))];
 const current = (id, kind) => {
   const rows = [...base, ...published, ...changes].filter(row => row.id === id && row.kind === kind).reverse();
-  return {...(kind === 'match' ? matchMap : playerMap).get(id), ...rows.sort((a,b) => b.updated.localeCompare(a.updated))[0]};
+  return {...(kind === 'match' ? matchMap : playerMap).get(id), ...rows.sort((a,b) => b.updated.localeCompare(a.updated) || (b.sequence||0)-(a.sequence||0))[0]};
 };
 
 const icons={globe:'<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>',settings:'<path d="M10 3h4l.7 2.5 2.3 1.4 2.5-.6 2 3.4L19.6 12l1.9 2.3-2 3.4-2.5-.6-2.3 1.4L14 21h-4l-.7-2.5L7 17.1l-2.5.6-2-3.4L4.4 12 2.5 9.7l2-3.4 2.5.6 2.3-1.4z"/><circle cx="12" cy="12" r="3"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M8 15h3"/>',pin:'<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/>',more:'<path d="m9 6 6 6-6 6"/>',plus:'<path d="M12 5v14M5 12h14"/>',x:'<path d="m6 6 12 12m0-12L6 18"/>',down:'<path d="m5 9 7 7 7-7"/>'};
@@ -48,16 +63,15 @@ document.querySelectorAll('[data-icon]').forEach(x=>x.outerHTML=ico(x.dataset.ic
 let uk=false,expanded=false,tab='upcoming',next,shown=[],all=[],previous='',timerHandle;
 try{uk=localStorage.getItem('guns-zone')==='uk'}catch{}
 const two=n=>String(n).padStart(2,'0');
-const london=r=>Date.parse(r.date+'T'+r.time+':00Z'); // Nov/Dec 2026: GMT.
 function when(r){
- const d=new Date(london(r)+(uk?0:8*3600000));
- return {md:two(d.getUTCMonth()+1)+'/'+two(d.getUTCDate()),cn:(d.getUTCMonth()+1)+' 月 '+d.getUTCDate()+' 日',dow:'周'+'日一二三四五六'[d.getUTCDay()],hm:two(d.getUTCHours())+':'+two(d.getUTCMinutes()),month:two(d.getUTCMonth()+1)}
+ const d=new Date(uk ? wallTime(r) : london(r)+8*3600000);
+ return {md:two(d.getUTCMonth()+1)+'/'+two(d.getUTCDate()),cn:(d.getUTCMonth()+1)+' 月 '+d.getUTCDate()+' 日',dow:'周'+'日一二三四五六'[d.getUTCDay()],hm:two(d.getUTCHours())+':'+two(d.getUTCMinutes()),month:d.toISOString().slice(0,7)}
 }
 function result(r){if(!r.score)return '';const [a,b]=r.score.split('-').map(Number);return a>b?'win':a===b?'draw':'loss'}
 const label={win:'胜',draw:'平',loss:'负'},mark={win:'W',draw:'D',loss:'L'};
 const allLog=()=>[...base,...published,...changes].reverse().sort((a,b)=>b.updated.localeCompare(a.updated));
 const matchRows=()=>[...matchMap.keys()].map(id=>current(id,'match')).sort((a,b)=>london(a)-london(b));
-const badge=(k,name)=>`<img src="img/${k}.png" alt="${safe(name)}" width="48" height="48">`;
+const badge=(k,name)=>k.startsWith("local-") ? '<span aria-hidden="true">⚽</span>' : `<img src="img/${k}.png" alt="${safe(name)}" width="48" height="48">`;
 const cnZone=()=>uk?'英国时间':'北京时间';
 const team=r=>[{id:'ars',name:'阿森纳'},{id:r.id,name:r.name}][r.venue==='主'?0:1];
 function teams(r,mini=false){
@@ -66,9 +80,17 @@ function teams(r,mini=false){
  let score=r.score?(r.venue==='客'?r.score.split('-').reverse().join(' : '):r.score.replace('-',' : ')):'VS';
  return `<div class="${mini?'miniTeams':'matchup'}">${club(a)}<strong class="${mini?'':'versus'}">${score}</strong>${club(b)}</div>`
 }
-function fixtureState(r){return r.score?'result':london(r)>Date.now()?'future':'pending'}
+function fixtureState(r) {
+  if (r.score) return 'result';
+  const since = Date.now() - london(r);
+  return since < 0 ? 'future' : since < 135*60000 ? 'live' : 'pending';
+}
+function season(r) {
+  const start = Number(r.date.slice(0,4)) - Number(r.date.slice(5,7) < '07');
+  return start + '/' + String(start+1).slice(-2);
+}
 function countdown(){
- if(!next){$('timer').innerHTML='<small>本期赛程已结束</small>';return}
+ if(!next){$('timer').innerHTML='<small>已收录至 '+all.at(-1).date+' · 可在添加更新中补录比赛</small>';return}
  let s=Math.ceil((london(next)-Date.now())/1000);
  if(s<=0){render();return}
  const values=[Math.floor(s/86400),Math.floor(s%86400/3600),Math.floor(s%3600/60),s%60];
@@ -76,8 +98,8 @@ function countdown(){
 }
 function billboard(){
  const r=next||all.at(-1),d=when(r);
- $('bill').innerHTML=`<div class="league"><b>${next?'下一场':'最近一场'}</b><span>${r.comp} · 第 ${r.week} 轮</span><i></i><em>2026/27</em></div>
- ${teams(r)}<div class="heroMeta"><span>${ico('calendar')} ${d.cn} ${d.dow} <b>${d.hm}</b></span><span>${ico('pin')}${r.stadium}</span></div>
+ $('bill').innerHTML=`<div class="league"><b>${next?'下一场':'最近一场'}</b><span>${r.comp} · 第 ${r.week} 轮</span><i></i><em>${season(r)}</em></div>
+ ${teams(r)}<div class="heroMeta"><span>${ico('calendar')} ${d.cn} ${d.dow} <b>${d.hm}</b></span><span>${ico('pin')}${safe(r.stadium)}</span></div>
  <div class="actions"><button class="primary" data-detail="${r.id}">比赛详情</button>${next?`<button class="glass" data-save="${r.id}">${ico('calendar')}加入日历</button>`:''}</div>`;
  countdown()
 }
@@ -86,12 +108,12 @@ function formCard(){
  const count=k=>recent.filter(m=>result(m)===k).length;
  $('formCard').innerHTML=`<div class="formTop"><h2>近期战绩</h2><span>各项赛事 · 近 ${recent.length} 场</span></div><div class="formIn"><div class="formTotals">
  ${['win','draw','loss'].map(k=>`<span><strong>${count(k)}</strong> ${label[k]}</span>`).join('')}<span><strong>${recent.reduce((t,r)=>t+Number(r.score.split('-')[0]),0)}</strong> 进球</span><span><strong>${recent.reduce((t,r)=>t+Number(r.score.split('-')[1]),0)}</strong> 失球</span></div>
- <div class="badges">${recent.map(r=>`<button class="${result(r)}" data-detail="${r.id}" title="${r.name} · ${r.score}" aria-label="${r.name} ${r.score} ${label[result(r)]}">${mark[result(r)]}</button>`).join('')}</div></div>`
+ <div class="badges">${recent.map(r=>`<button class="${result(r)}" data-detail="${r.id}" title="${safe(r.name)} · ${r.score}" aria-label="${safe(r.name)} ${r.score} ${label[result(r)]}">${mark[result(r)]}</button>`).join('')}</div></div>`
 }
 function matchList(){
  const month=$('month').value,comp=$('comp').value;
  shown=all.filter(r=>(!month||month===when(r).month)&&(!comp||comp===r.comp));
- let list=shown.filter(r=>tab==='all'||(tab==='upcoming'?fixtureState(r)==='future':fixtureState(r)!=='future'));
+ let list=shown.filter(r=>tab==='all'||(tab==='upcoming'?['future','live'].includes(fixtureState(r)):tab==='results'?fixtureState(r)==='result':fixtureState(r)==='pending'));
  if(tab==='results')list.reverse();
  $('tabs').querySelectorAll('button').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.tab===tab)));
  $('matches').innerHTML=list.length?list.map(r=>{
@@ -100,7 +122,7 @@ function matchList(){
  <span class="date"><b>${t.md}</b><small>${t.dow}</small></span>
  <span class="matchName">${badge(r.id,'')}<span>${safe(r.name)}<small class="${r.venue==='主'?'home':''}">${r.venue}</small></span></span>
  <span class="kick">${r.comp}</span>
- ${r.score?`<strong class="score">${r.score.replace('-',':')}<span class="${cls}">${label[cls]}</span></strong>`:fixtureState(r)==='pending'?'<span class="score pending">待核实</span>':`<strong class="score">${t.hm}</strong>`}${ico('more')}</button>`
+ ${r.score?`<strong class="score">${r.score.replace('-',':')}<span class="${cls}">${label[cls]}</span></strong>`:fixtureState(r)==='live'?'<span class="score pending">已开球</span>':fixtureState(r)==='pending'?'<span class="score pending">待核实</span>':`<strong class="score">${t.hm}</strong>`}${ico('more')}</button>`
  }).join(''):`<p class="empty">${comp==='杯赛'?'本期没有杯赛安排。':'没有符合条件的场次。'} <button class="minor" id="clearList">查看全部</button></p>`;
  $('cups').innerHTML=(comp==='杯赛'||(!comp&&tab==='all'))?seed.cups.map(c=>`<div class="cup"><b>${safe(c.name)}</b><p>${safe(c.note)}</p><small>11 月 7 日存档 · ${sourceLink(c.source)}</small></div>`).join(''):'';
  $('fixtureNote').textContent=cnZone()+' · '+(tab==='upcoming'?'共 '+list.length+' 场':'比分为枪手在前');
@@ -127,7 +149,18 @@ function logs(){
  $('stamp').textContent='最近更新 · '+log[0].updated;
 }
 function render(){
- all=matchRows();next=all.find(r=>fixtureState(r)==='future');
+ for (const row of changes) if (localMatch(row)) matchMap.set(row.id,row);
+ all=matchRows();
+ const month = $('month').value;
+ $('month').innerHTML = option('', '全部月份') + [...new Set(all.map(r=>when(r).month))].map(m=>option(m,m)).join('');
+ $('month').value = [...$('month').options].some(o=>o.value===month) ? month : '';
+ for (const match of all) {
+   if (localMatch(match) && ![...$('target').options].some(o=>o.value==='match:'+match.id)) {
+     $('target').add(new Option(match.comp+' · '+match.name, 'match:'+match.id));
+   }
+ }
+ $('season').textContent = season(all.at(-1));
+ next=all.find(r=>fixtureState(r)==='future');
  $('zone').querySelector('span').textContent=cnZone();
  billboard();matchList();formCard();showSquad();logs()
 }
@@ -136,9 +169,10 @@ function popup(title,html){
 }
 const line=(label,value)=>`<div class="line"><span>${label}</span><b>${safe(value)}</b></div>`;
 function detail(id){
+ window.GaryNav?.remember(id);
  const r=current(id,'match'),d=when(r);
  const impact=r.score?({win:'+3 分',draw:'+1 分',loss:'0 分'})[result(r)]:fixtureState(r)==='future'?'未开赛':'赛果待核实';
- popup(r.comp+' · 第 '+r.week+' 轮',teams(r,true)+line('比赛场地',r.stadium+' · '+r.venue+'场')+line(cnZone(),d.cn+' '+d.dow+' '+d.hm)+line(uk?'北京时间':'英国时间',new Date(london(r)+(uk?28800000:0)).toISOString().slice(0,16).replace('T',' '))+line('本场积分',impact)+line('核对日期',r.updated)+
+ popup(r.comp+' · 第 '+r.week+' 轮',teams(r,true)+line('比赛场地',r.stadium+' · '+r.venue+'场')+line(cnZone(),d.cn+' '+d.dow+' '+d.hm)+line(uk?'北京时间':'英国时间',new Date(uk ? london(r)+28800000 : wallTime(r)).toISOString().slice(0,16).replace('T',' '))+line('比赛状态',fixtureState(r)==='live'?'已开球 · 预计比赛中':r.score && r.comp!=='英超'?'已结束':impact)+line('日历版本',r.sequence||0)+line('核对日期',r.updated)+
  `<div class="actions">${fixtureState(r)==='future'?`<button class="primary" data-save="${r.id}">${ico('calendar')}加入日历</button>`:''}<button class="plain" data-edit="match:${id}">更新比赛</button>${sourceLink(r.source,'查看来源')}</div>`)
 }
 function playerInfo(id){
@@ -148,10 +182,11 @@ function toast(t){clearTimeout(timerHandle);$('toast').hidden=false;$('toast').t
 function downloadICS(rows){
  const utc=t=>new Date(t).toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
  let lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Gunners Watch//Fixtures//ZH','CALSCALE:GREGORIAN'];
- rows.forEach(r=>lines.push('BEGIN:VEVENT','UID:arsenal-2627-'+r.id+'@gunners-watch','DTSTAMP:'+utc(Date.now()),'DTSTART:'+utc(london(r)),'DTEND:'+utc(london(r)+7200000),'SUMMARY:'+r.comp+' · '+(r.venue==='主'?'阿森纳 vs '+r.name:r.name+' vs 阿森纳'),'LOCATION:'+r.stadium,'END:VEVENT'));
+ const escapeICS = text => text.replace(/([\\,;])/g, '\\$1');
+ rows.forEach(r=>lines.push('BEGIN:VEVENT','UID:arsenal-2627-'+r.id+'@gunners-watch','DTSTAMP:'+utc(Date.now()),'SEQUENCE:'+(r.sequence||0),'LAST-MODIFIED:'+r.updated.replaceAll('-','')+'T000000Z','DTSTART:'+utc(london(r)),'DTEND:'+utc(london(r)+7200000),'SUMMARY:'+r.comp+' · '+escapeICS(r.venue==='主'?'阿森纳 vs '+r.name:r.name+' vs 阿森纳'),'LOCATION:'+escapeICS(r.stadium),'END:VEVENT'));
  lines.push('END:VCALENDAR','');
  const uri=URL.createObjectURL(new Blob([lines.join('\r\n')],{type:'text/calendar;charset=utf-8'}));
- const a=document.createElement('a');a.href=uri;a.download='Arsenal-2026-'+(rows.length>1?'fixtures':rows[0].date)+'.ics';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(uri),5000);
+ const a=document.createElement('a');a.href=uri;a.download='Arsenal-'+rows[0].date.slice(0,4)+'-'+(rows.length>1?'fixtures':rows[0].date)+'.ics';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(uri),5000);
 }
 $('zone').onclick=()=>{uk=!uk;try{localStorage.setItem('guns-zone',uk?'uk':'cn')}catch{}render()};
 $('reveal').onclick=()=>{expanded=!expanded;showSquad()};
@@ -175,17 +210,21 @@ window.onhashchange=()=>focusNav(location.hash||'#top');
 if(location.hash)focusNav(location.hash);
 window.addEventListener('scroll',()=>{if(scrollY<60)focusNav('#top')},{passive:true});
 setInterval(countdown,1000);
+setInterval(render,60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
 
 const option = (value,label) => '<option value="' + safe(value) + '">' + safe(label) + '</option>';
 $('player').insertAdjacentHTML('beforeend', [...playerMap].map(([id,row]) => option(id,row.name)).join(''));
 const form = $('update');
 const dialog = $('editor');
-$('target').innerHTML = '<optgroup label="比赛">'+[...matchMap].map(([id,row])=>option('match:'+id,row.comp+' · '+row.name)).join('')+'</optgroup><optgroup label="球员">'+[...playerMap].map(([id,row])=>option('player:'+id,row.name)).join('')+'</optgroup>';
+$('target').innerHTML = '<option value="match:new">＋ 新增比赛</option><optgroup label="比赛">'+[...matchMap].map(([id,row])=>option('match:'+id,row.comp+' · '+row.name)).join('')+'</optgroup><optgroup label="球员">'+[...playerMap].map(([id,row])=>option('player:'+id,row.name)).join('')+'</optgroup>';
 function fields() {
   const [kind,id] = $('target').value.split(':');
-  const row = current(id,kind);
+  const row = id==='new'? {} : current(id,kind);
   const specs = kind==='match' ? [['date','比赛日期','date'],['time','开球时间（英国）','time'],['score','比分（阿森纳在前，例 2-1）','text']] : [['injury','伤情','text'],['status','当前状态','text'],['eta','预计或实际复出','text'],['note','最新进展','text']];
+  if (id==='new' || id.startsWith('local-')) specs.unshift(
+    ['name','对手','text'],['comp','赛事（英超、欧冠或杯赛）','text'],
+    ['week','轮次','number'],['venue','场别（主或客）','text'],['stadium','球场','text']);
   $('fields').innerHTML = specs.map(([name,label,type])=>'<label>'+label+'<input name="'+name+'" type="'+type+'" value="'+safe(row[name])+'" maxlength="400" '+(name==='score'?'':'required')+'></label>').join('');
 }
 $('target').onchange=fields;
@@ -206,7 +245,13 @@ form.onsubmit=event=>{
   event.preventDefault();
   const {target,...row} = Object.fromEntries(new FormData(form));
   [row.kind,row.id]=target.split(':');
-  if (!valid(row)) { alert('请核对比赛日期、比分格式及 HTTPS 来源链接。'); return; }
+  if (row.id==='new') row.id='local-'+crypto.randomUUID();
+  if (row.kind==='match') {
+    row.sequence = Math.max(0, ...allLog().filter(r=>r.id===row.id).map(r=>r.sequence||0))+1;
+    if (matchMap.has(row.id) && row.updated < current(row.id,'match').updated &&
+      !confirm('核对日期早于当前记录，仅加入历史，继续吗？')) return;
+  }
+  if (!valid(row)) { alert('请核对场别、赛事、英国开球时间、比分及 HTTPS 来源。'); return; }
   try { persist([...changes,normalize(row)]); dialog.close(); toast('更新已保存到本机'); $('notice').textContent='更新已保存。'; }
   catch { alert('保存失败，请检查浏览器存储权限。'); }
 };
@@ -236,6 +281,7 @@ $('import').onchange=async event=>{
   } catch { $('notice').textContent='导入失败，请使用本站导出的有效 JSON 文件。'; }
   event.target.value='';
 };
+window.GaryNav?.connect(id => { if (matchMap.has(id)) detail(id); });
 render();
 
 

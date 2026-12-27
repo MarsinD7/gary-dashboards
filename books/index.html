@@ -10,8 +10,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./style.css?v=1227">
   <link rel="stylesheet" href="../shared/journal.css">
+<script src="../shared/navigation.js?v=1227"></script>
 </head>
 <body>
   <header class="site-header" id="topHeader">
@@ -467,15 +468,18 @@
       </div>
       <div class="backup-status-box" id="backupStatusBox"></div>
       <div class="backup-actions-grid">
-        <button type="button" class="btn btn-primary" id="btnExportJson">导出 JSON 完整备份</button>
+        <button type="button" class="btn btn-primary" id="btnExportJson">导出全部个人记录（登录后）</button>
+        <button type="button" class="btn btn-secondary" id="btnExportLocal">导出本机改动 JSON</button>
         <button type="button" class="btn btn-secondary" id="btnExportMd">导出 Markdown 感想手账</button>
         <label class="btn btn-secondary file-btn">
           导入 JSON 备份（智能合并）
           <input type="file" id="importJsonInput" accept="application/json,.json" hidden>
         </label>
+        <button type="button" id="undoImport" class="btn btn-secondary" hidden>撤销本次导入</button>
         <button type="button" class="btn btn-danger-ghost" id="btnResetLocal">以 Notion 为准清除本机覆盖</button>
       </div>
       <div class="backup-footnote">
+        <p>文件可能含私人笔记，请妥善保管。导入仅合并较新记录，待发队列仅供核对，不自动重放。</p>
         <p><strong>同步合并机制：</strong>公开目录由 GitHub Actions 定时更新（可能存在延迟）；个人阅读状态、评分与笔记在右下角登录本人 Google 账号后实时与 Notion 双向同步，断网时暂存本地队列自动补传。</p>
         <p><strong>评分口径说明：</strong>豆瓣评分取主流简体中文版条目快照（2026-12），部分外文与科幻作品附 Goodreads 评分与人数；无单一评分条目的图书如实标为「暂无评分」并保留豆瓣搜索直链。</p>
       </div>
@@ -501,8 +505,8 @@
   <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
 
   <script src="./data.js"></script>
-  <script src="../shared/notion-sync.js?v=p2sync"></script>
+  <script src="../shared/notion-sync.js?v=1227"></script>
   <script src="../shared/journal.js?v=p2sync"></script>
-  <script src="./app.js?v=journal1"></script>
+  <script src="./app.js?v=1227"></script>
 </body>
 </html>

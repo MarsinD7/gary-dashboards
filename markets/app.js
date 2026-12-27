@@ -69,7 +69,7 @@ const hourFormat = (timeZone, seconds = false) => new Intl.DateTimeFormat("en-GB
 const newYorkTime = hourFormat("America/New_York");
 const newYorkParts = new Intl.DateTimeFormat("en-US", {
   timeZone: "America/New_York",
-  weekday: "short",
+  weekday: "short", year: "numeric", month: "2-digit", day: "2-digit",
   hour: "2-digit",
   minute: "2-digit",
   hourCycle: "h23",
@@ -205,6 +205,7 @@ function syncSelection() {
 function selectSymbol(symbol) {
   if (symbol === activeSymbol) return;
   activeSymbol = symbol;
+  rememberMarket();
   syncSelection();
   renderChart();
 }
@@ -269,6 +270,14 @@ function renderCards() {
   }
 }
 
+// NYSE cash equities. https://ir.theice.com/press/news-details/2025/NYSE-Group-Announces-2026-2027-and-2028-Holiday-and-Early-Closings-Calendar/
+const nyseHolidays = {
+  2026: "0101 0119 0216 0403 0525 0619 0703 0907 1126 1225",
+  2027: "0101 0118 0215 0326 0531 0618 0705 0906 1125 1224",
+  2028: "0117 0221 0414 0529 0619 0704 0904 1123 1225",
+};
+const earlyCloses = new Set(["20261127","20261224","20271126","20280703","20281124"]);
+
 function updateMarketSession(now) {
   const dot = document.querySelector("#pulse-session-dot");
   const value = document.querySelector("#pulse-session-value");
@@ -282,21 +291,26 @@ function updateMarketSession(now) {
 
   let label = "美股休市";
   let state = "closed";
-  if (weekday !== "Sat" && weekday !== "Sun") {
+  const day = parts.month + parts.day;
+  const holiday = nyseHolidays[parts.year]?.split(" ").includes(day);
+  const early = earlyCloses.has(parts.year + day);
+  const close = early ? 780 : 960;
+  if (holiday) label = "假日休市";
+  else if (weekday !== "Sat" && weekday !== "Sun") {
     if (minutes >= 240 && minutes < 570) {
       label = "盘前时段";
       state = "pre";
-    } else if (minutes >= 570 && minutes < 960) {
+    } else if (minutes >= 570 && minutes < close) {
       label = "正式交易";
       state = "regular";
-    } else if (minutes >= 960 && minutes < 1200) {
+    } else if (minutes >= close && minutes < (early ? 1020 : 1200)) {
       label = "盘后时段";
       state = "post";
     }
   }
   dot.dataset.state = state;
   value.textContent = label;
-  sub.textContent = etClock;
+  sub.textContent = etClock + (early ? " · 13:00 提前收盘" : !nyseHolidays[parts.year] ? " · 按常规时段推算" : "");
 }
 
 function updateClocks() {
@@ -315,6 +329,7 @@ for (const button of groupButtons) {
     const group = button.dataset.group;
     if (group === activeGroup) return;
     activeGroup = group;
+    rememberMarket();
     renderWatch();
     selectSymbol(groups[group][0][0]);
   });
@@ -540,17 +555,24 @@ function renderYieldKpis(data) {
     const valid = data.rows.filter((row) => Number.isFinite(row[col]));
     const valueNode = document.querySelector(`[data-kpi-value="${term}"]`);
     const deltaNode = document.querySelector(`[data-kpi-delta="${term}"]`);
-    if (!valueNode || !deltaNode || !valid.length) continue;
+    if (!valueNode || !deltaNode) continue;
+    if (!valid.length) {
+      valueNode.textContent = "—";
+      deltaNode.textContent = "暂无数据";
+      delete deltaNode.dataset.direction;
+      continue;
+    }
 
     const latest = valid.at(-1)[col];
     const previous = valid.length >= 2 ? valid.at(-2)[col] : undefined;
     valueNode.textContent = latest.toFixed(2) + "%";
+    valueNode.title = "观测日 " + valid.at(-1)[0];
     if (Number.isFinite(previous)) {
       const diffBps = Math.round((latest - previous) * 100);
-      deltaNode.textContent = "较前日 " + formatBps(diffBps);
+      deltaNode.textContent = valid.at(-1)[0].slice(5) + " · " + formatBps(diffBps);
       deltaNode.dataset.direction = diffBps > 0 ? "up" : diffBps < 0 ? "down" : "flat";
     } else {
-      deltaNode.textContent = "较前日 —";
+      deltaNode.textContent = valid.at(-1)[0].slice(5) + " · —";
       delete deltaNode.dataset.direction;
     }
   }
@@ -559,7 +581,16 @@ function renderYieldKpis(data) {
   const spreadValue = document.querySelector("#spread-value");
   const spreadDelta = document.querySelector("#spread-delta");
   const spreadRegime = document.querySelector("#spread-regime");
-  if (!spreadRows.length || !spreadValue || !spreadDelta || !spreadRegime) return;
+  if (!spreadValue || !spreadDelta || !spreadRegime) return;
+  if (!spreadRows.length) {
+    for (const node of [spreadValue, spreadDelta, spreadRegime]) {
+      node.textContent = "—";
+      delete node.dataset.direction;
+      delete node.dataset.regime;
+    }
+    updateMacroPulseYields(data);
+    return;
+  }
 
   const latestRow = spreadRows.at(-1);
   const spreadBps = Math.round((latestRow[3] - latestRow[1]) * 100);
@@ -572,7 +603,7 @@ function renderYieldKpis(data) {
     const prevRow = spreadRows.at(-2);
     const prevSpreadBps = Math.round((prevRow[3] - prevRow[1]) * 100);
     const changeBps = spreadBps - prevSpreadBps;
-    spreadDelta.textContent = "较前日 " + formatBps(changeBps);
+    spreadDelta.textContent = latestRow[0].slice(5) + " · " + formatBps(changeBps);
     spreadDelta.dataset.direction = changeBps > 0 ? "up" : changeBps < 0 ? "down" : "flat";
   } else {
     spreadDelta.textContent = "较前日 —";
@@ -583,6 +614,14 @@ function renderYieldKpis(data) {
 }
 
 function updateMacroPulseYields(data) {
+  for (const id of ["pulse-10y-value","pulse-10y-date","pulse-10y-delta","pulse-spread-value","pulse-spread-delta","pulse-spread-regime"]) {
+    const target = document.getElementById(id);
+    if (target) {
+      target.textContent = "—";
+      delete target.dataset.direction;
+      delete target.dataset.regime;
+    }
+  }
   const valid10 = (data?.rows || []).filter((row) => Number.isFinite(row[3]));
   const p10Val = document.querySelector("#pulse-10y-value");
   const p10Delta = document.querySelector("#pulse-10y-delta");
@@ -590,7 +629,7 @@ function updateMacroPulseYields(data) {
   if (valid10.length && p10Val && p10Delta && p10Date) {
     const latest10 = valid10.at(-1);
     p10Val.textContent = latest10[3].toFixed(2) + "%";
-    p10Date.textContent = latest10[0].slice(5);
+    p10Date.textContent = latest10[0].slice(5) + (Date.now() - Date.parse(latest10[0]) > 7*86400000 ? " · 历史" : "");
     if (valid10.length >= 2) {
       const diff = Math.round((latest10[3] - valid10.at(-2)[3]) * 100);
       p10Delta.textContent = formatBps(diff);
@@ -611,7 +650,7 @@ function updateMacroPulseYields(data) {
     if (spreadRows.length >= 2) {
       const prv = Math.round((spreadRows.at(-2)[3] - spreadRows.at(-2)[1]) * 100);
       const chg = cur - prv;
-      pSpDelta.textContent = "较前日 " + formatBps(chg);
+      pSpDelta.textContent = spreadRows.at(-1)[0].slice(5) + " · " + formatBps(chg);
       pSpDelta.dataset.direction = chg > 0 ? "up" : chg < 0 ? "down" : "flat";
     }
   }
@@ -678,7 +717,7 @@ function showYields(term, data, status) {
   const column = treasuryTerms.indexOf(term) + 1;
   const points = data.rows.filter((row) => Number.isFinite(row[column]))
     .map((row) => [row[0], row[column]]);
-  if (points.length < 2) return;
+  if (points.length < 2) { yieldChart.textContent = "该期限暂无足够数据"; return; }
 
   const [date, rate] = points.at(-1);
   const summary = element("div", "yield-summary");
@@ -720,7 +759,9 @@ const sgtDate = new Intl.DateTimeFormat("zh-CN", {
 });
 let bitcoinView = 0;
 
+let lastQuoteRequest = 0;
 async function updateBitcoinChange() {
+  lastQuoteRequest = Date.now();
   const view = ++bitcoinView;
   const value = document.querySelector("#bitcoin-change");
   const detail = document.querySelector("#bitcoin-comparison");
@@ -730,7 +771,9 @@ async function updateBitcoinChange() {
   value.textContent = "—";
   value.removeAttribute("data-direction");
   detail.textContent = "正在读取 Coinbase 报价…";
-  if (pulseVal && pulseVal.textContent === "—") {
+  if (pulseVal && pulseSub && pulsePrice) {
+    pulseVal.textContent = pulsePrice.textContent = "—";
+    delete pulseVal.dataset.direction;
     pulseSub.textContent = "读取中…";
   }
 
@@ -779,7 +822,7 @@ async function updateBitcoinChange() {
   } catch {
     if (view === bitcoinView) {
       detail.textContent = "暂时无法核算，请点击右上角刷新行情。";
-      if (pulseSub && pulseVal && pulseVal.textContent === "—") {
+      if (pulseSub && pulseVal) {
         pulseSub.textContent = "暂不可用";
       }
     }
@@ -795,6 +838,7 @@ for (const button of yieldButtons) {
   button.addEventListener("click", () => {
     if (button.dataset.yield === activeYield) return;
     activeYield = button.dataset.yield;
+    rememberMarket();
     for (const choice of yieldButtons) {
       choice.setAttribute("aria-pressed", String(choice === button));
     }
@@ -814,6 +858,7 @@ function selectMarket(tab) {
   activeTab.tabIndex = -1;
   markets[activeTab.id].panel.hidden = true;
   activeTab = tab;
+  rememberMarket();
   tab.setAttribute("aria-selected", "true");
   tab.tabIndex = 0;
   const market = markets[tab.id];
@@ -868,6 +913,27 @@ document.querySelector("#refresh").addEventListener("click", () => {
   market.status.textContent = "请求刷新 " + singaporeRequestTime.format(new Date()) + " SGT";
 });
 
+function rememberMarket() {
+  try {
+    localStorage.setItem("gary.market.last", JSON.stringify({tab:activeTab.id, group:activeGroup, symbol:activeSymbol, term:activeYield}));
+  } catch {}
+}
+function refreshVisibleQuote() {
+  if (document.hidden) return;
+  if (Date.now() - lastQuoteRequest >= 300000 ||
+      sgtDate.format(new Date(lastQuoteRequest)) !== sgtDate.format(new Date())) updateBitcoinChange();
+}
+document.addEventListener("visibilitychange", refreshVisibleQuote);
+window.setInterval(refreshVisibleQuote, 30000);
+
+let lastMarket;
+try { lastMarket = JSON.parse(localStorage.getItem("gary.market.last")); } catch {}
+if (lastMarket && Object.hasOwn(groups, lastMarket.group)) {
+  activeGroup = lastMarket.group;
+  activeSymbol = groups[activeGroup].find(([s]) => s === lastMarket.symbol)?.[0] || groups[activeGroup][0][0];
+  if (treasuryTerms.includes(lastMarket.term)) activeYield = lastMarket.term;
+  for (const b of yieldButtons) b.setAttribute("aria-pressed", String(b.dataset.yield === activeYield));
+}
 updateClocks();
 window.setInterval(updateClocks, 1000);
 window.setInterval(() => { if (newsData) renderNews(); }, 5 * 60 * 1000);
@@ -876,3 +942,5 @@ renderWatch();
 renderChart();
 loadNews();
 hydrateMacroPulse();
+const lastTab = marketTabs.find(tab => tab.id === lastMarket?.tab);
+if (lastTab) selectMarket(lastTab);

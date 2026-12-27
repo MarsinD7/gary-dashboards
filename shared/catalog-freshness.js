@@ -76,7 +76,7 @@
     if (window.location.protocol === 'file:') return;
     fetch('../shared/catalog-meta.json', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
-      .then((meta) => renderFreshnessStrip(meta))
+      .then((meta) => renderFreshnessStrip(meta?.sources?.[slug]))
       .catch(() => {});
   }
 
