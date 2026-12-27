@@ -58,6 +58,7 @@ jobs:
           rm -rf site/flashcards
           mkdir -p site/flashcards
           cp flashcards/index.html flashcards/notion-learned.json site/flashcards/
+          if [ -d flashcards/assets ]; then mkdir -p site/flashcards/assets && cp -R flashcards/assets/. site/flashcards/assets/; fi
           rm -rf site/training
           mkdir -p site/training/media
           cp training/index.html training/style.css training/app.js training/data.js training/state-core.js training/manifest.json training/sw.js training/icon.svg training/training-offline.html site/training/
