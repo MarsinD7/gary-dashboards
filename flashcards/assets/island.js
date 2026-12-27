@@ -1,0 +1,675 @@
+/* Adventure Island • original art, recordings and family play */
+const el = id => document.getElementById(id);
+const openPanel = id => el(id).classList.add('open');
+const hidePanel = id => el(id).classList.remove('open');
+const chinese = () => store.prefs.lang === 'zh';
+const label = (zh, en) => chinese() ? zh : en;
+const isRescue = () => getGameType() === 'rescue';
+const islandUrl = file => window.islandFiles?.[file] || new URL('./assets/island/' + file,document.baseURI).href;
+const artWords = 'snow train cloud island mango bridge knock door rocket star shark dino robot gear clock music lava pirate gold penguin forest cake candy magic apple cart spoon cow duck fire truck rain boot splash stone droplet car sprout summer autumn winter mountain windmill clap flower bird bricks diamond wave volcano leaves beach peak storm night starfish gloves umbrella horse coin'.split(' ');
+const zhArt = Object.fromEntries('🪨stone 💎diamond 🍎apple 🌊wave 🔑knock 🚪door 🌋volcano 🚂train 🚗car 🚒truck 🍃leaves 🌱sprout 🍉summer 🏖️beach 🍁autumn 🍂leaves ⛄winter ❄️snow ⛰️mountain 🏔️peak 🎡windmill 💨leaves ☁️cloud ⛈️storm 🌌night 🌟starfish 🌉bridge 🪵bridge 👏clap 🧤gloves ☂️umbrella 🥾boot 🌸flower 🐦bird 🕊️bird 🧱bricks 🎠horse 💧droplet 🔥train 🌧️rain'.split(' ').map(s=>s.split(/(?=[a-z]+$)/u)).map(a=>[a[0],a.slice(1).join('')]));
+function tile(sheet, i, cls='') {
+  const cols = /^(cars|gems)/.test(sheet) ? 3 : 4;
+  const row=Math.floor(i/cols);
+  let posX=i%cols*100/(cols-1), posY=row*50, clip='';
+  // The illustrated rows have slightly different amounts of padding.
+  if(sheet==='gems'){
+    posX=[0,49.3,100][i%3];
+    posY=[-2.5,45.9,94.6][row];
+    clip=['clip-path:inset(0 0 5% 0)','clip-path:inset(0 0 2.5% 0)',''][row];
+  }
+  if(sheet==='foes'){
+    if(i===1)clip='clip-path:inset(0 3% 0 0)';
+    if(i===4){posX=-1.3;clip='clip-path:inset(0 3% 0 0)'}
+    if(i===5){posX=31.2;clip='clip-path:inset(0 0 4% 0)'}
+    if(i===6){posX=65.2;clip='clip-path:inset(0 0 4% 0)'}
+    if(row===2){posY=98;clip='clip-path:inset(0 0.5% 0 0.5%)'}
+  }
+  if(sheet==='friends'&&i===5)clip='clip-path:inset(0 0 0 4%)';
+  if(sheet==='cars2'){
+    posY=[0,47.5,97][row];
+    posX=[0,49.7,99][i%3];
+    if(i===4)clip='clip-path:inset(0 1% 0 0)';
+  }
+  if(sheet==='gems2'){
+    posY=[0,49.5,97.5][row];
+    if(row===1)clip='clip-path:inset(0 0 3% 0)';
+  }
+  if(sheet==='build0'&&row===2)posY=98;
+  if(sheet==='build0'&&i===6)clip='clip-path:inset(0 0 4% 0)';
+  if(sheet==='build0'&&i===7)clip='clip-path:inset(0 0 6% 0)';
+  if(sheet==='build0'&&i===5)clip='clip-path:inset(0 0 3% 0)';
+  if(sheet==='build1'&&i===6)clip='clip-path:inset(0 0 6% 0)';
+  if(sheet==='build1'&&i===7)clip='clip-path:inset(0 0 5% 0)';
+  if(sheet==='build1'&&i===5)clip='clip-path:inset(0 0 3% 0)';
+  if(sheet==='build2'&&i===4)clip='clip-path:inset(0 0 3% 0)';
+  if(sheet==='build1'&&row===2)posY=97;
+  if(sheet==='build2'&&row===1)posY=49.3;
+  if(sheet==='build3'&&i===11)posX=98.4;
+  if(sheet==='build3'&&i===10)clip='clip-path:inset(0 6% 0 0)';
+  if(sheet==='words3'&&row===1)posY=51;
+  return `<span aria-hidden="true" class="tile-img ${cls}" style="background-image:var(--${sheet});background-size:${cols*100}% 300%;background-position:${posX}% ${posY}%;${clip}"></span>`;
+}
+function picture(word, fallback='') {
+  const index = artWords.indexOf(word);
+  return index<0 ? fallback : tile('words'+(1+Math.floor(index/12)), index%12);
+}
+function questionPicture(q) {
+  if(q.lang==='zh') {
+    if(q.char==='火') return picture('fire');
+    if(q.char==='星') return picture('star');
+    if(q.char==='手') return picture('clap');
+    if(q.char==='木'||q.text==='木头') return picture('forest');
+    if(q.char==='夏') return picture('summer');
+    return picture(zhArt[q.emoji],q.emoji);
+  }
+  return picture(q.answerWord||q.word,q.emoji);
+}
+function artForSprite(key) {
+  if (key.startsWith('build_')) {
+    const b = getBuildById(key.slice(6));
+    const i = Math.floor(VOXEL_BUILDS.indexOf(b)/2);
+    return tile('build'+((i>=12?2:0)+(b.style==='mc'?1:0)),i%12);
+  }
+  if (key.startsWith('mon_')) {
+    const m = getMonsterById(key.slice(4));
+    const i = MONSTER_SPECIES.findIndex(s=>s.speciesId===m.speciesId);
+    if(m.style==='mc') {
+      if(i>=8 && i<=10) return tile('build3',i+1);
+      return tile('foes', i>10?i-3:i);
+    }
+    return i<8 ? tile('heroes',i+4) : tile('friends',i-8);
+  }
+  if(key==='car_rival-blue')return tile('cars2',7);
+  if(key==='gem_mystery-box')return tile('gems',8);
+  if(key.startsWith('car_')||key.startsWith('gem_')){
+    const car=key.startsWith('car_'), sheet=car?'cars':'gems';
+    const i=(car?VOXEL_CARS:VOXEL_GEMS).findIndex(c=>c.id===key.slice(4));
+    if(i>=0)return i<8?tile(sheet,i):tile(sheet+'2',i-8);
+  }
+}
+function islandSprite(art,opts) {
+  const pct = Math.round(100 * (opts.progress??1));
+  return `<span class="figure ${opts.locked?'fog':''}"><span class="figure-inner">
+    ${pct<100?`<span class="shade">${art}</span>`:''}
+    <span class="reveal" style="clip-path:inset(${100-pct}% 0 0 0)">${art}</span>
+    ${pct>0&&pct<100?`<span class="build-beam" style="bottom:${pct}%"></span>`:''}
+  </span></span>`;
+}
+
+// Decode once, so a tap starts just one cue even offline. No speech leaves the device.
+const voiceData = fetch(islandUrl('island.mp3')).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
+let voiceBuffer, playing, playSequence=0;
+function warmVoice() {
+  const ctx=SoundFX.ensureCtx();
+  if(!ctx) return;
+  if(!voiceBuffer) voiceBuffer=voiceData.then(data=>data && new Promise((resolve,reject)=>ctx.decodeAudioData(data,resolve,reject))).catch(()=>null);
+  return ctx;
+}
+function stopCue(){
+  ++playSequence;
+  if(playing){ playing.onended=null; try{playing.stop()}catch{} playing=null; }
+  el('btnSpeak').classList.remove('speaking');
+}
+async function cue(key, done, fallback) {
+  SpeechFX.stop();
+  const id=playSequence;
+  const ctx=warmVoice();
+  if(store.prefs.muted) return;
+  const buffer=ctx && await voiceBuffer;
+  if(id!==playSequence) return;
+  if(!buffer || !Object.hasOwn(VOICE_CUES,key)) { (fallback||done)?.(); return; }
+  const sound=ctx.createBufferSource();
+  sound.buffer=buffer;
+  sound.connect(ctx.destination);
+  playing=sound;
+  el('btnSpeak').classList.add('speaking');
+  sound.onended=()=>{
+    if(id!==playSequence) return;
+    playing=null;
+    el('btnSpeak').classList.remove('speaking');
+    done?.();
+  };
+  sound.start(0,...VOICE_CUES[key]);
+}
+function soundKey(text,lang){
+  const key=lang==='zh'?text.replace(/^(请找出全部的|请拍一拍|太棒啦)，/,''):text.replace(/^Great! /,'').replace(/!$/,'').toLowerCase();
+  if(Object.hasOwn(VOICE_CUES,key))return key;
+  if(session.currentQ?.kind==='en_phonics' && session.currentQ.speakText===text)return session.currentQ.word;
+  return '';
+}
+function audibleHint() {
+  const q=session.currentQ;
+  if(!q || !['zh_listen_char','zh_listen_word','en_listen','pair','order'].includes(q.kind))return;
+  const sub=el('promptContent').querySelector('.prompt-sub');
+  if(!sub||session.locked)return;
+  // A written substitute for an audio-only instruction is practice, not proof.
+  q.audioFallback=true;
+  recordMasteryResult(q,false);
+  sub.classList.add('audio-fallback');
+  sub.textContent=q.answerWord||q.answerText||q.speakText.replace(/^请拍一拍，/,'');
+}
+const HEROES=[
+  ['烈焰狮','Blaze','dragon','火焰吐息'],
+  ['闪电企鹅','Bolt','thunder','闪电风暴'],
+  ['翡翠角角','Jade','hammer','水晶重锤'],
+  ['星云猫','Nova','meteor','星星陨石']
+];
+const heroIndex=()=> HEROES[store.prefs.hero]?store.prefs.hero:0;
+function chooseHero(){
+  popup('选一位出战英雄',HEROES.map(([name,en,_,attack],i)=>
+    `<button class="toy-pick ${i===heroIndex()?'selected':''}" data-hero="${i}">${tile('heroes',i)}<b>${label(name,en)}</b><small>${attack}</small></button>`
+  ).join(''),'对手随机出场，换英雄会保留本局进度。');
+}
+function chooseBuild(){
+  if(session.roundIndex || session.locked)return;
+  const unlocked=VOXEL_BUILDS.filter(b=>store.unlockedBuilds.includes(b.id));
+  const choices=unlocked.map(b=>`<button class="toy-pick" data-plan="${b.id}"><span class="model-preview">${renderVoxelBuildSvg(b.id,5,5)}</span><b>${label(b.zhName,b.enName)}</b><small>${getStyleLabel(b.style,store.prefs.lang)}</small></button>`);
+  for(const style of ['mc','lego']){
+    const left=VOXEL_BUILDS.filter(b=>b.style===style&&!store.unlockedBuilds.includes(b.id));
+    if(left.length)choices.unshift(`<button class="toy-pick" data-plan="random" data-style="${style}">${tile(style==='mc'?'build1':'build0',1)}<b>${style==='mc'?'像素方块':'凸点拼装'}</b><small>随机新图纸 · 还差 ${left.length} 件</small></button>`);
+  }
+  popup('今天搭什么？',choices.join(''),'新图纸随机抽，搭好的作品可以自己选。');
+}
+function popup(title,html,note='',locked=false) {
+  SpeechFX.stop();
+  el('pickTitle').textContent=title;
+  el('pickNote').textContent=note;
+  el('pickList').innerHTML=html;
+  el('pickClose').hidden=locked;
+  openPanel('pickOverlay');
+  el('pickList').parentNode.scrollTop=0;
+}
+
+// A full round can stamp its language once per local day. A completed
+// pair of rows banks a coin, even if it isn't picked up immediately.
+function stampState(raw={}){
+  const dates=v=>Array.isArray(v)?v.filter(x=>typeof x==='string'&&/^\d{4}-\d\d-\d\d$/.test(x)).slice(-2):[];
+  return {zh:dates(raw?.zh),en:dates(raw?.en),pending:Number.isSafeInteger(raw?.pending)&&raw.pending>0?raw.pending:0,finished:raw?.finished||''};
+}
+function counts(day=getTodayKey()){
+  const s=store.stamps;
+  return s.finished===day?[2,2]:[s.zh.length,s.en.length];
+}
+function doneToday(lang){
+  const s=store.stamps;
+  return s.finished===getTodayKey()||s[lang].includes(getTodayKey())||s[lang].length===2;
+}
+function stampWin(){
+  finishMasteryRound();
+  const s=store.stamps,lang=store.prefs.lang,day=getTodayKey();
+  session.newStamp=false;
+  const earned=s[lang].filter(d=>d===day).length;
+  const add=Math.min(2-s[lang].length,(isHardMode()?2:1)-earned);
+  if(day===s.finished||add<=0)return;
+  s[lang].push(...Array(add).fill(day));
+  session.newStamp=true;
+  if(s.zh.length===2&&s.en.length===2){
+    s.zh=[];s.en=[];s.pending++;s.finished=day;
+  }
+  saveStore();
+}
+function stampRow(){
+  const [z,e]=counts();
+  return `<div class="stamps" aria-label="中文 ${z} 枚，英文 ${e} 枚">${[0,1].map(i=>`<span class="stamp-pair"><b class="${z>i?'got':''}">中</b><b class="english ${e>i?'got':''}">A</b></span>`).join('')}<span class="coin-art">${picture('coin')}</span></div>`;
+}
+function stampNote(){
+  const n=counts().reduce((a,b)=>a+b),s=store.stamps;
+  if(s.finished===getTodayKey())return s.pending?'四枚集齐啦！可以领金币了。':'金币已领取，今天收工啦！';
+  if(doneToday('zh') && doneToday('en'))return '今天完成啦，下次再来。';
+  if(doneToday('zh'))return '今天再来一局英文。';
+  if(doneToday('en'))return '今天再来一局中文。';
+  return n?'印章还在，接着收集吧。':(isHardMode()?'进阶 · 中英各一局，领一枚金币':'初级 · 中英每天各一局，两天领金币');
+}
+function paintStamps(){
+  el('testHome').hidden=!isTestProfile();
+  el('homeStamps').innerHTML=stampRow();
+  el('homeNote').textContent=store.stamps.pending?'宝箱里有 '+store.stamps.pending+' 枚金币待领取':stampNote();
+  el('chestStamps').innerHTML=stampRow();
+  for(const l of ['zh','en']){
+    const btn=el(l==='zh'?'btnModeZh':'btnModeEn');
+    btn.classList.toggle('stamped',doneToday(l));
+    document.querySelector('[data-begin="'+l+'"] small').textContent=doneToday(l)?'已盖章 ✓':'出发 ›';
+  }
+}
+function endRound(){
+  family.sync();
+  el('winStamps').innerHTML=stampRow();
+  el('stampMsg').textContent=stampNote();
+  const done=doneToday('zh')&&doneToday('en');
+  el('btnNextRound').textContent=done?'今天收工 ✓':(chinese()?'玩一局英文 ›':'玩一局中文 ›');
+  el('btnCelebrateChest').textContent=store.stamps.pending?'领金币':'看宝箱';
+  if(session.newStamp&&done)cue(store.stamps.finished===getTodayKey()?'guide10':'guide9');
+  if(isRescue()&&!done)cue('guide7');
+  el('winFlip').hidden=isRescue();
+  openPanel('celebrateOverlay');
+}
+const languageRounds={};
+const roundKeys=['roundIndex','lives','buildId','battle','mine','race','rescue','usedIds','budgets'];
+function resetLanguageRounds(){
+  session.budgets={};
+  delete languageRounds.zh;delete languageRounds.en;
+  session.rescue={step:0,buddy:null,route:null};
+}
+function changeLanguage(lang) {
+  if(lang===store.prefs.lang)return;
+  languageRounds[store.prefs.lang]=Object.fromEntries(roundKeys.map(k=>[k,session[k]]));
+  store.prefs.lang=lang;
+  if(languageRounds[lang])Object.assign(session,languageRounds[lang]);
+  else {
+    session.budgets={};
+    session.usedIds=new Set();
+    session.roundIndex=0;
+    session.lives=getMaxMistakes();
+    session.buildId=pickNextBuildId(session.buildId);
+    session.battle={...session.battle};
+    session.race={...session.race};
+    session.mine={...session.mine};
+    session.rescue={step:0,buddy:null,route:null};
+    resetBattleWithNewMonster();resetRaceWithNewCar();resetMineWithNewGem();
+  }
+  saveStore();
+}
+function goHome(){
+  SpeechFX.stop();
+  session.started=false;
+  paintStamps();
+  openPanel('startOverlay');
+}
+function begin(lang){
+  SoundFX.unlock();
+  warmVoice();
+  SpeechFX.stop();
+  hidePanel('startOverlay');
+  changeLanguage(lang);
+  session.started=true;
+  renderShellChrome();
+  nextQuestion(true);
+}
+function rescueSetup(){
+  if(!isRescue()||!session.started)return false;
+  const r=session.rescue;
+  if(r.buddy===null){
+    popup('谁来送宝宝回家？',`<button class="toy-pick" data-buddy="0">${tile('rescue',0)}大牙</button><button class="toy-pick" data-buddy="1">${tile('rescue',1)}角角</button>`,'答对一题铺一块路，走六步就到家。');
+    cue('guide3');
+    return true;
+  }
+  if(r.step===2 && !r.route){
+    popup('前面有两条路',`<button class="toy-pick" data-route="bridge">${tile('rescue',5)}过小桥</button><button class="toy-pick" data-route="cave">${tile('rescue',4)}钻山洞</button>`,'毛裤来带路，两边都能到家。',true);
+    cue('guide4');
+    return true;
+  }
+  return false;
+}
+function paintRescue(){
+  if(!isRescue())return;
+  const {step,buddy,route}=session.rescue;
+  const bridge=route==='bridge';
+  const field=el('rescueField');
+  field.querySelector('.walker').innerHTML=tile('rescue',buddy??0);
+  field.querySelector('.walker').style.left=(10+step*11.7)+'%';
+  field.querySelector('.path').innerHTML=Array.from({length:6},(_,i)=>`<i class="${i<step?'laid':''}"></i>`).join('');
+  el('routeArt').innerHTML=route?tile('rescue',bridge?5:4):tile('rescue',9);
+  el('nest').innerHTML=tile('rescue',step===6?3:2);
+  el('rescueTitle').textContent=`${buddy===1?'角角':'大牙'} · ${!route?'送宝宝回家':bridge?'穿过小桥':'钻过山洞'}  ${step}/6`;
+  el('routeGift').innerHTML=step>=3?tile('rescue',bridge?7:6):'';
+}
+function advanceRescue(btn,speech){
+  const r=session.rescue;
+  r.step++;
+  store.stars++;
+  if(r.step===6) stampWin();
+  saveStore();
+  animateStarToChest(btn);
+  SoundFX.brickSnap();
+  renderShellChrome();
+  if(speech)SpeechFX.speak(speech.text,speech.lang);
+  session.nextTimer=setTimeout(()=>{
+    if(r.step!==6){nextQuestion(true);return;}
+    el('celebrateBuildBox').innerHTML=tile('rescue',3);
+    el('celebrateTitle').textContent='到家啦！恐龙宝宝破壳了';
+    el('celebrateStarsRow').textContent='★★★★★★';
+    el('celebrateSub').textContent=r.route==='bridge'?'你带回了一朵小花，送给恐龙宝宝。':'你带回了一颗发光的宝石，照亮了小窝。';
+    el('btnCelebrateMuseum').textContent='去看我的收藏';
+    renderCelebrateMasteryBox();
+    Confetti.launch(false,85);
+    endRound();
+  },1300);
+}
+
+
+// Sound detective is an optional three-clue interlude. It never changes scores or mastery.
+const clues=['knock','train','splash','cow','clock','duck'];
+let caseList,caseNumber,solvedCase;
+function playClue(){
+  const word=caseList[caseNumber];
+  if(!word)return;
+  if(solvedCase)cue(word);
+  else cue('fx-'+word,null,()=>{el('earTitle').textContent='声音没加载好，点一下再试';});
+}
+function showClue(){
+  const word=caseList[caseNumber];
+  solvedCase=false;
+  el('earTitle').textContent='这是什么声音？';
+  el('earStep').textContent=`声音侦探   ${caseNumber+1} / 3`;
+  el('earNext').hidden=true;
+  el('earPlay').textContent='再听一次';
+  el('earOptions').innerHTML=shuffle([word,...shuffle(clues.filter(w=>w!==word)).slice(0,2)]).map(w=>
+    `<button class="toy-pick" data-ear="${w}" aria-label="${w}">${picture(w)}<b></b></button>`).join('');
+  playClue();
+}
+function openEar(){
+  SoundFX.unlock();
+  openPanel('earOverlay');
+  caseList=shuffle(clues).slice(0,3);
+  caseNumber=0;
+  el('earEnable').hidden=!store.prefs.muted;
+  el('earArea').hidden=store.prefs.muted;
+  if(!store.prefs.muted)showClue();
+}
+function closeEar(){
+  SpeechFX.stop();
+  hidePanel('earOverlay');
+}
+const albumNotes={
+ builds:[
+ '倒数三声，火箭要飞往哪颗星球？','它的脚印比你的手掌大多少？','塔顶的旗子朝哪边飘？','呜呜！下一站要接谁上车？','给它装一只可以变形的手吧。','长梯伸出去，能救到谁？','你会怎样向外星朋友打招呼？','从圆窗里，你能看见什么？','滚烫的岩浆冷下来会变成什么？','船长，藏宝图上的小岛在哪儿？','树屋的秘密入口藏在哪里？','切第一块蛋糕，你会分给谁？','学它摇摇摆摆走三步吧。','它的牙齿有几排？','今天要给它准备几根竹子？','矿车咔哒咔哒，宝石运往哪里？','头顶的旋翼转起来啦！','天黑了，谁在海上等它指路？','你想给它换一条什么颜色的围巾？','它浮出水面的时候，要先做什么？','从篮子里往下看，家有多大？'
+ ],
+ monsters:[
+ '嘘，谁点亮了它的小火星？','它一跳，能跳过几个积木？','小火龙打了个喷嚏，发生了什么？','大帽子下面藏着什么？','咔哒咔哒，它正在跳什么舞？','八条腕足，能同时抱几件玩具？','它的铠甲是用哪种矿石打造的？','它给谁织了一张小吊床？','雪山上，谁留下了巨大的脚印？','它躲进了哪一朵白云？','胸口的蓝宝石亮了，谁在呼叫它？','它张开大嘴，是要唱歌吗？','天黑了，跟它一起倒着数星星吧。','摘下王冠，魔王会变成谁？'
+ ],
+ cars:[
+ '火焰尾翼亮起来，准备冲线！','这么大的轮胎，能翻过哪座山？','红蓝警灯一闪，快去开道！','尾翼像闪电，车门也能展开吗？','夜色里，紫色车身划出一道蓝光。','谁把夕阳的颜色涂在了车身上？','恐龙的牙齿藏在车头，数数看！','六个轮子一起出发，月球第一站去哪儿？','鲨鱼露出尖牙，海底也能赛车吗？','凤凰展开双翼，尾灯像两团火。','列车离开铁轨也能跑，猜猜它要开去哪？','黑豹藏在夜色里，蓝色的爪印亮了。','前面有落石，大铲子来帮忙！','咔嚓！雪地里开出了一条新路。','青龙的金角像两道闪电，准备出发！'
+ ],
+ gems:[
+ '长出金翅膀的钻石，能飞多高？','翡翠上的金色藤蔓通向哪里？','这颗红宝石里，藏着一团小火苗。','戴上它，今天你就是矿洞之王。','紫水晶一根根长在一起，像什么？','琥珀里睡着的是谁？给它起个名字吧。','打开宝箱，你最想把哪颗宝石带回家？','转动金色星环，下一站是哪颗星星？','听听贝壳里有没有海浪的声音。','月亮弯弯，藏着几颗小星星？','这根火红的羽毛是谁掉的？','贴近一点，龙蛋里面有声音吗？','指针转呀转，带我们去找下一个宝箱。','蓝色的沙子漏完了，把它翻过来吧。','举起紫晶星杖，你会念什么咒语？'
+ ]
+};
+function albums(){
+  return {
+    builds:[VOXEL_BUILDS,store.unlockedBuilds,store.unlockedDates,'积木工坊'],
+    monsters:[VOXEL_MONSTERS,store.defeatedMonsters,store.defeatedDates,'怪兽图鉴'],
+    cars:[VOXEL_CARS,store.unlockedCars,store.carDates,'冠军车库'],
+    gems:[VOXEL_GEMS,store.unlockedGems,store.gemDates,'矿洞珍宝']
+  };
+}
+let pickedCard,angle=0,drag=null;
+function spin(deg,tilt=0){
+  el('foil').style.transform=`rotateX(${tilt}deg) rotateY(${deg}deg)`;
+  el('foil').style.setProperty('--glint',`${50+44*Math.sin(deg*Math.PI/90)}%`);
+}
+function flip(by=180){
+  angle+=by;spin(angle);SoundFX.brickSnap();
+}
+function openCard(wing,id){
+  const [items,owned,dates,group]=albums()[wing];
+  if(!owned.includes(id))return;
+  const index=items.findIndex(c=>c.id===id),item=items[index];
+  if(!item)return;
+  const name=item.zhName.replace(/^[^一-龥]+/,'');
+  const art=wing==='builds'?renderVoxelBuildSvg(id,5,5):wing==='monsters'?renderMonsterSvg(id):wing==='cars'?renderCarSvg(id):renderGemSvg(id);
+  const number=String(index+1).padStart(2,'0')+' / '+items.length;
+  const style=item.style?(item.style==='mc'?'像素方块':'凸点拼装'):'';
+  const note=albumNotes[wing][item.style?Math.floor(index/2):index];
+  pickedCard={wing,id};
+  angle=0; drag=null;
+  const card=el('foil');
+  card.dataset.wing=wing;
+  card.style.transition='none';
+  spin(0);
+  card.innerHTML=`<span class="foil-side"><span class="foil-top"><b>${group}</b> ${number}</span>
+    <span class="prize-art">${art}</span><b class="prize-name">${name}</b><small>✦　${style||group}　✦</small></span>
+    <span class="foil-side back"><span class="foil-top"><b>毛裤的收藏</b> ${number}</span>
+    <span class="medal">${art}</span><b>${name}</b><span class="lore">${note}</span>
+    <small>${dates[id]?'获得于 '+dates[id]:'已收录'}　·　已集齐 ${owned.length}/${items.length}</small></span>`;
+  el('cardNext').hidden=owned.length<2;
+  el('cardPrev').hidden=owned.length<2;
+  openPanel('cardOverlay');
+  void card.offsetWidth;
+  card.style.transition='';
+}
+function prize(){
+  if(isRescue())return;
+  if(isBuildGame())return openCard('builds',session.buildId);
+  if(isBattleGame())return openCard('monsters',session.battle.monsterId);
+  if(isMineGame())return openCard('gems',session.mine.gemId);
+  openCard('cars',session.race.rewardCarId);
+}
+function browseCard(by){
+  const {wing,id}=pickedCard;
+  const owned=albums()[wing][1];
+  openCard(wing,owned[(owned.indexOf(id)+by+owned.length)%owned.length]);
+}
+function bindIsland(){
+  for(const sheet of ['words1','words2','words3','words4','words5','welcome','valley','heroes','friends','rescue','foes','build0','build1','build2','build3','cars','gems','cars2','gems2','speedway','cavern','battleground']){
+    document.documentElement.style.setProperty('--'+sheet,'url("'+islandUrl(sheet+'.webp')+'")');
+  }
+  el('homeDetect').innerHTML=tile('friends',11)+'声音侦探';
+  document.querySelector('.poster').onclick=()=>{SoundFX.unlock();cue('guide0')};
+  el('homeMuseum').innerHTML=tile('rescue',10)+'我的收藏';
+  el('homeMuseum').onclick=()=>{SoundFX.unlock();openMuseumModal(null,'builds')};
+  el('testHome').onclick=()=>switchProfile('kid');
+  el('homeDetect').onclick=openEar;
+  el('btnHome').onclick=goHome;
+  el('hintBtn').onclick=useHint;
+  el('endFail').onclick=()=>{resetCurrentGameProgress();hidePanel('failOverlay');session.locked=false;goHome()};
+  el('homeNote').onclick=()=>el('btnChest').click();
+  el('homeStamps').onclick=()=>el('btnChest').click();
+  document.querySelectorAll('[data-begin]').forEach(b=>b.onclick=()=>begin(b.dataset.begin));
+  el('btnPlan').onclick=chooseBuild;
+  el('btnHero').onclick=chooseHero;
+  el('heroSvgWrap').onclick=chooseHero;
+  el('pickClose').onclick=()=>{
+    SpeechFX.stop();hidePanel('pickOverlay');
+    if(isRescue()&&session.rescue.buddy===null){store.prefs.gameType='build';saveStore();renderShellChrome();nextQuestion(true);}
+    else if(session.currentQ)SpeechFX.speak(session.currentQ.speakText,store.prefs.lang);
+  };
+  el('pickList').onclick=e=>{
+    const b=e.target.closest('button'); if(!b)return;
+    const {plan,hero,buddy,route}=b.dataset;
+    SpeechFX.stop();hidePanel('pickOverlay');SoundFX.brickSnap();
+    if(plan){
+      if(session.roundIndex||session.locked)return;
+      if(plan==='random')session.buildId=pickNextBuildId(session.buildId,b.dataset.style);
+      else if(store.unlockedBuilds.includes(plan))session.buildId=plan;
+      renderProgressAndTower();
+    }
+    if(hero!==undefined && HEROES[+hero]){
+      store.prefs.hero=+hero;saveStore();renderBattleArena();
+    }
+    if(buddy!==undefined){session.rescue.buddy=+buddy;paintRescue();}
+    if(route){
+      session.rescue.route=route;
+      paintRescue();
+      nextQuestion(false);
+      cue(route==='bridge'?'guide5':'guide6',()=>{if(!session.locked)SpeechFX.speak(session.currentQ.speakText,store.prefs.lang)});
+      return;
+    }
+    if(session.currentQ)SpeechFX.speak(session.currentQ.speakText,store.prefs.lang);
+  };
+  el('earClose').onclick=closeEar;
+  el('earPlay').onclick=playClue;
+  el('earEnable').onclick=()=>{
+    store.prefs.muted=false;saveStore();renderShellChrome();openEar();
+  };
+  el('earNext').onclick=()=>{if(++caseNumber===3)closeEar();else showClue()};
+  el('earOptions').onclick=e=>{
+    const opt=e.target.closest('[data-ear]'); if(!opt||solvedCase)return;
+    const word=caseList[caseNumber];
+    if(opt.dataset.ear!==word){
+      opt.classList.add('soften');el('earTitle').textContent='再听听看';playClue();return;
+    }
+    solvedCase=true;opt.classList.add('selected');
+    const q=DEFAULT_GAME_DATA.en.words.find(w=>w.word===word);
+    opt.querySelector('b').textContent=word;
+    el('earTitle').textContent=word+' · '+q.zh;
+    el('earPlay').textContent='听单词';
+    el('earNext').textContent=caseNumber===2?'破案啦，回小岛':'下一题 ›';
+    el('earNext').hidden=false;
+    playClue();
+  };
+  el('winFlip').onclick=prize;
+  el('celebrateBuildBox').onclick=prize;
+  el('cardClose').onclick=()=>{SpeechFX.stop();hidePanel('cardOverlay')};
+  el('cardNext').onclick=()=>browseCard(1);
+  el('cardPrev').onclick=()=>browseCard(-1);
+  el('cardTurn').onclick=()=>flip();
+  el('cardRead').onclick=()=>SpeechFX.speak(el('foil').querySelector('.lore').textContent,'zh');
+  const stage=el('cardStage');
+  stage.onpointerdown=e=>{
+    if(!e.isPrimary)return;
+    stage.setPointerCapture(e.pointerId);
+    drag={x:e.clientX,y:e.clientY};
+    el('foil').style.transition='none';
+  };
+  stage.onpointermove=e=>{
+    if(!drag||!e.isPrimary)return;
+    spin(angle+180*(e.clientX-drag.x)/stage.clientWidth,Math.min(14,Math.max(-14,(drag.y-e.clientY)/5)));
+  };
+  stage.onpointerup=e=>{
+    if(!drag||!e.isPrimary)return;
+    const dx=e.clientX-drag.x;
+    drag=null;el('foil').style.transition='';
+    if(Math.abs(dx)>stage.clientWidth*.19||Math.abs(dx)<7)flip(dx<-7?-180:180);
+    else spin(angle);
+  };
+  stage.onpointercancel=()=>{drag=null;el('foil').style.transition='';spin(angle)};
+  document.querySelector('.app-shell').addEventListener('click',e=>{
+    if(session.locked){e.stopPropagation();e.preventDefault()}
+  },true);
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden)SpeechFX.stop();
+    else{paintStamps();if(el('chestOverlay').classList.contains('open'))renderChestModal(false)}
+  });
+}
+
+
+const formats={
+  zh:{mix:'混合',find:'找字',listen:'听音',build:'拼词',phrase3:'三字词',pair:'二选一',order:'组词'},
+  en:{mix:'Mix',listen:'Listen',story:'Story',letter:'Letters',phonics:'Phonics',pair:'Pick 2',order:'Spell'}
+};
+function formatControls(lang){
+  return `<div class="setting-row-col"><div class="setting-label">${label('出题题型','Question Format')}</div>
+  <div class="setting-hint">混合模式每局六题，每种题型一次。也可选择单项练习。</div>
+  <div class="seg-grid-5">${Object.entries(formats[lang]).map(([mode,name])=>`<button class="seg-opt ${mode===store.prefs[lang+'Mode']?'active':''}" data-pref="${lang}Mode" data-val="${mode}">${name}</button>`).join('')}</div></div>`;
+}
+function preferredOthers(pool,all,target,n){
+  const others=shuffle(pool.filter(x=>x.id!==target.id));
+  if(others.length<n)others.push(...shuffle(all.filter(x=>x.id!==target.id&&!pool.includes(x))));
+  return others.slice(0,n);
+}
+const pairWords=['train rain','gear door','shark star','snow splash','robot rocket','clock knock','cow cloud','cake candy','gold gear','dino door','island forest','mango magic','boot bridge','lava island','duck truck','spoon splash','cart cake','penguin pirate','fire forest'];
+function bonusQuestion(mode){
+  const zh=chinese(),lang=store.prefs.lang;
+  const pool=zh?getActiveZhPool():getActiveEnPool();
+  const all=zh?GAME_DATA.zh.chars:GAME_DATA.en.words;
+  let options=pool;
+  if(!zh && mode==='order'){
+    const short=pool.filter(w=>w.word.length<= (isHardMode()?6:5));
+    if(short.length)options=short;
+  }
+  const t=pickWeightedItem(options);
+  const q={lang,kind:mode,itemId:t.id,emoji:t.emoji,word:t.word,speakText:zh?t.char:t.word};
+  if(mode==='pair'){
+    const matches=pairWords.map(p=>p.split(' ')).filter(a=>a.includes(t.word)).flat();
+    const others=preferredOthers(pool,all,t,Math.max(1,pool.length-1));
+    const other=others.find(o=>zh?t.confusables?.includes(o.char):matches.includes(o.word))||others[0];
+    q.choices=shuffle([t,other].filter(Boolean)).map(x=>({...x,isAnswer:x.id===t.id}));
+    q.answerText=q.speakText;
+  }else{
+    let text=t.word;
+    if(zh){
+      const candidate=t.fill[Math.floor(Math.random()*t.fill.length)];
+      text=candidate.before+candidate.answer+candidate.after;
+      q.emoji=candidate.emoji;
+    }
+    q.speakText=text;
+    q.parts=Array.from(text);q.progress=0;
+    const mixed=shuffle(q.parts);
+    if(mixed.join('')===text)mixed.push(mixed.shift());
+    q.choices=mixed.map(char=>({char}));
+  }
+  return q;
+}
+function renderBonus(q){
+  const pair=q.kind==='pair',zh=q.lang==='zh',pictures=!isHardMode()||q.hinted;
+  const title=pair?label('听音二选一','Listen & choose'):label('按顺序组词','Spell the word');
+  el('promptContent').innerHTML=`<div class="prompt-text-wrap"><div class="prompt-main">${title}</div><div class="prompt-sub">${pair?label('听听是哪一个','Which one?'):label('从第一个字开始点','Tap in order')}</div></div>`;
+  if(pair){
+    el('boardStage').innerHTML=`<div class="pair-grid">${q.choices.map((v,i)=>`<button class="choice-card" data-idx="${i}">${pictures?`<div class="card-emoji">${questionPicture({...v,lang:q.lang})}</div>`:''}<div class="${zh?'card-zh-single':'card-en-word'}">${v.char||v.word}</div></button>`).join('')}</div>`;
+  }else{
+    el('boardStage').innerHTML=`<div class="puzzle-layout"><div class="scene-box">
+      ${pictures?`<div class="scene-big-emoji">${questionPicture(q)}</div>`:''}
+      <div class="order-slot">${q.parts.map((c,i)=>`<span>${i<q.progress?c:'·'}</span>`).join('')}</div></div>
+      <div class="tray-3 order" style="grid-template-columns:repeat(${q.parts.length},minmax(0,1fr))">${q.choices.map((v,i)=>`<button class="brick-choice order-tap" data-idx="${i}" ${v.used?'disabled':''}>${v.char}</button>`).join('')}</div></div>`;
+  }
+}
+function handleBonus(q,btn,idx){
+  const v=q.choices[idx];
+  if(v.used)return;
+  const right=q.kind==='pair'?v.isAnswer:v.char===q.parts[q.progress];
+  if(!right){applyWrongFeedback(btn);return}
+  if(q.kind==='order'){
+    el('boardStage').querySelectorAll('.order-slot span')[q.progress++].textContent=v.char;
+    v.used=true;btn.disabled=true;
+    if(q.progress<q.parts.length){SoundFX.brickSnap();return}
+  }
+  btn.classList.add('correct');
+  completeCurrentRound(btn,{text:q.speakText,lang:q.lang});
+}
+function challenge(){
+  const k=getGameType();
+  return session.budgets[k]??={miss:0,hints:3};
+}
+function showChallenge(){
+  document.body.classList.toggle('pro',isHardMode());
+  el('hardHUD').hidden=!isHardMode();
+  el('btnQModeQuick').textContent=`${chinese()?'题型':'Mode'} ${Math.min(6,getCurrentRoundStepNum()+1)}/6`;
+  if(!isHardMode())return;
+  const b=challenge();
+  el('hintBtn').textContent=label('提示 ','Hint ')+b.hints;
+  el('hintBtn').disabled=!b.hints||session.currentQ?.hinted||session.locked;
+  el('mistakes').textContent=`✕ ${b.miss}/3`;
+}
+function useHint(){
+  const q=session.currentQ,b=challenge();
+  if(!isHardMode()||!q||session.locked||q.hinted||!b.hints)return;
+  b.hints--;q.hinted=true;recordMasteryResult(q,false);renderQuestion();showChallenge();
+  if(['zh_find','zh_listen_char','zh_listen_word'].includes(q.kind))highlightHintTarget();
+  if(q.kind==='order'){
+    const sub=el('promptContent').querySelector('.prompt-sub');
+    sub.classList.add('audio-fallback');
+    sub.textContent=q.speakText;
+  }
+  SpeechFX.speak(q.speakText,q.lang);
+}
+function challengeMiss(){
+  const b=challenge();
+  b.miss++;
+  showChallenge();
+  if(isBattleGame()){
+    session.battle.heroHp=3-b.miss;session.battle.combo=0;renderBattleArena();triggerBattleFx('hurt',false);
+  }else if(isRaceGame()){
+    session.race.streak=0;session.race.rivalPos=b.miss*2;renderRaceArena();triggerRaceFx('skid');
+  }else if(isMineGame()){
+    session.mine.pickaxe=3-b.miss;renderMineArena();triggerMineFx('crack',session.mine.depth);
+  }else if(isBuildGame()){
+    session.lives=3-b.miss;renderProgressAndTower();
+  }
+  if(b.miss===3){
+    session.locked=true;SpeechFX.stop();SoundFX.tumble();
+    el('failTitle').textContent=label('这局结束啦','Game over');
+    el('failSub').textContent=label('答错 3 次。休息一下，之前的印章都还在。','Three misses. Your stamps are safe.');
+    el('btnRetryChallenge').textContent=label('再试一次','Try again');
+    openPanel('failOverlay');
+  }else{
+    SoundFX.wrong();SpeechFX.speak(session.currentQ.speakText,session.currentQ.lang);
+  }
+}
+function resetDifficulty(){
+  resetLanguageRounds();
+  session.roundIndex=0;session.lives=getMaxMistakes();
+  resetBattleWithNewMonster();resetRaceWithNewCar();resetMineWithNewGem();
+  session.usedIds.clear();
+  nextQuestion(false);
+}
