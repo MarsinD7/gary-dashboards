@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import admin from "firebase-admin";
+import { syncAlbum, syncMastery } from "./flashcards.mjs";
 import {
   DASHBOARD_TO_DB,
   NOTION_DATABASES,
@@ -451,6 +452,7 @@ const server = http.createServer(async (req, res) => {
         dashboards: VALID_DASHBOARDS,
         trainingSync: true,
         trainingNotionLog: true,
+        flashcardSync: true,
       });
       return;
     }
@@ -461,6 +463,16 @@ const server = http.createServer(async (req, res) => {
     }
 
     const user = await authenticateRequest(req);
+
+    if (req.method === "POST" && pathname === "/api/flashcards/album") {
+      const body = await readJsonBody(req);
+      if (body?.profile !== "kid") return sendJson(req, res, 400, {error: "Kid profile required"});
+      return sendJson(req, res, 200, await syncAlbum(admin.firestore(), user.uid, body.album));
+    }
+    if (req.method === "POST" && pathname === "/api/flashcards/mastery") {
+      const body = await readJsonBody(req);
+      return sendJson(req, res, 200, await syncMastery(body, queryCollection, patchNotionPage));
+    }
 
     if (req.method === "GET" && pathname === "/api/me") {
       sendJson(req, res, 200, {

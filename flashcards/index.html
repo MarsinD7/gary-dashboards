@@ -13,7 +13,7 @@
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png" />
-  <title>积木闪卡游乐场 · Voxel Flashcard Arcade</title>
+  <title>毛裤的积木岛 · Flashcard Island</title>
   <style>
     /* =====================================================================
        VOXEL FLASHCARD ARCADE — 3D LEGO / MINECRAFT TACTILE DESIGN SYSTEM
@@ -2301,7 +2301,7 @@
     /* =====================================================================
        WIDE / UNFOLDED HUAWEI PURA X MAX & LANDSCAPE ADAPTIVE TWO-COLUMN
        ===================================================================== */
-    @media (min-width: 660px) and (min-aspect-ratio: 11/10), (min-width: 840px) {
+    @media (min-width: 600px) and (min-aspect-ratio: 11/10), (min-width: 840px) {
       .app-shell {
         max-width: 1040px;
         padding:
@@ -3049,16 +3049,17 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="./assets/island.css">
 </head>
 <body data-lang="zh" data-game="build">
   <canvas id="confettiCanvas" aria-hidden="true"></canvas>
 
   <div class="app-shell">
     <!-- 1. Top Bar: Big Dual-Mode Switcher + Shared Star Chest + Settings + Mute -->
-    <header class="top-bar">
+    <header class="top-bar"><button id="btnHome" aria-label="返回小岛" class="brick-btn">⌂</button>
       <div class="mode-capsule" role="tablist" aria-label="中英文双模切换">
-        <button id="btnModeZh" class="mode-pill active-zh" type="button" role="tab" aria-selected="true">🧱 汉字积木</button>
-        <button id="btnModeEn" class="mode-pill" type="button" role="tab" aria-selected="false">🚀 英文方块</button>
+        <button id="btnModeZh" class="mode-pill active-zh" type="button" role="tab" aria-selected="true">中文</button>
+        <button id="btnModeEn" class="mode-pill" type="button" role="tab" aria-selected="false">英语</button>
       </div>
       <button id="btnChest" class="brick-btn brick-gold star-chest-btn" type="button" aria-label="星星宝箱">
         <span>★</span>
@@ -3081,7 +3082,7 @@
         <!-- Compact Question-Format Pill + Parent Status Badges + Museum Shortcut -->
         <div class="arena-meta-bar">
           <button id="btnQModeQuick" class="qmode-chip" type="button" aria-label="前往家长设置修改出题题型">🎲 混合出题</button>
-          <div id="statusBadges" class="status-badges"></div>
+          <div id="hardHUD" hidden><span id="mistakes"></span><button id="hintBtn"></button></div><div id="statusBadges" class="status-badges"></div>
         </div>
 
         <!-- Arena 1: 5-Step / 10-Step Voxel Build Progress + Portrait Live 3D Build Preview -->
@@ -3092,34 +3093,38 @@
           <div class="progress-main-col">
             <div class="progress-top-line">
               <div id="progressTrack" class="voxel-blocks-track" aria-label="当前轮次进度"></div>
-              <span id="progressCount" class="progress-count">0/5</span>
+              <span id="progressCount" class="progress-count">0/6</span>
             </div>
-            <div class="progress-meta-line">
+            <div class="progress-meta-line"><button class="planBtn" id="btnPlan">选图纸</button>
               <div class="mini-build-info">
                 <span id="miniBuildCaption" class="mini-build-caption">🚀 小火箭</span>
-                <span id="miniStyleTag" class="style-tag lego">🧱 乐高版</span>
+                <span id="miniStyleTag" class="style-tag lego">🧱 拼装版</span>
               </div>
             </div>
             <div id="heartsBar" class="hearts-bar" aria-label="剩余挑战机会">
               <div id="heartsRow" class="hearts-row"></div>
-              <span id="heartsRewardTag" class="hearts-reward-tag">通关 +10 ★</span>
+              <span id="heartsRewardTag" class="hearts-reward-tag">通关 +6 ★</span>
             </div>
           </div>
         </div>
 
+        <div id="rescueField">
+          <b id="rescueTitle"></b><span id="routeArt"></span><span id="routeGift"></span>
+          <div class="path"></div><span id="nest"></span><span class="walker"></span>
+        </div>
         <!-- Arena 2: Monster Battle Arena (👾 打怪兽) -->
         <div id="battleArenaCard" class="battle-arena" aria-label="勇者打怪兽对战舞台">
           <div class="battle-header">
             <div class="battle-monster-meta">
-              <span id="battleMonsterName" class="battle-monster-name">🟩 苦力怕小炸弹</span>
-              <span id="battleMonsterStyle" class="style-tag mc">🟩 方块版</span>
+              <span id="battleMonsterName" class="battle-monster-name">🟩 河豚小炸弹</span>
+              <span id="battleMonsterStyle" class="style-tag mc">🟩 像素版</span>
             </div>
-            <span id="monsterHpText" class="monster-hp-text">10/10</span>
+            <span id="monsterHpText" class="monster-hp-text">12/12</span>
           </div>
           <div id="monsterHpTrack" class="monster-hp-track" aria-label="怪兽血量"></div>
           <div class="battle-stage">
             <div class="fighter-wrap">
-              <div id="heroSvgWrap" class="hero-svg-box"></div>
+              <button id="heroSvgWrap" aria-label="选择英雄" class="hero-svg-box"></button>
             </div>
             <div class="battle-center-hud">
               <div id="comboMeter" class="crystal-meter" aria-label="能量晶石蓄力槽">
@@ -3138,16 +3143,16 @@
               <div id="heroHeartsRow" class="hero-hearts-row" aria-label="勇者血量"></div>
               <button id="btnEquipGem" class="loadout-mini-btn" type="button" aria-label="选择武器宝石附魔">💎 附魔</button>
             </div>
-            <span id="battleRewardTag" class="hearts-reward-tag">胜 +6★ · 满血 +8★</span>
+            <button class="planBtn" id="btnHero">换英雄</button><span id="battleRewardTag" class="hearts-reward-tag">胜 +6★ · 满血 +8★</span>
           </div>
         </div>
 
-        <!-- Arena 3: Turbo Race Arena (🏎️ 极速赛车: 8-Step Dual-Lane Race) -->
+        <!-- Arena 3: Turbo Race Arena (🏎️ 极速赛车: 6-Step Dual-Lane Race) -->
         <div id="raceArenaCard" class="race-arena" aria-label="极速赛车双道竞速">
           <div class="race-header">
             <div class="race-car-meta">
               <span id="raceCarName" class="race-car-name">🏎️ 烈焰赛车</span>
-              <span id="racePosText" class="monster-hp-text" style="color:#dc2626;">0/8</span>
+              <span id="racePosText" class="monster-hp-text" style="color:#dc2626;">0/6</span>
               <button id="btnPickCar" class="loadout-mini-btn" type="button" aria-label="切换出战赛车">🔄 换车</button>
             </div>
             <div id="raceNitroMeter" class="nitro-flame-meter" aria-label="氮气蓄力指示">
@@ -3172,8 +3177,8 @@
             <div id="raceFxLayer" class="arena-fx-layer" aria-hidden="true"></div>
           </div>
           <div class="race-footer-row">
-            <span id="raceRivalStatus">🔵 蓝车对手：0/8</span>
-            <span id="raceRewardTag" class="hearts-reward-tag">冠 +5★ · 零失误 +7★</span>
+            <span id="raceRivalStatus">🔵 蓝车对手：0/6</span>
+            <span id="raceRewardTag" class="hearts-reward-tag">冠 +6★ · 零失误 +8★</span>
           </div>
         </div>
 
@@ -3200,7 +3205,7 @@
         <div id="voxelTowerCard" class="voxel-tower-card" role="button" tabindex="0" aria-label="打开积木博物馆">
           <div class="voxel-tower-head">
             <span id="towerTitle" class="voxel-tower-title">🚀 像素小火箭</span>
-            <span id="towerStyleTag" class="style-tag lego">🧱 乐高版</span>
+            <span id="towerStyleTag" class="style-tag lego">🧱 拼装版</span>
           </div>
           <div id="towerSvgWrap" class="voxel-svg-wrap"></div>
           <div id="towerMeta" class="voxel-tower-sub">🏛️ 博物馆 0/42</div>
@@ -3220,14 +3225,49 @@
 
   <!-- ================= OVERLAY 1: 1-TAP AUDIO UNLOCK START GATE ================= -->
   <div id="startOverlay" class="overlay open" role="dialog" aria-modal="true">
-    <div class="modal-card start-card">
-      <div class="start-emblem">🧱✨</div>
-      <h1 class="modal-title" style="font-size: 24px;">积木闪卡游乐场</h1>
-      <p id="startDescText" class="start-desc">点一下大积木按钮出发，开启清晰朗读与积木音效！<br/>每闯 5 关建好一座像素积木并解锁宝箱。</p>
-      <button id="btnStartPlay" class="brick-btn brick-primary start-cta" type="button">▶ 开始玩！</button>
+    <div class="landing">
+      <div class="poster"><div class="brand">毛裤的积木岛</div></div>
+      <div class="depart">
+        <button id="testHome" hidden>家长测试中 · 切回毛裤档案</button>
+        <div class="passport">
+          <button id="homeStamps" aria-label="我的印章"></button>
+          <button id="homeNote"></button>
+        </div>
+        <div class="depart-row">
+          <button class="launch zh" id="btnStartPlay" data-begin="zh"><b>中文</b><small></small></button>
+          <button class="launch en" data-begin="en"><b>英语</b><small></small></button>
+        </div>
+        <div class="depart-row">
+          <button class="side-trip" id="homeDetect"></button>
+          <button class="side-trip" id="homeMuseum"></button>
+        </div>
+      </div>
     </div>
   </div>
-
+  <div id="pickOverlay" class="overlay" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head"><h2 class="modal-title" id="pickTitle"></h2><button class="brick-btn modal-close" id="pickClose">✕</button></div>
+      <div id="pickNote"></div><div id="pickList"></div>
+    </div>
+  </div>
+  <div id="earOverlay" class="overlay" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head"><b id="earStep">声音侦探</b><button class="brick-btn modal-close" id="earClose">✕</button></div>
+      <button id="earEnable" class="brick-btn brick-primary" style="padding:14px">打开声音玩</button>
+      <div id="earArea">
+        <h2 id="earTitle"></h2>
+        <div id="earOptions"></div>
+        <div class="modal-actions-row"><button id="earPlay" class="brick-btn brick-orange">再听一次</button><button id="earNext" class="brick-btn brick-primary">下一题</button></div>
+        <small>自由探索 · 不计入每日集章</small>
+      </div>
+    </div>
+  </div>
+  <div id="cardOverlay" class="overlay" role="dialog" aria-modal="true">
+    <button id="cardClose" aria-label="收起卡片">✕</button>
+    <div id="cardStage"><div id="foil"></div></div>
+    <div id="cardNav"><button id="cardPrev" aria-label="上一张">‹</button><button id="cardTurn">↻ 翻一翻</button><button id="cardRead">读一读</button><button id="cardNext" aria-label="下一张">›</button></div>
+    <div class="flip-hint">点一下，或左右滑动卡片</div>
+  </div>
   <!-- ================= OVERLAY 2: PARENT SETTINGS DRAWER ================= -->
   <div id="settingsOverlay" class="overlay" role="dialog" aria-modal="true">
     <div class="modal-card">
@@ -3254,7 +3294,7 @@
       <div class="chest-stats">
         <div class="stat-box">
           <div class="stat-num">★ <span id="chestStarsNum">0</span></div>
-          <div class="stat-lbl">当前星星余额</div>
+          <div class="stat-lbl">收集的星星</div>
         </div>
         <div class="stat-box coins">
           <div class="stat-num">🪙 <span id="chestCoinsNum">0</span></div>
@@ -3263,12 +3303,12 @@
       </div>
 
       <div class="redeem-progress-box">
-        <div class="redeem-bar-bg">
+        <div id="chestStamps"></div><div class="redeem-bar-bg">
           <div id="redeemBarFill" class="redeem-bar-fill" style="width:0%"></div>
         </div>
         <div id="redeemHintText" class="redeem-hint-text"></div>
         <button id="btnOpenRedeemConfirm" class="brick-btn brick-gold redeem-action-btn" type="button" style="display:none;">
-          🪙 兑换 1 枚奖励金币（-10 ★）
+          🪙 领取一枚金币
         </button>
       </div>
 
@@ -3302,7 +3342,7 @@
       <div style="font-size:48px;line-height:1;">🪙</div>
       <h2 class="modal-title">兑换奖励金币？</h2>
       <p id="redeemConfirmDesc" style="margin:0;font-size:15px;font-weight:700;color:var(--ink-sub);line-height:1.5;">
-        将扣除 10 颗星星，兑换 1 枚实体奖励金币。
+        领取一枚金币，不扣星星。
       </p>
       <div class="modal-actions-row">
         <button id="btnCancelRedeem" class="brick-btn" type="button">先不换</button>
@@ -3328,9 +3368,9 @@
   <div id="celebrateOverlay" class="overlay" role="dialog" aria-modal="true" style="z-index:110;">
     <div class="modal-card celebrate-card">
       <div id="celebrateBuildBox" class="celebrate-build-box"></div>
-      <div id="celebrateStarsRow" class="celebrate-stars">★★★★★</div>
+      <button id="winFlip">看看收藏卡 ↻</button><div id="celebrateStarsRow" class="celebrate-stars">★★★★★</div>
       <h2 id="celebrateTitle" class="modal-title" style="font-size:23px;">太棒啦！积木拼好啦！</h2>
-      <p id="celebrateSub" style="margin:0;font-size:15px;font-weight:700;color:var(--ink-sub);"></p>
+      <div id="winStamps"></div><b id="stampMsg"></b><p id="celebrateSub" style="margin:0;font-size:15px;font-weight:700;color:var(--ink-sub);"></p>
       <div class="modal-actions-row" style="width:100%;">
         <button id="btnCelebrateChest" class="brick-btn brick-gold" type="button">🎁 看宝箱</button>
         <button id="btnNextRound" class="brick-btn brick-primary" type="button">再玩一轮 ▶</button>
@@ -3346,7 +3386,7 @@
       <div style="font-size:56px;line-height:1;">🧱💥</div>
       <h2 id="failTitle" class="modal-title" style="font-size:22px;">哎呀，积木塔塌啦！</h2>
       <p id="failSub" style="margin:0;font-size:15px;font-weight:700;color:var(--ink-sub);line-height:1.55;"></p>
-      <button id="btnRetryChallenge" class="brick-btn brick-orange start-cta" type="button" style="height:52px;font-size:18px;">💪 重新开始挑战</button>
+      <button id="endFail" class="parent-link-btn">回小岛休息</button><button id="btnRetryChallenge" class="brick-btn brick-orange start-cta" type="button" style="height:52px;font-size:18px;">💪 重新开始挑战</button>
     </div>
   </div>
 
@@ -3386,11 +3426,13 @@
     </div>
   </div>
 
+  <script src="./assets/island/cues.js"></script>
+  <script src="./assets/island.js"></script>
+  <script src="./assets/family.js"></script>
   <script>
     /* =========================================================================
        1. EXTENSIBLE CONFIGURATION & DATA LAYER
        -------------------------------------------------------------------------
-       - 调整兑换门槛：直接修改 STARS_PER_COIN（默认 10 颗星 = 1 枚实体金币）
        - 新增中文 #20+ 核心字：
            1) 在 DEFAULT_GAME_DATA.zh.groups 追加分组（或并入已有分组）
            2) 在 DEFAULT_GAME_DATA.zh.chars 追加字项：
@@ -3403,32 +3445,32 @@
                 story: 'The bright yellow ____ shines in the sky!',
                 letter: { mask: 's_n', missing: 'u', choices: ['u', 'a', 'o'] } }
        - 外部 JSON 托管：
-           如果在同目录放置 flashcards.json（结构同 DEFAULT_GAME_DATA，可选带 starsPerCoin），
+           如果在同目录放置 flashcards.json（结构同 DEFAULT_GAME_DATA），
            托管在 GitHub Pages（HTTP/HTTPS）时会自动异步加载并热替换；离线 file:// 或 404 时静默回退内置数据。
        ========================================================================= */
 
-    const STARS_PER_COIN = 10;
+
     const DIFFICULTY_CONFIG = {
-      normal: { blocks: 5, maxMistakes: Infinity },
-      hard: { blocks: 10, maxMistakes: 5 }
+      normal: { blocks: 6, maxMistakes: Infinity },
+      hard: { blocks: 6, maxMistakes: 3 }
     };
     const BATTLE_CONFIG = {
-      monsterMaxHp: 10,
+      monsterMaxHp: 12,
       heroMaxHp: 3,
       winStars: 6,
       flawlessBonus: 2
     };
     const RACE_CONFIG = {
-      trackSteps: 8,
+      trackSteps: 6,
       normalStep: 1,
-      nitroStep: 2,
+      nitroStep: 1,
       rivalWrongStep: 2,
-      winStars: 5,
+      winStars: 6,
       flawlessBonus: 2
     };
     const MINE_CONFIG = {
       totalLayers: 6,
-      maxPickaxe: 4,
+      get maxPickaxe(){return isHardMode()?3:4},
       winStars: 6,
       flawlessBonus: 2
     };
@@ -3465,13 +3507,13 @@
     const STORAGE_KEY = 'voxel_flashcard_arcade_v1';
     const STORAGE_KEY_TEST = 'voxel_flashcard_arcade_test_v1';
     const ACTIVE_PROFILE_KEY = 'voxel_flashcard_arcade_profile_v1';
-    /* One-time epoch marker: automatically clears pre-launch test scores once on first reload, then persists forever */
+    /* Keep existing profile keys and save format across PWA updates. */
     const CLEAR_TEST_EPOCH = '2026-12-27-clear-test-v1';
     const EXTERNAL_DATA_URL = './flashcards.json';
     const NOTION_PROGRESS_URL = './notion-learned.json';
 
     const DEFAULT_GAME_DATA = {
-      starsPerCoin: STARS_PER_COIN,
+
       /* 最近一次同步 Notion「Learning Resources｜学习资源」的时间快照 */
       notionSyncMeta: {
         updatedAt: '2026-12-27',
@@ -4012,6 +4054,7 @@
     const DEFAULT_STORE = {
       resetEpoch: CLEAR_TEST_EPOCH,
       stars: 0,
+      stamps: stampState(),
       coins: 0,
       logs: [],
       mistakes: {},
@@ -4035,16 +4078,14 @@
       prefs: {
         lang: 'zh',
         gameType: 'build',   // build (🧱 搭积木) | battle (👾 打怪兽) | race (🏎️ 极速赛车) | mine (⛏️ 矿洞寻宝)
-        difficulty: 'normal', // normal (5块无限试) | hard (10块5颗心+形近字)
+        difficulty: 'normal', // six questions, three misses end a pro game
         zhMode: 'mix',       // 默认混合闯关 (mix | find | listen | build | phrase3)
         enMode: 'mix',       // 默认混合闯关 (mix | listen | story | letter | phonics)
-        includeAdvancedInMix: false, // 混合关默认不塞入三字词/首音，按需在设置开启
         arcadeV2Migrated: true,
         zhGroup: 'learned',  // 默认优先复习 Notion 中已勾选「已学习」的字
         enGroup: 'learned',  // 默认优先复习 Notion 中已勾选「已学习」的主题
         redHint: true,       // 中文：红字提示 / 纯黑挑战
         zhWordMode: false,   // 中文听音拍：单字模式 / 词语迁移
-        enImageMode: true,   // 英文：图文模式 / 纯词进阶
         enShowZh: false,     // 英文：中文释义开关（默认关闭）
         muted: false
       }
@@ -4084,23 +4125,13 @@
         if (!parsed.prefs || !parsed.prefs.gameType) {
           mergedPrefs.gameType = (parsed.prefs && parsed.prefs.scene === 'battle') ? 'battle' : 'build';
         }
-        if (!['build', 'battle', 'race', 'mine'].includes(mergedPrefs.gameType)) {
+        if (!['build', 'battle', 'race', 'mine', 'rescue'].includes(mergedPrefs.gameType)) {
           mergedPrefs.gameType = 'build';
         }
         if (!parsed.prefs || !parsed.prefs.arcadeV2Migrated) {
           mergedPrefs.zhMode = 'mix';
           mergedPrefs.enMode = 'mix';
           mergedPrefs.arcadeV2Migrated = true;
-        }
-
-        /* One-time clean wipe of today's pre-launch test score on Kid profile (runs once, never again) */
-        if (profile === 'kid' && parsed.resetEpoch !== CLEAR_TEST_EPOCH) {
-          const fresh = structuredCloneFallback(DEFAULT_STORE);
-          fresh.resetEpoch = CLEAR_TEST_EPOCH;
-          fresh.prefs = mergedPrefs;
-          fresh.cachedNotionProgress = parsed.cachedNotionProgress || null;
-          window.localStorage.setItem(storageKey, JSON.stringify(fresh));
-          return fresh;
         }
 
         const rawUnlocked = Array.isArray(parsed.unlockedBuilds) ? parsed.unlockedBuilds : [];
@@ -4114,6 +4145,7 @@
         }
         return {
           resetEpoch: CLEAR_TEST_EPOCH,
+          stamps: stampState(parsed.stamps),
           stars: typeof parsed.stars === 'number' && parsed.stars >= 0 ? Math.floor(parsed.stars) : 0,
           coins: typeof parsed.coins === 'number' && parsed.coins >= 0 ? Math.floor(parsed.coins) : 0,
           logs: Array.isArray(parsed.logs) ? parsed.logs.slice(0, 10) : [],
@@ -4162,6 +4194,11 @@
       const loaded = loadStore(next);
       Object.keys(store).forEach(k => delete store[k]);
       Object.assign(store, loaded);
+      resetLanguageRounds();
+      family.reset();
+      session.buildId=pickNextBuildId();
+      session.battle.monsterId=pickNextMonsterId();
+      session.mine.gemId=pickNextGemId();
       /* Keep current active game tab & language smoothly synced on switch */
       session.roundIndex = 0;
       session.lives = getMaxMistakes();
@@ -4198,9 +4235,12 @@
       const clean = structuredCloneFallback(DEFAULT_STORE);
       clean.resetEpoch = CLEAR_TEST_EPOCH;
       clean.prefs = preservedPrefs;
+      clean.prefs.writeMastery=false;
       clean.cachedNotionProgress = preservedNotion;
       Object.keys(store).forEach(k => delete store[k]);
       Object.assign(store, clean);
+      resetLanguageRounds();
+      family.reset();
       saveStore();
 
       session.roundIndex = 0;
@@ -4218,6 +4258,7 @@
       renderMineArena();
       renderParentSettings();
       renderChestModal(false);
+      nextQuestion(false);
     }
 
     function structuredCloneFallback(obj) {
@@ -4228,7 +4269,9 @@
 
     /* Session Runtime State */
     const session = {
+      budgets:{},
       started: false,
+      rescue:{step:0, buddy:null, route:null},
       roundIndex: 0,            // completed blocks in current build set (0..5 or 0..10)
       lives: DIFFICULTY_CONFIG.hard.maxMistakes,
       usedIds: new Set(),       // avoid repeating same word within a set
@@ -4315,7 +4358,7 @@
           osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), now + duration);
         }
         gain.gain.setValueAtTime(0.001, now);
-        gain.gain.linearRampToValueAtTime(gainPeak, now + 0.012);
+        gain.gain.linearRampToValueAtTime(gainPeak * 0.38, now + 0.012);
         gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
         osc.connect(gain);
         gain.connect(c.destination);
@@ -4324,6 +4367,7 @@
       }
 
       return {
+        ensureCtx,
         unlock() {
           const c = ensureCtx();
           if (!c) return;
@@ -4522,8 +4566,15 @@
         if (btn) btn.classList.toggle('speaking', active);
       }
 
-      function speak(text, lang, onDone) {
+      function speak(text, lang, onDone, systemOnly=false) {
+        const key=soundKey(text,lang);
+        if(!systemOnly && key && !store.prefs.muted){
+          cue(key,onDone,()=>speak(text,lang,onDone,true));
+          return;
+        }
+        stopCue();
         if (!text || store.prefs.muted || !('speechSynthesis' in window)) {
+          if(session.currentQ?.speakText===text)audibleHint();
           if (onDone) onDone();
           return;
         }
@@ -4543,7 +4594,7 @@
             if (voice) utter.voice = voice;
             utter.onstart = () => setSpeakingUI(true);
             utter.onend = () => { setSpeakingUI(false); if (onDone) onDone(); };
-            utter.onerror = () => { setSpeakingUI(false); if (onDone) onDone(); };
+            utter.onerror = ev => { if(!['canceled','interrupted'].includes(ev.error)&&session.currentQ?.speakText===text)audibleHint(); setSpeakingUI(false); if (onDone) onDone(); };
             window.speechSynthesis.speak(utter);
           } catch (e) {
             setSpeakingUI(false);
@@ -4553,6 +4604,7 @@
       }
 
       function stop() {
+        stopCue();
         clearTimeout(speakTimer);
         setSpeakingUI(false);
         try {
@@ -5044,31 +5096,18 @@
       return VOXEL_BUILDS.find(b => b.id === buildId) || VOXEL_BUILDS[0];
     }
 
-    function pickNextBuildId(excludeId = null) {
+    function pickNextBuildId(excludeId = null, style = null) {
       const now = Date.now();
       if (!store.buildHistory || typeof store.buildHistory !== 'object') {
         store.buildHistory = {};
       }
       const excludeTheme = excludeId ? getBuildById(excludeId).themeId : null;
 
-      /* 1. 优先从近 7 天内完全未出现过的 42 款立体模型中随机抽选（且避免连续同主题） */
-      let pool = VOXEL_BUILDS.filter(b =>
-        b.id !== excludeId &&
-        b.themeId !== excludeTheme &&
-        (!store.buildHistory[b.id] || (now - store.buildHistory[b.id]) >= BUILD_NO_REPEAT_MS)
-      );
-      if (!pool.length) {
-        pool = VOXEL_BUILDS.filter(b =>
-          b.id !== excludeId && (!store.buildHistory[b.id] || (now - store.buildHistory[b.id]) >= BUILD_NO_REPEAT_MS)
-        );
-      }
-      /* 2. 若一周内已玩超 42 轮，则从间隔最久的 6 款不同主题中随机抽选 */
-      if (!pool.length) {
-        const sorted = VOXEL_BUILDS
-          .filter(b => b.id !== excludeId && b.themeId !== excludeTheme)
-          .sort((a, b) => (store.buildHistory[a.id] || 0) - (store.buildHistory[b.id] || 0));
-        pool = sorted.slice(0, Math.min(6, sorted.length));
-      }
+      const group=VOXEL_BUILDS.filter(b=>!style||b.style===style);
+      const locked=group.filter(b=>!store.unlockedBuilds.includes(b.id));
+      const source=locked.length?locked:group;
+      const fresh=source.filter(b=>b.themeId!==excludeTheme && now-(store.buildHistory[b.id]||0)>=BUILD_NO_REPEAT_MS);
+      const pool = fresh.length ? fresh : source;
       const chosen = pool[Math.floor(Math.random() * pool.length)] || VOXEL_BUILDS[0];
       store.buildHistory[chosen.id] = now;
       saveStore();
@@ -5076,6 +5115,8 @@
     }
 
     function renderSpriteStage(spriteKey, fallbackSvg, opts = {}) {
+      const art=artForSprite(spriteKey);
+      if(art)return islandSprite(art,opts);
       if (!hasSpriteAsset(spriteKey)) {
         return fallbackSvg;
       }
@@ -5111,6 +5152,9 @@
     }
 
     function renderVoxelBuildSvg(buildId, completedBlocks, totalBlocks = 5) {
+      const art=artForSprite('build_'+buildId);
+      if(art)return islandSprite(art,{progress:completedBlocks/totalBlocks});
+
       const build = getBuildById(buildId);
       const layerProgress = totalBlocks > 0 ? (completedBlocks / totalBlocks) * 5 : 0;
       let inner = `<g style="opacity:${completedBlocks > 0 ? 1 : 0.35};">${renderBasePlatform(build.style)}</g>`;
@@ -5159,7 +5203,7 @@
 
     const MONSTER_SPECIES = [
       {
-        speciesId: 'creeper', zhName: '🟩 苦力怕小炸弹', enName: '🟩 Blocky Creeper', sfx: 'dino',
+        speciesId: 'creeper', zhName: '🟩 河豚小炸弹', enName: '🟩 Puffer Pop', sfx: 'dino',
         boxes: [
           [26,76,18,17,'green2'],[54,76,18,17,'green2'],
           [32,44,34,34,'green'],
@@ -5189,7 +5233,7 @@
         ]
       },
       {
-        speciesId: 'enderman', zhName: '🟣 末影高个子', enName: '🟣 Tall Shadow', sfx: 'ufo',
+        speciesId: 'enderman', zhName: '🟣 星夜小法师', enName: '🟣 Night Wizard', sfx: 'ufo',
         boxes: [
           [34,64,10,29,'black'],[56,64,10,29,'black'],
           [32,38,36,28,'black'],[18,42,10,36,'black'],[72,42,10,36,'black'],
@@ -5325,6 +5369,12 @@
         store.monsterHistory = {};
       }
       const excludeSpecies = excludeId ? getMonsterById(excludeId).speciesId : null;
+      const locked=VOXEL_MONSTERS.filter(m=>!store.defeatedMonsters.includes(m.id));
+      if(locked.length){
+        const alt=locked.filter(m=>m.speciesId!==excludeSpecies);
+        const chosen=shuffle(alt.length?alt:locked)[0];
+        store.monsterHistory[chosen.id]=now;saveStore();return chosen.id;
+      }
       let pool = VOXEL_MONSTERS.filter(m =>
         m.id !== excludeId &&
         m.speciesId !== excludeSpecies &&
@@ -5370,7 +5420,14 @@
       { id: 'cyber-drift', zhName: '🟣 幻影漂移王', enName: '🟣 Cyber Drift', color: 'purple', trim: 'cyan', nitro1: '#a855f7', nitro2: '#22d3ee' },
       { id: 'golden-gt', zhName: '🏆 黄金超跑', enName: '🏆 Golden Racer', color: 'gold', trim: 'red', nitro1: '#f59e0b', nitro2: '#fef9c3' },
       { id: 'dino-buggy', zhName: '🦖 恐龙冲锋车', enName: '🦖 Dino Buggy', color: 'green2', trim: 'orange', nitro1: '#16a34a', nitro2: '#f97316' },
-      { id: 'space-rover', zhName: '🚀 星际探月车', enName: '🚀 Lunar Racer', color: 'white', trim: 'sky', nitro1: '#0ea5e9', nitro2: '#e0f2fe' }
+      { id: 'space-rover', zhName: '🚀 星际探月车', enName: '🚀 Lunar Racer', color: 'white', trim: 'sky', nitro1: '#0ea5e9', nitro2: '#e0f2fe' },
+      { id: 'shark-jet', zhName: '🦈 深海鲨鱼号', enName: 'Shark Jet', color: 'cyan', trim: 'ice', nitro1: '#2dd4bf', nitro2: '#cffafe' },
+      { id: 'phoenix', zhName: '🔥 赤焰凤凰', enName: 'Phoenix Racer', color: 'red', trim: 'gold', nitro1: '#ff5500', nitro2: '#fde68a' },
+      { id: 'bullet-express', zhName: '🚄 磁悬浮快车', enName: 'Maglev Express', color: 'green', trim: 'white', nitro1: '#14b8a6', nitro2: '#ccfbf1' },
+      { id: 'night-panther', zhName: '🐾 暗夜黑豹', enName: 'Night Panther', color: 'black', trim: 'cyan', nitro1: '#0ea5e9', nitro2: '#e0f2fe' },
+      { id: 'excavator', zhName: '🚜 巨铲工程车', enName: 'Mega Digger', color: 'yellow', trim: 'black', nitro1: '#eab308', nitro2: '#ffedd5' },
+      { id: 'ice-rally', zhName: '❄️ 破冰先锋', enName: 'Ice Rally', color: 'sky', trim: 'white', nitro1: '#38bdf8', nitro2: '#e0f2fe' },
+      { id: 'jade-dragon', zhName: '🐉 金角青龙', enName: 'Jade Dragon', color: 'green', trim: 'gold', nitro1: '#16a34a', nitro2: '#fef9c3' }
     ];
 
     function getCarById(carId) {
@@ -5430,7 +5487,14 @@
       { id: 'amethyst-cluster', zhName: '🔮 紫水晶晶簇', enName: '🔮 Amethyst Geode', color: 'purple', accent: 'pink', icon: '🔮', fxMain: '#9333ea', fxSub: '#f3e8ff', fxSoft: '#faf5ff', swordKey: 'purple' },
       { id: 'amber-fossil', zhName: '🦴 琥珀恐龙蛋', enName: '🦴 Amber Fossil', color: 'orange', accent: 'yellow', icon: '🦴', fxMain: '#ea580c', fxSub: '#ffedd5', fxSoft: '#fff7ed', swordKey: 'orange' },
       { id: 'treasure-chest', zhName: '🧰 黄金大宝箱', enName: '🧰 Gold Chest', color: 'brown', accent: 'gold', icon: '🧰', fxMain: '#f59e0b', fxSub: '#fef08a', fxSoft: '#fffbeb', swordKey: 'gold' },
-      { id: 'nether-star', zhName: '🌟 矿洞星辰核', enName: '🌟 Star Core', color: 'yellow', accent: 'cyan', icon: '🌟', fxMain: '#0ea5e9', fxSub: '#fef08a', fxSoft: '#f0f9ff', swordKey: 'sky' }
+      { id: 'nether-star', zhName: '🌟 矿洞星辰核', enName: '🌟 Star Core', color: 'yellow', accent: 'cyan', icon: '🌟', fxMain: '#0ea5e9', fxSub: '#fef08a', fxSoft: '#f0f9ff', swordKey: 'sky' },
+      { id: 'sea-pearl', zhName: '🦪 深海珍珠', enName: 'Ocean Pearl', icon: '🦪', color: 'pink', accent: 'cyan', fxMain: '#f472b6', fxSub: '#fbcfe8', fxSoft: '#fdf2f8', swordKey: 'pink' },
+      { id: 'moon-sapphire', zhName: '🌙 月牙蓝宝石', enName: 'Moon Sapphire', icon: '🌙', color: 'blue', accent: 'gold', fxMain: '#2563eb', fxSub: '#bfdbfe', fxSoft: '#eff6ff', swordKey: 'blue' },
+      { id: 'phoenix-plume', zhName: '🪶 凤凰金羽', enName: 'Phoenix Feather', icon: '🪶', color: 'orange', accent: 'red', fxMain: '#ea580c', fxSub: '#fca5a5', fxSoft: '#fff1f2', swordKey: 'orange' },
+      { id: 'dragon-egg', zhName: '🐲 翡翠龙蛋', enName: 'Dragon Egg', icon: '🐲', color: 'green', accent: 'gold', fxMain: '#059669', fxSub: '#a7f3d0', fxSoft: '#ecfdf5', swordKey: 'green' },
+      { id: 'compass', zhName: '🧭 航海金罗盘', enName: 'Gold Compass', icon: '🧭', color: 'gold', accent: 'blue', fxMain: '#eab308', fxSub: '#fef08a', fxSoft: '#fefce8', swordKey: 'gold' },
+      { id: 'ice-hourglass', zhName: '⌛ 冰晶沙漏', enName: 'Ice Hourglass', icon: '⌛', color: 'ice', accent: 'sky', fxMain: '#0891b2', fxSub: '#a5f3fc', fxSoft: '#ecfeff', swordKey: 'ice' },
+      { id: 'star-wand', zhName: '🪄 紫晶星杖', enName: 'Crystal Scepter', icon: '🪄', color: 'purple', accent: 'gold', fxMain: '#9333ea', fxSub: '#d8b4fe', fxSoft: '#faf5ff', swordKey: 'purple' }
     ];
 
     function getActiveGemEnchant() {
@@ -5461,11 +5525,10 @@
     function pickNextGemId(excludeId = null) {
       const now = Date.now();
       if (!store.gemHistory || typeof store.gemHistory !== 'object') store.gemHistory = {};
-      let pool = VOXEL_GEMS.filter(g => g.id !== excludeId && (!store.gemHistory[g.id] || (now - store.gemHistory[g.id]) >= BUILD_NO_REPEAT_MS));
-      if (!pool.length) {
-        const sorted = VOXEL_GEMS.filter(g => g.id !== excludeId).sort((a, b) => (store.gemHistory[a.id] || 0) - (store.gemHistory[b.id] || 0));
-        pool = sorted.slice(0, Math.min(3, sorted.length));
-      }
+      const newItems=VOXEL_GEMS.filter(g=>!store.unlockedGems.includes(g.id));
+      const candidates=newItems.length?newItems:VOXEL_GEMS;
+      const fresh=candidates.filter(g=>g.id!==excludeId&&now-(store.gemHistory[g.id]||0)>=BUILD_NO_REPEAT_MS);
+      const pool=fresh.length?fresh:candidates;
       const chosen = pool[Math.floor(Math.random() * pool.length)] || VOXEL_GEMS[0];
       store.gemHistory[chosen.id] = now;
       saveStore();
@@ -5514,7 +5577,7 @@
 
     function getCurrentRoundStepNum() {
       const g = getGameType();
-      return g === 'battle' ? session.battle.qCount
+      return g === 'rescue' ? session.rescue.step : g === 'battle' ? session.battle.qCount
         : (g === 'race' ? session.race.qCount
         : (g === 'mine' ? session.mine.qCount : session.roundIndex));
     }
@@ -5624,15 +5687,6 @@
       return `${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
     }
 
-    function getStarsPerCoin() {
-      return typeof GAME_DATA.starsPerCoin === 'number' && GAME_DATA.starsPerCoin > 0
-        ? GAME_DATA.starsPerCoin
-        : STARS_PER_COIN;
-    }
-
-    /* =========================================================================
-       8. QUESTION GENERATORS (Chinese 3+Mix, English 3+Mix)
-       ========================================================================= */
     function getActiveZhPool() {
       const grp = store.prefs.zhGroup;
       if (grp === 'all') return GAME_DATA.zh.chars;
@@ -5657,8 +5711,8 @@
 
     function generateZhQuestion(subMode) {
       const pool = getActiveZhPool();
-      const target = pickWeightedItem(pool);
-      const allChars = GAME_DATA.zh.chars;
+      const target = subMode==='phrase3'?null:pickWeightedItem(pool);
+      const allChars = pool.length>=4 ? pool : GAME_DATA.zh.chars;
 
       if (subMode === 'find') {
         /* 3×3 九宫格：3 块相同目标核心字 + 6 块干扰字（进阶模式自动混入 2 个形近易混字狙击！） */
@@ -5823,7 +5877,7 @@
 
       if (subMode === 'listen') {
         const target = pickWeightedItem(pool);
-        const others = shuffle(allWords.filter(w => w.id !== target.id)).slice(0, 3);
+        const others = preferredOthers(pool,allWords,target,3);
         const choices = shuffle([target, ...others]).map(w => ({
           ...w,
           isAnswer: w.id === target.id
@@ -5840,7 +5894,7 @@
 
       if (subMode === 'story') {
         const target = pickWeightedItem(pool);
-        const others = shuffle(allWords.filter(w => w.id !== target.id)).slice(0, 2);
+        const others = preferredOthers(pool,allWords,target,2);
         const choices = shuffle([target, ...others]).map(w => ({
           ...w,
           isAnswer: w.id === target.id
@@ -5931,50 +5985,36 @@
       session.wrongStreak = 0;
 
       const lang = store.prefs.lang;
-      const g = getGameType();
-      const stepNum = g === 'battle' ? session.battle.qCount
-        : (g === 'race' ? session.race.qCount
-        : (g === 'mine' ? session.mine.qCount : session.roundIndex));
-      if (lang === 'zh') {
-        let mode = store.prefs.zhMode;
-        if (mode === 'mix') {
-          const cycle = store.prefs.includeAdvancedInMix
-            ? ['find', 'listen', 'build', 'phrase3']
-            : ['find', 'listen', 'build'];
-          mode = cycle[stepNum % cycle.length];
-        }
-        session.currentQ = generateZhQuestion(mode);
-      } else {
-        let mode = store.prefs.enMode;
-        if (mode === 'mix') {
-          const cycle = store.prefs.includeAdvancedInMix
-            ? ['listen', 'story', 'letter', 'phonics']
-            : ['listen', 'story', 'letter'];
-          mode = cycle[stepNum % cycle.length];
-        }
-        session.currentQ = generateEnQuestion(mode);
-      }
+      const stepNum=getCurrentRoundStepNum();
+      const format=store.prefs[lang+'Mode'];
+      const modes=Object.keys(formats[lang]).slice(1);
+      const mode=format==='mix'?modes[stepNum%6]:format;
+      session.currentQ=mode==='order'||mode==='pair'?bonusQuestion(mode):
+        lang==='zh'?generateZhQuestion(mode):generateEnQuestion(mode);
+      showChallenge();
 
       renderProgressAndTower();
       renderBattleArena();
       renderRaceArena();
       renderMineArena();
       renderQuestion();
+      if(store.prefs.muted)audibleHint();
 
-      if (autoSpeak && session.started) {
+      paintRescue();
+      if (autoSpeak && session.started && !rescueSetup()) {
         SpeechFX.speak(session.currentQ.speakText, lang);
       }
     }
 
     /* =========================================================================
-       9. UI RENDERING (Top Controls, 4 Game Tabs, Prompt, Core Board)
+       9. UI RENDERING (Top Controls, 5 Game Tabs, Prompt, Core Board)
        ========================================================================= */
     function getQModeLabel(lang) {
       if (lang === 'zh') {
-        const map = { mix: '🎲 混合出题', find: '🧱 找积木', listen: '👂 听音拍', build: '🧩 拼词语', phrase3: '✨ 三字词' };
+        const map = { pair:'听音二选一',order:'按顺序组词',mix: '🎲 混合出题', find: '🧱 找积木', listen: '👂 听音拍', build: '🧩 拼词语', phrase3: '✨ 三字词' };
         return map[store.prefs.zhMode] || '🎲 混合出题';
       }
-      const map = { mix: '🎲 Mix Mode', listen: '👂 Listen', story: '📖 Story', letter: '🔤 Letters', phonics: '🎵 Phonics' };
+      const map = { pair:'Listen & choose',order:'Spell the word',mix: '🎲 Mix Mode', listen: '👂 Listen', story: '📖 Story', letter: '🔤 Letters', phonics: '🎵 Phonics' };
       return map[store.prefs.enMode] || '🎲 Mix Mode';
     }
 
@@ -6007,7 +6047,8 @@
       /* Star chest counter */
       document.getElementById('starCountText').textContent = store.stars;
       const chestBtn = document.getElementById('btnChest');
-      chestBtn.classList.toggle('can-redeem', store.stars >= getStarsPerCoin());
+      chestBtn.classList.toggle('can-redeem', store.stamps.pending>0);
+      paintStamps();paintRescue();showChallenge();
 
       /* Mute button */
       const btnMute = document.getElementById('btnMute');
@@ -6019,7 +6060,7 @@
 
       /* Quick Question-Mode chip */
       const qChip = document.getElementById('btnQModeQuick');
-      if (qChip) qChip.textContent = getQModeLabel(lang);
+      if (qChip) qChip.title = getQModeLabel(lang);
 
       /* Group Filter Strip (with dynamic live counts for 已学习) */
       const groupStrip = document.getElementById('groupStrip');
@@ -6041,42 +6082,16 @@
 
       /* 4 Chunky Arcade Game Type Tabs */
       const gameTabs = document.getElementById('gameTabs');
-      const tabs = lang === 'zh'
-        ? [
-            { id: 'build', label: '🧱 搭积木' },
-            { id: 'battle', label: '👾 打怪兽' },
-            { id: 'race', label: '🏎️ 极速赛车' },
-            { id: 'mine', label: '⛏️ 矿洞寻宝' }
-          ]
-        : [
-            { id: 'build', label: '🧱 Build' },
-            { id: 'battle', label: '👾 Battle' },
-            { id: 'race', label: '🏎️ Race' },
-            { id: 'mine', label: '⛏️ Mine' }
-          ];
-      gameTabs.innerHTML = tabs.map(t => `
-        <button class="brick-btn game-tab ${t.id === g ? 'active' : ''}" type="button" data-game="${t.id}">
-          ${t.label}
-        </button>
-      `).join('');
+      const tabs = [
+        ['build','搭建','Build',tile('friends',8)],
+        ['battle','对战','Battle',tile('heroes',heroIndex())],
+        ['race','赛车','Race',tile('cars',0)],
+        ['mine','挖矿','Mine',tile('friends',7)],
+        ['rescue','救援','Rescue',tile('rescue',0)]
+      ];
+      gameTabs.innerHTML=tabs.map(([id,zh,en,icon])=>`<button class="brick-btn game-tab ${id===g?'active':''}" data-game="${id}">${icon}${label(zh,en)}</button>`).join('');
 
-      /* Start Gate description reflects current game */
-      const startDesc = document.getElementById('startDescText');
-      if (startDesc) {
-        if (g === 'battle') {
-          startDesc.innerHTML = '点一下大积木按钮出发，开启清晰朗读与战斗音效！<br/>勇者打怪兽：连对升级普攻 → 小招 → 大招，打败怪兽赢星星！';
-        } else if (g === 'race') {
-          startDesc.innerHTML = '点一下大积木按钮出发，开启清晰朗读与引擎音效！<br/>极速赛车：连对开启氮气喷火冲刺 8 格，赢取立体酷炫赛车！';
-        } else if (g === 'mine') {
-          startDesc.innerHTML = '点一下大积木按钮出发，开启清晰朗读与挖矿音效！<br/>矿洞寻宝：一路挖穿 6 层地下矿脉，开启神秘钻石宝藏！';
-        } else {
-          startDesc.innerHTML = isHardMode()
-            ? '点一下大积木按钮出发，开启清晰朗读与积木音效！<br/>当前为进阶挑战：拼满 10 块赢 10 ★，共 5 次失误机会！'
-            : '点一下大积木按钮出发，开启清晰朗读与积木音效！<br/>每闯 5 关建好一座立体乐高或方块世界模型并解锁宝箱。';
-        }
-      }
-
-      /* Compact Parent Status Badges + Sandbox Indicator + 1-Tap 86-Item Museum Shortcut */
+      /* Compact Parent Status Badges + Sandbox Indicator + 1-Tap 100-Item Museum Shortcut */
       const badges = document.getElementById('statusBadges');
       const museumChip = `<button type="button" class="museum-mini-trigger" data-open-museum="1">🏛️ ${getTotalMuseumUnlocked()}/${getTotalMuseumItems()}</button>`;
       const testBadge = isTestProfile()
@@ -6100,7 +6115,7 @@
         const list = [];
         if (testBadge) list.push(testBadge);
         if (isHardMode()) list.push('<span class="status-pill pro">PRO</span>');
-        list.push(store.prefs.enImageMode
+        list.push(!isHardMode()
           ? '<span class="status-pill">图文</span>'
           : '<span class="status-pill dark">纯词</span>');
         if (store.prefs.enShowZh) {
@@ -6112,13 +6127,14 @@
     }
 
     function getStyleLabel(style, lang) {
-      if (lang === 'zh') return style === 'lego' ? '🧱 乐高版' : '🟩 方块版';
-      return style === 'lego' ? '🧱 Lego 3D' : '🟩 Block 3D';
+      if (lang === 'zh') return style === 'lego' ? '🧱 拼装版' : '🟩 像素版';
+      return style === 'lego' ? '🧱 Studs' : '🟩 Voxel';
     }
 
     function renderProgressAndTower() {
       const hard = isHardMode();
       const totalBlocks = getTargetBlocks();
+      el('btnPlan').hidden=!!session.roundIndex;
       const track = document.getElementById('progressTrack');
       track.classList.toggle('is-hard', hard);
       let html = '';
@@ -6144,7 +6160,7 @@
             return `<span class="heart-pip ${alive ? '' : 'lost'}">${alive ? '❤️' : '🤍'}</span>`;
           }).join('');
           document.getElementById('heartsRewardTag').textContent =
-            store.prefs.lang === 'zh' ? '通关 +10 ★' : 'Win +10 ★';
+            store.prefs.lang === 'zh' ? '通关 +6 ★' : 'Win +6 ★';
         }
       }
 
@@ -6207,7 +6223,8 @@
 
       const enchant = getActiveGemEnchant();
       const heroBox = document.getElementById('heroSvgWrap');
-      heroBox.innerHTML = renderHeroSvg(monster.style, b.combo);
+      heroBox.innerHTML = tile('heroes',heroIndex());
+      el('btnHero').textContent=label('换英雄','Hero')+' ↻';
       heroBox.classList.toggle('ult-ready', b.combo >= 2);
       heroBox.classList.toggle('gem-enchanted', Boolean(enchant));
       if (enchant) {
@@ -6593,7 +6610,7 @@
       if (vaultIcon) {
         vaultIcon.innerHTML = m.depth >= MINE_CONFIG.totalLayers
           ? renderGemSvg(m.gemId, true)
-          : renderGemSvg('mystery-box', true);
+          : (m.depth?islandSprite(artForSprite('gem_'+m.gemId),{progress:m.depth/6}):renderGemSvg('mystery-box', true));
         vaultIcon.style.width = '38px';
         vaultIcon.style.height = '38px';
         vaultIcon.style.display = 'block';
@@ -6686,6 +6703,7 @@
       const boardEl = document.getElementById('boardStage');
       if (!q) return;
 
+      if(q.kind==='pair'||q.kind==='order'){renderBonus(q);return}
       /* ---------------- CHINESE: 1. 找积木 (3x3) ---------------- */
       if (q.kind === 'zh_find') {
         const colorCls = store.prefs.redHint ? 'is-red' : 'is-black';
@@ -6734,6 +6752,7 @@
           <div class="grid-2x2">
             ${q.choices.map((c, idx) => `
               <button class="choice-card" type="button" data-idx="${idx}">
+                ${!isHardMode()||q.hinted ? `<div class="zh-cue">${questionPicture(isWord ? {...c,lang:'zh'} : {...GAME_DATA.zh.chars.find(x=>x.char===c.text),lang:'zh'})}</div>`:''}
                 ${isWord
                   ? `<div class="card-zh-word">${formatZhWordHtml(c.text, c.coreChar)}</div>`
                   : `<div class="card-zh-single ${charColorCls}">${c.text}</div>`
@@ -6752,7 +6771,7 @@
           <div class="prompt-emoji">✨</div>
           <div class="prompt-text-wrap">
             <div class="prompt-main">拼出三字小短语</div>
-            <div class="prompt-sub">进阶挑战 · 听声音选积木</div>
+            <div class="prompt-sub">听声音，选出空缺的字</div>
           </div>
         `;
         const rowHtml = q.parts.map((ch, i) => {
@@ -6764,7 +6783,7 @@
         boardEl.innerHTML = `
           <div class="puzzle-layout">
             <div class="scene-box">
-              <div class="scene-big-emoji">${q.emoji}</div>
+              ${!isHardMode()||q.hinted?`<div class="scene-big-emoji">${questionPicture(q)}</div>`:''}
               <div class="scene-clue">${q.clue}</div>
               <div class="word-slot-row">${rowHtml}</div>
             </div>
@@ -6803,7 +6822,7 @@
         boardEl.innerHTML = `
           <div class="puzzle-layout">
             <div class="scene-box">
-              <div class="scene-big-emoji">${q.emoji}</div>
+              ${!isHardMode()||q.hinted?`<div class="scene-big-emoji">${questionPicture(q)}</div>`:''}
               <div class="scene-clue">${q.clue}</div>
               <div class="word-slot-row">${beforeHtml}${blankHtml}${afterHtml}</div>
             </div>
@@ -6821,8 +6840,8 @@
 
       /* ---------------- ENGLISH: 1. Listen & Tap (2x2) ---------------- */
       if (q.kind === 'en_listen') {
-        const showImg = store.prefs.enImageMode;
-        const showZh = store.prefs.enShowZh;
+        const showImg = !isHardMode() || q.hinted;
+        const showZh = !isHardMode() && store.prefs.enShowZh;
 
         promptEl.innerHTML = `
           <div class="prompt-emoji">🎧</div>
@@ -6836,7 +6855,7 @@
           <div class="grid-2x2">
             ${q.choices.map((c, idx) => `
               <button class="choice-card" type="button" data-idx="${idx}">
-                ${showImg ? `<div class="card-emoji">${c.emoji}</div>` : ''}
+                ${showImg ? `<div class="card-emoji">${picture(c.word,c.emoji)}</div>` : ''}
                 <div class="card-en-word ${showImg ? '' : 'pure-only'}">${c.word}</div>
                 ${showZh ? `<div class="card-gloss">${c.zh}</div>` : ''}
               </button>
@@ -6848,8 +6867,8 @@
 
       /* ---------------- ENGLISH: 2. Story Match (3 Choices) ---------------- */
       if (q.kind === 'en_story') {
-        const showImg = store.prefs.enImageMode;
-        const showZh = store.prefs.enShowZh;
+        const showImg = !isHardMode() || q.hinted;
+        const showZh = !isHardMode() && store.prefs.enShowZh;
         const sentenceHtml = q.storyTemplate.replace(
           '____',
           `<span id="enStoryBlank" class="story-blank-pill ${q.solved ? 'filled' : ''}">${q.solved ? q.answerWord : '?'}</span>`
@@ -6866,13 +6885,13 @@
         boardEl.innerHTML = `
           <div class="puzzle-layout">
             <div class="scene-box">
-              ${showImg ? `<div class="scene-big-emoji">${q.emoji}</div>` : ''}
+              ${showImg ? `<div class="scene-big-emoji">${questionPicture(q)}</div>` : ''}
               <div class="story-sentence">${sentenceHtml}</div>
             </div>
             <div class="tray-3">
               ${q.choices.map((c, idx) => `
                 <button class="brick-choice" type="button" data-idx="${idx}">
-                  ${showImg ? `<span class="story-pick-emoji">${c.emoji}</span>` : ''}
+                  ${showImg ? `<span class="story-pick-emoji">${picture(c.word,c.emoji)}</span>` : ''}
                   <span class="story-pick-word">${c.word}</span>
                   ${showZh ? `<span class="card-gloss">${c.zh}</span>` : ''}
                 </button>
@@ -6885,8 +6904,8 @@
 
       /* ---------------- ENGLISH: 3. Letter Blocks (Lowercase) ---------------- */
       if (q.kind === 'en_letter') {
-        const showImg = store.prefs.enImageMode;
-        const showZh = store.prefs.enShowZh;
+        const showImg = !isHardMode() || q.hinted;
+        const showZh = !isHardMode() && store.prefs.enShowZh;
 
         promptEl.innerHTML = `
           <div class="prompt-emoji">🔤</div>
@@ -6906,7 +6925,7 @@
         boardEl.innerHTML = `
           <div class="puzzle-layout">
             <div class="scene-box">
-              ${showImg ? `<div class="scene-big-emoji">${q.emoji}</div>` : ''}
+              ${showImg ? `<div class="scene-big-emoji">${questionPicture(q)}</div>` : ''}
               <div class="letter-word-row">${cellsHtml}</div>
               ${showZh ? `<div class="card-gloss" style="font-size:13px;">${q.zh}</div>` : ''}
             </div>
@@ -6924,8 +6943,8 @@
 
       /* ---------------- ENGLISH: 4. Phonics Initial Sound ---------------- */
       if (q.kind === 'en_phonics') {
-        const showImg = store.prefs.enImageMode;
-        const showZh = store.prefs.enShowZh;
+        const showImg = !isHardMode() || q.hinted;
+        const showZh = !isHardMode() && store.prefs.enShowZh;
         promptEl.innerHTML = `
           <div class="prompt-emoji">🎵</div>
           <div class="prompt-text-wrap">
@@ -6936,7 +6955,7 @@
         boardEl.innerHTML = `
           <div class="puzzle-layout">
             <div class="scene-box">
-              <div class="phonics-badge">${showImg ? q.emoji : '🔊'}</div>
+              <div class="phonics-badge">${showImg ? questionPicture(q) : '🔊'}</div>
               <div class="story-sentence">
                 <span id="enPhonicsBlank" class="letter-cell missing ${q.solved ? 'filled' : ''}" style="vertical-align:middle;">${q.solved ? q.missing : '?'}</span>
                 <span style="margin-left:8px;letter-spacing:2px;font-weight:900;font-size:28px;">${q.word.slice(1)}</span>
@@ -6979,86 +6998,58 @@
       setTimeout(() => star.remove(), 700);
     }
 
+
+    // V2 counts eligible completed rounds, never taps. Old parent confirmations
+    // remain valid, but pre-v2 streaks could include beginner answers.
+    const MASTERY_GOAL = 5;
     function recordMasteryResult(q, hadMistake) {
-      /* Parent test sandbox never records or modifies mastery progress */
-      if (isTestProfile() || !q || !q.itemId) return;
-      if (!store.masteryStats || typeof store.masteryStats !== 'object') store.masteryStats = {};
-      const st = store.masteryStats[q.itemId] || { streak: 0, cleanProofHits: 0, graduated: false, parentStatus: 'none' };
-      if (st.parentStatus === 'confirmed') return;
-      if (hadMistake) {
-        st.streak = 0;
-      } else {
-        st.streak = (st.streak || 0) + 1;
-        /* 脱色纯黑模式（中文）或纯词/故事/拼词（英文）计为独立迁移证据 */
-        const isCleanProof = q.lang === 'zh'
-          ? !store.prefs.redHint
-          : (!store.prefs.enImageMode || q.kind === 'en_story' || q.kind === 'en_letter' || q.kind === 'en_phonics');
-        if (isCleanProof) st.cleanProofHits = (st.cleanProofHits || 0) + 1;
-        if (st.streak >= 3 && st.cleanProofHits >= 1 && !st.graduated) {
-          st.graduated = true;
-          st.parentStatus = 'pending';
-          st.graduatedAt = formatTimestamp(new Date());
-        }
-      }
-      store.masteryStats[q.itemId] = st;
-      saveStore();
+      if (isTestProfile() || !isHardMode() || !q?.itemId) return;
+      const id=q.itemId;
+      if (store.masteryStats[id]?.parentStatus==='confirmed') return;
+      const proof=challenge().proof??={};
+      // An error outranks a hint, and a hint outranks any clean repeats.
+      if(hadMistake) {
+        proof[id]='miss';
+        delete store.masteryStats[id];
+        saveStore();
+      } else if((q.hinted||q.audioFallback) && proof[id]!=='miss') proof[id]='hint';
+      else proof[id]??='clean';
     }
 
-    function confirmMasteryItem(itemId) {
-      if (!itemId || isTestProfile()) return;
-      if (!store.masteryStats || typeof store.masteryStats !== 'object') store.masteryStats = {};
-      const st = store.masteryStats[itemId] || { streak: 3, cleanProofHits: 1, graduated: true };
-      st.graduated = true;
-      st.parentStatus = 'confirmed';
-      st.confirmedAt = formatTimestamp(new Date());
-      store.masteryStats[itemId] = st;
+    function finishMasteryRound() {
+      session.newMasters=[];
+      if(isTestProfile() || !isHardMode()) return;
+      const budget=challenge();
+      const proof=budget.proof||{};
+      budget.proof={};
+      const items=chinese()?GAME_DATA.zh.chars:GAME_DATA.en.words;
+      for(const [id,result] of Object.entries(proof)){
+        if(result!=='clean')continue;
+        const item=items.find(x=>x.id===id);
+        const old=store.masteryStats[id];
+        if(!item||item.mastered||old?.parentStatus==='confirmed')continue;
+        const streak=(old?.policy===2?old.streak:0)+1;
+        const entry=store.masteryStats[id]={policy:2,streak};
+        if(streak>=MASTERY_GOAL){
+          entry.parentStatus='confirmed';
+          entry.confirmedAt=formatTimestamp(new Date());
+          session.newMasters.push(item.char||item.word);
+        }
+      }
       saveStore();
     }
 
     function deferMasteryItem(itemId) {
       if (!itemId || isTestProfile()) return;
-      if (!store.masteryStats || typeof store.masteryStats !== 'object') store.masteryStats = {};
-      store.masteryStats[itemId] = { streak: 0, cleanProofHits: 0, graduated: false, parentStatus: 'none' };
+      delete store.masteryStats[itemId];
+      session.newMasters=[];
       saveStore();
     }
-
     function renderCelebrateMasteryBox() {
-      const box = document.getElementById('celebrateMasteryBox');
-      if (!box) return;
-      if (isTestProfile()) {
-        box.style.display = 'none';
-        box.innerHTML = '';
-        return;
-      }
-      const lang = store.prefs.lang;
-      const radar = getMasteryRadar(lang);
-      if (!radar.pending.length) {
-        box.style.display = 'none';
-        box.innerHTML = '';
-        return;
-      }
-      box.style.display = 'flex';
-      const title = lang === 'zh' ? '🎓 家长确认 · 候选「已掌握」' : '🎓 Parent Check · Ready to Master';
-      const note = lang === 'zh'
-        ? '仅本地暂存，不会自动写入远端；家长点两次确认即可记入清单'
-        : 'Local only — never auto-writes to Notion. Tap twice to confirm.';
-      const rows = radar.pending.slice(0, 4).map(item => `
-        <div class="mastery-row">
-          <span class="mastery-row-item">
-            <span>🎓 ${item.label}</span>
-            <span style="font-size:11px;font-weight:700;color:#15803d;">${lang === 'zh' ? '连对达标' : '3+ streak'}</span>
-          </span>
-          <span class="mastery-row-acts">
-            <button type="button" class="m-act-btn" data-mconfirm="${item.id}" data-armed="0">${lang === 'zh' ? '✅ 确认' : '✅ Confirm'}</button>
-            <button type="button" class="m-act-btn defer" data-mdefer="${item.id}">${lang === 'zh' ? '🔁 再练' : '🔁 Keep'}</button>
-          </span>
-        </div>
-      `).join('');
-      box.innerHTML = `
-        <div style="font-size:13px;font-weight:900;color:#14532d;">${title}</div>
-        <div style="font-size:11px;font-weight:700;color:#166534;">${note}</div>
-        ${rows}
-      `;
+      const box=el('celebrateMasteryBox');
+      const names=session.newMasters||[];
+      box.style.display=names.length&&!isTestProfile()?'flex':'none';
+      box.textContent=label('新掌握了 ','Mastered ')+names.join(' · ');
     }
 
     function applyWrongFeedback(btnEl) {
@@ -7070,7 +7061,14 @@
       session.wrongStreak += 1;
       recordMistake(session.currentQ.itemId);
       recordMasteryResult(session.currentQ, true);
+      if(isHardMode()){challengeMiss();return;}
 
+      if (isRescue()){
+        SoundFX.wrong();
+        if(session.wrongStreak>=2)highlightHintTarget();
+        SpeechFX.speak(session.currentQ.speakText,session.currentQ.lang);
+        return;
+      }
       /* --- Monster Battle Mode: Monster counterattacks (-1 HP) & resets combo --- */
       if (isBattleGame()) {
         session.battle.combo = 0;
@@ -7115,22 +7113,6 @@
           return;
         }
         SpeechFX.speak(session.currentQ.speakText, session.currentQ.lang);
-        return;
-      }
-
-      if (isHardMode()) {
-        session.lives = Math.max(0, session.lives - 1);
-        renderProgressAndTower();
-
-        if (session.lives <= 0) {
-          openFailModal();
-          return;
-        }
-        SoundFX.wrong();
-        /* 进阶挑战连错只重读语音，不直接闪烁泄题 */
-        if (session.wrongStreak >= 2) {
-          SpeechFX.speak(session.currentQ.speakText, session.currentQ.lang);
-        }
         return;
       }
 
@@ -7211,8 +7193,8 @@
       if (lang === 'zh') {
         document.getElementById('failTitle').textContent = '哎呀，积木塔塌啦！';
         document.getElementById('failSub').textContent = builtSoFar > 0
-          ? `刚才已经拼好了 ${builtSoFar} 块积木，很勇敢啦！5 次机会用完啦，深呼吸一下，我们从第 1 块重新挑战吧！`
-          : '5 次机会用完啦，没关系！深呼吸一下，我们从第 1 块重新开始挑战吧！';
+          ? `刚才已经拼好了 ${builtSoFar} 块积木，很勇敢啦！3 次机会用完啦，深呼吸一下，我们从第 1 块重新挑战吧！`
+          : '3 次机会用完啦，没关系！深呼吸一下，我们从第 1 块重新开始挑战吧！';
         document.getElementById('btnRetryChallenge').textContent = '💪 重新开始挑战';
         SpeechFX.speak('哎呀，积木塔塌啦！没关系，深呼吸，我们重新再来！', 'zh');
       } else {
@@ -7227,6 +7209,8 @@
     }
 
     function restartAfterFail() {
+      delete session.budgets[getGameType()];
+      if(isRescue())session.rescue={step:0,buddy:null,route:null};
       if (isBattleGame()) {
         session.battle.monsterHp = BATTLE_CONFIG.monsterMaxHp;
         session.battle.heroHp = BATTLE_CONFIG.heroMaxHp;
@@ -7269,26 +7253,28 @@
     function completeCurrentRound(sourceEl, celebrationSpeech) {
       session.locked = true;
       reduceMistake(session.currentQ.itemId);
-      recordWeakCleanHit(session.currentQ.itemId, session.wrongStreak > 0);
-      if (session.wrongStreak === 0) {
+      recordWeakCleanHit(session.currentQ.itemId, session.wrongStreak > 0 || session.currentQ.hinted);
+      if (session.wrongStreak === 0 && !session.currentQ.hinted) {
         recordMasteryResult(session.currentQ, false);
       }
 
+      if(isRescue()){advanceRescue(sourceEl,celebrationSpeech);return;}
       /* --- Monster Battle Mode: 1 -> 2 -> 3 (Ult & Reset) Attack Loop --- */
       if (isBattleGame()) {
         const b = session.battle;
         const lang = store.prefs.lang;
         const hitTier = b.combo + 1; // 1 = 普攻(-1), 2 = 小招(-2), 3 = 大招(-3)
-        const dmg = hitTier;
+        const dmg = b.qCount===5 ? b.monsterHp : hitTier;
         b.monsterHp = Math.max(0, b.monsterHp - dmg);
         b.combo = hitTier >= 3 ? 0 : hitTier;
         b.qCount += 1;
 
-        const isVictory = b.monsterHp <= 0;
+        const isVictory = b.qCount>=6;
         let rewardStars = 0;
         if (isVictory) {
           const flawless = b.heroHp >= BATTLE_CONFIG.heroMaxHp;
           rewardStars = BATTLE_CONFIG.winStars + (flawless ? BATTLE_CONFIG.flawlessBonus : 0);
+          stampWin();
           store.stars += rewardStars;
           saveStore();
           animateStarToChest(sourceEl);
@@ -7301,7 +7287,7 @@
           SoundFX.atkSkill();
           triggerBattleFx('atk2', isVictory);
         } else {
-          const ultType = pickRandomUltType();
+          const ultType = HEROES[heroIndex()][2];
           SoundFX.atkUlt(ultType);
           triggerBattleFx('atk3', isVictory, ultType);
           Confetti.launch(false, 48);
@@ -7321,11 +7307,11 @@
           } else {
             nextQuestion(true);
           }
-        }, delayMs);
+        }, Math.max(1300,delayMs));
         return;
       }
 
-      /* --- Turbo Race Mode: +1 step normal, >=2 streak => 🔥 Nitro +2 steps! --- */
+      /* The nitro effect celebrates a streak without skipping question formats. */
       if (isRaceGame()) {
         const r = session.race;
         r.streak += 1;
@@ -7339,6 +7325,7 @@
         if (isVictory) {
           const flawless = r.rivalPos === 0;
           rewardStars = RACE_CONFIG.winStars + (flawless ? RACE_CONFIG.flawlessBonus : 0);
+          stampWin();
           store.stars += rewardStars;
           saveStore();
           animateStarToChest(sourceEl);
@@ -7363,7 +7350,7 @@
         session.nextTimer = setTimeout(() => {
           if (isVictory) openRaceWinModal(rewardStars);
           else nextQuestion(true);
-        }, isNitro ? 1150 : 920);
+        }, 1300);
         return;
       }
 
@@ -7379,6 +7366,7 @@
         if (isVictory) {
           const flawless = m.pickaxe >= MINE_CONFIG.maxPickaxe;
           rewardStars = MINE_CONFIG.winStars + (flawless ? MINE_CONFIG.flawlessBonus : 0);
+          stampWin();
           store.stars += rewardStars;
           saveStore();
           animateStarToChest(sourceEl);
@@ -7399,7 +7387,7 @@
         session.nextTimer = setTimeout(() => {
           if (isVictory) openMineWinModal(rewardStars);
           else nextQuestion(true);
-        }, isVictory ? 1220 : 920);
+        }, 1300);
         return;
       }
 
@@ -7407,8 +7395,9 @@
       const totalBlocks = getTargetBlocks();
       session.roundIndex += 1;
       const isSetFinished = session.roundIndex >= totalBlocks;
+      if(isSetFinished) stampWin();
 
-      /* Easy mode: +1 star per block; Pro mode: +10 stars all at once when all 10 blocks succeed */
+      /* Pro mode grants the six stars on completion. */
       if (!hard) {
         store.stars += 1;
         saveStore();
@@ -7436,7 +7425,7 @@
         } else {
           nextQuestion(true);
         }
-      }, delayMs);
+      }, Math.max(1300,delayMs));
     }
 
     function handleBoardClick(e) {
@@ -7446,6 +7435,7 @@
       const idx = Number(btn.getAttribute('data-idx'));
       const q = session.currentQ;
 
+      if(q.kind==='pair'||q.kind==='order'){handleBonus(q,btn,idx);return}
       /* --- Chinese 找积木 3×3 --- */
       if (q.kind === 'zh_find') {
         const cell = q.cells[idx];
@@ -7467,7 +7457,7 @@
           });
 
           if (q.foundCount >= 3) {
-            completeCurrentRound(btn, { text: `太棒啦，${q.targetChar}`, lang: 'zh' });
+            completeCurrentRound(btn, { text: q.targetChar, lang: 'zh' });
           } else {
             SoundFX.brickSnap();
             SpeechFX.speak(q.targetChar, 'zh');
@@ -7539,7 +7529,7 @@
         if (choice.isAnswer) {
           btn.classList.remove('is-hint');
           btn.classList.add('correct');
-          completeCurrentRound(btn, { text: `Great! ${q.answerWord}!`, lang: 'en' });
+          completeCurrentRound(btn, { text: q.answerWord, lang: 'en' });
         } else {
           applyWrongFeedback(btn);
         }
@@ -7579,7 +7569,7 @@
             blank.textContent = q.missing;
             blank.classList.add('filled');
           }
-          completeCurrentRound(btn, { text: `${q.soundCue}! ${q.missing}! ${q.word}!`, lang: 'en' });
+          completeCurrentRound(btn, { text: q.word, lang: 'en' });
         } else {
           applyWrongFeedback(btn);
         }
@@ -7600,7 +7590,7 @@
             blank.classList.add('filled');
           }
           /* Speak letter then joyfully speak full word */
-          completeCurrentRound(btn, { text: `${q.missing}! ${q.word}!`, lang: 'en' });
+          completeCurrentRound(btn, { text: q.word, lang: 'en' });
         } else {
           applyWrongFeedback(btn);
         }
@@ -7608,7 +7598,7 @@
     }
 
     /* =========================================================================
-       11. 5-ROUND CELEBRATION MODAL
+       11. 6-QUESTION CELEBRATION MODAL
        ========================================================================= */
     function openCelebrationModal() {
       const lang = store.prefs.lang;
@@ -7621,22 +7611,18 @@
         store.unlockedDates[build.id] = formatTimestamp(new Date()).slice(0, 5);
         saveStore();
       }
-      const threshold = getStarsPerCoin();
 
       document.getElementById('celebrateBuildBox').innerHTML = renderVoxelBuildSvg(session.buildId, totalBlocks, totalBlocks);
-      document.getElementById('celebrateStarsRow').textContent = hard ? '🏆 ★ × 10 🏆' : '★★★★★';
+      document.getElementById('celebrateStarsRow').textContent = hard ? '🏆 ★ × 6 🏆' : '★★★★★★';
 
       const styleLabel = getStyleLabel(build.style, lang);
       if (lang === 'zh') {
         document.getElementById('celebrateTitle').textContent = hard
           ? `进阶通关！${build.zhName}（${styleLabel}）`
           : `${build.zhName}（${styleLabel}）拼好啦！`;
-        const extra = store.stars >= threshold
-          ? `现在有 ${store.stars} 颗星，快去宝箱换 1 枚奖励金币吧！`
-          : `再攒 ${threshold - store.stars} 颗星就能换 1 枚实体奖励金币！`;
         document.getElementById('celebrateSub').textContent = hard
-          ? `一口气拼完 10 块积木，赢走 10 颗星星！${extra}`
-          : `本轮集齐 5 颗星星！${extra}`;
+          ? `一口气拼完 6 块积木，赢走 6 颗星星！`
+          : `本轮集齐 6 颗星星！`;
         document.getElementById('btnCelebrateChest').textContent = '🎁 打开宝箱';
         document.getElementById('btnNextRound').textContent = '再玩一轮 ▶';
         document.getElementById('btnCelebrateMuseum').textContent = `🏛️ 去积木博物馆看看（已收集 ${store.unlockedBuilds.length}/${VOXEL_BUILDS.length}）`;
@@ -7644,12 +7630,9 @@
         document.getElementById('celebrateTitle').textContent = hard
           ? `Pro Win! ${build.enName} (${styleLabel})`
           : `${build.enName} (${styleLabel}) Built!`;
-        const extra = store.stars >= threshold
-          ? `You have ${store.stars} stars — ready for a Gold Coin!`
-          : `${threshold - store.stars} more stars for a real Gold Coin!`;
         document.getElementById('celebrateSub').textContent = hard
-          ? `10 blocks completed! +10 Stars earned! ${extra}`
-          : `Awesome! +5 Stars earned! ${extra}`;
+          ? `6 blocks completed! +6 Stars earned! `
+          : `Awesome! +6 Stars earned! `;
         document.getElementById('btnCelebrateChest').textContent = '🎁 Chest';
         document.getElementById('btnNextRound').textContent = 'Play Again ▶';
         document.getElementById('btnCelebrateMuseum').textContent = `🏛️ Open Museum (${store.unlockedBuilds.length}/${VOXEL_BUILDS.length})`;
@@ -7658,7 +7641,7 @@
       SoundFX.fanfare();
       Confetti.launch(false, hard ? 130 : 95);
       renderCelebrateMasteryBox();
-      document.getElementById('celebrateOverlay').classList.add('open');
+      endRound();
     }
 
     function openBattleWinModal(rewardStars) {
@@ -7673,7 +7656,6 @@
         store.defeatedDates[monster.id] = formatTimestamp(new Date()).slice(0, 5);
         saveStore();
       }
-      const threshold = getStarsPerCoin();
       const styleLabel = getStyleLabel(monster.style, lang);
 
       document.getElementById('celebrateBuildBox').innerHTML = renderMonsterSvg(monster.id, true);
@@ -7684,20 +7666,14 @@
       if (lang === 'zh') {
         document.getElementById('celebrateTitle').textContent = `打败了 ${monster.zhName}（${styleLabel}）！`;
         const bonusNote = flawless ? `满血无伤额外 +${BATTLE_CONFIG.flawlessBonus} ★，` : '';
-        const extra = store.stars >= threshold
-          ? `现在有 ${store.stars} 颗星，快去宝箱换 1 枚奖励金币吧！`
-          : `再攒 ${threshold - store.stars} 颗星就能换 1 枚实体奖励金币！`;
-        document.getElementById('celebrateSub').textContent = `${bonusNote}赢得 ${rewardStars} 颗星星！${extra}`;
+        document.getElementById('celebrateSub').textContent = `${bonusNote}赢得 ${rewardStars} 颗星星！`;
         document.getElementById('btnCelebrateChest').textContent = '🎁 打开宝箱';
         document.getElementById('btnNextRound').textContent = '打下一只怪兽 ▶';
         document.getElementById('btnCelebrateMuseum').textContent = `👾 去怪兽墙看看战利品（${store.defeatedMonsters.length}/${VOXEL_MONSTERS.length}）`;
       } else {
         document.getElementById('celebrateTitle').textContent = `Defeated ${monster.enName} (${styleLabel})!`;
         const bonusNote = flawless ? `Flawless +${BATTLE_CONFIG.flawlessBonus}★ bonus! ` : '';
-        const extra = store.stars >= threshold
-          ? `You have ${store.stars} stars — ready for a Gold Coin!`
-          : `${threshold - store.stars} more stars for a real Gold Coin!`;
-        document.getElementById('celebrateSub').textContent = `${bonusNote}+${rewardStars} Stars earned! ${extra}`;
+        document.getElementById('celebrateSub').textContent = `${bonusNote}+${rewardStars} Stars earned! `;
         document.getElementById('btnCelebrateChest').textContent = '🎁 Chest';
         document.getElementById('btnNextRound').textContent = 'Next Monster ▶';
         document.getElementById('btnCelebrateMuseum').textContent = `👾 Open Monster Wall (${store.defeatedMonsters.length}/${VOXEL_MONSTERS.length})`;
@@ -7706,7 +7682,7 @@
       SoundFX.fanfare();
       Confetti.launch(false, 130);
       renderCelebrateMasteryBox();
-      document.getElementById('celebrateOverlay').classList.add('open');
+      endRound();
     }
 
     function openRaceWinModal(rewardStars) {
@@ -7723,7 +7699,6 @@
         store.carDates[car.id] = formatTimestamp(new Date()).slice(0, 5);
         saveStore();
       }
-      const threshold = getStarsPerCoin();
 
       document.getElementById('celebrateBuildBox').innerHTML = renderCarSvg(car.id, true);
       document.getElementById('celebrateStarsRow').textContent = flawless
@@ -7735,10 +7710,7 @@
           ? `冲线夺冠！解锁 ${car.zhName}！`
           : `冲线夺冠！冠军赛车 ${car.zhName}！`;
         const bonusNote = flawless ? `零失误大满贯额外 +${RACE_CONFIG.flawlessBonus} ★，` : '';
-        const extra = store.stars >= threshold
-          ? `现在有 ${store.stars} 颗星，快去宝箱换 1 枚奖励金币吧！`
-          : `再攒 ${threshold - store.stars} 颗星就能换 1 枚实体奖励金币！`;
-        document.getElementById('celebrateSub').textContent = `${bonusNote}赢得 ${rewardStars} 颗星星！${extra}`;
+        document.getElementById('celebrateSub').textContent = `${bonusNote}赢得 ${rewardStars} 颗星星！`;
         document.getElementById('btnCelebrateChest').textContent = '🎁 打开宝箱';
         document.getElementById('btnNextRound').textContent = '再赛一局 ▶';
         document.getElementById('btnCelebrateMuseum').textContent = `🏎️ 去赛车车库看看收藏（${store.unlockedCars.length}/${VOXEL_CARS.length}）`;
@@ -7747,10 +7719,7 @@
           ? `Champion! Unlocked ${car.enName}!`
           : `Champion! ${car.enName} Wins!`;
         const bonusNote = flawless ? `Clean Sweep +${RACE_CONFIG.flawlessBonus}★! ` : '';
-        const extra = store.stars >= threshold
-          ? `You have ${store.stars} stars — ready for a Gold Coin!`
-          : `${threshold - store.stars} more stars for a real Gold Coin!`;
-        document.getElementById('celebrateSub').textContent = `${bonusNote}+${rewardStars} Stars earned! ${extra}`;
+        document.getElementById('celebrateSub').textContent = `${bonusNote}+${rewardStars} Stars earned! `;
         document.getElementById('btnCelebrateChest').textContent = '🎁 Chest';
         document.getElementById('btnNextRound').textContent = 'Next Race ▶';
         document.getElementById('btnCelebrateMuseum').textContent = `🏎️ Open Car Garage (${store.unlockedCars.length}/${VOXEL_CARS.length})`;
@@ -7759,7 +7728,7 @@
       SoundFX.fanfare();
       Confetti.launch(false, 130);
       renderCelebrateMasteryBox();
-      document.getElementById('celebrateOverlay').classList.add('open');
+      endRound();
     }
 
     function openMineWinModal(rewardStars) {
@@ -7774,7 +7743,6 @@
         store.gemDates[gem.id] = formatTimestamp(new Date()).slice(0, 5);
         saveStore();
       }
-      const threshold = getStarsPerCoin();
 
       document.getElementById('celebrateBuildBox').innerHTML = renderGemSvg(gem.id, true);
       document.getElementById('celebrateStarsRow').textContent = flawless
@@ -7784,20 +7752,14 @@
       if (lang === 'zh') {
         document.getElementById('celebrateTitle').textContent = `挖到稀世宝藏！${gem.zhName}！`;
         const bonusNote = flawless ? `满耐久完美挖穿额外 +${MINE_CONFIG.flawlessBonus} ★，` : '';
-        const extra = store.stars >= threshold
-          ? `现在有 ${store.stars} 颗星，快去宝箱换 1 枚奖励金币吧！`
-          : `再攒 ${threshold - store.stars} 颗星就能换 1 枚实体奖励金币！`;
-        document.getElementById('celebrateSub').textContent = `${bonusNote}赢得 ${rewardStars} 颗星星！${extra}`;
+        document.getElementById('celebrateSub').textContent = `${bonusNote}赢得 ${rewardStars} 颗星星！`;
         document.getElementById('btnCelebrateChest').textContent = '🎁 打开宝箱';
         document.getElementById('btnNextRound').textContent = '再挖一座矿洞 ▶';
         document.getElementById('btnCelebrateMuseum').textContent = `💎 去宝藏展馆看看收藏（${store.unlockedGems.length}/${VOXEL_GEMS.length}）`;
       } else {
         document.getElementById('celebrateTitle').textContent = `Treasure Found! ${gem.enName}!`;
         const bonusNote = flawless ? `Full Pickaxe +${MINE_CONFIG.flawlessBonus}★! ` : '';
-        const extra = store.stars >= threshold
-          ? `You have ${store.stars} stars — ready for a Gold Coin!`
-          : `${threshold - store.stars} more stars for a real Gold Coin!`;
-        document.getElementById('celebrateSub').textContent = `${bonusNote}+${rewardStars} Stars earned! ${extra}`;
+        document.getElementById('celebrateSub').textContent = `${bonusNote}+${rewardStars} Stars earned! `;
         document.getElementById('btnCelebrateChest').textContent = '🎁 Chest';
         document.getElementById('btnNextRound').textContent = 'Next Cave ▶';
         document.getElementById('btnCelebrateMuseum').textContent = `💎 Open Gem Vault (${store.unlockedGems.length}/${VOXEL_GEMS.length})`;
@@ -7806,7 +7768,7 @@
       SoundFX.fanfare();
       Confetti.launch(true, 130);
       renderCelebrateMasteryBox();
-      document.getElementById('celebrateOverlay').classList.add('open');
+      endRound();
     }
 
     function resetBattleWithNewMonster() {
@@ -7837,7 +7799,9 @@
     }
 
     function resetCurrentGameProgress() {
-      if (isBattleGame()) resetBattleWithNewMonster();
+      delete session.budgets[getGameType()];
+      if (isRescue()) session.rescue={step:0,buddy:null,route:null};
+      else if (isBattleGame()) resetBattleWithNewMonster();
       else if (isRaceGame()) resetRaceWithNewCar();
       else if (isMineGame()) resetMineWithNewGem();
       else {
@@ -7861,27 +7825,25 @@
     function getMasteryRadar(lang) {
       const items = lang === 'zh' ? GAME_DATA.zh.chars : GAME_DATA.en.words;
       const stats = store.masteryStats || {};
-      const pending = [];
-      const confirmed = [];
-      const near = [];
-      let syncedMastered = 0;
 
-      for (const item of items) {
-        if (item.mastered) {
-          syncedMastered += 1;
-          continue;
-        }
-        const st = stats[item.id];
-        const label = lang === 'zh' ? item.char : item.word;
-        if (st && st.parentStatus === 'confirmed') {
-          confirmed.push({ id: item.id, label });
-        } else if (st && st.graduated) {
-          pending.push({ id: item.id, label });
-        } else if (st && st.streak >= 2) {
-          near.push({ id: item.id, label, streak: st.streak });
+      const confirmed=[],near=[],themes=[];
+      let syncedMastered=0;
+      for(const item of items){
+        if(item.mastered){syncedMastered++;continue;}
+        const st=stats[item.id];
+        const label=item.char||item.word;
+        if(st?.parentStatus==='confirmed')confirmed.push({id:item.id,label});
+        else if(st?.policy===2 && st.streak>0)near.push({id:item.id,label,streak:st.streak});
+      }
+      if(lang==='en'){
+        for(const key of new Set(items.map(x=>x.themeKey).filter(Boolean))){
+          const group=items.filter(x=>x.themeKey===key);
+          if(group.some(x=>!x.mastered)&&group.every(x=>x.mastered||stats[x.id]?.parentStatus==='confirmed')){
+            themes.push(key+' ('+group.map(x=>x.word).join(', ')+')');
+          }
         }
       }
-      return { pending, confirmed, ready: pending.concat(confirmed), near: near.slice(0, 5), syncedMastered };
+      return {confirmed,near:near.sort((a,b)=>b.streak-a.streak),themes,syncedMastered};
     }
 
     function renderParentSettings() {
@@ -7915,7 +7877,7 @@
             <div class="setting-label" style="color:#9f1239;">${lang === 'zh' ? '数据管理' : 'Data Reset'}</div>
             <div class="setting-hint">${isTestProfile()
               ? (lang === 'zh' ? '一键清空当前测试沙盒的所有星星与藏品（不影响毛裤专属）' : 'Instantly clear Test Sandbox stars and items')
-              : (lang === 'zh' ? '清空当前档案的星星、金币、博物馆与毕业雷达（需家长算术验证）' : 'Reset Kid stars, coins, museum & radar (Parent Math Lock)')}</div>
+              : (lang === 'zh' ? '清空本机进度。已同步的收藏会在再次连接时恢复。' : 'Reset Kid stars, coins, museum & radar (Parent Math Lock)')}</div>
           </div>
           <button id="btnResetAllData" type="button" class="brick-btn brick-danger" style="height:36px;padding:0 11px;font-size:12px;--brick-depth:3px;flex-shrink:0;">
             ${lang === 'zh' ? '🗑️ 一键清空' : '🗑️ Clear All'}
@@ -7923,58 +7885,7 @@
         </div>
       `;
 
-      const qModeRow = lang === 'zh'
-        ? `
-          <div class="setting-row-col">
-            <div class="setting-info">
-              <div class="setting-label">出题题型（默认混合闯关）</div>
-              <div class="setting-hint">4 款游戏通用；可默认轮换出题，或锁定专项练习某一种题型（含进阶「三字词」）</div>
-            </div>
-            <div class="seg-grid-5">
-              <button class="seg-opt ${store.prefs.zhMode === 'mix' ? 'active' : ''}" type="button" data-pref="zhMode" data-val="mix">🎲 混合</button>
-              <button class="seg-opt ${store.prefs.zhMode === 'find' ? 'active' : ''}" type="button" data-pref="zhMode" data-val="find">🧱 找字</button>
-              <button class="seg-opt ${store.prefs.zhMode === 'listen' ? 'active' : ''}" type="button" data-pref="zhMode" data-val="listen">👂 听音</button>
-              <button class="seg-opt ${store.prefs.zhMode === 'build' ? 'active' : ''}" type="button" data-pref="zhMode" data-val="build">🧩 拼词</button>
-              <button class="seg-opt ${store.prefs.zhMode === 'phrase3' ? 'active' : ''}" type="button" data-pref="zhMode" data-val="phrase3">✨ 三字</button>
-            </div>
-          </div>
-          <div class="setting-row">
-            <div class="setting-info">
-              <div class="setting-label">混合关含进阶微题型</div>
-              <div class="setting-hint">开启后混合闯关将轮换加入「三字短语拼搭」</div>
-            </div>
-            <div class="seg-toggle">
-              <button class="seg-opt ${!store.prefs.includeAdvancedInMix ? 'active' : ''}" type="button" data-pref="includeAdvancedInMix" data-val="false">关闭</button>
-              <button class="seg-opt ${store.prefs.includeAdvancedInMix ? 'active' : ''}" type="button" data-pref="includeAdvancedInMix" data-val="true">开启</button>
-            </div>
-          </div>
-        `
-        : `
-          <div class="setting-row-col">
-            <div class="setting-info">
-              <div class="setting-label">Question Format (Default Mix)</div>
-              <div class="setting-hint">Applies to all 4 games: mix automatically or lock a single drill (incl. Phonics)</div>
-            </div>
-            <div class="seg-grid-5">
-              <button class="seg-opt ${store.prefs.enMode === 'mix' ? 'active' : ''}" type="button" data-pref="enMode" data-val="mix">🎲 Mix</button>
-              <button class="seg-opt ${store.prefs.enMode === 'listen' ? 'active' : ''}" type="button" data-pref="enMode" data-val="listen">👂 Listen</button>
-              <button class="seg-opt ${store.prefs.enMode === 'story' ? 'active' : ''}" type="button" data-pref="enMode" data-val="story">📖 Story</button>
-              <button class="seg-opt ${store.prefs.enMode === 'letter' ? 'active' : ''}" type="button" data-pref="enMode" data-val="letter">🔤 Letters</button>
-              <button class="seg-opt ${store.prefs.enMode === 'phonics' ? 'active' : ''}" type="button" data-pref="enMode" data-val="phonics">🎵 Phonics</button>
-            </div>
-          </div>
-          <div class="setting-row">
-            <div class="setting-info">
-              <div class="setting-label">Include Phonics in Mix</div>
-              <div class="setting-hint">Add initial-sound listening into default Mix rotation</div>
-            </div>
-            <div class="seg-toggle">
-              <button class="seg-opt ${!store.prefs.includeAdvancedInMix ? 'active' : ''}" type="button" data-pref="includeAdvancedInMix" data-val="false">Off</button>
-              <button class="seg-opt ${store.prefs.includeAdvancedInMix ? 'active' : ''}" type="button" data-pref="includeAdvancedInMix" data-val="true">On</button>
-            </div>
-          </div>
-        `;
-
+      const qModeRow = formatControls(lang);
       const weakTop3 = getWeeklyWeakTop3(lang);
       const weakRadarHtml = isTestProfile() ? '' : `
         <div class="weak-radar-card">
@@ -7994,11 +7905,11 @@
         <div class="setting-row">
           <div class="setting-info">
             <div class="setting-label">${lang === 'zh' ? '挑战难度' : 'Difficulty'}</div>
-            <div class="setting-hint">${lang === 'zh' ? '搭积木 5/10 块切换，进阶同步开启全游戏形近字干扰' : 'Easy 5 blocks or Pro 10 blocks + harder distractors'}</div>
+            <div class="setting-hint">初级有图，每局 1 格。进阶无图，3 次提示，错 3 次结束，每局 2 格。切换难度会重开未完成的局。</div>
           </div>
           <div class="seg-toggle">
-            <button class="seg-opt ${!isHardMode() ? 'active' : ''}" type="button" data-pref="difficulty" data-val="normal">${lang === 'zh' ? '轻松 5 块' : 'Easy 5'}</button>
-            <button class="seg-opt ${isHardMode() ? 'active' : ''}" type="button" data-pref="difficulty" data-val="hard">${lang === 'zh' ? '进阶 10 块' : 'Pro 10'}</button>
+            <button class="seg-opt ${!isHardMode() ? 'active' : ''}" type="button" data-pref="difficulty" data-val="normal">${lang === 'zh' ? '初级' : 'Easy'}</button>
+            <button class="seg-opt ${isHardMode() ? 'active' : ''}" type="button" data-pref="difficulty" data-val="hard">${lang === 'zh' ? '进阶' : 'Pro'}</button>
           </div>
         </div>
       `;
@@ -8013,39 +7924,18 @@
         : `
           <div class="radar-card">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-              <span style="font-size:14px;font-weight:900;color:#14532d;">🎓 「已掌握」毕业雷达</span>
-              ${radar.confirmed.length
-                ? `<button id="btnCopyGraduated" type="button" class="parent-link-btn" style="background:#ffffff;color:#15803d;border-color:#86efac;">📋 复制已确认(${radar.confirmed.length})</button>`
-                : ''}
+
+              <span style="font-size:14px;font-weight:900;color:#14532d;">🎓 进阶认读记录</span>
+              ${radar.confirmed.length ? `<button id="btnCopyGraduated" type="button" class="parent-link-btn">复制清单</button>` : ''}
             </div>
-            <div style="font-size:12px;font-weight:700;color:#166534;">
-              🔒 仅本地统计，须家长在结算时或此处逐项确认，绝不自动写入 Notion（标准：${lang === 'zh' ? '纯黑脱色连对 3 次' : '纯词/故事/拼词连对 3 次'}）
+            <div style="font-size:12px;line-height:1.6;color:#166534;">
+              每个字词只算它出现的进阶局。连续 5 局独立答对，自动标为已掌握。每局最多一次，答错重计。提示局和未通关的正确记录不累计。<br>
+              连续轮数保存在本机。Notion 已掌握 ${radar.syncedMastered} 项。
             </div>
-            ${radar.pending.length
-              ? `<div style="display:flex;flex-direction:column;gap:5px;">
-                  <div style="font-size:11px;font-weight:900;color:#b45309;">⏳ 待家长确认（${radar.pending.length}）：</div>
-                  ${radar.pending.map(x => `
-                    <div class="mastery-row">
-                      <span class="mastery-row-item">🎓 ${x.label}</span>
-                      <span class="mastery-row-acts">
-                        <button type="button" class="m-act-btn" data-mconfirm-direct="${x.id}">✅ 确认已掌握</button>
-                        <button type="button" class="m-act-btn defer" data-mdefer="${x.id}">🔁 再练</button>
-                      </span>
-                    </div>
-                  `).join('')}
-                </div>`
-              : ''}
-            ${radar.confirmed.length
-              ? `<div style="display:flex;flex-direction:column;gap:5px;">
-                  <div style="font-size:11px;font-weight:900;color:#15803d;">✅ 家长已确认可升「已掌握」（${radar.confirmed.length}）：</div>
-                  <div class="radar-chips">${radar.confirmed.map(x => `<button type="button" class="radar-chip" data-mdefer="${x.id}" title="点按撤回待练">✅ ${x.label} ↩</button>`).join('')}</div>
-                </div>`
-              : (!radar.pending.length
-                  ? `<div style="font-size:12px;font-weight:700;color:#4d7c0f;">暂无新增候选项${radar.syncedMastered ? `（Notion 已同步掌握 ${radar.syncedMastered} 项）` : '，快试试纯黑 / 纯词挑战吧！'}</div>`
-                  : '')}
-            ${radar.near.length
-              ? `<div class="radar-chips">${radar.near.map(x => `<span class="radar-chip near">快达标：${x.label} (${x.streak}/3)</span>`).join('')}</div>`
-              : ''}
+            ${radar.confirmed.length ? `<strong>本机已掌握 · 点按可设为再练</strong>
+              <div class="radar-chips">${radar.confirmed.map(x=>`<button type="button" class="radar-chip" data-mdefer="${x.id}">✓ ${x.label} ↩</button>`).join('')}</div>` : ''}
+            ${radar.near.length ? `<div class="radar-chips">${radar.near.map(x=>`<span class="radar-chip near">${x.label} ${x.streak}/5</span>`).join('')}</div>` : ''}
+            ${lang==='en'?`<div>英文按词统计。整组达标后，可在 Notion 核对主题。</div>${radar.themes.map(t=>`<div>✓ ${t}</div>`).join('')}`:''}
           </div>
         `;
 
@@ -8071,7 +7961,7 @@
               <button class="seg-opt ${store.prefs.zhWordMode ? 'active' : ''}" type="button" data-pref="zhWordMode" data-val="true">词语迁移</button>
             </div>
           </div>
-        ` + weakRadarHtml + radarHtml + `
+        ` + family.panel() + weakRadarHtml + radarHtml + `
           <div class="setting-row">
             <div class="setting-info">
               <div class="setting-label">已学习同步状态</div>
@@ -8084,16 +7974,6 @@
         body.innerHTML = profileRow + qModeRow + difficultyRow + `
           <div class="setting-row">
             <div class="setting-info">
-              <div class="setting-label">图文模式 / 纯词进阶</div>
-              <div class="setting-hint">纯词模式隐藏图标，训练直接认读单词</div>
-            </div>
-            <div class="seg-toggle">
-              <button class="seg-opt ${store.prefs.enImageMode ? 'active' : ''}" type="button" data-pref="enImageMode" data-val="true">图文模式</button>
-              <button class="seg-opt ${!store.prefs.enImageMode ? 'active' : ''}" type="button" data-pref="enImageMode" data-val="false">纯词进阶</button>
-            </div>
-          </div>
-          <div class="setting-row">
-            <div class="setting-info">
               <div class="setting-label">中文释义开关</div>
               <div class="setting-hint">默认关闭；开启后卡片底部显示极小号中文</div>
             </div>
@@ -8102,7 +7982,7 @@
               <button class="seg-opt ${store.prefs.enShowZh ? 'active' : ''}" type="button" data-pref="enShowZh" data-val="true">开启</button>
             </div>
           </div>
-        ` + weakRadarHtml + radarHtml + `
+        ` + family.panel() + weakRadarHtml + radarHtml + `
           <div class="setting-row">
             <div class="setting-info">
               <div class="setting-label">已学习同步状态</div>
@@ -8112,10 +7992,11 @@
           </div>
         ` + clearDataRow;
       }
+      family.paint();
     }
 
     /* =========================================================================
-       12B. 4-WING INTERACTIVE 3D MUSEUM (42 Builds + 28 Monsters + 8 Cars + 8 Gems = 86)
+       12B. 4-WING INTERACTIVE 3D MUSEUM (42 Builds + 28 Monsters + 15 Cars + 15 Gems = 100)
        ========================================================================= */
     let museumWing = 'builds';      // builds | monsters | cars | gems
     let museumBuildStyle = 'all';   // all | lego | mc
@@ -8156,14 +8037,14 @@
         ? [
             { id: 'builds', label: `🧱 积木 ${buildSet.size}/42` },
             { id: 'monsters', label: `👾 怪兽 ${monSet.size}/28` },
-            { id: 'cars', label: `🏎️ 赛车 ${carSet.size}/8` },
-            { id: 'gems', label: `💎 宝藏 ${gemSet.size}/8` }
+            { id: 'cars', label: `🏎️ 赛车 ${carSet.size}/${VOXEL_CARS.length}` },
+            { id: 'gems', label: `💎 宝藏 ${gemSet.size}/${VOXEL_GEMS.length}` }
           ]
         : [
             { id: 'builds', label: `🧱 Builds ${buildSet.size}/42` },
             { id: 'monsters', label: `👾 Boss ${monSet.size}/28` },
-            { id: 'cars', label: `🏎️ Cars ${carSet.size}/8` },
-            { id: 'gems', label: `💎 Gems ${gemSet.size}/8` }
+            { id: 'cars', label: `🏎️ Cars ${carSet.size}/${VOXEL_CARS.length}` },
+            { id: 'gems', label: `💎 Gems ${gemSet.size}/${VOXEL_GEMS.length}` }
           ];
       document.getElementById('museumTabs').innerHTML = tabs.map(t => `
         <button class="museum-tab ${museumWing === t.id ? 'active' : ''}" type="button" data-mwing="${t.id}">
@@ -8179,13 +8060,13 @@
         const subs = lang === 'zh'
           ? [
               { id: 'all', label: `全部 ${buildSet.size}/42` },
-              { id: 'lego', label: `🧱 乐高版 ${legoCnt}/21` },
-              { id: 'mc', label: `🟩 方块版 ${mcCnt}/21` }
+              { id: 'lego', label: `🧱 拼装版 ${legoCnt}/21` },
+              { id: 'mc', label: `🟩 像素版 ${mcCnt}/21` }
             ]
           : [
               { id: 'all', label: `All ${buildSet.size}/42` },
-              { id: 'lego', label: `🧱 Lego ${legoCnt}/21` },
-              { id: 'mc', label: `🟩 Block ${mcCnt}/21` }
+              { id: 'lego', label: `🧱 Studs ${legoCnt}/21` },
+              { id: 'mc', label: `🟩 Voxel ${mcCnt}/21` }
             ];
         subEl.classList.add('show');
         subEl.innerHTML = subs.map(s => `
@@ -8375,25 +8256,15 @@
     function renderChestModal(showSuccessBanner = false) {
       const noticeEl = document.getElementById('chestSandboxNotice');
       if (noticeEl) noticeEl.style.display = isTestProfile() ? 'block' : 'none';
-      const threshold = getStarsPerCoin();
       document.getElementById('chestStarsNum').textContent = store.stars;
       document.getElementById('chestCoinsNum').textContent = store.coins;
 
-      const pct = Math.min(100, Math.round((store.stars / threshold) * 100));
-      document.getElementById('redeemBarFill').style.width = `${pct}%`;
-
-      const hintEl = document.getElementById('redeemHintText');
-      const redeemBtn = document.getElementById('btnOpenRedeemConfirm');
-
-      if (store.stars >= threshold) {
-        hintEl.textContent = `已攒满 ${threshold} 颗星！可以兑换实体奖励金币啦！`;
-        redeemBtn.textContent = `🪙 兑换 1 枚奖励金币（-${threshold} ★）`;
-        redeemBtn.style.display = 'inline-flex';
-      } else {
-        const need = threshold - store.stars;
-        hintEl.textContent = `再攒 ${need} 颗星就能换 1 枚奖励金币`;
-        redeemBtn.style.display = 'none';
-      }
+      paintStamps();
+      el('redeemBarFill').style.width=counts().reduce((a,b)=>a+b)*25+'%';
+      el('redeemHintText').textContent=stampNote()+' 初级每局一格，进阶每局两格。每天每种语言只取最高难度，中英各满两格领一枚金币。';
+      const redeemBtn=el('btnOpenRedeemConfirm');
+      redeemBtn.textContent='领取一枚金币（待领 '+store.stamps.pending+' 枚）';
+      redeemBtn.style.display=store.stamps.pending?'inline-flex':'none';
 
       const banner = document.getElementById('redeemSuccessBanner');
       banner.classList.toggle('show', showSuccessBanner);
@@ -8401,17 +8272,15 @@
       /* Render latest 10 logs */
       const logList = document.getElementById('logList');
       if (!store.logs.length) {
-        logList.innerHTML = '<li class="log-empty">还没有兑换记录，加油攒星星吧！</li>';
+        logList.innerHTML = '<li class="log-empty">还没有兑换记录。</li>';
       } else {
         logList.innerHTML = store.logs.map(entry => `<li class="log-item">${entry}</li>`).join('');
       }
     }
 
     function executeRedeemCoin() {
-      const threshold = getStarsPerCoin();
-      if (store.stars < threshold) return;
-
-      store.stars -= threshold;
+      if(!store.stamps.pending||!el('redeemConfirmOverlay').classList.contains('open')) return;
+      store.stamps.pending--;
       store.coins += 1;
       const entry = `${formatTimestamp(new Date())} · 兑换 +1 枚奖励金币`;
       store.logs.unshift(entry);
@@ -8432,7 +8301,7 @@
       session.mathAction = action;
       const descEl = document.getElementById('mathLockDesc');
       if (descEl) {
-        descEl.textContent = action === 'resetAll'
+        descEl.textContent = action === 'enableNotion' ? '开启后，会将本机符合五轮规则的字词自动标记到 Notion。请家长确认。' : action === 'resetAll'
           ? '防止小朋友误清星星与博物馆，请家长点选正确答案以一键清零全部进度：'
           : '防止小朋友误删流水，请家长点选正确答案以清空兑换记录：';
       }
@@ -8485,6 +8354,8 @@
         const wordSet = new Set(Array.isArray(progress.learnedEnWords) ? progress.learnedEnWords : []);
         GAME_DATA.en.words.forEach(w => {
           w.learned = themeSet.has(w.themeKey) || wordSet.has(w.word);
+          w.mastered = (Array.isArray(progress.masteredEnThemes)&&progress.masteredEnThemes.includes(w.themeKey))
+            || (Array.isArray(progress.masteredEnWords)&&progress.masteredEnWords.includes(w.word));
         });
         changed = true;
       }
@@ -8525,7 +8396,7 @@
       if (fullData && fullData.zh && Array.isArray(fullData.zh.chars) && fullData.en && Array.isArray(fullData.en.words)) {
         GAME_DATA = fullData;
         renderShellChrome();
-        if (session.started) nextQuestion(false);
+        if (!session.started) nextQuestion(false);
       }
 
       const progress = await fetchJsonQuiet(NOTION_PROGRESS_URL);
@@ -8533,7 +8404,7 @@
         store.cachedNotionProgress = progress;
         saveStore();
         renderShellChrome();
-        if (session.started) nextQuestion(false);
+        if (!session.started) nextQuestion(false);
       }
     }
 
@@ -8541,38 +8412,9 @@
        15. EVENT BINDING & BOOTSTRAP
        ========================================================================= */
     function bindEvents() {
-      /* 1-Tap Audio Unlock Start Button */
-      document.getElementById('btnStartPlay').addEventListener('click', () => {
-        SoundFX.unlock();
-        SoundFX.brickSnap();
-        session.started = true;
-        document.getElementById('startOverlay').classList.remove('open');
-        nextQuestion(true);
-      });
-
-      /* Dual-Mode Switcher */
-      document.getElementById('btnModeZh').addEventListener('click', () => {
-        if (store.prefs.lang === 'zh') return;
-        SoundFX.click();
-        SpeechFX.stop();
-        store.prefs.lang = 'zh';
-        saveStore();
-        session.usedIds.clear();
-        renderShellChrome();
-        nextQuestion(true);
-      });
-
-      document.getElementById('btnModeEn').addEventListener('click', () => {
-        if (store.prefs.lang === 'en') return;
-        SoundFX.click();
-        SpeechFX.stop();
-        store.prefs.lang = 'en';
-        saveStore();
-        session.usedIds.clear();
-        renderShellChrome();
-        nextQuestion(true);
-      });
-
+      bindIsland();
+      el('btnModeZh').onclick=()=>{if(!chinese())begin('zh')};
+      el('btnModeEn').onclick=()=>{if(chinese())begin('en')};
       /* Group Filter Click */
       document.getElementById('groupStrip').addEventListener('click', (e) => {
         const btn = e.target.closest('[data-group]');
@@ -8587,13 +8429,14 @@
         nextQuestion(true);
       });
 
-      /* 4 Arcade Game Type Tab Click */
+      /* 5 Arcade Game Type Tab Click */
       document.getElementById('gameTabs').addEventListener('click', (e) => {
-        const btn = e.target.closest('[data-game]');
+        const btn = e.target.closest('button[data-game]');
         if (!btn) return;
         const g = btn.getAttribute('data-game');
         if (store.prefs.gameType === g) return;
         SoundFX.brickSnap();
+        SpeechFX.stop();
         store.prefs.gameType = g;
         saveStore();
         renderShellChrome();
@@ -8601,6 +8444,7 @@
         renderBattleArena();
         renderRaceArena();
         renderMineArena();
+        nextQuestion(true);
       });
 
       /* Quick Question-Format pill opens Parent Settings */
@@ -8614,8 +8458,8 @@
       document.getElementById('btnMute').addEventListener('click', () => {
         store.prefs.muted = !store.prefs.muted;
         saveStore();
-        if (store.prefs.muted) SpeechFX.stop();
-        else SoundFX.click();
+        if (store.prefs.muted) {SpeechFX.stop();audibleHint();}
+        else {SoundFX.unlock();renderQuestion();SpeechFX.speak(session.currentQ.speakText,store.prefs.lang);}
         renderShellChrome();
       });
 
@@ -8623,6 +8467,7 @@
       document.getElementById('btnSpeak').addEventListener('click', () => {
         SoundFX.click();
         if (session.currentQ) {
+          if(store.prefs.muted){el('btnMute').click();return;}
           SpeechFX.speak(session.currentQ.speakText, session.currentQ.lang);
         }
       });
@@ -8637,12 +8482,13 @@
         document.getElementById('settingsOverlay').classList.add('open');
       });
       document.getElementById('btnCloseSettings').addEventListener('click', () => {
+        if(!rescueSetup() && session.currentQ)SpeechFX.speak(session.currentQ.speakText,store.prefs.lang);
         SoundFX.click();
         document.getElementById('settingsOverlay').classList.remove('open');
       });
       document.getElementById('settingsOverlay').addEventListener('click', (e) => {
         if (e.target === e.currentTarget) {
-          document.getElementById('settingsOverlay').classList.remove('open');
+          el('btnCloseSettings').click();
         }
       });
       document.getElementById('settingsBody').addEventListener('click', (e) => {
@@ -8668,14 +8514,6 @@
           openMuseumModal();
           return;
         }
-        const mConfirmDirect = e.target.closest('[data-mconfirm-direct]');
-        if (mConfirmDirect) {
-          SoundFX.brickSnap();
-          confirmMasteryItem(mConfirmDirect.getAttribute('data-mconfirm-direct'));
-          renderParentSettings();
-          renderCelebrateMasteryBox();
-          return;
-        }
         const mDeferBtn = e.target.closest('[data-mdefer]');
         if (mDeferBtn) {
           SoundFX.click();
@@ -8688,14 +8526,12 @@
         if (copyBtn) {
           SoundFX.click();
           const radar = getMasteryRadar(store.prefs.lang);
-          const text = radar.confirmed.map(x => x.label).join('、');
-          try {
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-              navigator.clipboard.writeText(text);
-            }
-          } catch (err) {}
-          copyBtn.textContent = '✅ 已复制';
-          setTimeout(() => { copyBtn.textContent = `📋 复制已确认(${radar.confirmed.length})`; }, 1500);
+
+          const list = [radar.confirmed.map(x=>x.label).join('、'),...radar.themes].join('\n');
+          if(navigator.clipboard?.writeText)navigator.clipboard.writeText(list)
+            .then(()=>{copyBtn.textContent='已复制';setTimeout(()=>copyBtn.textContent='复制清单',1500)})
+            .catch(()=>window.prompt('复制掌握清单',list));
+          else window.prompt('复制掌握清单',list);
           return;
         }
 
@@ -8713,14 +8549,10 @@
 
         /* Reset current session cleanly when switching difficulty or question format */
         if (key === 'difficulty' && prev !== val) {
-          session.roundIndex = 0;
-          session.lives = getMaxMistakes();
-          session.usedIds.clear();
-          document.getElementById('failOverlay').classList.remove('open');
-          nextQuestion(session.started);
-        } else if ((key === 'zhMode' || key === 'enMode' || key === 'includeAdvancedInMix') && prev !== val) {
-          session.usedIds.clear();
-          nextQuestion(session.started);
+          resetDifficulty();
+        } else if ((key === 'zhMode' || key === 'enMode') && prev !== val) {
+          resetCurrentGameProgress();
+          nextQuestion(false);
         } else if (key === 'zhWordMode' && prev !== val && (store.prefs.zhMode === 'listen' || store.prefs.zhMode === 'mix')) {
           nextQuestion(true);
         } else {
@@ -8728,7 +8560,7 @@
         }
       });
 
-      /* 4-Wing 86-Item Museum Open & Interactive Controls */
+      /* 4-Wing 100-Item Museum Open & Interactive Controls */
       document.getElementById('voxelTowerCard').addEventListener('click', () => {
         SoundFX.click();
         openMuseumModal(null, 'builds');
@@ -8765,13 +8597,9 @@
         SoundFX.click();
         const g = getGameType();
         const wing = g === 'battle' ? 'monsters' : (g === 'race' ? 'cars' : (g === 'mine' ? 'gems' : 'builds'));
-        const focusId = g === 'battle' ? session.battle.monsterId
+        const focusId = g === 'rescue' ? null : g === 'battle' ? session.battle.monsterId
           : (g === 'race' ? (session.race.rewardCarId || session.race.carId)
           : (g === 'mine' ? session.mine.gemId : session.buildId));
-        resetCurrentGameProgress();
-        document.getElementById('celebrateOverlay').classList.remove('open');
-        renderShellChrome();
-        nextQuestion(false);
         openMuseumModal(focusId, wing);
       });
       document.getElementById('btnCloseMuseum').addEventListener('click', () => {
@@ -8809,8 +8637,9 @@
           SoundFX.playThemeSfx(m.sfx);
           renderMuseumModal();
           const spoken = lang === 'zh'
-            ? `${m.style === 'lego' ? '乐高版' : '方块版'}，${m.zhName.replace(/^[^\u4e00-\u9fff]+/, '')}`
-            : `${m.style === 'lego' ? 'Lego' : 'Blocky'} ${m.enName.replace(/^[^a-zA-Z]+/, '')}`;
+            ? `${m.style === 'lego' ? '拼装版' : '像素版'}，${m.zhName.replace(/^[^\u4e00-\u9fff]+/, '')}`
+            : `${m.style === 'lego' ? 'Toy' : 'Blocky'} ${m.enName.replace(/^[^a-zA-Z]+/, '')}`;
+          openCard(museumSpot.wing,museumSpot.id);
           SpeechFX.speak(spoken, lang);
           return;
         }
@@ -8823,6 +8652,7 @@
           SoundFX.raceNitro();
           renderMuseumModal();
           const spoken = lang === 'zh' ? c.zhName.replace(/^[^\u4e00-\u9fff]+/, '') : c.enName.replace(/^[^a-zA-Z]+/, '');
+          openCard(museumSpot.wing,museumSpot.id);
           SpeechFX.speak(spoken, lang);
           return;
         }
@@ -8835,6 +8665,7 @@
           SoundFX.mineGem();
           renderMuseumModal();
           const spoken = lang === 'zh' ? gItem.zhName.replace(/^[^\u4e00-\u9fff]+/, '') : gItem.enName.replace(/^[^a-zA-Z]+/, '');
+          openCard(museumSpot.wing,museumSpot.id);
           SpeechFX.speak(spoken, lang);
           return;
         }
@@ -8847,8 +8678,9 @@
         SoundFX.playThemeSfx(b.themeId);
         renderMuseumModal();
         const spoken = lang === 'zh'
-          ? `${b.style === 'lego' ? '乐高版' : '方块版'}，${b.zhName.replace(/^[^\u4e00-\u9fff]+/, '')}`
-          : `${b.style === 'lego' ? 'Lego' : 'Blocky'} ${b.enName.replace(/^[^a-zA-Z]+/, '')}`;
+          ? `${b.style === 'lego' ? '拼装版' : '像素版'}，${b.zhName.replace(/^[^\u4e00-\u9fff]+/, '')}`
+          : `${b.style === 'lego' ? 'Toy' : 'Blocky'} ${b.enName.replace(/^[^a-zA-Z]+/, '')}`;
+        openCard(museumSpot.wing,museumSpot.id);
         SpeechFX.speak(spoken, lang);
       });
       document.getElementById('btnMuseumPlaySfx').addEventListener('click', () => {
@@ -8884,9 +8716,8 @@
       /* Redeem Secondary Confirmation */
       document.getElementById('btnOpenRedeemConfirm').addEventListener('click', () => {
         SoundFX.click();
-        const threshold = getStarsPerCoin();
         document.getElementById('redeemConfirmDesc').textContent =
-          `确定扣除 ${threshold} 颗星星，兑换 1 枚实体奖励金币吗？`;
+          '和爸爸妈妈一起确认，领取一枚实体金币。星星会留在宝箱里。';
         document.getElementById('redeemConfirmOverlay').classList.add('open');
       });
       document.getElementById('btnCancelRedeem').addEventListener('click', () => {
@@ -8911,7 +8742,9 @@
         if (val === session.mathAnswer) {
           SoundFX.brickSnap();
           document.getElementById('mathLockOverlay').classList.remove('open');
-          if (session.mathAction === 'resetAll') {
+          if (session.mathAction === 'enableNotion') {
+            if(!isTestProfile()){store.prefs.writeMastery=true;saveStore();family.paint();family.sync()}
+          } else if (session.mathAction === 'resetAll') {
             resetActiveProfileData();
           } else {
             store.logs = [];
@@ -8931,49 +8764,19 @@
         restartAfterFail();
       });
 
-      /* Settlement Modal Parent Mastery Confirmation (2-tap confirm protects from child taps) */
-      document.getElementById('celebrateMasteryBox').addEventListener('click', (e) => {
-        const confirmBtn = e.target.closest('[data-mconfirm]');
-        if (confirmBtn) {
-          const itemId = confirmBtn.getAttribute('data-mconfirm');
-          if (confirmBtn.getAttribute('data-armed') !== '1') {
-            SoundFX.click();
-            confirmBtn.setAttribute('data-armed', '1');
-            confirmBtn.classList.add('armed');
-            confirmBtn.textContent = store.prefs.lang === 'zh' ? '再点确认？' : 'Tap again?';
-            setTimeout(() => {
-              if (confirmBtn.getAttribute('data-armed') === '1') {
-                confirmBtn.setAttribute('data-armed', '0');
-                confirmBtn.classList.remove('armed');
-                confirmBtn.textContent = store.prefs.lang === 'zh' ? '✅ 确认' : '✅ Confirm';
-              }
-            }, 4000);
-            return;
-          }
-          SoundFX.brickSnap();
-          confirmMasteryItem(itemId);
-          renderCelebrateMasteryBox();
-          return;
-        }
-        const deferBtn = e.target.closest('[data-mdefer]');
-        if (deferBtn) {
-          SoundFX.click();
-          deferMasteryItem(deferBtn.getAttribute('data-mdefer'));
-          renderCelebrateMasteryBox();
-        }
-      });
-
       /* Celebration Buttons */
       document.getElementById('btnNextRound').addEventListener('click', () => {
         SoundFX.brickSnap();
-        startFreshSession(true);
+        resetCurrentGameProgress();
+        hidePanel('celebrateOverlay');
+        if(doneToday('zh')&&doneToday('en')){session.locked=false;goHome();}
+        else begin(chinese()?'en':'zh');
       });
       document.getElementById('btnCelebrateChest').addEventListener('click', () => {
         SoundFX.click();
         resetCurrentGameProgress();
         document.getElementById('celebrateOverlay').classList.remove('open');
-        renderShellChrome();
-        nextQuestion(false);
+        session.locked=false;goHome();
         renderChestModal(false);
         document.getElementById('chestOverlay').classList.add('open');
       });
@@ -9050,6 +8853,7 @@
     bindEvents();
     renderShellChrome();
     nextQuestion(false);
+    family.bind();
     tryLoadExternalData();
     registerOfflineSw();
   </script>
