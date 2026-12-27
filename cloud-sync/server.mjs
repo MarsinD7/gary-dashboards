@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import admin from "firebase-admin";
-import { syncAlbum, syncMastery } from "./flashcards.mjs";
+import { readAlbum, approveFlashcards } from "./flashcards.mjs";
 import {
   DASHBOARD_TO_DB,
   NOTION_DATABASES,
@@ -31,6 +31,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8080);
 const FIREBASE_PROJECT_ID = (process.env.FIREBASE_PROJECT_ID || "bright-insight-0skhn").trim();
 const ALLOWED_EMAIL = (process.env.ALLOWED_EMAIL || "").trim().toLowerCase();
+const ALBUM_SOURCE = (process.env.NOTION_DS_FLASHCARD_ALBUM || "").trim();
 const ALLOWED_ORIGINS = new Set(
   (process.env.ALLOWED_ORIGINS || "https://marsind7.github.io,http://localhost:8080,http://localhost:4173,http://localhost:3000,http://localhost:5173")
     .split(",")
@@ -72,10 +73,10 @@ function getNotionToken() {
   return token;
 }
 
-async function notionRequest(method, apiPath, version, body = undefined) {
+async function notionRequest(method, apiPath, version, body = undefined, attempts = MAX_RETRIES) {
   const token = getNotionToken();
   let lastErr;
-  for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+  for (let attempt = 1; attempt <= attempts; attempt++) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
     try {
@@ -95,7 +96,7 @@ async function notionRequest(method, apiPath, version, body = undefined) {
         const delayMs = Number.isFinite(retryAfter) && retryAfter > 0
           ? Math.min(retryAfter * 1000, 8000)
           : attempt * 900;
-        if (attempt < MAX_RETRIES) {
+        if (attempt < attempts) {
           await sleep(delayMs);
           continue;
         }
@@ -122,7 +123,7 @@ async function notionRequest(method, apiPath, version, body = undefined) {
       if (err?.notionStatus && err.notionStatus >= 400 && err.notionStatus < 500 && err.notionStatus !== 429) {
         throw err;
       }
-      if (attempt < MAX_RETRIES) {
+      if (attempt < attempts) {
         await sleep(attempt * 700);
         continue;
       }
@@ -207,6 +208,15 @@ function invalidateDbCache(dbKey) {
 
 async function patchNotionPage(pageId, properties) {
   return notionRequest("PATCH", `/pages/${pageId}`, NOTION_VERSION_NEW, { properties });
+}
+
+// An ambiguous create must be checked against the album before retrying.
+async function createAlbumCard(source, properties) {
+  const result = await notionRequest("POST", "/pages", NOTION_VERSION_NEW, {
+    parent: {type: "data_source_id", data_source_id: source.dataSourceId}, properties,
+  }, 1);
+  if (!result?.id) throw Error("Notion did not confirm album entry");
+  await sleep(350);
 }
 
 async function createNotionPage(dbConfig, properties) {
@@ -313,7 +323,7 @@ async function authenticateRequest(req) {
     err.status = 403;
     throw err;
   }
-  return { uid: decoded.uid, email };
+  return { uid: decoded.uid, email, authTime: decoded.auth_time, provider: decoded.firebase?.sign_in_provider };
 }
 
 // ---------- Page Resolution Helper ----------
@@ -452,7 +462,7 @@ const server = http.createServer(async (req, res) => {
         dashboards: VALID_DASHBOARDS,
         trainingSync: true,
         trainingNotionLog: true,
-        flashcardSync: true,
+        flashcardReview: ALBUM_SOURCE ? 1 : 0,
       });
       return;
     }
@@ -466,12 +476,15 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === "POST" && pathname === "/api/flashcards/album") {
       const body = await readJsonBody(req);
-      if (body?.profile !== "kid") return sendJson(req, res, 400, {error: "Kid profile required"});
-      return sendJson(req, res, 200, await syncAlbum(admin.firestore(), user.uid, body.album));
+      return sendJson(req, res, 200, await readAlbum(admin.firestore(), user.uid, body));
     }
-    if (req.method === "POST" && pathname === "/api/flashcards/mastery") {
+    if (req.method === "POST" && pathname === "/api/flashcards/approve") {
       const body = await readJsonBody(req);
-      return sendJson(req, res, 200, await syncMastery(body, queryCollection, patchNotionPage));
+      const result = await approveFlashcards(user, body, {
+        db: admin.firestore(), query: queryCollection, patch: patchNotionPage,
+        create: createAlbumCard, albumSource: ALBUM_SOURCE,
+      });
+      return sendJson(req, res, 200, result);
     }
 
     if (req.method === "GET" && pathname === "/api/me") {

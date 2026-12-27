@@ -1,3 +1,5 @@
+import { recordApprovedCards } from "./flashcard-album.mjs";
+
 // The API accepts catalog entries only. Database rows, property names and
 // document paths are resolved server-side, never supplied by the browser.
 const paired = keys => keys.split(" ").flatMap(k => [k+"__lego", k+"__mc"]);
@@ -54,6 +56,34 @@ export function mergeAlbum(previous, incoming) {
     }
   }
   return result;
+}
+
+// This endpoint is also reachable by older installed PWAs. Never accept
+// their background uploads, even from a valid parent session.
+export async function readAlbum(db, uid, body) {
+  requireValid(body?.profile === "kid" && Object.keys(body).length === 1);
+  const snap = await db.collection("flashcardAlbums").doc(uid).get();
+  return {ok: true, album: mergeAlbum({}, snap.data()?.album ?? {})};
+}
+
+// Only called after the server has verified the ID token and owner email.
+// auth_time comes from Google/Firebase, not the browser or token refresh time.
+export async function approveFlashcards(user, body, services) {
+  const {db, query, patch} = services;
+  const age = Math.floor(Date.now() / 1000) - user.authTime;
+  if (!user.uid || user.provider !== "google.com" || !Number.isSafeInteger(user.authTime) ||
+      age < -30 || age > 120) {
+    throw Object.assign(new Error("Please reauthenticate to approve"), {status: 403});
+  }
+  requireValid(body?.profile === "kid" && body.review === 1);
+  if (body.kind === "album") {
+    requireValid(!body.results && Object.keys(body.album ?? {}).every(wing => Object.hasOwn(albums, wing)));
+    const selected = mergeAlbum({}, body.album);
+    requireValid(Object.values(selected).some(wing => Object.keys(wing).length));
+    return recordApprovedCards(user.uid, selected, services, () => syncAlbum(db, user.uid, selected));
+  }
+  requireValid(body.kind === "mastery" && !body.album && body.results?.length);
+  return syncMastery(body, query, patch);
 }
 
 // Merge inside a Firestore transaction so two simultaneous first plays on
