@@ -8,6 +8,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="format-detection" content="telephone=no" />
+  <meta name="theme-color" content="#22a447" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
   <title>积木闪卡游乐场 · Voxel Flashcard Arcade</title>
   <style>
     /* =====================================================================
@@ -1474,6 +1478,125 @@
       padding: 7px 4px;
       font-size: 12px;
       text-align: center;
+    }
+    .seg-grid-5 {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 3px;
+      background: #dde4f0;
+      padding: 3px;
+      border-radius: 11px;
+    }
+    .seg-grid-5 .seg-opt {
+      padding: 7px 2px;
+      font-size: 11px;
+      text-align: center;
+    }
+    .loadout-mini-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 900;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: #ffffff;
+      color: var(--ink-main);
+      border: 1.5px solid var(--border-brick);
+      box-shadow: 0 2px 0 #cbd5e1;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .loadout-mini-btn:active {
+      transform: translateY(1px);
+      box-shadow: 0 1px 0 #cbd5e1;
+    }
+    .loadout-mini-btn.enchanted {
+      border-color: var(--enchant-color, #22d3ee);
+      background: var(--enchant-soft, #ecfeff);
+      color: var(--ink-main);
+    }
+    .loadout-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      max-height: 46dvh;
+      overflow-y: auto;
+      padding: 2px;
+    }
+    .loadout-cell {
+      background: #ffffff;
+      border: 2px solid #d7dfec;
+      border-radius: 14px;
+      padding: 8px 5px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      box-shadow: 0 3px 0 #cbd5e1;
+    }
+    .loadout-cell.equipped {
+      border-color: #f59e0b;
+      background: #fffbeb;
+      box-shadow: 0 3px 0 #d97706;
+    }
+    .loadout-cell.locked {
+      background: #f4f6fa;
+      border-style: dashed;
+      box-shadow: none;
+      opacity: 0.72;
+    }
+    .weak-radar-card {
+      background: #fff7ed;
+      border: 2px solid #fed7aa;
+      border-radius: 15px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .weak-chip {
+      font-size: 12px;
+      font-weight: 900;
+      padding: 3px 8px;
+      border-radius: 8px;
+      background: #ffedd5;
+      color: #c2410c;
+      border: 1px solid #fdba74;
+    }
+    .phrase-blank-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: clamp(48px, 13vw, 64px);
+      height: clamp(50px, 14vw, 66px);
+      padding: 0 8px;
+      border-radius: 14px;
+      background: #fffbeb;
+      border: 3px dashed #f59e0b;
+      font-size: clamp(28px, 8vw, 42px);
+      font-weight: 900;
+      color: #d97706;
+    }
+    .phrase-blank-pill.filled {
+      border-style: solid;
+      border-color: var(--success);
+      background: #dcfce7;
+      box-shadow: 0 4px 0 var(--success-dark);
+      animation: brickSnapIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .phonics-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 68px;
+      height: 68px;
+      border-radius: 20px;
+      background: #eff6ff;
+      border: 3px solid #60a5fa;
+      box-shadow: 0 5px 0 #2563eb;
+      font-size: 38px;
+      line-height: 1;
     }
     .museum-spotlight {
       display: none;
@@ -2995,7 +3118,10 @@
             <div id="battleFxLayer" class="arena-fx-layer" aria-hidden="true"></div>
           </div>
           <div class="battle-footer-row">
-            <div id="heroHeartsRow" class="hero-hearts-row" aria-label="勇者血量"></div>
+            <div style="display:inline-flex;align-items:center;gap:6px;min-width:0;">
+              <div id="heroHeartsRow" class="hero-hearts-row" aria-label="勇者血量"></div>
+              <button id="btnEquipGem" class="loadout-mini-btn" type="button" aria-label="选择武器宝石附魔">💎 附魔</button>
+            </div>
             <span id="battleRewardTag" class="hearts-reward-tag">胜 +6★ · 满血 +8★</span>
           </div>
         </div>
@@ -3006,6 +3132,7 @@
             <div class="race-car-meta">
               <span id="raceCarName" class="race-car-name">🏎️ 烈焰赛车</span>
               <span id="racePosText" class="monster-hp-text" style="color:#dc2626;">0/8</span>
+              <button id="btnPickCar" class="loadout-mini-btn" type="button" aria-label="切换出战赛车">🔄 换车</button>
             </div>
             <div id="raceNitroMeter" class="nitro-flame-meter" aria-label="氮气蓄力指示">
               <span id="nitroPip1" class="nitro-pip">🔥</span>
@@ -3231,6 +3358,18 @@
     </div>
   </div>
 
+  <!-- ================= OVERLAY 9: LOADOUT PICKER (RACE CARS & BATTLE GEMS) ================= -->
+  <div id="loadoutOverlay" class="overlay" role="dialog" aria-modal="true" style="z-index:122;">
+    <div class="modal-card museum-modal">
+      <div class="modal-head">
+        <h2 id="loadoutTitle" class="modal-title">🏎️ 选择出战赛车</h2>
+        <button id="btnCloseLoadout" class="brick-btn modal-close" type="button" aria-label="关闭">✕</button>
+      </div>
+      <div id="loadoutHint" style="font-size:12px;font-weight:700;color:var(--ink-sub);"></div>
+      <div id="loadoutGrid" class="loadout-grid"></div>
+    </div>
+  </div>
+
   <script>
     /* =========================================================================
        1. EXTENSIBLE CONFIGURATION & DATA LAYER
@@ -3279,12 +3418,24 @@
     };
     /* Generated high-res Gemini 3D WebP sprites available in ./assets/sprites/ */
     const READY_SPRITES = new Set([
-      'build_rocket__lego', 'build_dino__lego', 'build_castle__lego',
-      'build_steam-train__lego', 'build_robot__lego', 'build_fire-truck__lego',
-      'build_ufo__lego', 'build_submarine__lego', 'build_volcano__lego',
-      'build_rocket__mc', 'build_dino__mc', 'build_castle__mc',
-      'build_steam-train__mc', 'build_robot__mc', 'build_fire-truck__mc',
-      'build_ufo__mc', 'build_submarine__mc', 'build_volcano__mc'
+      'build_castle__lego',
+      'build_castle__mc',
+      'build_dino__lego',
+      'build_dino__mc',
+      'build_fire-truck__lego',
+      'build_fire-truck__mc',
+      'build_robot__lego',
+      'build_robot__mc',
+      'build_rocket__lego',
+      'build_rocket__mc',
+      'build_steam-train__lego',
+      'build_steam-train__mc',
+      'build_submarine__lego',
+      'build_submarine__mc',
+      'build_ufo__lego',
+      'build_ufo__mc',
+      'build_volcano__lego',
+      'build_volcano__mc'
     ]);
     /* Optional inlined base64 sprites (populated automatically in standalone offline HTML builds) */
     const INLINE_SPRITES = {};
@@ -3326,6 +3477,28 @@
           '大', '小', '人', '口', '日', '月', '土', '天',
           '上', '下', '田', '目', '耳', '禾', '牛', '羊',
           '鱼', '虫', '米', '白', '足', '牙', '竹', '马'
+        ],
+        /* 三字短语高阶微题库（纯中文，供「三字词」专项或家长开启混合进阶使用） */
+        phrases3: [
+          { id: 'zh_01', emoji: '🪨', clue: '河边捡起', parts: ['小', '石', '头'], blankIdx: 1, answer: '石', choices: ['石', '右', '土'] },
+          { id: 'zh_02', emoji: '💧', clue: '口渴了快', parts: ['喝', '白', '水'], blankIdx: 2, answer: '水', choices: ['水', '冰', '木'] },
+          { id: 'zh_03', emoji: '🚪', clue: '回家轻轻', parts: ['开', '木', '门'], blankIdx: 2, answer: '门', choices: ['门', '问', '日'] },
+          { id: 'zh_04', emoji: '🔥', clue: '呜呜跑来', parts: ['大', '火', '车'], blankIdx: 1, answer: '火', choices: ['火', '灭', '人'] },
+          { id: 'zh_05', emoji: '🚗', clue: '坐在爸爸', parts: ['小', '汽', '车'], blankIdx: 2, answer: '车', choices: ['车', '东', '马'] },
+          { id: 'zh_06', emoji: '🌱', clue: '花开草绿', parts: ['春', '天', '到'], blankIdx: 0, answer: '春', choices: ['春', '看', '冬'] },
+          { id: 'zh_07', emoji: '🍉', clue: '太阳暖暖', parts: ['夏', '天', '热'], blankIdx: 0, answer: '夏', choices: ['夏', '百', '秋'] },
+          { id: 'zh_08', emoji: '🍁', clue: '黄叶飘落', parts: ['秋', '风', '吹'], blankIdx: 0, answer: '秋', choices: ['秋', '禾', '春'] },
+          { id: 'zh_09', emoji: '⛄', clue: '雪花飘飘', parts: ['冬', '天', '冷'], blankIdx: 0, answer: '冬', choices: ['冬', '东', '夏'] },
+          { id: 'zh_10', emoji: '⛰️', clue: '周末一起', parts: ['爬', '高', '山'], blankIdx: 2, answer: '山', choices: ['山', '出', '田'] },
+          { id: 'zh_11', emoji: '🎡', clue: '呼呼转动', parts: ['大', '风', '车'], blankIdx: 1, answer: '风', choices: ['风', '几', '云'] },
+          { id: 'zh_12', emoji: '☁️', clue: '蓝天飘着', parts: ['小', '白', '云'], blankIdx: 2, answer: '云', choices: ['云', '去', '天'] },
+          { id: 'zh_13', emoji: '🌌', clue: '晚上抬头', parts: ['看', '星', '空'], blankIdx: 1, answer: '星', choices: ['星', '早', '月'] },
+          { id: 'zh_14', emoji: '🌉', clue: '跨过小河', parts: ['过', '大', '桥'], blankIdx: 2, answer: '桥', choices: ['桥', '木', '石'] },
+          { id: 'zh_15', emoji: '👏', clue: '开心鼓掌', parts: ['拍', '小', '手'], blankIdx: 2, answer: '手', choices: ['手', '毛', '足'] },
+          { id: 'zh_16', emoji: '🌧️', clue: '快点打伞', parts: ['下', '大', '雨'], blankIdx: 2, answer: '雨', choices: ['雨', '两', '雪'] },
+          { id: 'zh_17', emoji: '🌸', clue: '公园开满', parts: ['红', '花', '朵'], blankIdx: 1, answer: '花', choices: ['花', '草', '叶'] },
+          { id: 'zh_18', emoji: '🐦', clue: '树上飞来', parts: ['小', '小', '鸟'], blankIdx: 2, answer: '鸟', choices: ['鸟', '乌', '马'] },
+          { id: 'zh_19', emoji: '🧱', clue: '一起开心', parts: ['搭', '积', '木'], blankIdx: 2, answer: '木', choices: ['木', '本', '禾'] }
         ],
         chars: [
           /* 01-05: 石、水、门、火、车（当前均已勾选「已学习」，confusables 供进阶模式形近字狙击） */
@@ -3826,6 +3999,7 @@
       coins: 0,
       logs: [],
       mistakes: {},
+      weakItems: {},          // 跨天薄弱池：{ [itemId]: { count, wrongDates, lastWrongDay, cleanStreak } }
       masteryStats: {},
       buildHistory: {},
       unlockedBuilds: [],
@@ -3836,16 +4010,19 @@
       carHistory: {},
       unlockedCars: [],
       carDates: {},
+      equippedCarId: null,    // null = 随机出战；已解锁赛车可指定出战
       gemHistory: {},
       unlockedGems: [],
       gemDates: {},
+      equippedGemId: null,    // null = 默认金红剑光；已挖到宝石可给打怪兽勇者附魔
       cachedNotionProgress: null,
       prefs: {
         lang: 'zh',
         gameType: 'build',   // build (🧱 搭积木) | battle (👾 打怪兽) | race (🏎️ 极速赛车) | mine (⛏️ 矿洞寻宝)
         difficulty: 'normal', // normal (5块无限试) | hard (10块5颗心+形近字)
-        zhMode: 'mix',       // 默认混合闯关 (mix | find | listen | build)，可在家长设置切换
-        enMode: 'mix',       // 默认混合闯关 (mix | listen | story | letter)，可在家长设置切换
+        zhMode: 'mix',       // 默认混合闯关 (mix | find | listen | build | phrase3)
+        enMode: 'mix',       // 默认混合闯关 (mix | listen | story | letter | phonics)
+        includeAdvancedInMix: false, // 混合关默认不塞入三字词/首音，按需在设置开启
         arcadeV2Migrated: true,
         zhGroup: 'learned',  // 默认优先复习 Notion 中已勾选「已学习」的字
         enGroup: 'learned',  // 默认优先复习 Notion 中已勾选「已学习」的主题
@@ -3925,6 +4102,7 @@
           coins: typeof parsed.coins === 'number' && parsed.coins >= 0 ? Math.floor(parsed.coins) : 0,
           logs: Array.isArray(parsed.logs) ? parsed.logs.slice(0, 10) : [],
           mistakes: parsed.mistakes && typeof parsed.mistakes === 'object' ? parsed.mistakes : {},
+          weakItems: parsed.weakItems && typeof parsed.weakItems === 'object' ? parsed.weakItems : {},
           masteryStats: parsed.masteryStats && typeof parsed.masteryStats === 'object' ? parsed.masteryStats : {},
           buildHistory: migratedHistory,
           unlockedBuilds: migratedUnlocked,
@@ -3935,9 +4113,11 @@
           carHistory: parsed.carHistory && typeof parsed.carHistory === 'object' ? parsed.carHistory : {},
           unlockedCars: Array.isArray(parsed.unlockedCars) ? parsed.unlockedCars : [],
           carDates: parsed.carDates && typeof parsed.carDates === 'object' ? parsed.carDates : {},
+          equippedCarId: typeof parsed.equippedCarId === 'string' ? parsed.equippedCarId : null,
           gemHistory: parsed.gemHistory && typeof parsed.gemHistory === 'object' ? parsed.gemHistory : {},
           unlockedGems: Array.isArray(parsed.unlockedGems) ? parsed.unlockedGems : [],
           gemDates: parsed.gemDates && typeof parsed.gemDates === 'object' ? parsed.gemDates : {},
+          equippedGemId: typeof parsed.equippedGemId === 'string' ? parsed.equippedGemId : null,
           cachedNotionProgress: parsed.cachedNotionProgress || null,
           prefs: mergedPrefs
         };
@@ -4036,7 +4216,8 @@
         lastUltId: null
       },
       race: {
-        carId: 'f1-red',
+        carId: 'f1-red',        // active driving car (equipped if chosen, else random)
+        rewardCarId: 'f1-red',  // next blind-box car to unlock on victory!
         heroPos: 0,             // 0..8
         rivalPos: 0,            // 0..8 (wrong => +2; 8 => loss)
         streak: 0,              // >=2 triggers 🔥 Nitro +2!
@@ -4926,10 +5107,12 @@
        6B. RED-SHIRT VOXEL HERO + 28 3D MONSTERS (14 Species × Lego / Block 3D)
        ========================================================================= */
     function renderHeroSvg(style = 'lego', combo = 0) {
-      const swordColor = combo >= 2 ? 'orange' : (combo === 1 ? 'cyan' : 'silver');
-      const aura = combo >= 2
-        ? `<circle cx="54" cy="52" r="44" fill="#facc15" opacity="0.22"/><circle cx="88" cy="36" r="10" fill="#f97316" opacity="0.45"/>`
-        : (combo === 1 ? `<circle cx="86" cy="40" r="8" fill="#38bdf8" opacity="0.35"/>` : '');
+      const enchant = getActiveGemEnchant();
+      const swordColor = enchant ? enchant.swordKey : (combo >= 2 ? 'orange' : (combo === 1 ? 'cyan' : 'silver'));
+      const auraColor = enchant ? enchant.fxMain : (combo >= 2 ? '#facc15' : '#38bdf8');
+      const aura = (enchant || combo >= 1)
+        ? `<circle cx="54" cy="52" r="44" fill="${auraColor}" opacity="${combo >= 2 ? '0.26' : '0.16'}"/><circle cx="88" cy="36" r="10" fill="${auraColor}" opacity="0.45"/>`
+        : '';
       const boxes = [
         [30, 78, 16, 15, 'blue'],
         [52, 78, 16, 15, 'blue'],
@@ -5154,14 +5337,14 @@
        6C. 8 COLLECTIBLE 3D RACE CARS + BLUE RIVAL (🏎️ 极速赛车)
        ========================================================================= */
     const VOXEL_CARS = [
-      { id: 'f1-red', zhName: '🏎️ 烈焰赛车', enName: '🏎️ Flame Racer', color: 'red', trim: 'yellow' },
-      { id: 'monster-truck', zhName: '🚙 巨轮越野兽', enName: '🚙 Monster Truck', color: 'green', trim: 'orange' },
-      { id: 'police-interceptor', zhName: '🚓 闪电警车', enName: '🚓 Turbo Police', color: 'black', trim: 'white' },
-      { id: 'thunder-bolt', zhName: '⚡ 雷霆闪电号', enName: '⚡ Thunder Bolt', color: 'yellow', trim: 'blue' },
-      { id: 'cyber-drift', zhName: '🟣 幻影漂移王', enName: '🟣 Cyber Drift', color: 'purple', trim: 'cyan' },
-      { id: 'golden-gt', zhName: '🏆 黄金超跑', enName: '🏆 Golden Racer', color: 'gold', trim: 'red' },
-      { id: 'dino-buggy', zhName: '🦖 恐龙冲锋车', enName: '🦖 Dino Buggy', color: 'green2', trim: 'orange' },
-      { id: 'space-rover', zhName: '🚀 星际探月车', enName: '🚀 Lunar Racer', color: 'white', trim: 'sky' }
+      { id: 'f1-red', zhName: '🏎️ 烈焰赛车', enName: '🏎️ Flame Racer', color: 'red', trim: 'yellow', nitro1: '#f97316', nitro2: '#fef08a' },
+      { id: 'monster-truck', zhName: '🚙 巨轮越野兽', enName: '🚙 Monster Truck', color: 'green', trim: 'orange', nitro1: '#22c55e', nitro2: '#fde047' },
+      { id: 'police-interceptor', zhName: '🚓 闪电警车', enName: '🚓 Turbo Police', color: 'black', trim: 'white', nitro1: '#2563eb', nitro2: '#fb7185' },
+      { id: 'thunder-bolt', zhName: '⚡ 雷霆闪电号', enName: '⚡ Thunder Bolt', color: 'yellow', trim: 'blue', nitro1: '#facc15', nitro2: '#38bdf8' },
+      { id: 'cyber-drift', zhName: '🟣 幻影漂移王', enName: '🟣 Cyber Drift', color: 'purple', trim: 'cyan', nitro1: '#a855f7', nitro2: '#22d3ee' },
+      { id: 'golden-gt', zhName: '🏆 黄金超跑', enName: '🏆 Golden Racer', color: 'gold', trim: 'red', nitro1: '#f59e0b', nitro2: '#fef9c3' },
+      { id: 'dino-buggy', zhName: '🦖 恐龙冲锋车', enName: '🦖 Dino Buggy', color: 'green2', trim: 'orange', nitro1: '#16a34a', nitro2: '#f97316' },
+      { id: 'space-rover', zhName: '🚀 星际探月车', enName: '🚀 Lunar Racer', color: 'white', trim: 'sky', nitro1: '#0ea5e9', nitro2: '#e0f2fe' }
     ];
 
     function getCarById(carId) {
@@ -5214,15 +5397,36 @@
     ];
 
     const VOXEL_GEMS = [
-      { id: 'diamond-crystal', zhName: '💎 闪耀大钻石', enName: '💎 Giant Diamond', color: 'cyan', accent: 'ice' },
-      { id: 'emerald-block', zhName: '💚 翡翠绿宝石', enName: '💚 Royal Emerald', color: 'green', accent: 'green2' },
-      { id: 'ruby-heart', zhName: '❤️ 烈焰红宝石', enName: '❤️ Flame Ruby', color: 'red', accent: 'pink' },
-      { id: 'gold-crown', zhName: '👑 黄金矿王冠', enName: '👑 Golden Crown', color: 'gold', accent: 'yellow' },
-      { id: 'amethyst-cluster', zhName: '🔮 紫水晶晶簇', enName: '🔮 Amethyst Geode', color: 'purple', accent: 'pink' },
-      { id: 'amber-fossil', zhName: '🦴 琥珀恐龙蛋', enName: '🦴 Amber Fossil', color: 'orange', accent: 'yellow' },
-      { id: 'treasure-chest', zhName: '🧰 黄金大宝箱', enName: '🧰 Gold Chest', color: 'brown', accent: 'gold' },
-      { id: 'nether-star', zhName: '🌟 矿洞星辰核', enName: '🌟 Star Core', color: 'yellow', accent: 'cyan' }
+      { id: 'diamond-crystal', zhName: '💎 闪耀大钻石', enName: '💎 Giant Diamond', color: 'cyan', accent: 'ice', icon: '💎', fxMain: '#06b6d4', fxSub: '#e0f2fe', fxSoft: '#ecfeff', swordKey: 'cyan' },
+      { id: 'emerald-block', zhName: '💚 翡翠绿宝石', enName: '💚 Royal Emerald', color: 'green', accent: 'green2', icon: '💚', fxMain: '#16a34a', fxSub: '#dcfce7', fxSoft: '#f0fdf4', swordKey: 'green' },
+      { id: 'ruby-heart', zhName: '❤️ 烈焰红宝石', enName: '❤️ Flame Ruby', color: 'red', accent: 'pink', icon: '❤️', fxMain: '#e11d48', fxSub: '#ffe4e6', fxSoft: '#fff1f2', swordKey: 'red' },
+      { id: 'gold-crown', zhName: '👑 黄金矿王冠', enName: '👑 Golden Crown', color: 'gold', accent: 'yellow', icon: '👑', fxMain: '#eab308', fxSub: '#fef9c3', fxSoft: '#fefce8', swordKey: 'yellow' },
+      { id: 'amethyst-cluster', zhName: '🔮 紫水晶晶簇', enName: '🔮 Amethyst Geode', color: 'purple', accent: 'pink', icon: '🔮', fxMain: '#9333ea', fxSub: '#f3e8ff', fxSoft: '#faf5ff', swordKey: 'purple' },
+      { id: 'amber-fossil', zhName: '🦴 琥珀恐龙蛋', enName: '🦴 Amber Fossil', color: 'orange', accent: 'yellow', icon: '🦴', fxMain: '#ea580c', fxSub: '#ffedd5', fxSoft: '#fff7ed', swordKey: 'orange' },
+      { id: 'treasure-chest', zhName: '🧰 黄金大宝箱', enName: '🧰 Gold Chest', color: 'brown', accent: 'gold', icon: '🧰', fxMain: '#f59e0b', fxSub: '#fef08a', fxSoft: '#fffbeb', swordKey: 'gold' },
+      { id: 'nether-star', zhName: '🌟 矿洞星辰核', enName: '🌟 Star Core', color: 'yellow', accent: 'cyan', icon: '🌟', fxMain: '#0ea5e9', fxSub: '#fef08a', fxSoft: '#f0f9ff', swordKey: 'sky' }
     ];
+
+    function getActiveGemEnchant() {
+      const id = store.equippedGemId;
+      if (!id || !(store.unlockedGems || []).includes(id)) return null;
+      return VOXEL_GEMS.find(g => g.id === id) || null;
+    }
+
+    function getActiveRaceCarId() {
+      const id = store.equippedCarId;
+      if (id && (store.unlockedCars || []).includes(id)) return id;
+      return session.race.carId;
+    }
+
+    function pickNextRewardCarId(excludeId = null) {
+      const unlocked = new Set(store.unlockedCars || []);
+      const lockedPool = VOXEL_CARS.filter(c => !unlocked.has(c.id));
+      if (lockedPool.length) {
+        return lockedPool[Math.floor(Math.random() * lockedPool.length)].id;
+      }
+      return pickNextCarId(excludeId);
+    }
 
     function getGemById(gemId) {
       return VOXEL_GEMS.find(g => g.id === gemId) || VOXEL_GEMS[0];
@@ -5269,12 +5473,70 @@
       return a;
     }
 
+    function getTodayKey(date = new Date()) {
+      const pad = n => String(n).padStart(2, '0');
+      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+    }
+
+    function daysSinceKey(dayKey, refDayKey = getTodayKey()) {
+      if (!dayKey) return 999;
+      const a = new Date(dayKey + 'T00:00:00');
+      const b = new Date(refDayKey + 'T00:00:00');
+      if (Number.isNaN(a.getTime()) || Number.isNaN(b.getTime())) return 999;
+      return Math.round((b.getTime() - a.getTime()) / 86400000);
+    }
+
+    function getCurrentRoundStepNum() {
+      const g = getGameType();
+      return g === 'battle' ? session.battle.qCount
+        : (g === 'race' ? session.race.qCount
+        : (g === 'mine' ? session.mine.qCount : session.roundIndex));
+    }
+
+    function getWeeklyWeakTop3(lang) {
+      if (isTestProfile()) return [];
+      const items = lang === 'zh' ? GAME_DATA.zh.chars : GAME_DATA.en.words;
+      const byId = new Map(items.map(it => [it.id, it]));
+      const weak = store.weakItems || {};
+      const today = getTodayKey();
+      const rows = [];
+      for (const [id, entry] of Object.entries(weak)) {
+        const item = byId.get(id);
+        if (!item || !entry) continue;
+        const dates = Array.isArray(entry.wrongDates) ? entry.wrongDates : [];
+        const weekCount = dates.filter(d => daysSinceKey(d, today) <= 6).length;
+        if (weekCount > 0 || daysSinceKey(entry.lastWrongDay, today) <= 6) {
+          rows.push({
+            id,
+            label: lang === 'zh' ? item.char : item.word,
+            count: weekCount || entry.count || 1,
+            cleanStreak: entry.cleanStreak || 0
+          });
+        }
+      }
+      return rows.sort((a, b) => b.count - a.count).slice(0, 3);
+    }
+
     function pickWeightedItem(pool) {
       if (!pool.length) return null;
       let candidates = pool.filter(item => !session.usedIds.has(item.id));
       if (!candidates.length) {
         session.usedIds.clear();
         candidates = pool.slice();
+      }
+      /* 跨天轻间隔回炉：毛裤专属档案下，每局前 3 题优先拉回「昨天或更早答错且尚未连对 2 次」的字词 */
+      if (!isTestProfile() && getCurrentRoundStepNum() < 3 && store.weakItems) {
+        const today = getTodayKey();
+        const dueWeak = candidates
+          .filter(item => {
+            const w = store.weakItems[item.id];
+            return w && w.lastWrongDay && w.lastWrongDay < today && (w.cleanStreak || 0) < 2;
+          })
+          .sort((a, b) => (store.weakItems[b.id].count || 0) - (store.weakItems[a.id].count || 0));
+        if (dueWeak.length) {
+          session.usedIds.add(dueWeak[0].id);
+          return dueWeak[0];
+        }
       }
       /* Prioritize recently missed items softly (weight 1 + mistakeCount * 2.5) */
       const weights = candidates.map(item => 1 + (store.mistakes[item.id] || 0) * 2.5);
@@ -5295,14 +5557,40 @@
     function recordMistake(itemId) {
       if (!itemId) return;
       store.mistakes[itemId] = Math.min(5, (store.mistakes[itemId] || 0) + 1);
+      if (!isTestProfile()) {
+        if (!store.weakItems || typeof store.weakItems !== 'object') store.weakItems = {};
+        const today = getTodayKey();
+        const cur = store.weakItems[itemId] || { count: 0, wrongDates: [], lastWrongDay: today, cleanStreak: 0 };
+        cur.count = (cur.count || 0) + 1;
+        cur.lastWrongDay = today;
+        cur.cleanStreak = 0;
+        if (!Array.isArray(cur.wrongDates)) cur.wrongDates = [];
+        cur.wrongDates.push(today);
+        if (cur.wrongDates.length > 20) cur.wrongDates = cur.wrongDates.slice(-20);
+        store.weakItems[itemId] = cur;
+      }
       saveStore();
     }
 
     function reduceMistake(itemId) {
-      if (!itemId || !store.mistakes[itemId]) return;
-      store.mistakes[itemId] = Math.max(0, store.mistakes[itemId] - 1);
-      if (store.mistakes[itemId] === 0) delete store.mistakes[itemId];
+      if (!itemId) return;
+      if (store.mistakes[itemId]) {
+        store.mistakes[itemId] = Math.max(0, store.mistakes[itemId] - 1);
+        if (store.mistakes[itemId] === 0) delete store.mistakes[itemId];
+      }
       saveStore();
+    }
+
+    function recordWeakCleanHit(itemId, hadMistake) {
+      if (isTestProfile() || !itemId || hadMistake) return;
+      if (store.weakItems && store.weakItems[itemId]) {
+        const cur = store.weakItems[itemId];
+        cur.cleanStreak = (cur.cleanStreak || 0) + 1;
+        if (cur.cleanStreak >= 2) {
+          delete store.weakItems[itemId];
+        }
+        saveStore();
+      }
     }
 
     function formatTimestamp(date) {
@@ -5440,6 +5728,35 @@
         }
       }
 
+      if (subMode === 'phrase3') {
+        /* 3 字短语拼搭高阶微题型（严格纯中文，无拼音无英文） */
+        const activeIds = new Set(pool.map(c => c.id));
+        const allP3 = Array.isArray(GAME_DATA.zh.phrases3) ? GAME_DATA.zh.phrases3 : [];
+        let pPool = allP3.filter(p => activeIds.has(p.id));
+        if (!pPool.length) pPool = allP3;
+        const pItem = pickWeightedItem(pPool) || allP3[0];
+        const choices = shuffle(pItem.choices).map(ch => ({
+          char: ch,
+          isAnswer: ch === pItem.answer
+        }));
+        const fullPhrase = pItem.parts.join('');
+        const spokenParts = pItem.parts.map((ch, i) => (i === pItem.blankIdx ? '什么' : ch)).join('，');
+        return {
+          lang: 'zh',
+          kind: 'zh_phrase3',
+          itemId: pItem.id,
+          emoji: pItem.emoji,
+          clue: pItem.clue,
+          parts: pItem.parts,
+          blankIdx: pItem.blankIdx,
+          answer: pItem.answer,
+          fullPhrase,
+          solved: false,
+          choices,
+          speakText: `${pItem.clue}，${spokenParts}？`
+        };
+      }
+
       /* subMode === 'build': 拼词语（跨语境填空；进阶模式混入 1 个形近易混字） */
       const puzzle = target.fill[Math.floor(Math.random() * target.fill.length)];
       const hard = isHardMode();
@@ -5519,6 +5836,37 @@
         };
       }
 
+      if (subMode === 'phonics') {
+        /* Initial-sound Phonics listening drill (lowercase letters, zero Chinese) */
+        const target = pickWeightedItem(pool);
+        const firstLetter = (target.word || 'a').charAt(0).toLowerCase();
+        const PHONIC_SOUNDS = {
+          a: 'aaa', b: 'buh', c: 'kuh', d: 'duh', e: 'eh', f: 'fff', g: 'guh',
+          h: 'huh', i: 'ih', j: 'juh', k: 'kuh', l: 'lll', m: 'mmm', n: 'nnn',
+          o: 'ahh', p: 'puh', r: 'rrr', s: 'sss', t: 'tuh', u: 'uh', w: 'wuh'
+        };
+        const alphabet = ['a','b','c','d','f','g','k','l','m','p','r','s','t','w'];
+        const distractors = shuffle(alphabet.filter(ch => ch !== firstLetter)).slice(0, 2);
+        const choices = shuffle([firstLetter, ...distractors]).map(letter => ({
+          letter,
+          isAnswer: letter === firstLetter
+        }));
+        const soundCue = PHONIC_SOUNDS[firstLetter] || firstLetter;
+        return {
+          lang: 'en',
+          kind: 'en_phonics',
+          itemId: target.id,
+          word: target.word.toLowerCase(),
+          zh: target.zh,
+          emoji: target.emoji,
+          missing: firstLetter,
+          soundCue,
+          solved: false,
+          choices,
+          speakText: `${soundCue}! ${soundCue}! ${target.word}! Which letter starts ${target.word}?`
+        };
+      }
+
       /* subMode === 'letter': 3–5 字母高频词缺首字母或元音（全小写） */
       let letterPool = pool.filter(w => w.letter);
       if (!letterPool.length) letterPool = allWords.filter(w => w.letter);
@@ -5557,14 +5905,18 @@
       if (lang === 'zh') {
         let mode = store.prefs.zhMode;
         if (mode === 'mix') {
-          const cycle = ['find', 'listen', 'build'];
+          const cycle = store.prefs.includeAdvancedInMix
+            ? ['find', 'listen', 'build', 'phrase3']
+            : ['find', 'listen', 'build'];
           mode = cycle[stepNum % cycle.length];
         }
         session.currentQ = generateZhQuestion(mode);
       } else {
         let mode = store.prefs.enMode;
         if (mode === 'mix') {
-          const cycle = ['listen', 'story', 'letter'];
+          const cycle = store.prefs.includeAdvancedInMix
+            ? ['listen', 'story', 'letter', 'phonics']
+            : ['listen', 'story', 'letter'];
           mode = cycle[stepNum % cycle.length];
         }
         session.currentQ = generateEnQuestion(mode);
@@ -5586,10 +5938,10 @@
        ========================================================================= */
     function getQModeLabel(lang) {
       if (lang === 'zh') {
-        const map = { mix: '🎲 混合出题', find: '🧱 找积木', listen: '👂 听音拍', build: '🧩 拼词语' };
+        const map = { mix: '🎲 混合出题', find: '🧱 找积木', listen: '👂 听音拍', build: '🧩 拼词语', phrase3: '✨ 三字词' };
         return map[store.prefs.zhMode] || '🎲 混合出题';
       }
-      const map = { mix: '🎲 Mix Mode', listen: '👂 Listen', story: '📖 Story', letter: '🔤 Letters' };
+      const map = { mix: '🎲 Mix Mode', listen: '👂 Listen', story: '📖 Story', letter: '🔤 Letters', phonics: '🎵 Phonics' };
       return map[store.prefs.enMode] || '🎲 Mix Mode';
     }
 
@@ -5847,6 +6199,20 @@
       document.getElementById('battleRewardTag').textContent = lang === 'zh'
         ? `胜 +${BATTLE_CONFIG.winStars}★ · 满血 +${BATTLE_CONFIG.winStars + BATTLE_CONFIG.flawlessBonus}★`
         : `Win +${BATTLE_CONFIG.winStars}★ · Full +${BATTLE_CONFIG.winStars + BATTLE_CONFIG.flawlessBonus}★`;
+
+      const gemBtn = document.getElementById('btnEquipGem');
+      if (gemBtn) {
+        const enchant = getActiveGemEnchant();
+        if (enchant) {
+          gemBtn.classList.add('enchanted');
+          gemBtn.style.setProperty('--enchant-color', enchant.fxMain);
+          gemBtn.style.setProperty('--enchant-soft', enchant.fxSoft);
+          gemBtn.textContent = lang === 'zh' ? `${enchant.icon} 已附魔` : `${enchant.icon} On`;
+        } else {
+          gemBtn.classList.remove('enchanted');
+          gemBtn.textContent = lang === 'zh' ? '💎 附魔' : '💎 Gem';
+        }
+      }
     }
 
     function buildSparksSvg(cx, cy, colors, count = 6) {
@@ -6000,37 +6366,47 @@
       }
 
       if (type === 'atk1') {
+        const enchant = getActiveGemEnchant();
+        const cOuter = enchant ? enchant.fxMain : '#f59e0b';
+        const cCore = enchant ? enchant.fxSub : '#fef08a';
         if (heroEl) heroEl.classList.add('lunge-1');
         if (monEl) monEl.classList.add('hurt');
         if (layer) {
           layer.innerHTML =
             `<svg viewBox="0 0 260 90" preserveAspectRatio="none">` +
-              `<path class="fx-slash-arc" d="M 162 12 Q 214 34 236 78" fill="none" stroke="#f59e0b" stroke-width="11" stroke-linecap="round" opacity="0.5"/>` +
-              `<path class="fx-slash-arc" d="M 166 14 Q 212 36 232 76" fill="none" stroke="#fef08a" stroke-width="5.5" stroke-linecap="round"/>` +
-              buildSparksSvg(210, 44, ['#fde047', '#f97316', '#ffffff'], 5) +
+              `<path class="fx-slash-arc" d="M 162 12 Q 214 34 236 78" fill="none" stroke="${cOuter}" stroke-width="11" stroke-linecap="round" opacity="0.55"/>` +
+              `<path class="fx-slash-arc" d="M 166 14 Q 212 36 232 76" fill="none" stroke="${cCore}" stroke-width="5.5" stroke-linecap="round"/>` +
+              buildSparksSvg(210, 44, [cCore, cOuter, '#ffffff'], 5) +
             `</svg>` +
             `<div class="fx-num-pop t1">-1</div>`;
         }
       } else if (type === 'atk2') {
+        const enchant = getActiveGemEnchant();
+        const cOuter = enchant ? enchant.fxMain : '#2563eb';
+        const cCore = enchant ? enchant.fxSub : '#e0f2fe';
         if (heroEl) heroEl.classList.add('lunge-2');
         if (monEl) monEl.classList.add('hurt-double');
         if (layer) {
           layer.innerHTML =
             `<svg viewBox="0 0 260 90" preserveAspectRatio="none">` +
-              `<polyline class="fx-bolt-path" points="58,36 105,22 122,42 168,26 210,44" fill="none" stroke="#2563eb" stroke-width="9" stroke-linejoin="round" stroke-linecap="round" opacity="0.55"/>` +
-              `<polyline class="fx-bolt-path" points="58,36 105,22 122,42 168,26 210,44" fill="none" stroke="#e0f2fe" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>` +
-              `<path class="fx-slash-arc" d="M 186 16 L 234 72" fill="none" stroke="#38bdf8" stroke-width="6" stroke-linecap="round"/>` +
-              `<path class="fx-slash-arc" d="M 234 16 L 186 72" fill="none" stroke="#bae6fd" stroke-width="5" stroke-linecap="round"/>` +
-              buildSparksSvg(212, 44, ['#38bdf8', '#2563eb', '#fef08a', '#ffffff'], 7) +
+              `<polyline class="fx-bolt-path" points="58,36 105,22 122,42 168,26 210,44" fill="none" stroke="${cOuter}" stroke-width="9" stroke-linejoin="round" stroke-linecap="round" opacity="0.6"/>` +
+              `<polyline class="fx-bolt-path" points="58,36 105,22 122,42 168,26 210,44" fill="none" stroke="${cCore}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>` +
+              `<path class="fx-slash-arc" d="M 186 16 L 234 72" fill="none" stroke="${cOuter}" stroke-width="6" stroke-linecap="round"/>` +
+              `<path class="fx-slash-arc" d="M 234 16 L 186 72" fill="none" stroke="${cCore}" stroke-width="5" stroke-linecap="round"/>` +
+              buildSparksSvg(212, 44, [cCore, cOuter, '#fef08a', '#ffffff'], 7) +
             `</svg>` +
             `<div class="fx-num-pop t2">-2!</div>`;
         }
       } else if (type === 'atk3') {
+        const enchant = getActiveGemEnchant();
         if (heroEl) heroEl.classList.add('lunge-3');
         if (monEl) monEl.classList.add('hurt-ult');
         if (arenaEl) arenaEl.classList.add('shake-ult', 'ult-dim');
         if (layer) {
-          layer.innerHTML = buildUltSvgMarkup(ultType) + `<div class="fx-num-pop t3">-3!!</div>`;
+          const glowRing = enchant
+            ? `<div style="position:absolute;inset:0;background:radial-gradient(circle at 60% 50%, ${enchant.fxMain}33, transparent 70%);pointer-events:none;"></div>`
+            : '';
+          layer.innerHTML = glowRing + buildUltSvgMarkup(ultType) + `<div class="fx-num-pop t3">-3!!</div>`;
         }
       }
 
@@ -6044,11 +6420,15 @@
 
     function renderRaceArena() {
       const r = session.race;
-      const car = getCarById(r.carId);
+      const car = getCarById(getActiveRaceCarId());
       const lang = store.prefs.lang;
 
       document.getElementById('raceCarName').textContent = lang === 'zh' ? car.zhName : car.enName;
       document.getElementById('racePosText').textContent = `${r.heroPos}/${RACE_CONFIG.trackSteps}`;
+      const pickCarBtn = document.getElementById('btnPickCar');
+      if (pickCarBtn) {
+        pickCarBtn.textContent = lang === 'zh' ? '🔄 换车' : '🔄 Car';
+      }
 
       /* Pure-Visual 2-Flame Nitro Meter */
       const meter = document.getElementById('raceNitroMeter');
@@ -6099,19 +6479,22 @@
       if (layer) layer.innerHTML = '';
 
       const heroX = Math.max(24, Math.min(220, 24 + session.race.heroPos * 25));
+      const activeCar = getCarById(getActiveRaceCarId());
+      const nc1 = activeCar.nitro1 || '#f97316';
+      const nc2 = activeCar.nitro2 || '#fef08a';
       if (type === 'nitro') {
         if (arena) arena.classList.add('nitro-flash');
         if (layer) {
           layer.innerHTML =
             `<svg viewBox="0 0 260 76" preserveAspectRatio="none">` +
-              `<rect class="fx-speed-line" x="60" y="10" width="90" height="3.5" rx="2" fill="#facc15"/>` +
-              `<rect class="fx-speed-line" x="110" y="22" width="110" height="4" rx="2" fill="#f97316"/>` +
+              `<rect class="fx-speed-line" x="60" y="10" width="90" height="3.5" rx="2" fill="${nc2}"/>` +
+              `<rect class="fx-speed-line" x="110" y="22" width="110" height="4" rx="2" fill="${nc1}"/>` +
               `<rect class="fx-speed-line" x="75" y="34" width="85" height="3" rx="2" fill="#38bdf8"/>` +
               `<g class="fx-nitro-jet">` +
-                `<polygon points="${heroX - 10},22 ${Math.max(2, heroX - 78)},12 ${Math.max(2, heroX - 60)},22 ${Math.max(2, heroX - 84)},32 ${heroX - 10},28" fill="#f97316"/>` +
-                `<polygon points="${heroX - 10},22 ${Math.max(6, heroX - 52)},16 ${Math.max(6, heroX - 56)},28 ${heroX - 10},26" fill="#fef08a"/>` +
+                `<polygon points="${heroX - 10},22 ${Math.max(2, heroX - 78)},12 ${Math.max(2, heroX - 60)},22 ${Math.max(2, heroX - 84)},32 ${heroX - 10},28" fill="${nc1}"/>` +
+                `<polygon points="${heroX - 10},22 ${Math.max(6, heroX - 52)},16 ${Math.max(6, heroX - 56)},28 ${heroX - 10},26" fill="${nc2}"/>` +
               `</g>` +
-              buildSparksSvg(heroX - 16, 22, ['#fde047', '#f97316', '#38bdf8'], 6) +
+              buildSparksSvg(heroX - 16, 22, [nc2, nc1, '#38bdf8'], 6) +
             `</svg>` +
             `<div class="fx-num-pop nitro">+2🔥</div>`;
         }
@@ -6323,6 +6706,41 @@
         return;
       }
 
+      /* ---------------- CHINESE: 4. 三字词拼搭 (High-Tier Pure Chinese) ---------------- */
+      if (q.kind === 'zh_phrase3') {
+        const pickColorCls = store.prefs.redHint ? 'char-red' : 'char-black';
+        promptEl.innerHTML = `
+          <div class="prompt-emoji">✨</div>
+          <div class="prompt-text-wrap">
+            <div class="prompt-main">拼出三字小短语</div>
+            <div class="prompt-sub">进阶挑战 · 听声音选积木</div>
+          </div>
+        `;
+        const rowHtml = q.parts.map((ch, i) => {
+          if (i === q.blankIdx) {
+            return `<span id="zhPhraseBlank" class="phrase-blank-pill ${q.solved ? 'filled ' + pickColorCls : ''}">${q.solved ? q.answer : '？'}</span>`;
+          }
+          return `<span class="slot-char">${ch}</span>`;
+        }).join('');
+        boardEl.innerHTML = `
+          <div class="puzzle-layout">
+            <div class="scene-box">
+              <div class="scene-big-emoji">${q.emoji}</div>
+              <div class="scene-clue">${q.clue}</div>
+              <div class="word-slot-row">${rowHtml}</div>
+            </div>
+            <div class="tray-3">
+              ${q.choices.map((c, idx) => `
+                <button class="brick-choice" type="button" data-idx="${idx}">
+                  <span class="zh-pick ${pickColorCls}">${c.char}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+        return;
+      }
+
       /* ---------------- CHINESE: 3. 拼词语 (Fill-in-the-Blank) ---------------- */
       if (q.kind === 'zh_build') {
         const pickColorCls = store.prefs.redHint ? 'char-red' : 'char-black';
@@ -6451,6 +6869,39 @@
             <div class="scene-box">
               ${showImg ? `<div class="scene-big-emoji">${q.emoji}</div>` : ''}
               <div class="letter-word-row">${cellsHtml}</div>
+              ${showZh ? `<div class="card-gloss" style="font-size:13px;">${q.zh}</div>` : ''}
+            </div>
+            <div class="tray-3">
+              ${q.choices.map((c, idx) => `
+                <button class="brick-choice" type="button" data-idx="${idx}">
+                  <span class="letter-pick">${c.letter}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      /* ---------------- ENGLISH: 4. Phonics Initial Sound ---------------- */
+      if (q.kind === 'en_phonics') {
+        const showImg = store.prefs.enImageMode;
+        const showZh = store.prefs.enShowZh;
+        promptEl.innerHTML = `
+          <div class="prompt-emoji">🎵</div>
+          <div class="prompt-text-wrap">
+            <div class="prompt-main">First Sound Phonics</div>
+            <div class="prompt-sub">Listen &amp; tap the starting letter</div>
+          </div>
+        `;
+        boardEl.innerHTML = `
+          <div class="puzzle-layout">
+            <div class="scene-box">
+              <div class="phonics-badge">${showImg ? q.emoji : '🔊'}</div>
+              <div class="story-sentence">
+                <span id="enPhonicsBlank" class="letter-cell missing ${q.solved ? 'filled' : ''}" style="vertical-align:middle;">${q.solved ? q.missing : '?'}</span>
+                <span style="margin-left:8px;letter-spacing:2px;font-weight:900;font-size:28px;">${q.word.slice(1)}</span>
+              </div>
               ${showZh ? `<div class="card-gloss" style="font-size:13px;">${q.zh}</div>` : ''}
             </div>
             <div class="tray-3">
@@ -6779,6 +7230,7 @@
     function completeCurrentRound(sourceEl, celebrationSpeech) {
       session.locked = true;
       reduceMistake(session.currentQ.itemId);
+      recordWeakCleanHit(session.currentQ.itemId, session.wrongStreak > 0);
       if (session.wrongStreak === 0) {
         recordMasteryResult(session.currentQ, false);
       }
@@ -7001,6 +7453,26 @@
         return;
       }
 
+      /* --- Chinese 三字词拼搭 --- */
+      if (q.kind === 'zh_phrase3') {
+        const choice = q.choices[idx];
+        if (!choice) return;
+        if (choice.isAnswer) {
+          q.solved = true;
+          btn.classList.remove('is-hint');
+          btn.classList.add('correct');
+          const slot = document.getElementById('zhPhraseBlank');
+          if (slot) {
+            slot.textContent = q.answer;
+            slot.classList.add('filled', store.prefs.redHint ? 'char-red' : 'char-black');
+          }
+          completeCurrentRound(btn, { text: q.fullPhrase, lang: 'zh' });
+        } else {
+          applyWrongFeedback(btn);
+        }
+        return;
+      }
+
       /* --- Chinese 拼词语 --- */
       if (q.kind === 'zh_build') {
         const choice = q.choices[idx];
@@ -7049,6 +7521,26 @@
             blank.classList.add('filled');
           }
           completeCurrentRound(btn, { text: q.answerWord, lang: 'en' });
+        } else {
+          applyWrongFeedback(btn);
+        }
+        return;
+      }
+
+      /* --- English Phonics Initial Sound --- */
+      if (q.kind === 'en_phonics') {
+        const choice = q.choices[idx];
+        if (!choice) return;
+        if (choice.isAnswer) {
+          q.solved = true;
+          btn.classList.remove('is-hint');
+          btn.classList.add('correct');
+          const blank = document.getElementById('enPhonicsBlank');
+          if (blank) {
+            blank.textContent = q.missing;
+            blank.classList.add('filled');
+          }
+          completeCurrentRound(btn, { text: `${q.soundCue}! ${q.missing}! ${q.word}!`, lang: 'en' });
         } else {
           applyWrongFeedback(btn);
         }
@@ -7181,10 +7673,12 @@
     function openRaceWinModal(rewardStars) {
       const lang = store.prefs.lang;
       const r = session.race;
-      const car = getCarById(r.carId);
+      const rewardCarId = r.rewardCarId || r.carId;
+      const car = getCarById(rewardCarId);
       const flawless = r.rivalPos === 0;
+      const isNewUnlock = !store.unlockedCars.includes(car.id);
 
-      if (!store.unlockedCars.includes(car.id)) {
+      if (isNewUnlock) {
         store.unlockedCars.push(car.id);
         if (!store.carDates || typeof store.carDates !== 'object') store.carDates = {};
         store.carDates[car.id] = formatTimestamp(new Date()).slice(0, 5);
@@ -7198,17 +7692,21 @@
         : `🏁 ★ × ${rewardStars} 🏁`;
 
       if (lang === 'zh') {
-        document.getElementById('celebrateTitle').textContent = `冲线夺冠！解锁 ${car.zhName}！`;
+        document.getElementById('celebrateTitle').textContent = isNewUnlock
+          ? `冲线夺冠！解锁 ${car.zhName}！`
+          : `冲线夺冠！冠军赛车 ${car.zhName}！`;
         const bonusNote = flawless ? `零失误大满贯额外 +${RACE_CONFIG.flawlessBonus} ★，` : '';
         const extra = store.stars >= threshold
           ? `现在有 ${store.stars} 颗星，快去宝箱换 1 枚奖励金币吧！`
           : `再攒 ${threshold - store.stars} 颗星就能换 1 枚实体奖励金币！`;
         document.getElementById('celebrateSub').textContent = `${bonusNote}赢得 ${rewardStars} 颗星星！${extra}`;
         document.getElementById('btnCelebrateChest').textContent = '🎁 打开宝箱';
-        document.getElementById('btnNextRound').textContent = '开下一辆赛车 ▶';
+        document.getElementById('btnNextRound').textContent = '再赛一局 ▶';
         document.getElementById('btnCelebrateMuseum').textContent = `🏎️ 去赛车车库看看收藏（${store.unlockedCars.length}/${VOXEL_CARS.length}）`;
       } else {
-        document.getElementById('celebrateTitle').textContent = `Champion! Unlocked ${car.enName}!`;
+        document.getElementById('celebrateTitle').textContent = isNewUnlock
+          ? `Champion! Unlocked ${car.enName}!`
+          : `Champion! ${car.enName} Wins!`;
         const bonusNote = flawless ? `Clean Sweep +${RACE_CONFIG.flawlessBonus}★! ` : '';
         const extra = store.stars >= threshold
           ? `You have ${store.stars} stars — ready for a Gold Coin!`
@@ -7281,7 +7779,11 @@
     }
 
     function resetRaceWithNewCar() {
-      session.race.carId = pickNextCarId(session.race.carId);
+      const nextReward = pickNextRewardCarId(session.race.rewardCarId || session.race.carId);
+      session.race.rewardCarId = nextReward;
+      session.race.carId = (store.equippedCarId && (store.unlockedCars || []).includes(store.equippedCarId))
+        ? store.equippedCarId
+        : nextReward;
       session.race.heroPos = 0;
       session.race.rivalPos = 0;
       session.race.streak = 0;
@@ -7387,13 +7889,24 @@
           <div class="setting-row-col">
             <div class="setting-info">
               <div class="setting-label">出题题型（默认混合闯关）</div>
-              <div class="setting-hint">4 款游戏通用；可默认轮换出题，或锁定专项练习某一种题型</div>
+              <div class="setting-hint">4 款游戏通用；可默认轮换出题，或锁定专项练习某一种题型（含进阶「三字词」）</div>
             </div>
-            <div class="seg-grid-4">
+            <div class="seg-grid-5">
               <button class="seg-opt ${store.prefs.zhMode === 'mix' ? 'active' : ''}" type="button" data-pref="zhMode" data-val="mix">🎲 混合</button>
-              <button class="seg-opt ${store.prefs.zhMode === 'find' ? 'active' : ''}" type="button" data-pref="zhMode" data-val="find">🧱 找积木</button>
-              <button class="seg-opt ${store.prefs.zhMode === 'listen' ? 'active' : ''}" type="button" data-pref="zhMode" data-val="listen">👂 听音拍</button>
-              <button class="seg-opt ${store.prefs.zhMode === 'build' ? 'active' : ''}" type="button" data-pref="zhMode" data-val="build">🧩 拼词语</button>
+              <button class="seg-opt ${store.prefs.zhMode === 'find' ? 'active' : ''}" type="button" data-pref="zhMode" data-val="find">🧱 找字</button>
+              <button class="seg-opt ${store.prefs.zhMode === 'listen' ? 'active' : ''}" type="button" data-pref="zhMode" data-val="listen">👂 听音</button>
+              <button class="seg-opt ${store.prefs.zhMode === 'build' ? 'active' : ''}" type="button" data-pref="zhMode" data-val="build">🧩 拼词</button>
+              <button class="seg-opt ${store.prefs.zhMode === 'phrase3' ? 'active' : ''}" type="button" data-pref="zhMode" data-val="phrase3">✨ 三字</button>
+            </div>
+          </div>
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-label">混合关含进阶微题型</div>
+              <div class="setting-hint">开启后混合闯关将轮换加入「三字短语拼搭」</div>
+            </div>
+            <div class="seg-toggle">
+              <button class="seg-opt ${!store.prefs.includeAdvancedInMix ? 'active' : ''}" type="button" data-pref="includeAdvancedInMix" data-val="false">关闭</button>
+              <button class="seg-opt ${store.prefs.includeAdvancedInMix ? 'active' : ''}" type="button" data-pref="includeAdvancedInMix" data-val="true">开启</button>
             </div>
           </div>
         `
@@ -7401,16 +7914,42 @@
           <div class="setting-row-col">
             <div class="setting-info">
               <div class="setting-label">Question Format (Default Mix)</div>
-              <div class="setting-hint">Applies to all 4 games: mix automatically or lock a single drill type</div>
+              <div class="setting-hint">Applies to all 4 games: mix automatically or lock a single drill (incl. Phonics)</div>
             </div>
-            <div class="seg-grid-4">
+            <div class="seg-grid-5">
               <button class="seg-opt ${store.prefs.enMode === 'mix' ? 'active' : ''}" type="button" data-pref="enMode" data-val="mix">🎲 Mix</button>
               <button class="seg-opt ${store.prefs.enMode === 'listen' ? 'active' : ''}" type="button" data-pref="enMode" data-val="listen">👂 Listen</button>
               <button class="seg-opt ${store.prefs.enMode === 'story' ? 'active' : ''}" type="button" data-pref="enMode" data-val="story">📖 Story</button>
               <button class="seg-opt ${store.prefs.enMode === 'letter' ? 'active' : ''}" type="button" data-pref="enMode" data-val="letter">🔤 Letters</button>
+              <button class="seg-opt ${store.prefs.enMode === 'phonics' ? 'active' : ''}" type="button" data-pref="enMode" data-val="phonics">🎵 Phonics</button>
+            </div>
+          </div>
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-label">Include Phonics in Mix</div>
+              <div class="setting-hint">Add initial-sound listening into default Mix rotation</div>
+            </div>
+            <div class="seg-toggle">
+              <button class="seg-opt ${!store.prefs.includeAdvancedInMix ? 'active' : ''}" type="button" data-pref="includeAdvancedInMix" data-val="false">Off</button>
+              <button class="seg-opt ${store.prefs.includeAdvancedInMix ? 'active' : ''}" type="button" data-pref="includeAdvancedInMix" data-val="true">On</button>
             </div>
           </div>
         `;
+
+      const weakTop3 = getWeeklyWeakTop3(lang);
+      const weakRadarHtml = isTestProfile() ? '' : `
+        <div class="weak-radar-card">
+          <div style="font-size:14px;font-weight:900;color:#9a3412;">${lang === 'zh' ? '📊 本周常卡壳前三名（跨天回炉）' : '📊 Weekly Weak Top 3'}</div>
+          <div style="font-size:12px;font-weight:700;color:#c2410c;">
+            ${lang === 'zh'
+              ? '昨天或更早答错的字词，今天每局前 3 题自动优先复习，连对 2 次移出'
+              : 'Missed words resurface in the first 3 questions next day until 2 clean hits'}
+          </div>
+          ${weakTop3.length
+            ? `<div class="radar-chips">${weakTop3.map(w => `<span class="weak-chip">${w.label} · ${lang === 'zh' ? `错${w.count}次` : `${w.count}×`}</span>`).join('')}</div>`
+            : `<div style="font-size:12px;font-weight:700;color:#ea580c;">${lang === 'zh' ? '本周表现超棒，暂无常卡壳字词！' : 'Awesome week — no weak words right now!'}</div>`}
+        </div>
+      `;
 
       const difficultyRow = `
         <div class="setting-row">
@@ -7493,7 +8032,7 @@
               <button class="seg-opt ${store.prefs.zhWordMode ? 'active' : ''}" type="button" data-pref="zhWordMode" data-val="true">词语迁移</button>
             </div>
           </div>
-        ` + radarHtml + `
+        ` + weakRadarHtml + radarHtml + `
           <div class="setting-row">
             <div class="setting-info">
               <div class="setting-label">已学习同步状态</div>
@@ -7524,7 +8063,7 @@
               <button class="seg-opt ${store.prefs.enShowZh ? 'active' : ''}" type="button" data-pref="enShowZh" data-val="true">开启</button>
             </div>
           </div>
-        ` + radarHtml + `
+        ` + weakRadarHtml + radarHtml + `
           <div class="setting-row">
             <div class="setting-info">
               <div class="setting-label">已学习同步状态</div>
@@ -7718,6 +8257,76 @@
             </button>
           `;
         }).join('');
+      }
+    }
+
+    /* =========================================================================
+       12C. LOADOUT PICKER (RACE CAR SWAP + BATTLE GEM ENCHANTMENT)
+       ========================================================================= */
+    let activeLoadoutKind = 'cars'; // 'cars' | 'gems'
+
+    function openLoadoutModal(kind) {
+      activeLoadoutKind = kind === 'gems' ? 'gems' : 'cars';
+      renderLoadoutModal();
+      document.getElementById('loadoutOverlay').classList.add('open');
+    }
+
+    function renderLoadoutModal() {
+      const lang = store.prefs.lang;
+      const titleEl = document.getElementById('loadoutTitle');
+      const hintEl = document.getElementById('loadoutHint');
+      const gridEl = document.getElementById('loadoutGrid');
+
+      if (activeLoadoutKind === 'cars') {
+        const unlocked = new Set(store.unlockedCars || []);
+        const currentEquipped = store.equippedCarId;
+        titleEl.textContent = lang === 'zh' ? '🏎️ 选择出战赛车' : '🏎️ Pick Race Car';
+        hintEl.textContent = lang === 'zh'
+          ? '点选已解锁的赛车即可出战（获胜仍会继续解锁还没集齐的盲盒赛车！）'
+          : 'Drive any unlocked car — winning still unlocks new cars!';
+        const autoHtml = `
+          <button type="button" class="loadout-cell ${!currentEquipped ? 'equipped' : ''}" data-equip-car="">
+            <div style="font-size:32px;line-height:1.4;">🎲</div>
+            <div class="museum-cell-name">${lang === 'zh' ? '随机酷车' : 'Random Car'}</div>
+          </button>
+        `;
+        const carsHtml = VOXEL_CARS.map(c => {
+          const ok = unlocked.has(c.id);
+          const eq = currentEquipped === c.id;
+          return `
+            <button type="button" class="loadout-cell ${eq ? 'equipped' : ''} ${ok ? '' : 'locked'}" data-equip-car="${c.id}">
+              <div style="width:58px;height:52px;">${renderCarSvg(c.id, ok)}</div>
+              <div class="museum-cell-name">${ok ? (lang === 'zh' ? c.zhName : c.enName) : '？？？'}</div>
+              ${eq ? `<span class="style-tag lego" style="font-size:9px;padding:1px 5px;">${lang === 'zh' ? '出战中' : 'Active'}</span>` : ''}
+            </button>
+          `;
+        }).join('');
+        gridEl.innerHTML = autoHtml + carsHtml;
+      } else {
+        const unlocked = new Set(store.unlockedGems || []);
+        const currentEquipped = store.equippedGemId;
+        titleEl.textContent = lang === 'zh' ? '💎 武器宝石附魔' : '💎 Gem Enchant';
+        hintEl.textContent = lang === 'zh'
+          ? '装上矿洞挖到的宝石，勇者的剑光与闪电会变成专属彩色光效！'
+          : 'Equip a gem from Mine mode to tint your hero blade & sparks!';
+        const noneHtml = `
+          <button type="button" class="loadout-cell ${!currentEquipped ? 'equipped' : ''}" data-equip-gem="">
+            <div style="font-size:32px;line-height:1.4;">⚔️</div>
+            <div class="museum-cell-name">${lang === 'zh' ? '经典金剑' : 'Classic'}</div>
+          </button>
+        `;
+        const gemsHtml = VOXEL_GEMS.map(g => {
+          const ok = unlocked.has(g.id);
+          const eq = currentEquipped === g.id;
+          return `
+            <button type="button" class="loadout-cell ${eq ? 'equipped' : ''} ${ok ? '' : 'locked'}" data-equip-gem="${g.id}">
+              <div style="width:58px;height:54px;">${renderGemSvg(g.id, ok)}</div>
+              <div class="museum-cell-name">${ok ? (lang === 'zh' ? g.zhName : g.enName) : '？？？'}</div>
+              ${eq ? `<span class="style-tag mc" style="font-size:9px;padding:1px 5px;">${lang === 'zh' ? '已附魔' : 'Equipped'}</span>` : ''}
+            </button>
+          `;
+        }).join('');
+        gridEl.innerHTML = noneHtml + gemsHtml;
       }
     }
 
@@ -8070,7 +8679,7 @@
           session.usedIds.clear();
           document.getElementById('failOverlay').classList.remove('open');
           nextQuestion(session.started);
-        } else if ((key === 'zhMode' || key === 'enMode') && prev !== val) {
+        } else if ((key === 'zhMode' || key === 'enMode' || key === 'includeAdvancedInMix') && prev !== val) {
           session.usedIds.clear();
           nextQuestion(session.started);
         } else if (key === 'zhWordMode' && prev !== val && (store.prefs.zhMode === 'listen' || store.prefs.zhMode === 'mix')) {
@@ -8329,18 +8938,81 @@
         renderChestModal(false);
         document.getElementById('chestOverlay').classList.add('open');
       });
+
+      /* Loadout Picker Events (Race Cars & Battle Gems) */
+      document.getElementById('btnPickCar').addEventListener('click', () => {
+        SoundFX.click();
+        openLoadoutModal('cars');
+      });
+      document.getElementById('btnEquipGem').addEventListener('click', () => {
+        SoundFX.click();
+        openLoadoutModal('gems');
+      });
+      document.getElementById('btnCloseLoadout').addEventListener('click', () => {
+        SoundFX.click();
+        document.getElementById('loadoutOverlay').classList.remove('open');
+      });
+      document.getElementById('loadoutOverlay').addEventListener('click', (e) => {
+        if (e.target === e.currentTarget) {
+          document.getElementById('loadoutOverlay').classList.remove('open');
+        }
+      });
+      document.getElementById('loadoutGrid').addEventListener('click', (e) => {
+        const carBtn = e.target.closest('[data-equip-car]');
+        if (carBtn) {
+          const cid = carBtn.getAttribute('data-equip-car');
+          if (cid && !(store.unlockedCars || []).includes(cid)) {
+            SoundFX.wrong();
+            return;
+          }
+          store.equippedCarId = cid || null;
+          session.race.carId = cid || session.race.rewardCarId || pickNextCarId();
+          saveStore();
+          SoundFX.raceNitro();
+          renderRaceArena();
+          renderLoadoutModal();
+          return;
+        }
+        const gemBtn = e.target.closest('[data-equip-gem]');
+        if (gemBtn) {
+          const gid = gemBtn.getAttribute('data-equip-gem');
+          if (gid && !(store.unlockedGems || []).includes(gid)) {
+            SoundFX.wrong();
+            return;
+          }
+          store.equippedGemId = gid || null;
+          saveStore();
+          SoundFX.mineGem();
+          renderBattleArena();
+          renderLoadoutModal();
+        }
+      });
+    }
+
+    function registerOfflineSw() {
+      try {
+        if ((window.location.protocol === 'http:' || window.location.protocol === 'https:') &&
+            navigator.serviceWorker && typeof navigator.serviceWorker.register === 'function') {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        }
+      } catch (e) {}
     }
 
     /* Initial Boot */
     session.lives = getMaxMistakes();
     session.buildId = pickNextBuildId();
     session.battle.monsterId = pickNextMonsterId();
-    session.race.carId = pickNextCarId();
+    const initialRewardCar = pickNextRewardCarId();
+    session.race.rewardCarId = initialRewardCar;
+    session.race.carId = (store.equippedCarId && (store.unlockedCars || []).includes(store.equippedCarId))
+      ? store.equippedCarId
+      : initialRewardCar;
     session.mine.gemId = pickNextGemId();
     bindEvents();
     renderShellChrome();
     nextQuestion(false);
     tryLoadExternalData();
+    registerOfflineSw();
   </script>
 </body>
 </html>
