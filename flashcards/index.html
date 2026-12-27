@@ -1638,6 +1638,61 @@
       color: #a16207;
       border-color: #fde047;
     }
+    .mastery-confirm-box {
+      width: 100%;
+      background: #f0fdf4;
+      border: 2px dashed #86efac;
+      border-radius: 15px;
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      text-align: left;
+    }
+    .mastery-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #ffffff;
+      border: 1.5px solid #bbf7d0;
+      border-radius: 10px;
+      padding: 6px 8px;
+    }
+    .mastery-row-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 15px;
+      font-weight: 900;
+      color: var(--ink-main);
+    }
+    .mastery-row-acts {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .m-act-btn {
+      font-size: 11px;
+      font-weight: 900;
+      padding: 4px 8px;
+      border-radius: 8px;
+      border: 1.5px solid #86efac;
+      background: #dcfce7;
+      color: #15803d;
+      white-space: nowrap;
+    }
+    .m-act-btn.armed {
+      background: #fef08a;
+      border-color: #f59e0b;
+      color: #92400e;
+    }
+    .m-act-btn.defer {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+      color: var(--ink-sub);
+    }
     .museum-mini-trigger {
       font-size: 11px;
       font-weight: 900;
@@ -3138,6 +3193,7 @@
         <button id="btnNextRound" class="brick-btn brick-primary" type="button">再玩一轮 ▶</button>
       </div>
       <button id="btnCelebrateMuseum" class="parent-link-btn" type="button" style="width:100%;justify-content:center;">🏛️ 去积木博物馆看看我的收藏</button>
+      <div id="celebrateMasteryBox" class="mastery-confirm-box" style="display:none;"></div>
     </div>
   </div>
 
@@ -6434,9 +6490,11 @@
     }
 
     function recordMasteryResult(q, hadMistake) {
-      if (!q || !q.itemId) return;
+      /* Parent test sandbox never records or modifies mastery progress */
+      if (isTestProfile() || !q || !q.itemId) return;
       if (!store.masteryStats || typeof store.masteryStats !== 'object') store.masteryStats = {};
-      const st = store.masteryStats[q.itemId] || { streak: 0, cleanProofHits: 0, graduated: false };
+      const st = store.masteryStats[q.itemId] || { streak: 0, cleanProofHits: 0, graduated: false, parentStatus: 'none' };
+      if (st.parentStatus === 'confirmed') return;
       if (hadMistake) {
         st.streak = 0;
       } else {
@@ -6448,11 +6506,69 @@
         if (isCleanProof) st.cleanProofHits = (st.cleanProofHits || 0) + 1;
         if (st.streak >= 3 && st.cleanProofHits >= 1 && !st.graduated) {
           st.graduated = true;
+          st.parentStatus = 'pending';
           st.graduatedAt = formatTimestamp(new Date());
         }
       }
       store.masteryStats[q.itemId] = st;
       saveStore();
+    }
+
+    function confirmMasteryItem(itemId) {
+      if (!itemId || isTestProfile()) return;
+      if (!store.masteryStats || typeof store.masteryStats !== 'object') store.masteryStats = {};
+      const st = store.masteryStats[itemId] || { streak: 3, cleanProofHits: 1, graduated: true };
+      st.graduated = true;
+      st.parentStatus = 'confirmed';
+      st.confirmedAt = formatTimestamp(new Date());
+      store.masteryStats[itemId] = st;
+      saveStore();
+    }
+
+    function deferMasteryItem(itemId) {
+      if (!itemId || isTestProfile()) return;
+      if (!store.masteryStats || typeof store.masteryStats !== 'object') store.masteryStats = {};
+      store.masteryStats[itemId] = { streak: 0, cleanProofHits: 0, graduated: false, parentStatus: 'none' };
+      saveStore();
+    }
+
+    function renderCelebrateMasteryBox() {
+      const box = document.getElementById('celebrateMasteryBox');
+      if (!box) return;
+      if (isTestProfile()) {
+        box.style.display = 'none';
+        box.innerHTML = '';
+        return;
+      }
+      const lang = store.prefs.lang;
+      const radar = getMasteryRadar(lang);
+      if (!radar.pending.length) {
+        box.style.display = 'none';
+        box.innerHTML = '';
+        return;
+      }
+      box.style.display = 'flex';
+      const title = lang === 'zh' ? '🎓 家长确认 · 候选「已掌握」' : '🎓 Parent Check · Ready to Master';
+      const note = lang === 'zh'
+        ? '仅本地暂存，不会自动写入远端；家长点两次确认即可记入清单'
+        : 'Local only — never auto-writes to Notion. Tap twice to confirm.';
+      const rows = radar.pending.slice(0, 4).map(item => `
+        <div class="mastery-row">
+          <span class="mastery-row-item">
+            <span>🎓 ${item.label}</span>
+            <span style="font-size:11px;font-weight:700;color:#15803d;">${lang === 'zh' ? '连对达标' : '3+ streak'}</span>
+          </span>
+          <span class="mastery-row-acts">
+            <button type="button" class="m-act-btn" data-mconfirm="${item.id}" data-armed="0">${lang === 'zh' ? '✅ 确认' : '✅ Confirm'}</button>
+            <button type="button" class="m-act-btn defer" data-mdefer="${item.id}">${lang === 'zh' ? '🔁 再练' : '🔁 Keep'}</button>
+          </span>
+        </div>
+      `).join('');
+      box.innerHTML = `
+        <div style="font-size:13px;font-weight:900;color:#14532d;">${title}</div>
+        <div style="font-size:11px;font-weight:700;color:#166534;">${note}</div>
+        ${rows}
+      `;
     }
 
     function applyWrongFeedback(btnEl) {
@@ -7010,6 +7126,7 @@
 
       SoundFX.fanfare();
       Confetti.launch(false, hard ? 130 : 95);
+      renderCelebrateMasteryBox();
       document.getElementById('celebrateOverlay').classList.add('open');
     }
 
@@ -7057,6 +7174,7 @@
 
       SoundFX.fanfare();
       Confetti.launch(false, 130);
+      renderCelebrateMasteryBox();
       document.getElementById('celebrateOverlay').classList.add('open');
     }
 
@@ -7103,6 +7221,7 @@
 
       SoundFX.fanfare();
       Confetti.launch(false, 130);
+      renderCelebrateMasteryBox();
       document.getElementById('celebrateOverlay').classList.add('open');
     }
 
@@ -7149,6 +7268,7 @@
 
       SoundFX.fanfare();
       Confetti.launch(true, 130);
+      renderCelebrateMasteryBox();
       document.getElementById('celebrateOverlay').classList.add('open');
     }
 
@@ -7200,7 +7320,8 @@
     function getMasteryRadar(lang) {
       const items = lang === 'zh' ? GAME_DATA.zh.chars : GAME_DATA.en.words;
       const stats = store.masteryStats || {};
-      const ready = [];
+      const pending = [];
+      const confirmed = [];
       const near = [];
       let syncedMastered = 0;
 
@@ -7211,13 +7332,15 @@
         }
         const st = stats[item.id];
         const label = lang === 'zh' ? item.char : item.word;
-        if (st && st.graduated) {
-          ready.push({ id: item.id, label });
+        if (st && st.parentStatus === 'confirmed') {
+          confirmed.push({ id: item.id, label });
+        } else if (st && st.graduated) {
+          pending.push({ id: item.id, label });
         } else if (st && st.streak >= 2) {
           near.push({ id: item.id, label, streak: st.streak });
         }
       }
-      return { ready, near: near.slice(0, 5), syncedMastered };
+      return { pending, confirmed, ready: pending.concat(confirmed), near: near.slice(0, 5), syncedMastered };
     }
 
     function renderParentSettings() {
@@ -7302,27 +7425,51 @@
         </div>
       `;
 
-      const radarHtml = `
-        <div class="radar-card">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-            <span style="font-size:14px;font-weight:900;color:#14532d;">🎓 「已掌握」毕业雷达</span>
-            ${radar.ready.length
-              ? `<button id="btnCopyGraduated" type="button" class="parent-link-btn" style="background:#ffffff;color:#15803d;border-color:#86efac;">📋 复制建议清单</button>`
+      const radarHtml = isTestProfile()
+        ? `
+          <div class="radar-card" style="background:#faf5ff;border-color:#d8b4fe;">
+            <span style="font-size:14px;font-weight:900;color:#6b21a8;">🎓 「已掌握」毕业雷达（测试模式已暂停）</span>
+            <div style="font-size:12px;font-weight:700;color:#7e22ce;">当前处于家长测试沙盒，不会累计毕业进度，也不会影响毛裤的 Notion 清单。</div>
+          </div>
+        `
+        : `
+          <div class="radar-card">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <span style="font-size:14px;font-weight:900;color:#14532d;">🎓 「已掌握」毕业雷达</span>
+              ${radar.confirmed.length
+                ? `<button id="btnCopyGraduated" type="button" class="parent-link-btn" style="background:#ffffff;color:#15803d;border-color:#86efac;">📋 复制已确认(${radar.confirmed.length})</button>`
+                : ''}
+            </div>
+            <div style="font-size:12px;font-weight:700;color:#166534;">
+              🔒 仅本地统计，须家长在结算时或此处逐项确认，绝不自动写入 Notion（标准：${lang === 'zh' ? '纯黑脱色连对 3 次' : '纯词/故事/拼词连对 3 次'}）
+            </div>
+            ${radar.pending.length
+              ? `<div style="display:flex;flex-direction:column;gap:5px;">
+                  <div style="font-size:11px;font-weight:900;color:#b45309;">⏳ 待家长确认（${radar.pending.length}）：</div>
+                  ${radar.pending.map(x => `
+                    <div class="mastery-row">
+                      <span class="mastery-row-item">🎓 ${x.label}</span>
+                      <span class="mastery-row-acts">
+                        <button type="button" class="m-act-btn" data-mconfirm-direct="${x.id}">✅ 确认已掌握</button>
+                        <button type="button" class="m-act-btn defer" data-mdefer="${x.id}">🔁 再练</button>
+                      </span>
+                    </div>
+                  `).join('')}
+                </div>`
+              : ''}
+            ${radar.confirmed.length
+              ? `<div style="display:flex;flex-direction:column;gap:5px;">
+                  <div style="font-size:11px;font-weight:900;color:#15803d;">✅ 家长已确认可升「已掌握」（${radar.confirmed.length}）：</div>
+                  <div class="radar-chips">${radar.confirmed.map(x => `<button type="button" class="radar-chip" data-mdefer="${x.id}" title="点按撤回待练">✅ ${x.label} ↩</button>`).join('')}</div>
+                </div>`
+              : (!radar.pending.length
+                  ? `<div style="font-size:12px;font-weight:700;color:#4d7c0f;">暂无新增候选项${radar.syncedMastered ? `（Notion 已同步掌握 ${radar.syncedMastered} 项）` : '，快试试纯黑 / 纯词挑战吧！'}</div>`
+                  : '')}
+            ${radar.near.length
+              ? `<div class="radar-chips">${radar.near.map(x => `<span class="radar-chip near">快达标：${x.label} (${x.streak}/3)</span>`).join('')}</div>`
               : ''}
           </div>
-          <div style="font-size:12px;font-weight:700;color:#166534;">
-            ${lang === 'zh'
-              ? '标准：开启「纯黑挑战」脱色并连续 3 次零失误答对，即建议勾选「已掌握」'
-              : '标准：开启「纯词进阶」或故事/拼词连续 3 次零失误答对，即建议勾选「已掌握」'}
-          </div>
-          ${radar.ready.length
-            ? `<div class="radar-chips">${radar.ready.map(x => `<span class="radar-chip">🎓 ${x.label}</span>`).join('')}</div>`
-            : `<div style="font-size:12px;font-weight:700;color:#4d7c0f;">暂无新增待毕业项${radar.syncedMastered ? `（已同步掌握 ${radar.syncedMastered} 项）` : '，快试试纯黑 / 纯词模式吧！'}</div>`}
-          ${radar.near.length
-            ? `<div class="radar-chips">${radar.near.map(x => `<span class="radar-chip near">快达标：${x.label} (${x.streak}/3)</span>`).join('')}</div>`
-            : ''}
-        </div>
-      `;
+        `;
 
       if (lang === 'zh') {
         body.innerHTML = profileRow + qModeRow + difficultyRow + `
@@ -7873,18 +8020,34 @@
           openMuseumModal();
           return;
         }
+        const mConfirmDirect = e.target.closest('[data-mconfirm-direct]');
+        if (mConfirmDirect) {
+          SoundFX.brickSnap();
+          confirmMasteryItem(mConfirmDirect.getAttribute('data-mconfirm-direct'));
+          renderParentSettings();
+          renderCelebrateMasteryBox();
+          return;
+        }
+        const mDeferBtn = e.target.closest('[data-mdefer]');
+        if (mDeferBtn) {
+          SoundFX.click();
+          deferMasteryItem(mDeferBtn.getAttribute('data-mdefer'));
+          renderParentSettings();
+          renderCelebrateMasteryBox();
+          return;
+        }
         const copyBtn = e.target.closest('#btnCopyGraduated');
         if (copyBtn) {
           SoundFX.click();
           const radar = getMasteryRadar(store.prefs.lang);
-          const text = radar.ready.map(x => x.label).join('、');
+          const text = radar.confirmed.map(x => x.label).join('、');
           try {
             if (navigator.clipboard && navigator.clipboard.writeText) {
               navigator.clipboard.writeText(text);
             }
           } catch (err) {}
           copyBtn.textContent = '✅ 已复制';
-          setTimeout(() => { copyBtn.textContent = '📋 复制建议清单'; }, 1500);
+          setTimeout(() => { copyBtn.textContent = `📋 复制已确认(${radar.confirmed.length})`; }, 1500);
           return;
         }
 
@@ -8118,6 +8281,38 @@
       document.getElementById('btnRetryChallenge').addEventListener('click', () => {
         SoundFX.brickSnap();
         restartAfterFail();
+      });
+
+      /* Settlement Modal Parent Mastery Confirmation (2-tap confirm protects from child taps) */
+      document.getElementById('celebrateMasteryBox').addEventListener('click', (e) => {
+        const confirmBtn = e.target.closest('[data-mconfirm]');
+        if (confirmBtn) {
+          const itemId = confirmBtn.getAttribute('data-mconfirm');
+          if (confirmBtn.getAttribute('data-armed') !== '1') {
+            SoundFX.click();
+            confirmBtn.setAttribute('data-armed', '1');
+            confirmBtn.classList.add('armed');
+            confirmBtn.textContent = store.prefs.lang === 'zh' ? '再点确认？' : 'Tap again?';
+            setTimeout(() => {
+              if (confirmBtn.getAttribute('data-armed') === '1') {
+                confirmBtn.setAttribute('data-armed', '0');
+                confirmBtn.classList.remove('armed');
+                confirmBtn.textContent = store.prefs.lang === 'zh' ? '✅ 确认' : '✅ Confirm';
+              }
+            }, 4000);
+            return;
+          }
+          SoundFX.brickSnap();
+          confirmMasteryItem(itemId);
+          renderCelebrateMasteryBox();
+          return;
+        }
+        const deferBtn = e.target.closest('[data-mdefer]');
+        if (deferBtn) {
+          SoundFX.click();
+          deferMasteryItem(deferBtn.getAttribute('data-mdefer'));
+          renderCelebrateMasteryBox();
+        }
       });
 
       /* Celebration Buttons */
