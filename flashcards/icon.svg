@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#22a447"/>
+      <stop offset="100%" stop-color="#157a32"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fde047"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="56" fill="url(#bg)"/>
+  <!-- Raised Top Studs -->
+  <rect x="52" y="54" width="58" height="26" rx="10" fill="#ef4444" stroke="#991b1b" stroke-width="5"/>
+  <ellipse cx="81" cy="58" rx="24" ry="8" fill="#fca5a5" opacity="0.65"/>
+  <rect x="146" y="54" width="58" height="26" rx="10" fill="#2563eb" stroke="#1e3a8a" stroke-width="5"/>
+  <ellipse cx="175" cy="58" rx="24" ry="8" fill="#93c5fd" opacity="0.65"/>
+  <!-- 3D Voxel Brick Body -->
+  <rect x="34" y="76" width="188" height="122" rx="26" fill="#ffffff" stroke="#14532d" stroke-width="8"/>
+  <rect x="38" y="176" width="180" height="20" rx="12" fill="#cbd5e1"/>
+  <!-- Center Golden Star -->
+  <polygon points="128,94 141,122 172,126 149,147 155,177 128,162 101,177 107,147 84,126 115,122" fill="url(#gold)" stroke="#b45309" stroke-width="6" stroke-linejoin="round"/>
+  <!-- Gloss Highlight -->
+  <rect x="50" y="90" width="56" height="12" rx="6" fill="#e2e8f0" opacity="0.7"/>
+</svg>

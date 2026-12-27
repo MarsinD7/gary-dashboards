@@ -1,0 +1,20 @@
+{
+  "name": "积木闪卡游乐场",
+  "short_name": "积木闪卡",
+  "description": "面向儿童的离线中英文双模闪卡积木游乐场，含搭积木、打怪兽、极速赛车与矿洞寻宝。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f2f5fa",
+  "theme_color": "#22a447",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
