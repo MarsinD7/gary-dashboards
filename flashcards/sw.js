@@ -1,0 +1,125 @@
+/* 积木闪卡游乐场 · 离线全缓存 Service Worker */
+const CACHE_PREFIX = 'voxel-arcade-';
+const CACHE_NAME = 'voxel-arcade-v1-77a3a560a02c';
+const CORE_ASSETS = [
+  "./",
+  "./index.html",
+  "./manifest.json",
+  "./icon.svg"
+];
+const OPTIONAL_ASSETS = [
+  "./notion-learned.json"
+];
+const MEDIA_ASSETS = [
+  "./assets/sprites/build_castle__lego.webp",
+  "./assets/sprites/build_castle__mc.webp",
+  "./assets/sprites/build_dino__lego.webp",
+  "./assets/sprites/build_dino__mc.webp",
+  "./assets/sprites/build_fire-truck__lego.webp",
+  "./assets/sprites/build_fire-truck__mc.webp",
+  "./assets/sprites/build_robot__lego.webp",
+  "./assets/sprites/build_robot__mc.webp",
+  "./assets/sprites/build_rocket__lego.webp",
+  "./assets/sprites/build_rocket__mc.webp",
+  "./assets/sprites/build_steam-train__lego.webp",
+  "./assets/sprites/build_steam-train__mc.webp",
+  "./assets/sprites/build_submarine__lego.webp",
+  "./assets/sprites/build_submarine__mc.webp",
+  "./assets/sprites/build_ufo__lego.webp",
+  "./assets/sprites/build_ufo__mc.webp",
+  "./assets/sprites/build_volcano__lego.webp",
+  "./assets/sprites/build_volcano__mc.webp"
+];
+
+self.addEventListener('install', event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    await Promise.all(
+      CORE_ASSETS.map(async url => {
+        const res = await fetch(new Request(url, { cache: 'reload' }));
+        if (!res.ok) throw new Error(`Failed to precache ${url}: ${res.status}`);
+        await cache.put(url, res);
+      })
+    );
+    await Promise.allSettled(
+      OPTIONAL_ASSETS.map(async url => {
+        const res = await fetch(new Request(url, { cache: 'reload' }));
+        if (res.ok) await cache.put(url, res);
+      })
+    );
+    const batchSize = 12;
+    for (let i = 0; i < MEDIA_ASSETS.length; i += batchSize) {
+      const slice = MEDIA_ASSETS.slice(i, i + batchSize);
+      await Promise.allSettled(slice.map(url => cache.add(url)));
+    }
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(
+      keys
+        .filter(k => k.startsWith(CACHE_PREFIX) && k !== CACHE_NAME)
+        .map(k => caches.delete(k))
+    );
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('fetch', event => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+
+  const swUrl = new URL('sw.js', self.registration.scope);
+  if (url.pathname === swUrl.pathname) return;
+
+  const isHtmlNav = req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html');
+
+  // HTML 导航：网络优先，断网秒回退缓存
+  if (isHtmlNav) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      try {
+        const res = await fetch(req);
+        if (res && res.ok) await cache.put('./index.html', res.clone());
+        return res;
+      } catch {
+        return (await cache.match('./index.html')) || (await cache.match('./')) || Response.error();
+      }
+    })());
+    return;
+  }
+
+  // Notion 进度 JSON：网络优先 + 离线缓存兜底
+  if (url.pathname.endsWith('/notion-learned.json') || url.pathname.endsWith('/flashcards.json')) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      try {
+        const res = await fetch(req);
+        if (res && res.ok) await cache.put(req, res.clone());
+        return res;
+      } catch {
+        return (await cache.match(req)) || Response.error();
+      }
+    })());
+    return;
+  }
+
+  // 精灵图、图标与 manifest：缓存优先，飞行模式秒开
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const cached = await cache.match(req);
+    if (cached) return cached;
+    try {
+      const res = await fetch(req);
+      if (res && res.ok) await cache.put(req, res.clone());
+      return res;
+    } catch {
+      return Response.error();
+    }
+  })());
+});
