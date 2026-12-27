@@ -518,11 +518,19 @@
       color: var(--ink-sub);
     }
     .voxel-svg-wrap {
-      width: 112px;
-      height: 112px;
+      width: 128px;
+      height: 128px;
       display: flex;
       align-items: center;
       justify-content: center;
+    }
+    .voxel-tower-sub {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--ink-muted);
+      background: #f1f5f9;
+      padding: 2px 8px;
+      border-radius: 99px;
     }
 
     /* ---------- Prompt Stage + Giant Replay Speaker ---------- */
@@ -1496,6 +1504,7 @@
         <div id="voxelTowerCard" class="voxel-tower-card">
           <div id="towerTitle" class="voxel-tower-title">🚀 像素小火箭</div>
           <div id="towerSvgWrap" class="voxel-svg-wrap"></div>
+          <div id="towerMeta" class="voxel-tower-sub">图鉴 0/21</div>
         </div>
 
         <!-- Prompt Card + Big Replay Speech Button -->
@@ -2175,6 +2184,8 @@
       coins: 0,
       logs: [],
       mistakes: {},
+      buildHistory: {},
+      unlockedBuilds: [],
       cachedNotionProgress: null,
       prefs: {
         lang: 'zh',
@@ -2200,6 +2211,8 @@
           coins: typeof parsed.coins === 'number' && parsed.coins >= 0 ? Math.floor(parsed.coins) : 0,
           logs: Array.isArray(parsed.logs) ? parsed.logs.slice(0, 10) : [],
           mistakes: parsed.mistakes && typeof parsed.mistakes === 'object' ? parsed.mistakes : {},
+          buildHistory: parsed.buildHistory && typeof parsed.buildHistory === 'object' ? parsed.buildHistory : {},
+          unlockedBuilds: Array.isArray(parsed.unlockedBuilds) ? parsed.unlockedBuilds : [],
           cachedNotionProgress: parsed.cachedNotionProgress || null,
           prefs: Object.assign({}, DEFAULT_STORE.prefs, parsed.prefs || {})
         };
@@ -2227,7 +2240,7 @@
       started: false,
       roundIndex: 0,            // 0..4 completed in current 5-round set
       usedIds: new Set(),       // avoid repeating same word within 5 rounds
-      towerType: 0,             // 0: rocket, 1: dino, 2: castle
+      buildId: 'rocket',        // active voxel build ID (7-day non-repeating)
       currentQ: null,           // active question object
       locked: false,            // prevent double taps during win animation
       wrongStreak: 0,           // triggers helpful audio + gentle hint after 2 misses
@@ -2472,51 +2485,45 @@
     })();
 
     /* =========================================================================
-       6. VOXEL MINI-BUILD SVG RENDERER (5 Layers: Rocket / Dino / Castle)
+       6. VOXEL MINI-BUILD SVG RENDERER (21 Models × 5 Layers, 7-Day No-Repeat)
        ========================================================================= */
+    const BUILD_NO_REPEAT_MS = 7 * 24 * 60 * 60 * 1000;
+
     const VOXEL_BUILDS = [
       {
+        id: 'rocket',
         zhName: '🚀 像素小火箭',
         enName: '🚀 Voxel Rocket',
         layers: [
-          /* Layer 1 (bottom): Flame boosters */
           `<rect x="26" y="84" width="14" height="12" rx="2" fill="#f97316" stroke="#c2410c" stroke-width="2"/>
            <rect x="60" y="84" width="14" height="12" rx="2" fill="#f97316" stroke="#c2410c" stroke-width="2"/>
            <rect x="43" y="86" width="14" height="10" rx="2" fill="#facc15" stroke="#ca8a04" stroke-width="2"/>`,
-          /* Layer 2: Red side fins & base */
           `<rect x="18" y="66" width="16" height="18" rx="2" fill="#ef4444" stroke="#b91c1c" stroke-width="2"/>
            <rect x="66" y="66" width="16" height="18" rx="2" fill="#ef4444" stroke="#b91c1c" stroke-width="2"/>
            <rect x="34" y="66" width="32" height="18" rx="2" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/>`,
-          /* Layer 3: Mid white body */
           `<rect x="32" y="48" width="36" height="18" rx="2" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
            <rect x="38" y="54" width="24" height="6" rx="1" fill="#3b82f6"/>`,
-          /* Layer 4: Window cabin */
           `<rect x="32" y="30" width="36" height="18" rx="2" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
            <rect x="42" y="34" width="16" height="10" rx="3" fill="#38bdf8" stroke="#0284c7" stroke-width="2"/>`,
-          /* Layer 5 (top): Red nose cone */
           `<rect x="36" y="18" width="28" height="12" rx="2" fill="#ef4444" stroke="#b91c1c" stroke-width="2"/>
            <rect x="43" y="8" width="14" height="10" rx="2" fill="#ef4444" stroke="#b91c1c" stroke-width="2"/>`
         ]
       },
       {
+        id: 'dino',
         zhName: '🦖 像素小恐龙',
         enName: '🦖 Voxel Dino',
         layers: [
-          /* Layer 1: Feet */
           `<rect x="30" y="80" width="16" height="14" rx="2" fill="#16a34a" stroke="#15803d" stroke-width="2"/>
            <rect x="56" y="80" width="16" height="14" rx="2" fill="#16a34a" stroke="#15803d" stroke-width="2"/>`,
-          /* Layer 2: Tail & lower belly */
           `<rect x="14" y="64" width="18" height="14" rx="2" fill="#22c55e" stroke="#15803d" stroke-width="2"/>
            <rect x="32" y="62" width="40" height="18" rx="2" fill="#22c55e" stroke="#15803d" stroke-width="2"/>
            <rect x="56" y="68" width="14" height="12" rx="2" fill="#fde047"/>`,
-          /* Layer 3: Upper body & tiny arm */
           `<rect x="34" y="44" width="34" height="18" rx="2" fill="#22c55e" stroke="#15803d" stroke-width="2"/>
            <rect x="68" y="50" width="12" height="8" rx="2" fill="#16a34a" stroke="#15803d" stroke-width="2"/>
            <rect x="26" y="48" width="8" height="10" rx="2" fill="#f59e0b"/>`,
-          /* Layer 4: Neck & spikes */
           `<rect x="42" y="30" width="24" height="14" rx="2" fill="#22c55e" stroke="#15803d" stroke-width="2"/>
            <rect x="34" y="32" width="8" height="8" rx="2" fill="#f59e0b"/>`,
-          /* Layer 5: Smiling voxel head */
           `<rect x="42" y="10" width="38" height="22" rx="3" fill="#22c55e" stroke="#15803d" stroke-width="2"/>
            <rect x="62" y="15" width="7" height="7" rx="1" fill="#ffffff"/>
            <rect x="65" y="17" width="4" height="4" fill="#0f172a"/>
@@ -2524,33 +2531,404 @@
         ]
       },
       {
+        id: 'castle',
         zhName: '🏰 乐高小城堡',
         enName: '🏰 Brick Castle',
         layers: [
-          /* Layer 1: Base grass & gate floor */
           `<rect x="14" y="78" width="72" height="16" rx="2" fill="#cbd5e1" stroke="#64748b" stroke-width="2"/>
            <rect x="41" y="74" width="18" height="20" rx="3" fill="#92400e" stroke="#78350f" stroke-width="2"/>`,
-          /* Layer 2: Main castle wall */
           `<rect x="18" y="60" width="64" height="18" rx="2" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/>
            <rect x="41" y="64" width="18" height="14" rx="2" fill="#92400e" stroke="#78350f" stroke-width="2"/>`,
-          /* Layer 3: Side towers */
           `<rect x="16" y="40" width="20" height="20" rx="2" fill="#f1f5f9" stroke="#64748b" stroke-width="2"/>
            <rect x="64" y="40" width="20" height="20" rx="2" fill="#f1f5f9" stroke="#64748b" stroke-width="2"/>
            <rect x="36" y="44" width="28" height="16" rx="2" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/>`,
-          /* Layer 4: Battlements & roofs */
           `<rect x="14" y="28" width="24" height="12" rx="2" fill="#3b82f6" stroke="#1d4ed8" stroke-width="2"/>
            <rect x="62" y="28" width="24" height="12" rx="2" fill="#3b82f6" stroke="#1d4ed8" stroke-width="2"/>
            <rect x="38" y="26" width="24" height="18" rx="2" fill="#f8fafc" stroke="#64748b" stroke-width="2"/>`,
-          /* Layer 5: Central spire & golden flag */
           `<rect x="42" y="16" width="16" height="10" rx="2" fill="#ef4444" stroke="#b91c1c" stroke-width="2"/>
            <rect x="49" y="6" width="3" height="12" fill="#475569"/>
            <rect x="52" y="6" width="14" height="8" rx="1" fill="#facc15" stroke="#ca8a04" stroke-width="1.5"/>`
         ]
+      },
+      {
+        id: 'steam-train',
+        zhName: '🚂 蒸汽小火车',
+        enName: '🚂 Steam Train',
+        layers: [
+          `<rect x="8" y="86" width="84" height="6" rx="2" fill="#94a3b8"/>
+           <circle cx="24" cy="80" r="8" fill="#334155" stroke="#0f172a" stroke-width="2"/>
+           <circle cx="50" cy="80" r="8" fill="#334155" stroke="#0f172a" stroke-width="2"/>
+           <circle cx="76" cy="80" r="8" fill="#334155" stroke="#0f172a" stroke-width="2"/>
+           <circle cx="24" cy="80" r="3" fill="#facc15"/>
+           <circle cx="50" cy="80" r="3" fill="#facc15"/>
+           <circle cx="76" cy="80" r="3" fill="#facc15"/>`,
+          `<rect x="12" y="64" width="76" height="14" rx="3" fill="#ef4444" stroke="#b91c1c" stroke-width="2"/>
+           <rect x="82" y="67" width="10" height="8" rx="2" fill="#facc15" stroke="#ca8a04" stroke-width="2"/>`,
+          `<rect x="16" y="42" width="34" height="22" rx="3" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
+           <rect x="50" y="46" width="34" height="18" rx="3" fill="#dc2626" stroke="#991b1b" stroke-width="2"/>
+           <rect x="22" y="48" width="18" height="10" rx="2" fill="#38bdf8" stroke="#0284c7" stroke-width="2"/>`,
+          `<rect x="12" y="34" width="42" height="8" rx="2" fill="#ef4444" stroke="#b91c1c" stroke-width="2"/>
+           <rect x="64" y="28" width="12" height="18" rx="2" fill="#334155" stroke="#0f172a" stroke-width="2"/>
+           <rect x="61" y="24" width="18" height="6" rx="2" fill="#facc15" stroke="#ca8a04" stroke-width="2"/>`,
+          `<rect x="56" y="10" width="14" height="10" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+           <rect x="42" y="6" width="12" height="9" rx="4" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="2"/>
+           <rect x="70" y="14" width="10" height="8" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>`
+        ]
+      },
+      {
+        id: 'robot',
+        zhName: '🤖 机械小战甲',
+        enName: '🤖 Voxel Robot',
+        layers: [
+          `<rect x="24" y="80" width="20" height="14" rx="3" fill="#475569" stroke="#1e293b" stroke-width="2"/>
+           <rect x="56" y="80" width="20" height="14" rx="3" fill="#475569" stroke="#1e293b" stroke-width="2"/>`,
+          `<rect x="28" y="64" width="14" height="16" rx="2" fill="#3b82f6" stroke="#1d4ed8" stroke-width="2"/>
+           <rect x="58" y="64" width="14" height="16" rx="2" fill="#3b82f6" stroke="#1d4ed8" stroke-width="2"/>`,
+          `<rect x="26" y="40" width="48" height="24" rx="4" fill="#60a5fa" stroke="#1d4ed8" stroke-width="2"/>
+           <rect x="38" y="46" width="24" height="12" rx="2" fill="#facc15" stroke="#b45309" stroke-width="2"/>`,
+          `<rect x="12" y="42" width="14" height="22" rx="3" fill="#94a3b8" stroke="#475569" stroke-width="2"/>
+           <rect x="74" y="42" width="14" height="22" rx="3" fill="#94a3b8" stroke="#475569" stroke-width="2"/>`,
+          `<rect x="30" y="16" width="40" height="24" rx="4" fill="#3b82f6" stroke="#1d4ed8" stroke-width="2"/>
+           <rect x="36" y="23" width="28" height="9" rx="3" fill="#38bdf8" stroke="#0369a1" stroke-width="2"/>
+           <rect x="48" y="6" width="4" height="10" fill="#475569"/>
+           <circle cx="50" cy="6" r="4" fill="#ef4444" stroke="#b91c1c" stroke-width="1.5"/>`
+        ]
+      },
+      {
+        id: 'fire-truck',
+        zhName: '🚒 消防救援车',
+        enName: '🚒 Fire Truck',
+        layers: [
+          `<circle cx="28" cy="82" r="10" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
+           <circle cx="72" cy="82" r="10" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
+           <circle cx="28" cy="82" r="4" fill="#cbd5e1"/>
+           <circle cx="72" cy="82" r="4" fill="#cbd5e1"/>`,
+          `<rect x="10" y="60" width="80" height="20" rx="4" fill="#ef4444" stroke="#b91c1c" stroke-width="2"/>
+           <rect x="16" y="67" width="40" height="6" rx="2" fill="#ffffff"/>`,
+          `<rect x="56" y="38" width="32" height="24" rx="4" fill="#ef4444" stroke="#b91c1c" stroke-width="2"/>
+           <rect x="64" y="44" width="18" height="12" rx="2" fill="#38bdf8" stroke="#0284c7" stroke-width="2"/>
+           <rect x="12" y="46" width="44" height="14" rx="3" fill="#dc2626" stroke="#991b1b" stroke-width="2"/>`,
+          `<rect x="14" y="30" width="44" height="10" rx="2" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/>
+           <rect x="22" y="30" width="4" height="10" fill="#94a3b8"/>
+           <rect x="34" y="30" width="4" height="10" fill="#94a3b8"/>
+           <rect x="46" y="30" width="4" height="10" fill="#94a3b8"/>`,
+          `<rect x="64" y="28" width="14" height="10" rx="3" fill="#38bdf8" stroke="#0284c7" stroke-width="2"/>
+           <rect x="68" y="18" width="6" height="6" rx="2" fill="#facc15"/>
+           <rect x="56" y="21" width="6" height="4" rx="1" fill="#facc15"/>
+           <rect x="80" y="21" width="6" height="4" rx="1" fill="#facc15"/>`
+        ]
+      },
+      {
+        id: 'ufo',
+        zhName: '🛸 外星小飞碟',
+        enName: '🛸 Space UFO',
+        layers: [
+          `<polygon points="34,68 66,68 80,94 20,94" fill="#fef08a" opacity="0.8"/>
+           <rect x="44" y="76" width="12" height="12" rx="2" fill="#38bdf8" stroke="#0284c7" stroke-width="2"/>`,
+          `<rect x="24" y="58" width="52" height="12" rx="5" fill="#64748b" stroke="#334155" stroke-width="2"/>`,
+          `<rect x="10" y="44" width="80" height="16" rx="8" fill="#cbd5e1" stroke="#475569" stroke-width="2"/>
+           <circle cx="24" cy="52" r="4" fill="#facc15"/>
+           <circle cx="50" cy="52" r="4" fill="#f43f5e"/>
+           <circle cx="76" cy="52" r="4" fill="#22c55e"/>`,
+          `<rect x="38" y="26" width="24" height="18" rx="4" fill="#4ade80" stroke="#15803d" stroke-width="2"/>
+           <circle cx="45" cy="34" r="3" fill="#0f172a"/>
+           <circle cx="55" cy="34" r="3" fill="#0f172a"/>`,
+          `<path d="M26 44 C26 14 74 14 74 44 Z" fill="#38bdf8" fill-opacity="0.38" stroke="#0284c7" stroke-width="2.5"/>
+           <rect x="48" y="8" width="4" height="10" fill="#64748b"/>
+           <circle cx="50" cy="8" r="4" fill="#facc15" stroke="#ca8a04" stroke-width="1.5"/>`
+        ]
+      },
+      {
+        id: 'submarine',
+        zhName: '🤿 深海小潜艇',
+        enName: '🤿 Sea Sub',
+        layers: [
+          `<rect x="10" y="84" width="80" height="10" rx="4" fill="#38bdf8" stroke="#0284c7" stroke-width="2"/>
+           <circle cx="22" cy="76" r="4" fill="#bae6fd"/>
+           <circle cx="80" cy="74" r="5" fill="#bae6fd"/>`,
+          `<rect x="16" y="56" width="68" height="24" rx="11" fill="#facc15" stroke="#b45309" stroke-width="2"/>
+           <rect x="8" y="61" width="10" height="14" rx="2" fill="#f97316" stroke="#c2410c" stroke-width="2"/>`,
+          `<circle cx="36" cy="68" r="7" fill="#38bdf8" stroke="#0369a1" stroke-width="2"/>
+           <circle cx="55" cy="68" r="7" fill="#38bdf8" stroke="#0369a1" stroke-width="2"/>
+           <circle cx="72" cy="68" r="5" fill="#38bdf8" stroke="#0369a1" stroke-width="2"/>`,
+          `<rect x="38" y="36" width="26" height="20" rx="4" fill="#f59e0b" stroke="#b45309" stroke-width="2"/>
+           <rect x="44" y="42" width="14" height="8" rx="2" fill="#bae6fd" stroke="#0284c7" stroke-width="2"/>`,
+          `<rect x="48" y="14" width="6" height="22" rx="2" fill="#64748b" stroke="#334155" stroke-width="2"/>
+           <rect x="48" y="14" width="16" height="8" rx="2" fill="#ef4444" stroke="#b91c1c" stroke-width="2"/>`
+        ]
+      },
+      {
+        id: 'volcano',
+        zhName: '🌋 岩浆小火山',
+        enName: '🌋 Lava Volcano',
+        layers: [
+          `<rect x="8" y="78" width="84" height="16" rx="3" fill="#57534e" stroke="#292524" stroke-width="2"/>`,
+          `<rect x="16" y="62" width="68" height="16" rx="3" fill="#78716c" stroke="#44403c" stroke-width="2"/>
+           <rect x="44" y="62" width="12" height="16" rx="2" fill="#f97316"/>`,
+          `<rect x="24" y="46" width="52" height="16" rx="3" fill="#78716c" stroke="#44403c" stroke-width="2"/>
+           <rect x="40" y="46" width="16" height="16" rx="2" fill="#f97316"/>`,
+          `<rect x="32" y="32" width="36" height="14" rx="3" fill="#57534e" stroke="#292524" stroke-width="2"/>
+           <rect x="36" y="30" width="28" height="10" rx="3" fill="#ef4444" stroke="#b91c1c" stroke-width="2"/>`,
+          `<rect x="42" y="12" width="16" height="18" rx="4" fill="#facc15" stroke="#ea580c" stroke-width="2"/>
+           <rect x="26" y="16" width="10" height="10" rx="2" fill="#f97316" stroke="#c2410c" stroke-width="2"/>
+           <rect x="64" y="14" width="10" height="10" rx="2" fill="#f97316" stroke="#c2410c" stroke-width="2"/>`
+        ]
+      },
+      {
+        id: 'pirate-ship',
+        zhName: '⛵ 海盗大帆船',
+        enName: '⛵ Pirate Ship',
+        layers: [
+          `<rect x="6" y="82" width="88" height="12" rx="4" fill="#38bdf8" stroke="#0284c7" stroke-width="2"/>`,
+          `<rect x="16" y="64" width="68" height="18" rx="4" fill="#92400e" stroke="#78350f" stroke-width="2"/>
+           <circle cx="34" cy="73" r="4" fill="#facc15"/>
+           <circle cx="50" cy="73" r="4" fill="#facc15"/>
+           <circle cx="66" cy="73" r="4" fill="#facc15"/>`,
+          `<rect x="12" y="54" width="76" height="10" rx="2" fill="#b45309" stroke="#78350f" stroke-width="2"/>
+           <rect x="48" y="20" width="5" height="36" fill="#78350f"/>`,
+          `<rect x="24" y="28" width="52" height="24" rx="3" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
+           <rect x="24" y="36" width="52" height="7" fill="#ef4444"/>`,
+          `<rect x="42" y="16" width="17" height="10" rx="2" fill="#92400e" stroke="#78350f" stroke-width="2"/>
+           <rect x="52" y="6" width="20" height="11" rx="2" fill="#1e293b" stroke="#0f172a" stroke-width="1.5"/>
+           <circle cx="62" cy="11.5" r="2.5" fill="#ffffff"/>`
+        ]
+      },
+      {
+        id: 'treehouse',
+        zhName: '🌳 森林小树屋',
+        enName: '🌳 Treehouse',
+        layers: [
+          `<rect x="16" y="82" width="68" height="12" rx="3" fill="#22c55e" stroke="#15803d" stroke-width="2"/>
+           <rect x="40" y="70" width="20" height="20" rx="2" fill="#92400e" stroke="#78350f" stroke-width="2"/>`,
+          `<rect x="40" y="54" width="20" height="18" rx="2" fill="#92400e" stroke="#78350f" stroke-width="2"/>
+           <rect x="64" y="54" width="10" height="32" rx="2" fill="#f59e0b" stroke="#b45309" stroke-width="2"/>`,
+          `<rect x="24" y="34" width="52" height="24" rx="3" fill="#d97706" stroke="#92400e" stroke-width="2"/>
+           <rect x="34" y="40" width="14" height="14" rx="2" fill="#fef08a" stroke="#ca8a04" stroke-width="2"/>
+           <rect x="54" y="40" width="12" height="18" rx="2" fill="#78350f"/>`,
+          `<rect x="14" y="20" width="72" height="18" rx="4" fill="#22c55e" stroke="#15803d" stroke-width="2"/>`,
+          `<rect x="26" y="8" width="48" height="14" rx="4" fill="#16a34a" stroke="#15803d" stroke-width="2"/>
+           <circle cx="34" cy="28" r="4" fill="#facc15"/>
+           <circle cx="66" cy="28" r="4" fill="#facc15"/>`
+        ]
+      },
+      {
+        id: 'cake',
+        zhName: '🎂 彩虹大蛋糕',
+        enName: '🎂 Rainbow Cake',
+        layers: [
+          `<rect x="14" y="82" width="72" height="10" rx="4" fill="#cbd5e1" stroke="#64748b" stroke-width="2"/>`,
+          `<rect x="18" y="64" width="64" height="18" rx="3" fill="#fb7185" stroke="#be123c" stroke-width="2"/>
+           <rect x="18" y="72" width="64" height="5" fill="#fde047"/>`,
+          `<rect x="24" y="46" width="52" height="18" rx="3" fill="#38bdf8" stroke="#0284c7" stroke-width="2"/>
+           <rect x="24" y="54" width="52" height="5" fill="#ffffff"/>`,
+          `<rect x="22" y="34" width="56" height="14" rx="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+           <circle cx="34" cy="41" r="3" fill="#ef4444"/>
+           <circle cx="50" cy="41" r="3" fill="#22c55e"/>
+           <circle cx="66" cy="41" r="3" fill="#a855f7"/>`,
+          `<rect x="34" y="18" width="6" height="16" rx="1" fill="#3b82f6" stroke="#1d4ed8" stroke-width="1.5"/>
+           <rect x="47" y="14" width="6" height="20" rx="1" fill="#ef4444" stroke="#b91c1c" stroke-width="1.5"/>
+           <rect x="60" y="18" width="6" height="16" rx="1" fill="#22c55e" stroke="#15803d" stroke-width="1.5"/>
+           <circle cx="37" cy="14" r="4" fill="#facc15"/>
+           <circle cx="50" cy="10" r="4.5" fill="#facc15"/>
+           <circle cx="63" cy="14" r="4" fill="#facc15"/>`
+        ]
+      },
+      {
+        id: 'penguin',
+        zhName: '🐧 极地小企鹅',
+        enName: '🐧 Arctic Penguin',
+        layers: [
+          `<rect x="26" y="82" width="20" height="10" rx="3" fill="#f97316" stroke="#c2410c" stroke-width="2"/>
+           <rect x="54" y="82" width="20" height="10" rx="3" fill="#f97316" stroke="#c2410c" stroke-width="2"/>`,
+          `<rect x="24" y="56" width="52" height="28" rx="6" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
+           <rect x="34" y="60" width="32" height="22" rx="5" fill="#ffffff"/>`,
+          `<rect x="14" y="54" width="12" height="22" rx="4" fill="#334155" stroke="#0f172a" stroke-width="2"/>
+           <rect x="74" y="54" width="12" height="22" rx="4" fill="#334155" stroke="#0f172a" stroke-width="2"/>`,
+          `<rect x="28" y="28" width="44" height="30" rx="6" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
+           <rect x="34" y="36" width="32" height="20" rx="4" fill="#ffffff"/>
+           <circle cx="42" cy="43" r="3.5" fill="#0f172a"/>
+           <circle cx="58" cy="43" r="3.5" fill="#0f172a"/>
+           <rect x="45" y="46" width="10" height="7" rx="2" fill="#f97316" stroke="#c2410c" stroke-width="1.5"/>`,
+          `<rect x="26" y="18" width="48" height="12" rx="4" fill="#ef4444" stroke="#b91c1c" stroke-width="2"/>
+           <rect x="34" y="10" width="32" height="10" rx="3" fill="#38bdf8" stroke="#0284c7" stroke-width="2"/>
+           <circle cx="50" cy="8" r="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>`
+        ]
+      },
+      {
+        id: 'shark',
+        zhName: '🦈 深海大鲨鱼',
+        enName: '🦈 Pixel Shark',
+        layers: [
+          `<rect x="8" y="82" width="84" height="10" rx="4" fill="#38bdf8" stroke="#0284c7" stroke-width="2"/>`,
+          `<rect x="24" y="62" width="58" height="16" rx="4" fill="#ffffff" stroke="#64748b" stroke-width="2"/>
+           <rect x="64" y="64" width="5" height="6" fill="#e2e8f0"/>
+           <rect x="72" y="64" width="5" height="6" fill="#e2e8f0"/>`,
+          `<rect x="18" y="42" width="68" height="24" rx="6" fill="#64748b" stroke="#334155" stroke-width="2"/>
+           <rect x="8" y="38" width="14" height="28" rx="3" fill="#475569" stroke="#1e293b" stroke-width="2"/>`,
+          `<rect x="38" y="58" width="18" height="14" rx="3" fill="#475569" stroke="#1e293b" stroke-width="2"/>`,
+          `<rect x="42" y="20" width="16" height="22" rx="3" fill="#475569" stroke="#1e293b" stroke-width="2"/>
+           <rect x="68" y="48" width="7" height="7" rx="1" fill="#ffffff"/>
+           <rect x="71" y="50" width="4" height="4" fill="#0f172a"/>`
+        ]
+      },
+      {
+        id: 'panda',
+        zhName: '🐼 像素小熊猫',
+        enName: '🐼 Voxel Panda',
+        layers: [
+          `<rect x="24" y="78" width="18" height="14" rx="4" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
+           <rect x="58" y="78" width="18" height="14" rx="4" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>`,
+          `<rect x="24" y="52" width="52" height="28" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
+           <rect x="24" y="52" width="52" height="10" rx="3" fill="#1e293b"/>`,
+          `<rect x="74" y="46" width="8" height="44" rx="2" fill="#22c55e" stroke="#15803d" stroke-width="2"/>
+           <rect x="64" y="56" width="14" height="10" rx="3" fill="#1e293b"/>
+           <rect x="18" y="56" width="12" height="12" rx="3" fill="#1e293b"/>`,
+          `<rect x="26" y="22" width="48" height="32" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
+           <rect x="34" y="32" width="12" height="10" rx="3" fill="#1e293b"/>
+           <rect x="54" y="32" width="12" height="10" rx="3" fill="#1e293b"/>
+           <circle cx="40" cy="37" r="2.5" fill="#ffffff"/>
+           <circle cx="60" cy="37" r="2.5" fill="#ffffff"/>
+           <rect x="46" y="43" width="8" height="5" rx="2" fill="#1e293b"/>`,
+          `<rect x="24" y="12" width="14" height="14" rx="4" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
+           <rect x="62" y="12" width="14" height="14" rx="4" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>`
+        ]
+      },
+      {
+        id: 'minecart',
+        zhName: '⛏️ 钻石小矿车',
+        enName: '⛏️ Diamond Cart',
+        layers: [
+          `<rect x="8" y="86" width="84" height="6" rx="2" fill="#92400e"/>
+           <circle cx="28" cy="80" r="8" fill="#334155" stroke="#0f172a" stroke-width="2"/>
+           <circle cx="72" cy="80" r="8" fill="#334155" stroke="#0f172a" stroke-width="2"/>`,
+          `<rect x="16" y="52" width="68" height="26" rx="4" fill="#64748b" stroke="#334155" stroke-width="2"/>
+           <rect x="22" y="58" width="56" height="14" rx="2" fill="#94a3b8"/>`,
+          `<rect x="22" y="34" width="22" height="20" rx="3" fill="#22d3ee" stroke="#0891b2" stroke-width="2"/>
+           <rect x="52" y="36" width="22" height="18" rx="3" fill="#38bdf8" stroke="#0284c7" stroke-width="2"/>`,
+          `<rect x="38" y="22" width="24" height="22" rx="3" fill="#67e8f9" stroke="#0891b2" stroke-width="2"/>
+           <rect x="44" y="28" width="6" height="6" fill="#ffffff"/>`,
+          `<rect x="76" y="16" width="7" height="36" rx="1" fill="#92400e" stroke="#78350f" stroke-width="1.5"/>
+           <rect x="74" y="8" width="11" height="11" rx="2" fill="#facc15" stroke="#ea580c" stroke-width="2"/>`
+        ]
+      },
+      {
+        id: 'helicopter',
+        zhName: '🚁 乐高直升机',
+        enName: '🚁 Brick Copter',
+        layers: [
+          `<rect x="22" y="82" width="56" height="6" rx="2" fill="#475569"/>
+           <rect x="34" y="72" width="6" height="12" fill="#475569"/>
+           <rect x="60" y="72" width="6" height="12" fill="#475569"/>`,
+          `<rect x="26" y="48" width="54" height="26" rx="6" fill="#22c55e" stroke="#15803d" stroke-width="2"/>
+           <rect x="26" y="62" width="54" height="6" fill="#facc15"/>`,
+          `<rect x="52" y="50" width="24" height="16" rx="4" fill="#38bdf8" stroke="#0284c7" stroke-width="2"/>`,
+          `<rect x="8" y="54" width="20" height="10" rx="3" fill="#16a34a" stroke="#15803d" stroke-width="2"/>
+           <rect x="6" y="44" width="8" height="20" rx="2" fill="#facc15" stroke="#ca8a04" stroke-width="2"/>`,
+          `<rect x="49" y="34" width="6" height="14" fill="#475569"/>
+           <rect x="14" y="26" width="76" height="8" rx="3" fill="#334155" stroke="#0f172a" stroke-width="2"/>`
+        ]
+      },
+      {
+        id: 'lighthouse',
+        zhName: '🗼 像素大灯塔',
+        enName: '🗼 Lighthouse',
+        layers: [
+          `<rect x="10" y="80" width="80" height="14" rx="4" fill="#38bdf8" stroke="#0284c7" stroke-width="2"/>
+           <rect x="22" y="72" width="56" height="12" rx="3" fill="#94a3b8" stroke="#475569" stroke-width="2"/>`,
+          `<rect x="32" y="56" width="36" height="18" rx="2" fill="#ef4444" stroke="#b91c1c" stroke-width="2"/>
+           <rect x="45" y="62" width="10" height="12" rx="2" fill="#78350f"/>`,
+          `<rect x="34" y="38" width="32" height="18" rx="2" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
+           <rect x="34" y="44" width="32" height="6" fill="#ef4444"/>`,
+          `<rect x="36" y="22" width="28" height="16" rx="2" fill="#fef08a" stroke="#ca8a04" stroke-width="2"/>
+           <rect x="32" y="14" width="36" height="8" rx="2" fill="#ef4444" stroke="#b91c1c" stroke-width="2"/>`,
+          `<polygon points="36,24 8,16 8,38 36,34" fill="#fde047" opacity="0.65"/>
+           <polygon points="64,24 92,16 92,38 64,34" fill="#fde047" opacity="0.65"/>
+           <rect x="44" y="6" width="12" height="8" rx="2" fill="#ef4444" stroke="#b91c1c" stroke-width="2"/>`
+        ]
+      },
+      {
+        id: 'snowman',
+        zhName: '⛄ 冬日小雪人',
+        enName: '⛄ Snowman',
+        layers: [
+          `<rect x="16" y="82" width="68" height="10" rx="4" fill="#e0f2fe" stroke="#7dd3fc" stroke-width="2"/>`,
+          `<rect x="26" y="58" width="48" height="26" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
+           <circle cx="50" cy="67" r="3" fill="#1e293b"/>
+           <circle cx="50" cy="76" r="3" fill="#1e293b"/>`,
+          `<rect x="12" y="56" width="14" height="5" rx="2" fill="#92400e"/>
+           <rect x="74" y="56" width="14" height="5" rx="2" fill="#92400e"/>`,
+          `<rect x="30" y="50" width="40" height="10" rx="3" fill="#ef4444" stroke="#b91c1c" stroke-width="2"/>
+           <rect x="56" y="56" width="9" height="14" rx="2" fill="#ef4444" stroke="#b91c1c" stroke-width="1.5"/>`,
+          `<rect x="32" y="26" width="36" height="26" rx="7" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
+           <circle cx="43" cy="36" r="3" fill="#0f172a"/>
+           <circle cx="57" cy="36" r="3" fill="#0f172a"/>
+           <rect x="48" y="39" width="12" height="5" rx="2" fill="#f97316"/>
+           <rect x="30" y="18" width="40" height="8" rx="2" fill="#1e293b"/>
+           <rect x="37" y="8" width="26" height="12" rx="2" fill="#1e293b"/>`
+        ]
+      },
+      {
+        id: 'whale',
+        zhName: '🐳 喷水大蓝鲸',
+        enName: '🐳 Blue Whale',
+        layers: [
+          `<rect x="8" y="82" width="84" height="10" rx="4" fill="#bae6fd" stroke="#38bdf8" stroke-width="2"/>`,
+          `<rect x="22" y="66" width="60" height="16" rx="6" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>`,
+          `<rect x="20" y="42" width="64" height="28" rx="8" fill="#2563eb" stroke="#1e40af" stroke-width="2"/>
+           <rect x="6" y="36" width="18" height="22" rx="4" fill="#3b82f6" stroke="#1e40af" stroke-width="2"/>`,
+          `<rect x="46" y="64" width="16" height="12" rx="3" fill="#1d4ed8" stroke="#1e3a8a" stroke-width="2"/>
+           <circle cx="70" cy="54" r="4" fill="#ffffff"/>
+           <circle cx="71" cy="54" r="2" fill="#0f172a"/>`,
+          `<rect x="48" y="18" width="6" height="24" rx="2" fill="#38bdf8"/>
+           <rect x="34" y="10" width="16" height="10" rx="4" fill="#7dd3fc" stroke="#0284c7" stroke-width="2"/>
+           <rect x="52" y="10" width="16" height="10" rx="4" fill="#7dd3fc" stroke="#0284c7" stroke-width="2"/>`
+        ]
+      },
+      {
+        id: 'balloon',
+        zhName: '🎈 彩色热气球',
+        enName: '🎈 Hot Air Balloon',
+        layers: [
+          `<rect x="38" y="76" width="24" height="16" rx="3" fill="#b45309" stroke="#78350f" stroke-width="2"/>`,
+          `<rect x="42" y="64" width="3" height="12" fill="#64748b"/>
+           <rect x="55" y="64" width="3" height="12" fill="#64748b"/>`,
+          `<rect x="28" y="46" width="44" height="18" rx="4" fill="#facc15" stroke="#ca8a04" stroke-width="2"/>`,
+          `<rect x="20" y="26" width="60" height="20" rx="5" fill="#ef4444" stroke="#b91c1c" stroke-width="2"/>
+           <rect x="36" y="26" width="28" height="20" fill="#38bdf8"/>`,
+          `<rect x="28" y="10" width="44" height="16" rx="6" fill="#a855f7" stroke="#7e22ce" stroke-width="2"/>
+           <rect x="42" y="10" width="16" height="16" fill="#22c55e"/>`
+        ]
       }
     ];
 
-    function renderVoxelBuildSvg(buildIdx, filledCount) {
-      const build = VOXEL_BUILDS[buildIdx % VOXEL_BUILDS.length];
+    function getBuildById(buildId) {
+      return VOXEL_BUILDS.find(b => b.id === buildId) || VOXEL_BUILDS[0];
+    }
+
+    function pickNextBuildId(excludeId = null) {
+      const now = Date.now();
+      if (!store.buildHistory || typeof store.buildHistory !== 'object') {
+        store.buildHistory = {};
+      }
+      /* 1. 优先从近 7 天内完全未出现过的 21 款积木中随机抽选 */
+      let pool = VOXEL_BUILDS.filter(b =>
+        b.id !== excludeId && (!store.buildHistory[b.id] || (now - store.buildHistory[b.id]) >= BUILD_NO_REPEAT_MS)
+      );
+      /* 2. 如果一周内已通关超过 21 轮，则从间隔最久的 5 款中随机抽选，仍保证最大间隔且绝不连重 */
+      if (!pool.length) {
+        const sorted = VOXEL_BUILDS
+          .filter(b => b.id !== excludeId)
+          .sort((a, b) => (store.buildHistory[a.id] || 0) - (store.buildHistory[b.id] || 0));
+        pool = sorted.slice(0, Math.min(5, sorted.length));
+      }
+      const chosen = pool[Math.floor(Math.random() * pool.length)] || VOXEL_BUILDS[0];
+      store.buildHistory[chosen.id] = now;
+      saveStore();
+      return chosen.id;
+    }
+
+    function renderVoxelBuildSvg(buildId, filledCount) {
+      const build = getBuildById(buildId);
       let inner = '';
       for (let i = 0; i < 5; i++) {
         const isOn = i < filledCount;
@@ -2962,11 +3340,18 @@
       track.innerHTML = html;
       document.getElementById('progressCount').textContent = `${session.roundIndex}/${ROUNDS_PER_SESSION}`;
 
-      const build = VOXEL_BUILDS[session.towerType % VOXEL_BUILDS.length];
+      const build = getBuildById(session.buildId);
       document.getElementById('towerTitle').textContent =
         store.prefs.lang === 'zh' ? build.zhName : build.enName;
       document.getElementById('towerSvgWrap').innerHTML =
-        renderVoxelBuildSvg(session.towerType, session.roundIndex);
+        renderVoxelBuildSvg(session.buildId, session.roundIndex);
+      const unlockedCount = Array.isArray(store.unlockedBuilds) ? store.unlockedBuilds.length : 0;
+      const metaEl = document.getElementById('towerMeta');
+      if (metaEl) {
+        metaEl.textContent = store.prefs.lang === 'zh'
+          ? `积木图鉴 ${unlockedCount}/${VOXEL_BUILDS.length}`
+          : `Collection ${unlockedCount}/${VOXEL_BUILDS.length}`;
+      }
     }
 
     function formatZhWordHtml(wordText, coreChar) {
@@ -3405,10 +3790,14 @@
        ========================================================================= */
     function openCelebrationModal() {
       const lang = store.prefs.lang;
-      const build = VOXEL_BUILDS[session.towerType % VOXEL_BUILDS.length];
+      const build = getBuildById(session.buildId);
+      if (!store.unlockedBuilds.includes(build.id)) {
+        store.unlockedBuilds.push(build.id);
+        saveStore();
+      }
       const threshold = getStarsPerCoin();
 
-      document.getElementById('celebrateBuildBox').innerHTML = renderVoxelBuildSvg(session.towerType, 5);
+      document.getElementById('celebrateBuildBox').innerHTML = renderVoxelBuildSvg(session.buildId, 5);
       if (lang === 'zh') {
         document.getElementById('celebrateTitle').textContent = `${build.zhName}拼好啦！`;
         const extra = store.stars >= threshold
@@ -3435,7 +3824,7 @@
     function startFreshSession(autoSpeak = true) {
       session.roundIndex = 0;
       session.usedIds.clear();
-      session.towerType = (session.towerType + 1) % VOXEL_BUILDS.length;
+      session.buildId = pickNextBuildId(session.buildId);
       document.getElementById('celebrateOverlay').classList.remove('open');
       nextQuestion(autoSpeak);
     }
@@ -3859,7 +4248,7 @@
         SoundFX.click();
         session.roundIndex = 0;
         session.usedIds.clear();
-        session.towerType = (session.towerType + 1) % VOXEL_BUILDS.length;
+        session.buildId = pickNextBuildId(session.buildId);
         document.getElementById('celebrateOverlay').classList.remove('open');
         nextQuestion(false);
         renderChestModal(false);
@@ -3868,6 +4257,7 @@
     }
 
     /* Initial Boot */
+    session.buildId = pickNextBuildId();
     bindEvents();
     renderShellChrome();
     nextQuestion(false);
