@@ -347,10 +347,6 @@ function resolveExistingMeta(dashboard, transformed, item) {
     const key = `${item.collection}:${normalizeKey(item.term)}`;
     if (pageIndex.has(key)) return pageIndex.get(key);
   }
-  if (dashboard === "spire" && item?.role && item?.name) {
-    const key = `${item.role}:${normalizeKey(item.name)}`;
-    if (pageByTitle.has(key)) return pageByTitle.get(key);
-  }
   if (dashboard === "music") {
     const nested = item?.item && typeof item.item === "object" ? item.item : null;
     const aid = String(item?.appleId || nested?.appleId || "").trim();
