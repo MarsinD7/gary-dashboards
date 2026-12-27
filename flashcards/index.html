@@ -3049,7 +3049,7 @@
       }
     }
   </style>
-  <link rel="stylesheet" href="./assets/island.css">
+  <link rel="stylesheet" href="./assets/island.css?v=3">
 </head>
 <body data-lang="zh" data-game="build">
   <canvas id="confettiCanvas" aria-hidden="true"></canvas>
@@ -3279,6 +3279,21 @@
     </div>
   </div>
 
+  <div id="reviewOverlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="reviewHeading">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 class="modal-title" id="reviewHeading">家长审核</h2>
+        <button id="reviewCancel" class="brick-btn modal-close" type="button" aria-label="取消审核">✕</button>
+      </div>
+      <div class="setting-hint" role="status" id="reviewHint"></div>
+      <div id="reviewItems"></div>
+      <div class="modal-actions-row">
+        <button class="brick-btn" id="reviewAll" type="button">全选</button>
+        <button class="brick-btn brick-primary" id="approveSelection" type="button" disabled>批准所选</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ================= OVERLAY 3: STAR TREASURE CHEST & LEGO BANK ================= -->
   <div id="chestOverlay" class="overlay" role="dialog" aria-modal="true">
     <div class="modal-card">
@@ -3298,7 +3313,7 @@
         </div>
         <div class="stat-box coins">
           <div class="stat-num">🪙 <span id="chestCoinsNum">0</span></div>
-          <div class="stat-lbl">累计已换金币</div>
+          <div class="stat-lbl">本机已换金币</div>
         </div>
       </div>
 
@@ -3426,9 +3441,9 @@
     </div>
   </div>
 
-  <script src="./assets/island/cues.js"></script>
-  <script src="./assets/island.js"></script>
-  <script src="./assets/family.js"></script>
+  <script src="./assets/island/cues.js?v=3"></script>
+  <script src="./assets/island.js?v=3"></script>
+  <script src="./assets/family.js?v=3"></script>
   <script>
     /* =========================================================================
        1. EXTENSIBLE CONFIGURATION & DATA LAYER
@@ -4235,7 +4250,6 @@
       const clean = structuredCloneFallback(DEFAULT_STORE);
       clean.resetEpoch = CLEAR_TEST_EPOCH;
       clean.prefs = preservedPrefs;
-      clean.prefs.writeMastery=false;
       clean.cachedNotionProgress = preservedNotion;
       Object.keys(store).forEach(k => delete store[k]);
       Object.assign(store, clean);
@@ -7049,7 +7063,7 @@
       const box=el('celebrateMasteryBox');
       const names=session.newMasters||[];
       box.style.display=names.length&&!isTestProfile()?'flex':'none';
-      box.textContent=label('新掌握了 ','Mastered ')+names.join(' · ');
+      box.textContent=label('进阶达标 · ','Five clean rounds · ')+names.join(' · ');
     }
 
     function applyWrongFeedback(btnEl) {
@@ -7905,7 +7919,7 @@
         <div class="setting-row">
           <div class="setting-info">
             <div class="setting-label">${lang === 'zh' ? '挑战难度' : 'Difficulty'}</div>
-            <div class="setting-hint">初级有图，每局 1 格。进阶无图，3 次提示，错 3 次结束，每局 2 格。切换难度会重开未完成的局。</div>
+            <div class="setting-hint">每天中英各通关一局，初级累计 ${store.stamps.goal} 天领 1 枚金币，进阶当天领 1 枚。初级有图，进阶无图，有 3 次提示，错 3 次结束。切换难度会重开未完成的局。</div>
           </div>
           <div class="seg-toggle">
             <button class="seg-opt ${!isHardMode() ? 'active' : ''}" type="button" data-pref="difficulty" data-val="normal">${lang === 'zh' ? '初级' : 'Easy'}</button>
@@ -7929,13 +7943,13 @@
               ${radar.confirmed.length ? `<button id="btnCopyGraduated" type="button" class="parent-link-btn">复制清单</button>` : ''}
             </div>
             <div style="font-size:12px;line-height:1.6;color:#166534;">
-              每个字词只算它出现的进阶局。连续 5 局独立答对，自动标为已掌握。每局最多一次，答错重计。提示局和未通关的正确记录不累计。<br>
+              每个字词只算它出现的进阶局。连续 5 局独立答对后本机达标，家长另行批准才会写入 Notion。每局最多一次，答错重计。提示局和未通关的正确记录不累计。<br>
               连续轮数保存在本机。Notion 已掌握 ${radar.syncedMastered} 项。
             </div>
-            ${radar.confirmed.length ? `<strong>本机已掌握 · 点按可设为再练</strong>
+            ${radar.confirmed.length ? `<strong>本机已达标 · 点按可设为再练</strong>
               <div class="radar-chips">${radar.confirmed.map(x=>`<button type="button" class="radar-chip" data-mdefer="${x.id}">✓ ${x.label} ↩</button>`).join('')}</div>` : ''}
             ${radar.near.length ? `<div class="radar-chips">${radar.near.map(x=>`<span class="radar-chip near">${x.label} ${x.streak}/5</span>`).join('')}</div>` : ''}
-            ${lang==='en'?`<div>英文按词统计。整组达标后，可在 Notion 核对主题。</div>${radar.themes.map(t=>`<div>✓ ${t}</div>`).join('')}`:''}
+            ${lang==='en'?`<div>英文按词统计。整组达标后，家长可审核整个主题。</div>${radar.themes.map(t=>`<div>✓ ${t}</div>`).join('')}`:''}
           </div>
         `;
 
@@ -8030,8 +8044,8 @@
       const totalAll = getTotalMuseumItems();
 
       document.getElementById('museumTitle').textContent = lang === 'zh'
-        ? `🏛️ 立体收藏博物馆（${totalGot}/${totalAll}）`
-        : `🏛️ 3D Museum (${totalGot}/${totalAll})`;
+        ? `🏛️ 本机收藏博物馆（${totalGot}/${totalAll}）`
+        : `🏛️ Local Museum (${totalGot}/${totalAll})`;
 
       const tabs = lang === 'zh'
         ? [
@@ -8260,8 +8274,8 @@
       document.getElementById('chestCoinsNum').textContent = store.coins;
 
       paintStamps();
-      el('redeemBarFill').style.width=counts().reduce((a,b)=>a+b)*25+'%';
-      el('redeemHintText').textContent=stampNote()+' 初级每局一格，进阶每局两格。每天每种语言只取最高难度，中英各满两格领一枚金币。';
+      el('redeemBarFill').style.width=counts().reduce((a,b)=>a+b)/(2*store.stamps.goal)*100+'%';
+      el('redeemHintText').textContent=stampNote()+` 初级每天每种语言盖 1 格，进阶通关直接盖满该语言。中英各满 ${store.stamps.goal} 格领 1 枚金币，间隔几天也能接着攒。`;
       const redeemBtn=el('btnOpenRedeemConfirm');
       redeemBtn.textContent='领取一枚金币（待领 '+store.stamps.pending+' 枚）';
       redeemBtn.style.display=store.stamps.pending?'inline-flex':'none';
@@ -8301,7 +8315,7 @@
       session.mathAction = action;
       const descEl = document.getElementById('mathLockDesc');
       if (descEl) {
-        descEl.textContent = action === 'enableNotion' ? '开启后，会将本机符合五轮规则的字词自动标记到 Notion。请家长确认。' : action === 'resetAll'
+        descEl.textContent = action === 'resetAll'
           ? '防止小朋友误清星星与博物馆，请家长点选正确答案以一键清零全部进度：'
           : '防止小朋友误删流水，请家长点选正确答案以清空兑换记录：';
       }
@@ -8717,7 +8731,7 @@
       document.getElementById('btnOpenRedeemConfirm').addEventListener('click', () => {
         SoundFX.click();
         document.getElementById('redeemConfirmDesc').textContent =
-          '和爸爸妈妈一起确认，领取一枚实体金币。星星会留在宝箱里。';
+          '请和家长确认，只在约定的手机上兑换。金币记录只保存在本机，星星会留下。';
         document.getElementById('redeemConfirmOverlay').classList.add('open');
       });
       document.getElementById('btnCancelRedeem').addEventListener('click', () => {
@@ -8742,9 +8756,7 @@
         if (val === session.mathAnswer) {
           SoundFX.brickSnap();
           document.getElementById('mathLockOverlay').classList.remove('open');
-          if (session.mathAction === 'enableNotion') {
-            if(!isTestProfile()){store.prefs.writeMastery=true;saveStore();family.paint();family.sync()}
-          } else if (session.mathAction === 'resetAll') {
+          if (session.mathAction === 'resetAll') {
             resetActiveProfileData();
           } else {
             store.logs = [];

@@ -181,45 +181,54 @@ function popup(title,html,note='',locked=false) {
   el('pickList').parentNode.scrollTop=0;
 }
 
-// A full round can stamp its language once per local day. A completed
-// pair of rows banks a coin, even if it isn't picked up immediately.
+// Each language earns one stamp per local day, or a full row on Pro.
+// Bank at most one coin per day, even when collection is deferred.
+const STAMPS_PER_LANGUAGE = 3;
 function stampState(raw={}){
-  const dates=v=>Array.isArray(v)?v.filter(x=>typeof x==='string'&&/^\d{4}-\d\d-\d\d$/.test(x)).slice(-2):[];
-  return {zh:dates(raw?.zh),en:dates(raw?.en),pending:Number.isSafeInteger(raw?.pending)&&raw.pending>0?raw.pending:0,finished:raw?.finished||''};
+  function dates(v){
+    if(!Array.isArray(v))return [];
+    const row=v.filter(x=>typeof x==='string'&&/^\d{4}-\d\d-\d\d$/.test(x)).slice(-STAMPS_PER_LANGUAGE);
+    // Old saves had two slots and no goal field. Keep a finished language full.
+    if(raw?.goal==null && row.length===2)row.push(row[1]);
+    return row;
+  }
+  return {goal:STAMPS_PER_LANGUAGE,zh:dates(raw?.zh),en:dates(raw?.en),
+    pending:Number.isSafeInteger(raw?.pending)&&raw.pending>0?raw.pending:0,finished:raw?.finished||''};
 }
 function counts(day=getTodayKey()){
   const s=store.stamps;
-  return s.finished===day?[2,2]:[s.zh.length,s.en.length];
+  return s.finished===day?[s.goal,s.goal]:[s.zh.length,s.en.length];
 }
 function doneToday(lang){
-  const s=store.stamps;
-  return s.finished===getTodayKey()||s[lang].includes(getTodayKey())||s[lang].length===2;
+  const s=store.stamps,day=getTodayKey();
+  return s.finished===day||s[lang].includes(day)||s[lang].length===s.goal;
 }
 function stampWin(){
   finishMasteryRound();
   const s=store.stamps,lang=store.prefs.lang,day=getTodayKey();
   session.newStamp=false;
-  const earned=s[lang].filter(d=>d===day).length;
-  const add=Math.min(2-s[lang].length,(isHardMode()?2:1)-earned);
-  if(day===s.finished||add<=0)return;
+  if(day===s.finished||s[lang].length===s.goal)return;
+  if(!isHardMode()&&s[lang].includes(day))return;
+  const add=isHardMode()?s.goal-s[lang].length:1;
   s[lang].push(...Array(add).fill(day));
   session.newStamp=true;
-  if(s.zh.length===2&&s.en.length===2){
+  if(s.zh.length===s.goal&&s.en.length===s.goal){
     s.zh=[];s.en=[];s.pending++;s.finished=day;
   }
   saveStore();
 }
 function stampRow(){
-  const [z,e]=counts();
-  return `<div class="stamps" aria-label="中文 ${z} 枚，英文 ${e} 枚">${[0,1].map(i=>`<span class="stamp-pair"><b class="${z>i?'got':''}">中</b><b class="english ${e>i?'got':''}">A</b></span>`).join('')}<span class="coin-art">${picture('coin')}</span></div>`;
+  const [z,e]=counts(),goal=store.stamps.goal;
+  const pairs=Array.from({length:goal},(_,i)=>`<span class="stamp-pair"><b class="${z>i?'got':''}">中</b><b class="english ${e>i?'got':''}">A</b></span>`);
+  return `<div class="stamps" role="img" aria-label="中文 ${z}/${goal}，英文 ${e}/${goal}">${pairs.join('')}<span class="coin-art">${picture('coin')}</span></div>`;
 }
 function stampNote(){
   const n=counts().reduce((a,b)=>a+b),s=store.stamps;
-  if(s.finished===getTodayKey())return s.pending?'四枚集齐啦！可以领金币了。':'金币已领取，今天收工啦！';
-  if(doneToday('zh') && doneToday('en'))return '今天完成啦，下次再来。';
+  if(s.finished===getTodayKey())return s.pending?'印章集齐啦！可以领金币了。':'金币已领取，今天收工啦！';
+  if(doneToday('zh') && doneToday('en'))return `今天完成啦！已集到 ${n} / ${2*s.goal} 枚印章。`;
   if(doneToday('zh'))return '今天再来一局英文。';
   if(doneToday('en'))return '今天再来一局中文。';
-  return n?'印章还在，接着收集吧。':(isHardMode()?'进阶 · 中英各一局，领一枚金币':'初级 · 中英每天各一局，两天领金币');
+  return n?'印章还在，接着收集吧。':(isHardMode()?'进阶 · 中英各一局，当天领金币':`初级 · 中英每天各一局，攒 ${s.goal} 天领金币`);
 }
 function paintStamps(){
   el('testHome').hidden=!isTestProfile();
@@ -239,7 +248,11 @@ function endRound(){
   const done=doneToday('zh')&&doneToday('en');
   el('btnNextRound').textContent=done?'今天收工 ✓':(chinese()?'玩一局英文 ›':'玩一局中文 ›');
   el('btnCelebrateChest').textContent=store.stamps.pending?'领金币':'看宝箱';
-  if(session.newStamp&&done)cue(store.stamps.finished===getTodayKey()?'guide10':'guide9');
+  if(session.newStamp&&done){
+    const s=store.stamps,day=getTodayKey();
+    const bothToday=[s.zh,s.en].every(row=>row.filter(date=>date===day).length===1);
+    cue(s.finished===day?'guide10':bothToday?'guide9':'guideRest');
+  }
   if(isRescue()&&!done)cue('guide7');
   el('winFlip').hidden=isRescue();
   openPanel('celebrateOverlay');
@@ -401,13 +414,16 @@ function spin(deg,tilt=0){
 function flip(by=180){
   angle+=by;spin(angle);SoundFX.brickSnap();
 }
+function collectionArt(wing,id){
+  return wing==='builds'?renderVoxelBuildSvg(id,5,5):wing==='monsters'?renderMonsterSvg(id):wing==='cars'?renderCarSvg(id):renderGemSvg(id);
+}
 function openCard(wing,id){
   const [items,owned,dates,group]=albums()[wing];
   if(!owned.includes(id))return;
   const index=items.findIndex(c=>c.id===id),item=items[index];
   if(!item)return;
   const name=item.zhName.replace(/^[^一-龥]+/,'');
-  const art=wing==='builds'?renderVoxelBuildSvg(id,5,5):wing==='monsters'?renderMonsterSvg(id):wing==='cars'?renderCarSvg(id):renderGemSvg(id);
+  const art=collectionArt(wing,id);
   const number=String(index+1).padStart(2,'0')+' / '+items.length;
   const style=item.style?(item.style==='mc'?'像素方块':'凸点拼装'):'';
   const note=albumNotes[wing][item.style?Math.floor(index/2):index];
