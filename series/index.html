@@ -11,9 +11,10 @@
   <link rel="stylesheet" href="style.css?v=20261219">
   <link rel="stylesheet" href="../shared/journal.css?v=20261219">
   <script src="catalog.js" defer></script>
-  <script src="../shared/notion-sync.js?v=p2sync" defer></script>
+  <script src="../shared/notion-sync.js?v=1227" defer></script>
   <script src="../shared/journal.js?v=p2sync" defer></script>
-  <script src="app.js?v=20261219" defer></script>
+  <script src="app.js?v=1227" defer></script>
+<script src="../shared/navigation.js?v=1227"></script>
 </head>
 <body>
   <a href="#library" class="skip">跳至剧集列表</a>
@@ -332,6 +333,7 @@
         <p id="sync-note">公开页面只展示 100 部已完结剧集目录。你的观看状态、喜欢/一般/不喜欢、个人评分、集数进度、榜单外剧集与随手记均已移除出公开快照，仅在右下角 Google 登录并通过本人校验后从 Notion 实时同步。</p>
         <div class="settings-actions">
           <button class="cta" id="export" type="button">导出本机备份</button>
+          <button class="action" id="undo-import" hidden type="button">撤销本次导入</button>
           <button class="action" id="import" type="button">导入备份</button>
           <button class="action" id="clear-local" type="button" hidden>以 Notion 为准清除本机覆盖</button>
           <input id="backup-file" type="file" accept="application/json,.json" hidden>

@@ -60,3 +60,10 @@ dialog::backdrop{background:#050b17a8;backdrop-filter:blur(5px)}body:has(dialog[
 .matchBtn{padding:14px;grid-template-columns:66px minmax(0,1fr) 63px 13px;grid-template-rows:23px 21px;gap:0 6px}.date,.matchName,.matchBtn>svg{grid-row:1/3}.matchName{font-size:.91rem;gap:7px}.matchName img{width:26px;height:30px}.matchBtn>svg{grid-column:4;width:15px}.date small{font-size:.75rem}.matchName small{margin-left:4px;font-size:.73rem;padding:2px 4px}.date b,.score{font-size:1.24rem}.score{grid-area:1/3;font-size:1.215rem;white-space:nowrap}.score span{font-size:.72rem;padding:3px 4px}.kick{grid-area:2/3;font-size:.77rem;justify-content:end;color:#6d7381}.footline,.entry,.cup,summary{padding:13px 14px}.footline,footer{font-size:.76rem}.footline button,.minor{font-size:.81rem}.player{padding:14px 16px}.formIn{padding:0 15px 16px}footer.wrap{align-items:start;font-size:.76rem;gap:16px}.status{font-size:.77rem}.heroMeta+.actions button{min-width:117px}dialog{padding:19px}}
 @media(max-width:389px){.wrap{width:calc(100% - 18px)}.bar{padding-inline:5px}.matchBtn{padding:13px 9px;grid-template-columns:61px minmax(0,1fr) 59px 12px}.matchName{font-size:.83rem;gap:4px}.matchName img{width:22px}.selects select{font-size:.76rem}.heroMeta{font-size:.77rem}.club{font-size:1.02rem}#timer{gap:8px;margin:0 9px}.tick{gap:4px}.tick b{font-size:1.29rem}}
 @media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}*{transition:none!important}}
+
+footer.wrap { flex-wrap: wrap; }
+@media (max-width: 420px) {
+  footer.wrap > span { order: 3; width: 100%; }
+  .tabs { gap: 12px; justify-content: space-between; }
+  .tabs button { white-space: nowrap; }
+}

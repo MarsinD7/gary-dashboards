@@ -294,6 +294,7 @@
 
   let toastTimer = null;
   function showToast(msg) {
+    if (window.GaryNotionSync.hasStorageError()) msg = "本机存储失败，请在离开前导出记录";
     const el = document.getElementById('toast');
     if (!el) return;
     el.textContent = msg;
@@ -307,7 +308,7 @@
   // ==================== Drafts & Legacy Queue Quarantine ====================
   function loadDrafts() {
     try {
-      const raw = localStorage.getItem(DRAFTS_KEY);
+      const raw = window.GaryNotionSync.readStored(DRAFTS_KEY);
       const parsed = raw ? JSON.parse(raw) : {};
       state.drafts = parsed && typeof parsed === 'object' ? parsed : {};
     } catch {
@@ -318,8 +319,8 @@
   function persistDrafts() {
     try {
       const keys = Object.keys(state.drafts || {});
-      if (!keys.length) localStorage.removeItem(DRAFTS_KEY);
-      else localStorage.setItem(DRAFTS_KEY, JSON.stringify(state.drafts));
+      if (!keys.length) window.GaryNotionSync.saveStored(DRAFTS_KEY,null);
+      else window.GaryNotionSync.saveStored(DRAFTS_KEY, JSON.stringify(state.drafts));
     } catch {
       // ignore quota
     }
@@ -340,8 +341,9 @@
   }
 
   function loadRecovery() {
+    state.recovery.items = [];
     try {
-      const raw = localStorage.getItem(RECOVERY_KEY);
+      const raw = window.GaryNotionSync.readStored(RECOVERY_KEY);
       const parsed = raw ? JSON.parse(raw) : null;
       if (parsed && Array.isArray(parsed.items)) {
         state.recovery.items = parsed.items;
@@ -353,8 +355,8 @@
 
   function persistRecovery() {
     try {
-      if (!state.recovery.items.length) localStorage.removeItem(RECOVERY_KEY);
-      else localStorage.setItem(RECOVERY_KEY, JSON.stringify({ items: state.recovery.items }));
+      if (!state.recovery.items.length) window.GaryNotionSync.saveStored(RECOVERY_KEY,null);
+      else window.GaryNotionSync.saveStored(RECOVERY_KEY, JSON.stringify({ items: state.recovery.items }));
     } catch {
       // ignore quota
     }
@@ -368,7 +370,7 @@
 
     // 1. Inspect shared Notion sync queue BEFORE GaryNotionSync.register() auto-flushes it
     try {
-      const rawQueue = localStorage.getItem(SYNC_QUEUE_KEY);
+      const rawQueue = window.GaryNotionSync.readStored(SYNC_QUEUE_KEY);
       const queue = rawQueue ? JSON.parse(rawQueue) : [];
       if (Array.isArray(queue) && queue.length) {
         const cleanQueue = [];
@@ -410,8 +412,8 @@
           }
         }
         if (cleanQueue.length !== queue.length) {
-          if (cleanQueue.length) localStorage.setItem(SYNC_QUEUE_KEY, JSON.stringify(cleanQueue));
-          else localStorage.removeItem(SYNC_QUEUE_KEY);
+          if (cleanQueue.length) window.GaryNotionSync.saveStored(SYNC_QUEUE_KEY, JSON.stringify(cleanQueue));
+          else window.GaryNotionSync.saveStored(SYNC_QUEUE_KEY,null);
         }
       }
     } catch {
@@ -420,7 +422,7 @@
 
     // 2. Inspect legacy v1 cache (from a2b6e27 where failed PATCHes were still cached locally)
     try {
-      const rawCache = localStorage.getItem(CACHE_KEY);
+      const rawCache = window.GaryNotionSync.readStored(CACHE_KEY);
       const cache = rawCache ? JSON.parse(rawCache) : null;
       if (cache && typeof cache === 'object' && (!cache.schemaVersion || cache.schemaVersion < CACHE_SCHEMA_VERSION)) {
         const records = cache.records || {};
@@ -462,7 +464,7 @@
           });
         }
         // Upgrade cache marker without discarding user recovery snapshot
-        localStorage.setItem(
+        window.GaryNotionSync.saveStored(
           CACHE_KEY,
           JSON.stringify({ ...cache, schemaVersion: CACHE_SCHEMA_VERSION })
         );
@@ -616,6 +618,7 @@
   function findLiveRecord(track) {
     if (!track) return null;
     const recs = state.live.records || {};
+    if (track.appleId && recs[`aid:${track.appleId}`]) return recs[`aid:${track.appleId}`];
     if (track.id && recs[track.id]) return recs[track.id];
     if (track.notionId && recs[track.notionId]) return recs[track.notionId];
     if (track.appleId && recs[`aid:${track.appleId}`]) return recs[`aid:${track.appleId}`];
@@ -625,6 +628,7 @@
   function findCloudRecord(track) {
     if (!track) return null;
     const recs = state.live.cloudRecords || {};
+    if (track.appleId && recs[`aid:${track.appleId}`]) return recs[`aid:${track.appleId}`];
     if (track.id && recs[track.id]) return recs[track.id];
     if (track.notionId && recs[track.notionId]) return recs[track.notionId];
     if (track.appleId && recs[`aid:${track.appleId}`]) return recs[`aid:${track.appleId}`];
@@ -713,7 +717,7 @@
 
   function saveCache() {
     try {
-      localStorage.setItem(
+      window.GaryNotionSync.saveStored(
         CACHE_KEY,
         JSON.stringify({
           schemaVersion: CACHE_SCHEMA_VERSION,
@@ -730,7 +734,21 @@
   function applyNotionPayload(payload) {
     if (!payload || typeof payload !== 'object') return;
     if (payload.records && typeof payload.records === 'object') {
-      state.live.cloudRecords = { ...payload.records };
+      state.live.strictTrackIds = payload.strictTrackIds === true;
+      const records = { ...payload.records };
+      const appleByPage = new Map(Object.entries(records).filter(([id,r]) => id.startsWith('aid:') && r.pageId)
+        .map(([id,r]) => [r.pageId, id.slice(4)]));
+      state.live.versionMismatches = new Set();
+      state.live.appleByPage = appleByPage;
+      for (const track of DATA.tracks) {
+        const row = records[track.id];
+        const aid = row?.appleId || appleByPage.get(row?.pageId);
+        if (track.appleId && aid && String(track.appleId) !== String(aid)) {
+          state.live.versionMismatches.add(track.id);
+          delete records[track.id];
+        }
+      }
+      state.live.cloudRecords = records;
     }
     if (Array.isArray(payload.extraTracks)) {
       state.live.cloudExtraTracks = payload.extraTracks.slice();
@@ -1303,17 +1321,23 @@
     scrubber?.setAttribute('aria-valuenow', String(Math.round(cur)));
   }
 
-  function playTrack(track, queue = null) {
+  const comparePositions = new Map();
+  let compareQueue = false;
+  function playTrack(track, queue = null, compare = false) {
     if (!track) return;
-    if (Array.isArray(queue) && queue.length) {
-      state.player.queue = queue.map((q) => q.id);
-    }
     const preview = safeUrl(track.previewUrl);
     if (!preview) {
       showToast(`《${track.title}》暂无 30s 试听片段，请点右侧 Apple Music ↗ 播放`);
       return;
     }
 
+    if (compareQueue && state.player.trackId) {
+      comparePositions.set(state.player.trackId, audioEl.ended ? 0 : audioEl.currentTime);
+    }
+    if (Array.isArray(queue) && queue.length) {
+      state.player.queue = queue.map(q => q.id);
+      compareQueue = compare;
+    }
     applyAmbientFromTrack(track);
 
     if (state.player.trackId === track.id && audioEl.src) {
@@ -1325,11 +1349,12 @@
       return;
     }
 
+    const offset = compareQueue ? comparePositions.get(track.id) || 0 : 0;
     state.player.trackId = track.id;
-    state.player.currentTime = 0;
+    state.player.currentTime = offset;
     state.player.duration = 30;
     audioEl.src = preview;
-    audioEl.currentTime = 0;
+    audioEl.currentTime = offset;
     audioEl.play().catch(() => {
       state.player.playing = false;
       updateMiniPlayerUI();
@@ -1345,9 +1370,11 @@
     if (!q.length) return;
     const map = getAllPlayableMap();
     const curIdx = q.indexOf(state.player.trackId);
-    const nextIdx = curIdx === -1 ? 0 : (curIdx + delta + q.length) % q.length;
-    const target = map.get(q[nextIdx]);
-    if (target) playTrack(target, null);
+    for (let step = 1; step <= q.length; step++) {
+      const target = map.get(q[(curIdx + delta * step + 2*q.length) % q.length]);
+      if (target && target.id !== state.player.trackId && safeUrl(target.previewUrl)) return playTrack(target);
+    }
+    showToast('这一组没有其他可试听版本');
   }
 
   function highlightPlayingCards() {
@@ -2084,6 +2111,7 @@
   }
 
   // ==================== 10-Min Triage View ====================
+  const triageDrafts = new Map();
   function renderTriageView() {
     const lib = getMergedLibrary().filter((t) => t.playlistStatus !== '已移出歌单');
     const triagedCount = lib.filter(isTrackTriaged).length;
@@ -2123,9 +2151,16 @@
     window.__MUSIC_TRIAGE_QUEUE = queue;
     const art = safeUrl(current.artwork);
     const isPlaying = Boolean(state.player.playing && state.player.trackId === current.id);
-    const draftPref = current.record.preference || '';
-    const draftStatus = current.record.status || '未表态';
-    const draftRating = current.record.rating;
+    const draft = triageDrafts.get(current.id) || {};
+    const draftPref = draft.preference ?? current.record.preference ?? '';
+    const draftStatus = draft.status ?? current.record.status ?? '未表态';
+    const draftRating = Object.hasOwn(draft,'rating') ? draft.rating : current.record.rating;
+    const remember = (field, value) => {
+      draft[field] = value;
+      triageDrafts.set(current.id, draft);
+    };
+    const index = queue.indexOf(current);
+    const nextTrack = queue.length > 1 ? queue[(index+1) % queue.length] : null;
 
     stage.innerHTML = `
       <div class="triage-deck">
@@ -2168,7 +2203,7 @@
             ${[0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0, 9.5, 10].map((sc) => `<button class="choice-chip ${draftRating === sc ? 'is-active' : ''}" type="button" data-triage-score="${sc}">${sc.toFixed(1)}</button>`).join('')}
           </div>
 
-          <input class="triage-reason-input" id="triageReasonInput" type="text" placeholder="留一句喜好理由或编曲记忆点（可选）..." value="${esc(current.record.reason || '')}">
+          <input class="triage-reason-input" id="triageReasonInput" type="text" placeholder="留一句喜好理由或编曲记忆点（可选）..." value="${esc(draft.reason ?? current.record.reason ?? '')}">
 
           <div class="triage-submit-row">
             <button class="btn-ghost" type="button" id="triageSkipBtn">先跳过，下一首 →</button>
@@ -2178,6 +2213,7 @@
       </div>
     `;
 
+    stage.querySelector('#triageReasonInput').addEventListener('input', e => remember('reason', e.target.value));
     let chosenPref = draftPref;
     let chosenStatus = draftStatus;
     let chosenRating = draftRating;
@@ -2186,6 +2222,7 @@
       btn.addEventListener('click', () => {
         const val = btn.getAttribute('data-triage-pref');
         chosenPref = chosenPref === val ? '' : val;
+        remember('preference', chosenPref);
         stage.querySelectorAll('[data-triage-pref]').forEach((b) => b.classList.toggle('is-active', b.getAttribute('data-triage-pref') === chosenPref));
       });
     });
@@ -2193,6 +2230,7 @@
     stage.querySelectorAll('[data-triage-status]').forEach((btn) => {
       btn.addEventListener('click', () => {
         chosenStatus = btn.getAttribute('data-triage-status');
+        remember('status', chosenStatus);
         stage.querySelectorAll('[data-triage-status]').forEach((b) => b.classList.toggle('is-active', b === btn));
       });
     });
@@ -2201,13 +2239,13 @@
       btn.addEventListener('click', () => {
         const val = Number(btn.getAttribute('data-triage-score'));
         chosenRating = chosenRating === val ? null : val;
+        remember('rating', chosenRating);
         stage.querySelectorAll('[data-triage-score]').forEach((b) => b.classList.toggle('is-active', Number(b.getAttribute('data-triage-score')) === chosenRating));
       });
     });
 
     document.getElementById('triageSkipBtn')?.addEventListener('click', () => {
       state.triage.skippedIds.add(current.id);
-      const nextTrack = queue[1] || null;
       state.triage.currentId = nextTrack?.id || null;
       renderTriageView();
       if (state.triage.autoPlay && nextTrack) playTrack(nextTrack, queue);
@@ -2227,7 +2265,9 @@
         }
         return;
       }
-      const nextTrack = queue[1] || null;
+      if (window.GaryNotionSync.hasStorageError()) return;
+      triageDrafts.delete(current.id);
+      state.triage.skippedIds.add(current.id);
       state.triage.currentId = nextTrack?.id || null;
       renderTriageView();
       if (state.triage.autoPlay && nextTrack) playTrack(nextTrack, queue);
@@ -2300,7 +2340,7 @@
     container.innerHTML = `
       <div class="section-head" style="margin-bottom:14px">
         <h3>同曲多版本 A/B 试听对比（共 ${multiGroups.length} 组）</h3>
-        <span class="muted">对比录音室原版、不同巡演 Live 版或 Reimagined 重录版的编曲与声场差异</span>
+        <span class="muted">在同组任选两个版本进行 A/B 对比，切换时保留各自的试听位置</span>
       </div>
       ${multiGroups
         .map(([, arr]) => {
@@ -2323,6 +2363,7 @@
                           <div style="font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(v.title)}</div>
                           <div class="muted" style="font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(v.artist)} · ${esc(v.version)} · ${v.year || ''}</div>
                         </div>
+                        <button type="button" class="btn-ghost btn-xs" data-compare="${esc(v.id)}" aria-pressed="false" aria-label="固定对比版本 ${esc(v.title)}">＋</button>
                         <button class="btn-ghost btn-xs cover-play-btn" style="position:static;opacity:1;width:32px;height:32px;border-radius:50%;color:var(--text)" type="button" data-play-track="${esc(v.id)}" data-queue-ctx="craft">${active ? '⏸' : '▶'}</button>
                       </div>
                     `;
@@ -2436,6 +2477,7 @@
     const track = getAllPlayableMap().get(trackId);
     if (!track) return;
     state.modalTrackId = track.id;
+    window.GaryNav?.remember(track.id);
     applyAmbientFromTrack(track);
 
     const rec = track.record || defaultRecord(track);
@@ -3052,6 +3094,21 @@
 
     // Global delegated clicks on tracks, play buttons, quick likes, add discovery
     document.addEventListener('click', (e) => {
+      const pick = e.target.closest('[data-compare]');
+      if (pick) {
+        const group = pick.closest('.compare-group');
+        const active = [...group.querySelectorAll('[data-compare][aria-pressed=true]')];
+        const chosen = active.includes(pick) ? active.filter(btn => btn !== pick) : [...active, pick].slice(-2);
+        for (const btn of group.querySelectorAll('[data-compare]')) {
+          btn.setAttribute('aria-pressed', String(chosen.includes(btn)));
+          btn.textContent = ['A','B'][chosen.indexOf(btn)] || '＋';
+        }
+        if (compareQueue && chosen.some(btn => btn.dataset.compare === state.player.trackId)) {
+          state.player.queue = chosen.length === 2 ? chosen.map(btn => btn.dataset.compare) :
+            [...group.querySelectorAll('[data-play-track]')].map(btn => btn.dataset.playTrack);
+        }
+        return;
+      }
       const playBtn = e.target.closest('[data-play-track]');
       if (playBtn) {
         const id = playBtn.getAttribute('data-play-track');
@@ -3064,6 +3121,14 @@
           craft: window.__MUSIC_CRAFT_QUEUE,
         };
         const track = getAllPlayableMap().get(id);
+        const group = playBtn.closest('.compare-group');
+        if (group && track) {
+          const map = getAllPlayableMap();
+          const versions = [...group.querySelectorAll('[data-play-track]')].map(b => map.get(b.dataset.playTrack)).filter(Boolean);
+          const chosen = [...group.querySelectorAll('[data-compare][aria-pressed=true]')].map(btn => map.get(btn.dataset.compare)).filter(Boolean);
+          playTrack(track, chosen.length === 2 && chosen.some(v => v.id === id) ? chosen : versions, true);
+          return;
+        }
         if (track) playTrack(track, queueMap[ctx] || window.__MUSIC_LIB_QUEUE || getMergedLibrary());
         return;
       }
@@ -3292,7 +3357,27 @@
   updateSyncStatusPill();
   renderSyncAlerts();
 
+  window.GaryNav?.connect(openTrackModal);
   window.GaryNotionSync?.register('music', {
+    beforeWrite(op) {
+      if (!state.live.signedIn) throw Error('请先刷新曲库，核对歌曲版本后重试');
+      const aid = String(op.appleId || op.item?.appleId || '');
+      const actual = state.live.appleByPage?.get(op.pageId);
+      if (state.live.versionMismatches?.has(op.id) || (actual && aid && actual !== aid)) {
+        throw Error('Apple ID 与页面不一致，已保留本机修改');
+      }
+      if (state.live.strictTrackIds || !aid || state.live.cloudRecords['aid:' + aid] || op.pageId) return;
+      const title = normalizeSongTitle(op.title || op.item?.title);
+      const artist = normalizeArtistKey(op.artist || op.item?.artist);
+      const sameName = [...DATA.tracks, ...state.live.cloudExtraTracks].some(t =>
+        String(t.appleId) !== aid && normalizeSongTitle(t.title) === title && normalizeArtistKey(t.artist) === artist);
+      if (sameName) throw Error('存在同名版本，等待同步服务支持精确匹配后重试');
+    },
+    onScopeChange() {
+      quarantineLegacyStorageOnBoot();
+      rebuildEffectiveLiveState();
+      renderAll();
+    },
     onLiveState: (payload) => {
       applyNotionPayload(payload);
     },

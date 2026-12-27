@@ -249,9 +249,9 @@
 
   function readLocalRecords() {
     const merged = {};
-    for (const key of [LEGACY_KEY, STORAGE_KEY]) {
+    for (const key of window.GaryNotionSync.readStored(STORAGE_KEY) ? [STORAGE_KEY] : [LEGACY_KEY]) {
       try {
-        const raw = JSON.parse(localStorage.getItem(key) || "null");
+        const raw = JSON.parse(window.GaryNotionSync.readStored(key) || "null");
         if (!raw || typeof raw !== "object" || Array.isArray(raw)) continue;
         for (const [id, val] of Object.entries(raw)) {
           const norm = normalizeRecord(val);
@@ -266,7 +266,7 @@
 
   function readLocalExtraShows() {
     try {
-      const raw = JSON.parse(localStorage.getItem(EXTRA_LOCAL_KEY) || "[]");
+      const raw = JSON.parse(window.GaryNotionSync.readStored(EXTRA_LOCAL_KEY) || "[]");
       return Array.isArray(raw) ? raw.filter((s) => s && s.imdbId && s.zh) : [];
     } catch {
       return [];
@@ -275,7 +275,7 @@
 
   function saveLocalRecords() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(localRecords));
+      window.GaryNotionSync.saveStored(STORAGE_KEY, JSON.stringify(localRecords));
     } catch {
       toast("浏览器无法保存记录，建议先导出备份。");
     }
@@ -283,7 +283,7 @@
 
   function saveLocalExtraShows() {
     try {
-      localStorage.setItem(EXTRA_LOCAL_KEY, JSON.stringify(localExtraShows));
+      window.GaryNotionSync.saveStored(EXTRA_LOCAL_KEY, JSON.stringify(localExtraShows));
     } catch {
       // ignore
     }
@@ -359,6 +359,7 @@
   }
 
   function toast(text) {
+    if (window.GaryNotionSync.hasStorageError()) text = "本机存储失败，请在离开前导出记录";
     const node = el("toast");
     node.textContent = text;
     node.hidden = false;
@@ -387,23 +388,26 @@
 
   function bumpProgress(progress) {
     const text = String(progress || "").trim();
-    if (!text) return "S1E2";
-    const se = text.match(/^(S\s*\d+\s*E)(\d+)(.*)$/i);
-    if (se) {
-      const next = Number(se[2]) + 1;
-      const padded = se[2].length > 1 ? String(next).padStart(se[2].length, "0") : String(next);
-      return `${se[1]}${padded}${se[3]}`;
-    }
-    const zh = text.match(/^(.*第\s*)(\d+)(\s*集.*)$/);
-    if (zh) {
-      return `${zh[1]}${Number(zh[2]) + 1}${zh[3]}`;
-    }
-    const num = text.match(/^(.*?)(\d+)(\D*)$/);
-    if (num) {
-      return `${num[1]}${Number(num[2]) + 1}${num[3]}`;
-    }
-    return text + " +1";
+    if (!text) return "S1E1";
+    const ratio = text.match(/^(\d+)(\s*\/\s*)(\d+)$/);
+    if (ratio) return +ratio[1] >= +ratio[3] ? "" : (+ratio[1] + 1) + ratio[2] + ratio[3];
+    const match = text.match(/^(S\s*\d+\s*E|(?:第\s*\d+\s*季\s*)?第\s*|E|\s*)(\d+)(\s*集)?$/i);
+    if (!match || (match[1].includes("第") && !match[3])) return "";
+    return match[1] + String(Number(match[2]) + 1).padStart(match[2].length, "0") + (match[3] || "");
   }
+
+  const drafts = new Map();
+  const detailFields = {
+    progress: "detail-progress-input", rating: "detail-rating-input",
+    reason: "detail-reason-input", lastExperienceDate: "detail-last-date-input",
+  };
+  document.addEventListener("input", event => {
+    const field = Object.keys(detailFields).find(k => detailFields[k] === event.target.id);
+    if (!state.selectedId || !field) return;
+    const draft = drafts.get(state.selectedId) || {};
+    draft[field] = event.target.value;
+    drafts.set(state.selectedId, draft);
+  });
 
   function todayLocalIso() {
     const d = new Date();
@@ -447,6 +451,9 @@
     localRecords[id] = next;
     saveLocalRecords();
     if (successMsg) toast(successMsg);
+    if (!window.GaryNotionSync.hasStorageError() && drafts.has(id)) {
+      for (const field of Object.keys(patch)) delete drafts.get(id)[field];
+    }
 
     const syncPatch = { ...patch };
     if (Object.hasOwn(patch, "preference")) {
@@ -510,7 +517,9 @@
 
     const watchedTop = topRecs.filter((x) => x.rec.status === "watched").length;
     const watchedExtra = extras.filter((x) => x.rec.status === "watched").length;
-    const watchingList = all.filter((x) => x.rec.status === "watching");
+    const watchingList = all.filter(x => x.rec.status === "watching").sort((a,b) =>
+      (b.rec.lastExperienceDate || b.rec.updated || "").localeCompare(a.rec.lastExperienceDate || a.rec.updated || "") ||
+      (b.rec.updated || "").localeCompare(a.rec.updated || ""));
     const queueCount = all.filter((x) => x.rec.status === "queue").length;
     const droppedCount = all.filter((x) => x.rec.status === "dropped").length;
     const unwatchedTop = topRecs.filter((x) => x.rec.status !== "watched" && x.rec.status !== "dropped").length;
@@ -591,7 +600,7 @@
               <span class="progress-pill">${escapeHtml(prog)}</span>
             </div>
             <div class="continue-actions">
-              <button type="button" class="action" data-bump-progress="${escapeHtml(show.imdbId)}" title="将进度更新为 ${escapeHtml(nextProg)}">+1 集 (${escapeHtml(nextProg)})</button>
+              <button type="button" class="action" data-bump-progress="${escapeHtml(show.imdbId)}" >${nextProg ? "+1 集 · 已看至 " + escapeHtml(nextProg) : "手动更新进度"}</button>
               <button type="button" class="action" data-mark-watched="${escapeHtml(show.imdbId)}">✓ 标为已看完</button>
               <button type="button" class="action quiet" data-note="${escapeHtml(show.imdbId)}">✎ 随手记</button>
             </div>
@@ -1043,7 +1052,7 @@
           </div>
 
           <div class="field-block">
-            <label class="field-label" for="detail-progress-input">当前进度（独立字段，同步 Notion）</label>
+            <label class="field-label" for="detail-progress-input">已看至（可用 S1E5 或 5/10）</label>
             <div class="progress-input-row">
               <input id="detail-progress-input" class="text-input" type="text" maxlength="200" placeholder="如 S1E5、第 2 季第 3 集" value="${escapeHtml(rec.progress)}">
               <button type="button" class="action" id="detail-bump-btn">+1 集</button>
@@ -1086,12 +1095,17 @@
       ${tabsHtml}
       ${bodyHtml}
     `;
+    for (const [field, value] of Object.entries(drafts.get(id) || {})) {
+      const input = el(detailFields[field]);
+      if (input) input.value = value;
+    }
   }
 
   function openDetail(id, tab = "info") {
     const show = showById(id);
     if (!show) return;
     state.selectedId = id;
+    window.GaryNav?.remember(id);
     state.detailTab = show.isExtra ? "info" : tab;
     state.includeWatchedSimilar = false;
     renderDetail();
@@ -1263,26 +1277,43 @@
       if (!file) return;
       try {
         const parsed = JSON.parse(await file.text());
-        if (!parsed || typeof parsed.records !== "object") throw new Error("invalid");
-        let count = 0;
-        for (const [id, val] of Object.entries(parsed.records)) {
-          const norm = normalizeRecord(val);
-          if (norm) {
-            localRecords[id] = norm;
-            count++;
-          }
+        if (![1,2].includes(parsed?.schema) || !parsed.records || Array.isArray(parsed.records) ||
+            typeof parsed.records !== "object") throw new Error("invalid");
+        const extras = new Map();
+        for (const show of parsed.extraShows || []) {
+          if (!/^[\w-]+$/.test(show?.imdbId) || typeof show.zh !== "string" || !Array.isArray(show.genres)) throw new Error();
+          if (!showById(show.imdbId)) extras.set(show.imdbId, show);
         }
-        if (Array.isArray(parsed.extraShows)) {
-          for (const s of parsed.extraShows) {
-            if (s?.imdbId && s?.zh && !localExtraShows.some((x) => x.imdbId === s.imdbId)) {
-              localExtraShows.push(s);
-            }
-          }
-          saveLocalExtraShows();
-          populateGenres();
+        const incoming = [];
+        for (const [id, value] of Object.entries(parsed.records)) {
+          if (!showById(id) && !extras.has(id)) continue;
+          if (!value || !Object.hasOwn(STATUS_LABELS, value.status)) throw new Error();
+          const current = recordFor(id);
+          const newer = (Date.parse(value.updated) || 0) > (Date.parse(current.updated) || 0);
+          if (!newer && (current.updated || hasExplicitData(current))) continue;
+          const record = normalizeRecord({...current, ...value, pageId:current.pageId});
+          if (record.reason && !window.GaryNotionSync.journalReady()) return toast("含私人短评，请登录后恢复");
+          incoming.push([id, record]);
         }
+        const count = incoming.length;
+        if (!confirm(`合并 ${count} 条记录，新增 ${extras.size} 部剧集。跳过 ${Object.keys(parsed.records).length-count} 条重复、较旧或不匹配的记录。仅恢复到本机。`)) return;
+        if (!window.GaryNotionSync.saveStored("series.beforeImport", JSON.stringify({schema:2, records:localRecords, extraShows:localExtraShows}))) return;
+        for (const [id, record] of incoming) localRecords[id] = record;
+        localExtraShows.push(...extras.values());
+        saveLocalExtraShows();
+        populateGenres();
         saveLocalRecords();
         renderAll();
+        window.GaryNotionSync.offerUndo("series.beforeImport", el("undo-import"),
+          () => [localRecords, localExtraShows], snapshot => {
+            localRecords = snapshot.records;
+            localExtraShows = snapshot.extraShows;
+            saveLocalRecords();
+            saveLocalExtraShows();
+            populateGenres();
+            renderAll();
+            toast("已撤销本次导入");
+          });
         toast(`已导入 ${count} 部剧集的本地记录`);
         el("settings").close();
       } catch {
@@ -1292,6 +1323,9 @@
       }
     });
     el("clear-local").addEventListener("click", () => {
+      if(!window.GaryNotionSync.clearLocalQueue("series")) return;
+      drafts.clear();
+      window.GaryNotionSync.saveStored(LEGACY_KEY, null);
       localRecords = {};
       localExtraShows = [];
       saveLocalRecords();
@@ -1368,7 +1402,8 @@
       }
       if (btn.dataset.bumpProgress) {
         const id = btn.dataset.bumpProgress;
-        const nextProg = bumpProgress(recordFor(id).progress);
+        const nextProg = bumpProgress(drafts.get(id)?.progress ?? recordFor(id).progress);
+        if (!nextProg) return openDetail(id);
         updateRecord(id, { progress: nextProg, status: "watching" }, `进度已推进到 ${nextProg}`);
         return;
       }
@@ -1395,7 +1430,9 @@
       if (btn.id === "detail-bump-btn" && state.selectedId) {
         const input = el("detail-progress-input");
         if (input) {
-          input.value = bumpProgress(input.value);
+          const next = bumpProgress(input.value);
+          if (!next) { input.focus(); return toast("已到末集或格式不明确，请手动填写"); }
+          input.value = next;
           updateRecord(state.selectedId, { progress: input.value, status: "watching" }, `进度已推进到 ${input.value}`);
         }
         return;
@@ -1439,7 +1476,7 @@
       if (reasonEl && window.GaryNotionSync?.journalReady?.()) {
         patch.reason = reasonEl.value.trim();
       }
-      updateRecord(state.selectedId, patch, "观剧记录已保存并同步");
+      updateRecord(state.selectedId, patch, "观剧记录已保存到本机，同步状态见右下角");
     });
 
     window.addEventListener("hashchange", () => applyRoute());
@@ -1484,7 +1521,10 @@
     }))
   );
 
+  window.GaryNav?.connect(openDetail);
   window.GaryNotionSync?.register("series", {
+    onScopeChange() { drafts.clear(); localRecords=readLocalRecords(); localExtraShows=readLocalExtraShows(); populateGenres(); renderAll(); },
+    onDiscard({id}) { drafts.delete(id); delete localRecords[id]; saveLocalRecords(); renderAll(); if(el("detail").open) renderDetail(); },
     onLiveState: applyNotionPayload,
     onAuthChange: () => updateSyncUI(),
   });

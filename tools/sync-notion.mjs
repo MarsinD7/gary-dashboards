@@ -788,7 +788,8 @@ export function transformMusicLibrary(pages, baseTracks, syncedAt) {
     if (track.notionId) byNotionId.set(normalizeUuid(track.notionId), track.id);
     if (track.appleId) byAppleId.set(String(track.appleId).trim(), track.id);
     if (track.title && track.artist) {
-      byTitleArtist.set(`${normalizeKey(track.title)}::${normalizeKey(track.artist)}`, track.id);
+      const key = `${normalizeKey(track.title)}::${normalizeKey(track.artist)}`;
+      byTitleArtist.set(key, byTitleArtist.has(key) ? null : track.id);
     }
   }
 
@@ -807,9 +808,9 @@ export function transformMusicLibrary(pages, baseTracks, syncedAt) {
 
     const appleId = getText(props["Apple ID"]);
     let id = normPageId ? byNotionId.get(normPageId) || "" : "";
-    if (!id && appleId) id = byAppleId.get(appleId) || "";
+    if (appleId) id = byAppleId.get(appleId) || "";
     if (!id && appleId && byId.has(`am-${appleId}`)) id = `am-${appleId}`;
-    if (!id && title && artist) {
+    if (!id && !appleId && title && artist) {
       id = byTitleArtist.get(`${normalizeKey(title)}::${normalizeKey(artist)}`) || "";
     }
 
@@ -1019,6 +1020,9 @@ export function transformFlashcardsProgress(pages, syncedAt) {
 }
 
 export function buildCatalogMeta({ syncedAt, succeeded = [], failed = [], previousMeta = null }) {
+  const sources = {...previousMeta?.sources};
+  for (const name of succeeded) sources[name] = {updatedAt:syncedAt, checkedAt:syncedAt, status:"ok"};
+  for (const name of failed) sources[name] = {updatedAt:sources[name]?.updatedAt || null, checkedAt:syncedAt, status:"fallback"};
   const hasSuccess = succeeded.length > 0;
   const updatedAt = hasSuccess ? syncedAt : (previousMeta?.updatedAt || syncedAt);
   return {
@@ -1027,6 +1031,7 @@ export function buildCatalogMeta({ syncedAt, succeeded = [], failed = [], previo
     checkedAt: syncedAt,
     cadence: "定时更新，可能延迟",
     status: hasSuccess ? (failed.length > 0 ? "partial" : "ok") : "fallback",
+    sources,
     syncedDashboards: succeeded,
   };
 }
@@ -1042,14 +1047,17 @@ async function readJsonSafe(filePath) {
 async function runSync(siteDir = DEFAULT_SITE_DIR) {
   await mergeSteamAdditions(siteDir);
   const metaOut = path.join(siteDir, "shared", "catalog-meta.json");
-  const prevMeta = await readJsonSafe(metaOut);
+  const prevMeta = (await readJsonSafe(metaOut)) || {};
+  const treasury = await readJsonSafe(path.join(siteDir,"markets","treasury-yields.json"));
+  const library = await readJsonSafe(path.join(siteDir,"books","data.json"));
+  prevMeta.sources ||= {};
+  prevMeta.sources.markets = {observed: treasury?.rows?.at(-1)?.[0]};
+  prevMeta.sources.books = {generated: library?.meta?.generatedAt};
   const syncedAt = new Date().toISOString();
   const token = (process.env.NOTION_TOKEN || "").trim();
   if (!token) {
     console.log("[sync-notion] NOTION_TOKEN is not set; skipping Notion sync (existing static dashboards remain unchanged).");
-    if (!prevMeta?.updatedAt) {
-      await writeJson(metaOut, buildCatalogMeta({ syncedAt, succeeded: [], failed: [], previousMeta: prevMeta }));
-    }
+    await writeJson(metaOut, buildCatalogMeta({syncedAt, failed:["business-english"], previousMeta:prevMeta}));
     return;
   }
 

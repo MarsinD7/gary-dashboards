@@ -8,8 +8,9 @@
   <title>宇宙书房 · 科幻阅读看板</title>
   <link rel="stylesheet" href="style.css">
   <script defer src="data.js"></script>
-  <script defer src="../shared/notion-sync.js"></script>
-  <script defer src="app.js"></script>
+  <script defer src="../shared/notion-sync.js?v=1227"></script>
+  <script defer src="app.js?v=1227"></script>
+<script src="../shared/navigation.js?v=1227"></script>
 </head>
 <body>
   <header class="site-header">
@@ -37,7 +38,7 @@
     </section>
     <section id="stats" class="stats" aria-label="阅读统计"></section>
     <section id="view" class="view" aria-label="当前页面"></section>
-    <footer><span>宇宙书房</span><span id="sync-status">阅读记录保存在当前浏览器。跨设备可通过备份迁移。</span></footer>
+    <footer><a href="../">← 看板首页</a><span id="sync-status">阅读记录保存在当前浏览器。跨设备可通过备份迁移。</span></footer>
   </main>
   <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
   <div id="toast" class="toast" role="status" hidden></div>

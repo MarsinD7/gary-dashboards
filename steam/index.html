@@ -8,10 +8,11 @@
   <title>我的 Steam 掌机游戏库</title>
   <link rel="stylesheet" href="styles.css">
   <script src="games.js" defer></script>
-  <script src="../shared/notion-sync.js?v=p2sync" defer></script>
+  <script src="../shared/notion-sync.js?v=1227" defer></script>
   <script src="../shared/journal.js?v=p2sync" defer></script>
-  <script src="app.js?v=p16" defer></script>
+  <script src="app.js?v=1227" defer></script>
   <link rel="stylesheet" href="../shared/journal.css">
+<script src="../shared/navigation.js?v=1227"></script>
 </head>
 <body>
   <header class="top">
@@ -138,7 +139,7 @@
 
     <footer>
       <span>来自你的 Steam 游戏库 · 2026 年 12 月 18 日冬促补录 6 款</span>
-      <div><button id="help" type="button">评分说明</button><button id="backup" type="button">导出标记</button><button id="restore" type="button">导入标记</button><button id="clear-local" type="button" hidden>以 Notion 为准清除本机覆盖</button><input id="upload" type="file" accept=".json,application/json" hidden></div>
+      <div><a href="../">← 看板首页</a> <button id="help" type="button">评分说明</button><button id="backup" type="button">导出标记</button><button id="undo-import" hidden type="button">撤销本次导入</button><button id="restore" type="button">导入标记</button><button id="clear-local" type="button" hidden>以 Notion 为准清除本机覆盖</button><input id="upload" type="file" accept=".json,application/json" hidden></div>
       <span id="data-message" role="status" aria-live="polite">标记保存在当前浏览器</span>
     </footer>
   </main>

@@ -76,7 +76,7 @@ jobs:
           test -f site/training/training-offline.html
           test -f site/markets/treasury-yields.json
           node tools/build-home.mjs --check
-          node --test tools/sync-notion.test.mjs cloud-sync/notion-codec.test.mjs cloud-sync/training-sync.test.mjs
+          node --test tools/dashboard.test.mjs tools/sync-notion.test.mjs cloud-sync/notion-codec.test.mjs cloud-sync/training-sync.test.mjs
           node books/build-data.mjs --check
           node music/build-data.mjs --check
           node maoku/build-data.mjs --check

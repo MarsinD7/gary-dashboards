@@ -1,0 +1,201 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+import { playlistPageResolver } from "./sync-apple-music.mjs";
+import { buildCatalogMeta } from "./sync-notion.mjs";
+
+const read = name => readFileSync(new URL("../" + name, import.meta.url), "utf8");
+function excerpt(file, from, to) {
+  const code = read(file);
+  const start = code.indexOf(from);
+  const end = code.indexOf(to, start);
+  assert.ok(start >= 0 && end > start, file + " missing " + from);
+  return code.slice(start, end);
+}
+
+test("visible dashboards load the navigation helper and have valid scripts", () => {
+  for (const {id,hidden} of JSON.parse(read("dashboards.json")).dashboards) {
+    if (hidden || id === "training") continue;
+    assert.match(read(id + "/index.html"), /shared\/navigation\.js/);
+    if (id !== "python-handbook") new vm.Script(read(id + "/app.js"), {filename:id});
+  }
+  new vm.Script(read("shared/navigation.js"));
+});
+
+test("a failed catalog source keeps its own last successful timestamp", () => {
+  const data = buildCatalogMeta({syncedAt:"new", succeeded:["a"], failed:["b"],
+    previousMeta:{sources:{b:{updatedAt:"old"}}}});
+  assert.equal(data.sources.a.updatedAt, "new");
+  assert.equal(data.sources.b.updatedAt, "old");
+  assert.equal(data.sources.b.status, "fallback");
+});
+
+// Run the browser's real queue, request and auth handlers without accessing Firebase.
+function client(storage = new Map()) {
+  const context = {
+    crypto, console, Response, setTimeout:()=>1, clearTimeout:()=>{}, addEventListener:()=>{},
+    location:{protocol:"https:", reload(){}}, document:{readyState:"complete", addEventListener(){}},
+    localStorage:{
+      getItem:k=>storage.get(k) ?? null, setItem:(k,v)=>storage.set(k,v), removeItem:k=>storage.delete(k),
+    },
+    auth:{getAuth:()=>({}), onAuthStateChanged:(_,fn)=>{ context.login=fn; }},
+    app:{getApps:()=>[], initializeApp:()=>({})},
+    fetch:async (url,options) => {
+      if (url.includes("/api/sync/")) return context.send(JSON.parse(options.body));
+      return Response.json({ok:true,records:{}});
+    },
+    send:async ()=>Response.json({ok:true}),
+  };
+  context.window = context;
+  const js = read("shared/notion-sync.js").replace(/import\(\x60https:\/\/www\.gstatic\.com\/firebasejs\/.*?\/firebase-(app|auth)\.js\x60\)/g,"window.$1");
+  vm.runInNewContext(js, context);
+  context.api = context.GaryNotionSync;
+  context.api.register("books", {hideWidget:true});
+  return context;
+}
+async function signedIn(storage) {
+  const ctx = client(storage);
+  await new Promise(resolve => setImmediate(resolve));
+  await ctx.login({uid:"owner", getIdToken:async()=>"fake-token"});
+  assert.equal(ctx.api.isSignedIn(), true);
+  return ctx;
+}
+test("guest, legacy and verified queues stay isolated across reloads",async () => {
+  const store = new Map([["personal","private"],["gary.notion-sync.queue.v1.books",'[{"id":"old","patch":{"progress":11}}]']]);
+  const guest = client(store).api;
+  assert.equal(guest.readStored("personal"), null);
+  guest.push("books",{id:"guest",patch:{progress:20}});
+  const {api} = await signedIn(store);
+  assert.equal(api.readStored("personal"),"private");
+  assert.equal(api.pendingCount(),0);
+  assert.ok(store.has("gary.notion-sync.queue.v1.books"));
+  assert.equal(guest.pendingCount(),1);
+  api.push("books",{id:"owner",patch:{progress:30}});
+  const fresh = client(store).api;
+  assert.equal(fresh.readStored("personal"),null);
+  assert.equal(fresh.getQueue()[0].id,"guest");
+});
+test("acknowledging an edit preserves newer edits, updates their baseline and keeps new items", async () => {
+  const ctx = await signedIn();
+  const {api} = ctx;
+  api.push("books",{id:"a",patch:{progress:20},before:{progress:0}});
+  ctx.send = async () => {
+    api.push("books",{id:"a",patch:{progress:45}});
+    api.push("books",{id:"b",patch:{rating:8}});
+    return Response.json({ok:true});
+  };
+  await api.flushQueue();
+  const queue = api.getQueue();
+  assert.equal(queue.length,2);
+  assert.equal(queue[0].patch.progress,45);
+  assert.equal(queue[0].before.progress,20);
+  ctx.send = async () => Response.json({ok:true});
+  await api.flushQueue();
+  assert.equal(api.pendingCount(),0);
+});
+test("403 stops the batch without dropping later items",async () => {
+  const ctx = await signedIn();
+  for (const id of ["a","b","c"]) ctx.api.push("books",{id,patch:{progress:10}});
+  ctx.send = async () => Response.json({}, {status:403});
+  await ctx.api.flushQueue();
+  assert.equal(ctx.api.pendingCount(),3);
+  assert.equal(ctx.api.getQueue()[1].status,"pending");
+});
+test("a skipped write is retryable and a field conflict stays in the queue",async () => {
+  const ctx = await signedIn();
+  for (const id of ["a","b"]) ctx.api.push("books",{id,patch:{progress:10}});
+  ctx.send = async op => op.id === "a" ? Response.json({skipped:true}) : Response.json({code:"FIELD_CONFLICT"}, {status:409});
+  await ctx.api.flushQueue();
+  assert.equal(ctx.api.getQueue()[0].status, "failed");
+  assert.equal(ctx.api.getQueue()[1].status, "conflict");
+  ctx.send = async () => Response.json({ok:true});
+  await ctx.api.flushQueue();
+  assert.equal(ctx.api.getQueue()[0].id,"b");
+});
+test("storage denial is visible and in-memory state survives", () => {
+  const ctx = client();
+  ctx.localStorage.setItem = () => { throw Error("quota"); };
+  assert.equal(ctx.api.saveStored("records","draft"),false);
+  assert.equal(ctx.api.readStored("records"),"draft");
+  assert.equal(ctx.api.hasStorageError(),true);
+});
+
+test("series increments only recognized progress and preserves episode counts", () => {
+  const bump = vm.runInNewContext(excerpt("series/app.js","function bumpProgress","  const drafts") + "bumpProgress");
+  for (const [text,next] of [["","S1E1"],["S02E09","S02E10"],["3/10","4/10"],["第2季第3集","第2季第4集"],["10/10",""],["第二季",""],["第3季",""]]) assert.equal(bump(text), next);
+});
+test("cosmic JSON and Markdown recovery preserve valid reading dates", () => {
+  const parse = vm.runInNewContext(excerpt("cosmic/app.js","function readBackup","function mergeBackups") + "readBackup", {
+    catalog:{books:[{id:"x"}]}, statuses:{reading:"在读"}, blankState:()=>({books:[],records:{},notes:[]}),atob, TextDecoder
+  });
+  const raw = JSON.stringify({version:1,books:[],notes:[],records:{x:{
+    status:"reading",startDate:"2026-10-20",endDate:"2026-02-30",lastExperienceDate:"2026-12-01"}}});
+  for (const value of [raw,"<!-- cosmic-archive-backup "+Buffer.from(raw).toString("base64")+" -->"]) {
+    const rec = parse(value).records.x;
+    assert.equal(rec.startDate,"2026-10-20");
+    assert.equal(rec.endDate,"");
+    assert.equal(rec.lastExperienceDate,"2026-12-01");
+  }
+});
+test("London fixtures honor BST, GMT and the spring gap", () => {
+  const london = vm.runInNewContext(excerpt("arsenal/app.js","const ukClock", "const localMatch") + "london");
+  assert.equal(london({date:"2027-05-01", time:"15:00"}),Date.parse("2027-05-01T14:00Z"));
+  assert.equal(london({date:"2027-01-01", time:"15:00"}),Date.parse("2027-01-01T15:00Z"));
+  assert.ok(Number.isNaN(london({date:"2027-03-28", time:"01:30"})));
+});
+test("NYSE holidays, early closes, DST and out-of-calendar dates", () => {
+  const nodes = {};
+  const update = vm.runInNewContext(excerpt("markets/app.js","const newYorkParts","const singaporeTime")
+    + excerpt("markets/app.js","const nyseHolidays","function updateClocks") + "updateMarketSession",
+    {document:{querySelector:id=>nodes[id] ||= {dataset:{}}}});
+  for (const [date,word] of [["2026-12-25T16:00Z","假日休市"],["2026-12-24T18:01Z","盘后时段"],
+    ["2027-07-05T15:00Z","假日休市"],["2027-07-06T13:30Z","正式交易"]]) {
+    update(new Date(date));
+    assert.equal(nodes["#pulse-session-value"].textContent,word);
+  }
+  update(new Date("2031-01-01T15:00Z"));
+  assert.match(nodes["#pulse-session-sub"].textContent,/推算/);
+});
+
+test("playlist update and removal use Apple ID and skip conflicting page hints", () => {
+  const text = plain_text => ({rich_text:[{plain_text}]});
+  const page = (id,aid) => ({id,properties:{"曲目":text("Same"),"艺人":text("Artist"),"Apple ID":text(aid)}});
+  const find = playlistPageResolver([page("p1","123"),page("p2","456")]);
+  const track = {title:"Same",artist:"Artist"};
+  assert.equal(find({...track,appleId:"456"}),"p2");
+  assert.equal(find({...track,appleId:"789"}),undefined);
+  assert.throws(()=>find({...track,appleId:"456",notionId:"p1"}),/不符/);
+  assert.throws(()=>find(track),/多个页面/);
+});
+
+test("undo import is scoped to unchanged records", () => {
+  const ctx = client();
+  ctx.confirm = () => true;
+  ctx.alert = () => {};
+  const button = {};
+  let value = 5;
+  const undo = () => {
+    ctx.api.saveStored("before", "3");
+    ctx.api.offerUndo("before",button,()=>value,before=>{value=before;});
+  };
+  undo();
+  button.onclick();
+  assert.equal(value,3);
+  undo();
+  value = 9;
+  button.onclick();
+  assert.equal(value,9);
+});
+
+test("a new edit cannot be removed by an earlier failed request", async () => {
+  const ctx = await signedIn();
+  ctx.api.push("books",{id:"a",patch:{progress:1}});
+  ctx.send = async () => {
+    ctx.api.push("books",{id:"a",patch:{progress:2}});
+    return Response.json({code:"FIELD_CONFLICT"},{status:409});
+  };
+  await ctx.api.flushQueue();
+  assert.equal(ctx.api.getQueue()[0].status, "pending");
+  assert.equal(ctx.api.getQueue()[0].patch.progress, 2);
+});

@@ -785,6 +785,37 @@ export async function lookupItunesTracks(appleIds, fetchImpl = fetch) {
   return enriched;
 }
 
+// The scheduled job must respect the same version identity as interactive edits.
+export function playlistPageResolver(pages) {
+  const byAppleId = new Map();
+  const byTitleArtist = new Map();
+  const byPage = new Map();
+  const pageKey = id => String(id || "").replaceAll("-", "").toLowerCase();
+  const key = (title,artist) => normalizeKey(title) + "::" + normalizeKey(artist);
+  function index(map, k, id) {
+    map.set(k, map.has(k) ? null : id);
+  }
+  for (const p of pages) {
+    const props = p.properties || {};
+    const aid = getText(props["Apple ID"]);
+    const title = getText(props["曲目"]);
+    const artist = getText(props["艺人"]);
+    byPage.set(pageKey(p.id), {aid,id:p.id});
+    if (aid) index(byAppleId, aid, p.id);
+    if (title && artist) index(byTitleArtist, key(title,artist), p.id);
+  }
+  return track => {
+    const aid = String(track.appleId || "").trim();
+    const hint = byPage.get(pageKey(track.notionId));
+    if (hint && aid && hint.aid && hint.aid !== aid) throw Error("Apple ID 与页面不符，已跳过");
+    const match = aid ? byAppleId.get(aid) : byTitleArtist.get(key(track.title,track.artist));
+    if (hint && match && hint.id !== match) throw Error("歌曲标识冲突，已跳过");
+    if (hint) return hint.id;
+    if (match === null) throw Error("同一标识对应多个页面，已跳过");
+    return match;
+  };
+}
+
 async function syncNotionMusicChanges({ token, musicDb, addedTracks, removedTracks, readdedTracks }) {
   if (!token || (!addedTracks.length && !removedTracks.length && !readdedTracks.length)) {
     return { accessible: Boolean(token), created: 0, updated: 0 };
@@ -802,26 +833,14 @@ async function syncNotionMusicChanges({ token, musicDb, addedTracks, removedTrac
     return { accessible: false, created: 0, updated: 0 };
   }
 
-  const byAppleId = new Map();
-  const byTitleArtist = new Map();
-  for (const p of pages) {
-    const props = p.properties || {};
-    const aid = getText(props["Apple ID"]);
-    const title = getText(props["曲目"]);
-    const artist = getText(props["艺人"]);
-    if (aid) byAppleId.set(aid, p.id);
-    if (title && artist) byTitleArtist.set(`${normalizeKey(title)}::${normalizeKey(artist)}`, p.id);
-  }
+  const findPage = playlistPageResolver(pages);
 
   let created = 0;
   let updated = 0;
 
   for (const track of addedTracks) {
-    const existingPageId =
-      track.notionId ||
-      byAppleId.get(track.appleId) ||
-      byTitleArtist.get(`${normalizeKey(track.title)}::${normalizeKey(track.artist)}`);
     try {
+      const existingPageId = findPage(track);
       if (existingPageId) {
         await notionRequest(token, "PATCH", `/pages/${existingPageId}`, NOTION_VERSION, {
           properties: buildMusicNotionProperties(track, { isNew: false }),
@@ -842,12 +861,9 @@ async function syncNotionMusicChanges({ token, musicDb, addedTracks, removedTrac
   }
 
   for (const track of [...readdedTracks, ...removedTracks]) {
-    const pageId =
-      track.notionId ||
-      byAppleId.get(track.appleId) ||
-      byTitleArtist.get(`${normalizeKey(track.title)}::${normalizeKey(track.artist)}`);
-    if (!pageId) continue;
     try {
+      const pageId = findPage(track);
+      if (!pageId) continue;
       await notionRequest(token, "PATCH", `/pages/${pageId}`, NOTION_VERSION, {
         properties: buildMusicNotionProperties(track, { isNew: false }),
       });
@@ -979,7 +995,18 @@ if (isCli) {
   const skipNotion = args.includes("--skip-notion");
   const positional = args.filter((a) => !a.startsWith("--"));
   const siteArg = positional[0] ? path.resolve(positional[0]) : "";
-  syncAppleMusicPlaylist({ siteDir: siteArg, skipNotion }).catch((err) => {
+  syncAppleMusicPlaylist({ siteDir: siteArg, skipNotion }).then(async result => {
+    if (!siteArg) return;
+    const metaFile = path.join(siteArg, "shared", "catalog-meta.json");
+    const meta = JSON.parse(await readFile(metaFile, "utf8"));
+    const music = JSON.parse(await readFile(path.join(siteArg, "music", "data.json"), "utf8"));
+    meta.sources ||= {};
+    meta.sources.music = {
+      updatedAt: music.meta.syncedAt, checkedAt:new Date().toISOString(),
+      status:result.skipped ? "fallback" : "ok",
+    };
+    await writeFile(metaFile, JSON.stringify(meta, null, 2) + "\n");
+  }).catch((err) => {
     console.warn("[sync-apple-music] Unexpected error:", err);
     process.exitCode = 0; // Never fail Pages build on upstream Apple/Notion glitch
   });

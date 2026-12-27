@@ -10,6 +10,7 @@ import {
   VALID_DASHBOARDS,
   buildNotionCreateProperties,
   buildNotionPatch,
+  resolveTrack,
   detectFieldConflicts,
   extractLiveRecordByPageId,
   getUpdated,
@@ -333,6 +334,7 @@ function resolveExistingMeta(dashboard, transformed, item) {
   const id = String(item?.id || "").trim();
   const pageIdHint = String(item?.pageId || "").trim();
 
+  if (dashboard === "music") return resolveTrack(transformed, item);
   if (id && pageIndex.has(id)) return pageIndex.get(id);
   if (pageIdHint) {
     const normHint = normalizeUuid(pageIdHint);
@@ -347,19 +349,7 @@ function resolveExistingMeta(dashboard, transformed, item) {
     const key = `${item.collection}:${normalizeKey(item.term)}`;
     if (pageIndex.has(key)) return pageIndex.get(key);
   }
-  if (dashboard === "music") {
-    const nested = item?.item && typeof item.item === "object" ? item.item : null;
-    const aid = String(item?.appleId || nested?.appleId || "").trim();
-    if (aid && pageIndex.has(`aid:${aid}`)) return pageIndex.get(`aid:${aid}`);
-    const mTitle = String(item?.title || nested?.title || "").trim();
-    const mArtist = String(item?.artist || nested?.artist || "").trim();
-    if (mTitle && mArtist) {
-      const key = `${normalizeKey(mTitle)}::${normalizeKey(mArtist)}`;
-      if (pageByTitle.has(key)) return pageByTitle.get(key);
-    }
-    // Avoid colliding distinct versions or different artists sharing a song title when appleId/artist is present
-    if (aid || mArtist) return null;
-  }
+  if (["books", "cosmic"].includes(dashboard) && id.startsWith("custom-")) return null;
   const candidates = [item?.title, item?.zh, item?.name, item?.en, item?.term].filter(Boolean);
   for (const title of candidates) {
     const found = pageByTitle.get(normalizeKey(title));

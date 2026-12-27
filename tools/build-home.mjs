@@ -300,6 +300,17 @@ ${cardsHtml}
       font-size: 0.82rem;
       color: var(--muted);
     }
+    .favorites { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:20px 0; }
+    .favorites a, .favorites button, #pin-options button {
+      background: var(--surface); color:var(--accent); font:600 .86rem system-ui;
+      padding:9px 13px; border:1px solid var(--line); border-radius:12px; cursor:pointer;
+    }
+    .favorites button {color:var(--muted); font-weight:400}
+    #pin-options {display:flex; flex-wrap:wrap; gap:8px}
+    #pin-options button[aria-pressed=true] { background:var(--accent-soft); border-color:var(--accent); }
+    #pin-options button:disabled { opacity:.55; cursor:default; }
+    .source-status {display:block; color:var(--muted); font-size:.76rem; margin-bottom:10px}
+    .source-status.stale {color:var(--warn-text)}
     [hidden] { display: none !important; }
     @media (max-width: 860px) {
       .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -319,10 +330,14 @@ ${cardsHtml}
       </div>
       <div id="catalog-freshness" class="freshness-pill" hidden>
         <span class="dot" aria-hidden="true"></span>
-        <span id="catalog-freshness-text">公开目录：定时更新，可能延迟</span>
+        <span id="catalog-freshness-text">数据时间见各看板</span>
       </div>
     </header>
 
+    <nav class="favorites" aria-label="常用看板">
+      <button type="button" id="pin-edit" aria-expanded="false" aria-controls="pin-options">＋ 固定常用看板 · 最多 3 个</button>
+    </nav>
+    <div id="pin-options" hidden></div>
     <a id="continue-card" class="continue-card" href="#" hidden>
       <div>
         <div class="continue-kicker">继续上次 · <span id="continue-cat"></span></div>
@@ -344,7 +359,7 @@ ${sectionsHtml}
 
     <footer>
       <span>共 ${publicDashboards.length} 个公开看板 · 个人记录需 Google 登录后同步</span>
-      <span id="footer-freshness">公开目录定时更新，可能延迟</span>
+      <span id="footer-freshness">各看板按来源显示数据时间</span>
     </footer>
   </main>
 
@@ -373,14 +388,55 @@ ${sectionsHtml}
       return String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
 
+    const pinKey = "gary.pinned.v1";
+    const edit = document.getElementById("pin-edit");
+    const options = document.getElementById("pin-options");
+    let pins = [];
+    try {
+      const saved = JSON.parse(localStorage.getItem(pinKey));
+      if (Array.isArray(saved)) pins = saved.filter(id=>Object.hasOwn(PUBLIC_MAP, id)).slice(0,3);
+    } catch {}
+    function drawPins() {
+      document.querySelectorAll(".favorites a").forEach(a => a.remove());
+      edit.textContent = options.hidden ? (pins.length ? "管理常用" : "＋ 固定常用看板 · 最多 3 个") : "完成 · " + pins.length + "/3";
+      for (const id of pins) {
+        const a = document.createElement("a");
+        a.href = PUBLIC_MAP[id].url;
+        a.textContent = PUBLIC_MAP[id].title;
+        a.dataset.dashId = id;
+        edit.before(a);
+      }
+      options.replaceChildren();
+      for (const item of Object.values(PUBLIC_MAP)) {
+        const btn = document.createElement("button");
+        const active = pins.includes(item.id);
+        btn.textContent = (active ? "✓ " : "") + item.title;
+        btn.setAttribute("aria-pressed", active);
+        btn.disabled = !active && pins.length >= 3;
+        btn.onclick = () => {
+          pins = active ? pins.filter(id=>id!==item.id) : [...pins, item.id];
+          try { localStorage.setItem(pinKey, JSON.stringify(pins)); }
+          catch { alert("浏览器未能保存，固定项仅本次有效"); }
+          drawPins();
+        };
+        options.append(btn);
+      }
+    }
+    edit.onclick = () => {
+      options.hidden = !options.hidden;
+      edit.setAttribute("aria-expanded", !options.hidden);
+      drawPins();
+    };
+    drawPins();
+
     // 1. Render "继续上次" card from localStorage (only for non-hidden dashboards)
     try {
       const saved = JSON.parse(localStorage.getItem(LAST_KEY) || 'null');
       const key = saved && (saved.slug || saved.id);
-      const hit = key && PUBLIC_MAP[key];
+      const hit = Object.hasOwn(PUBLIC_MAP, key) && PUBLIC_MAP[key];
       if (hit) {
         const card = document.getElementById('continue-card');
-        card.href = hit.url;
+        card.href = hit.url + (key === 'training' ? '' : '?resume=1');
         document.getElementById('continue-cat').textContent = hit.category || '看板';
         document.getElementById('continue-title').textContent = hit.title;
         const when = formatCnTime(saved.visitedAt);
@@ -429,30 +485,26 @@ ${sectionsHtml}
         .catch(() => {});
     }
 
-    // 3. P2-11: Load real public catalog update timestamp and warn if >24h stale
-    fetch('./shared/catalog-meta.json', { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((meta) => {
-        if (!meta || !meta.updatedAt) return;
-        const ts = Date.parse(meta.updatedAt);
-        if (!Number.isFinite(ts)) return;
-        const formatted = formatCnTime(meta.updatedAt);
-        const ageHours = (Date.now() - ts) / 3600000;
-        const isStale = ageHours > 24;
-        const pill = document.getElementById('catalog-freshness');
-        const text = document.getElementById('catalog-freshness-text');
-        const foot = document.getElementById('footer-freshness');
-        if (isStale) {
-          pill.classList.add('is-stale');
-          text.textContent = '目录更新：' + formatted + ' · 超过 24 小时未刷新，可能存在延迟';
-          foot.textContent = '公开目录上次更新：' + formatted + '（超过 24 小时未刷新，可能存在延迟）';
-        } else {
-          text.textContent = '公开目录更新：' + formatted + '（定时更新，可能延迟）';
-          foot.textContent = '公开目录上次更新：' + formatted + '（定时更新，可能延迟）';
-        }
-        pill.hidden = false;
-      })
-      .catch(() => {});
+    // Keep each date attached to the source that produced it.
+    function annotate(id, message, stale=false) {
+      const card = document.querySelector('.card[data-dash-id="' + id + '"]');
+      if (!card) return;
+      const info = document.createElement('span');
+      info.className = "source-status" + (stale ? " stale" : "");
+      info.textContent = message;
+      card.querySelector(".card-go").before(info);
+    }
+    fetch('./shared/catalog-meta.json', {cache:'no-store'}).then(r=>r.json()).then(meta => {
+      for (const [id,label] of [["business-english","词库"],["music","歌单"]]) {
+        const source = meta.sources?.[id];
+        const stamp = source?.status === 'ok' ? source.checkedAt : source?.updatedAt;
+        const stale = source?.status !== "ok" || !stamp || Date.now() - Date.parse(stamp) > 86400000;
+        annotate(id,label + (source?.status === 'ok' ? '核对于 ' : '暂用快照 ') +
+          formatCnTime(stamp) + (stale ? " · 待更新" : ""), stale);
+      }
+      if (meta.sources?.markets?.observed) annotate("markets", "美债最近观测日 " + meta.sources.markets.observed);
+      if (meta.sources?.books?.generated) annotate("books", "书目快照 " + meta.sources.books.generated);
+    }).catch(()=>{ document.getElementById('footer-freshness').textContent = '无法核对目录更新时间'; });
   })();
   </script>
 </body>
