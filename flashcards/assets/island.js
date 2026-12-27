@@ -19,17 +19,25 @@ function tile(sheet, i, cls='') {
     clip=['clip-path:inset(0 0 5% 0)','clip-path:inset(0 0 2.5% 0)',''][row];
   }
   if(sheet==='foes'){
-    if(i===4||i===5)posX=i===4?-1.3:31.5;
-    if(row===2)posY=98;
+    if(i===1)clip='clip-path:inset(0 3% 0 0)';
+    if(i===4){posX=-1.3;clip='clip-path:inset(0 3% 0 0)'}
+    if(i===5){posX=31.2;clip='clip-path:inset(0 0 4% 0)'}
+    if(i===6){posX=65.2;clip='clip-path:inset(0 0 4% 0)'}
+    if(row===2){posY=98;clip='clip-path:inset(0 0.5% 0 0.5%)'}
   }
+  if(sheet==='friends'&&i===5)clip='clip-path:inset(0 0 0 4%)';
   if(sheet==='cars2'){
     posY=[0,47.5,97][row];
     posX=[0,49.7,99][i%3];
     if(i===4)clip='clip-path:inset(0 1% 0 0)';
   }
-  if(sheet==='gems2')posY=[0,49.5,97.5][row];
+  if(sheet==='gems2'){
+    posY=[0,49.5,97.5][row];
+    if(row===1)clip='clip-path:inset(0 0 3% 0)';
+  }
   if(sheet==='build0'&&row===2)posY=98;
   if(sheet==='build0'&&i===6)clip='clip-path:inset(0 0 4% 0)';
+  if(sheet==='build0'&&i===7)clip='clip-path:inset(0 0 6% 0)';
   if(sheet==='build0'&&i===5)clip='clip-path:inset(0 0 3% 0)';
   if(sheet==='build1'&&i===6)clip='clip-path:inset(0 0 6% 0)';
   if(sheet==='build1'&&i===7)clip='clip-path:inset(0 0 5% 0)';
