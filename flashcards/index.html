@@ -577,15 +577,45 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
+      cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+    .voxel-tower-card:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #d5deec;
+    }
+    .voxel-tower-head {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      flex-wrap: wrap;
     }
     .voxel-tower-title {
       font-size: 13px;
-      font-weight: 800;
-      color: var(--ink-sub);
+      font-weight: 900;
+      color: var(--ink-main);
+    }
+    .style-tag {
+      font-size: 10px;
+      font-weight: 900;
+      padding: 2px 6px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+    .style-tag.lego {
+      background: #fef3c7;
+      color: #b45309;
+      border: 1px solid #fcd34d;
+    }
+    .style-tag.mc {
+      background: #dcfce7;
+      color: #15803d;
+      border: 1px solid #86efac;
     }
     .voxel-svg-wrap {
-      width: 128px;
-      height: 128px;
+      width: 138px;
+      height: 138px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -593,10 +623,138 @@
     .voxel-tower-sub {
       font-size: 11px;
       font-weight: 800;
-      color: var(--ink-muted);
-      background: #f1f5f9;
-      padding: 2px 8px;
+      color: var(--accent-dark);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      padding: 3px 9px;
       border-radius: 99px;
+    }
+
+    /* Museum Modal & Mastery Radar */
+    .museum-modal {
+      width: min(100%, 560px);
+    }
+    .museum-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .museum-tab {
+      height: 36px;
+      border-radius: 11px;
+      font-size: 12px;
+      font-weight: 800;
+      background: #eef2f8;
+      color: var(--ink-sub);
+      border: 1.5px solid var(--border-brick);
+    }
+    .museum-tab.active {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent-dark);
+      box-shadow: 0 3px 0 var(--accent-dark);
+    }
+    .museum-spotlight {
+      display: none;
+      align-items: center;
+      gap: 12px;
+      background: #f8fafc;
+      border: 2px solid var(--accent-border);
+      border-radius: 16px;
+      padding: 10px 12px;
+    }
+    .museum-spotlight.show {
+      display: flex;
+      animation: popWin 0.25s ease;
+    }
+    .museum-spot-svg {
+      width: 82px;
+      height: 82px;
+      flex-shrink: 0;
+    }
+    .museum-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      max-height: 46dvh;
+      overflow-y: auto;
+      padding: 2px;
+    }
+    @media (min-width: 520px) {
+      .museum-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+    .museum-cell {
+      background: #ffffff;
+      border: 2px solid #d7dfec;
+      border-radius: 14px;
+      padding: 7px 5px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      box-shadow: 0 3px 0 #cbd5e1;
+      transition: transform 0.08s ease;
+    }
+    .museum-cell:active {
+      transform: translateY(2px);
+    }
+    .museum-cell.locked {
+      background: #f4f6fa;
+      border-style: dashed;
+      box-shadow: none;
+    }
+    .museum-cell-svg {
+      width: 64px;
+      height: 64px;
+    }
+    .museum-cell-name {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--ink-main);
+      text-align: center;
+      line-height: 1.2;
+    }
+    .museum-cell.locked .museum-cell-name {
+      color: var(--ink-muted);
+    }
+
+    .radar-card {
+      background: #f0fdf4;
+      border: 2px solid #bbf7d0;
+      border-radius: 15px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .radar-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .radar-chip {
+      font-size: 12px;
+      font-weight: 900;
+      padding: 3px 8px;
+      border-radius: 8px;
+      background: #dcfce7;
+      color: #15803d;
+      border: 1px solid #86efac;
+    }
+    .radar-chip.near {
+      background: #fef9c3;
+      color: #a16207;
+      border-color: #fde047;
+    }
+    .museum-mini-trigger {
+      font-size: 11px;
+      font-weight: 900;
+      padding: 2px 7px;
+      border-radius: 7px;
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+      border: 1px solid var(--accent-border);
+      white-space: nowrap;
     }
 
     /* ---------- Prompt Stage + Giant Replay Speaker ---------- */
@@ -1572,11 +1730,14 @@
           </div>
         </div>
 
-        <!-- Wide-Screen Voxel Mini-Build Tower (auto-shown on Huawei Pura X Max landscape / wide) -->
-        <div id="voxelTowerCard" class="voxel-tower-card">
-          <div id="towerTitle" class="voxel-tower-title">🚀 像素小火箭</div>
+        <!-- Wide-Screen Voxel Mini-Build Tower (clickable to open 42-Model Museum) -->
+        <div id="voxelTowerCard" class="voxel-tower-card" role="button" tabindex="0" aria-label="打开积木博物馆">
+          <div class="voxel-tower-head">
+            <span id="towerTitle" class="voxel-tower-title">🚀 像素小火箭</span>
+            <span id="towerStyleTag" class="style-tag lego">🧱 乐高版</span>
+          </div>
           <div id="towerSvgWrap" class="voxel-svg-wrap"></div>
-          <div id="towerMeta" class="voxel-tower-sub">图鉴 0/21</div>
+          <div id="towerMeta" class="voxel-tower-sub">🏛️ 博物馆 0/42</div>
         </div>
 
         <!-- Prompt Card + Big Replay Speech Button -->
@@ -1704,6 +1865,7 @@
         <button id="btnCelebrateChest" class="brick-btn brick-gold" type="button">🎁 看宝箱</button>
         <button id="btnNextRound" class="brick-btn brick-primary" type="button">再玩一轮 ▶</button>
       </div>
+      <button id="btnCelebrateMuseum" class="parent-link-btn" type="button" style="width:100%;justify-content:center;">🏛️ 去积木博物馆看看我的收藏</button>
     </div>
   </div>
 
@@ -1714,6 +1876,29 @@
       <h2 id="failTitle" class="modal-title" style="font-size:22px;">哎呀，积木塔塌啦！</h2>
       <p id="failSub" style="margin:0;font-size:15px;font-weight:700;color:var(--ink-sub);line-height:1.55;"></p>
       <button id="btnRetryChallenge" class="brick-btn brick-orange start-cta" type="button" style="height:52px;font-size:18px;">💪 重新开始挑战</button>
+    </div>
+  </div>
+
+  <!-- ================= OVERLAY 8: 42-MODEL INTERACTIVE BRICK MUSEUM ================= -->
+  <div id="museumOverlay" class="overlay" role="dialog" aria-modal="true" style="z-index:118;">
+    <div class="modal-card museum-modal">
+      <div class="modal-head">
+        <h2 id="museumTitle" class="modal-title">🏛️ 积木博物馆</h2>
+        <button id="btnCloseMuseum" class="brick-btn modal-close" type="button" aria-label="关闭">✕</button>
+      </div>
+      <div id="museumTabs" class="museum-tabs"></div>
+      <div id="museumSpotlight" class="museum-spotlight">
+        <div id="museumSpotSvg" class="museum-spot-svg"></div>
+        <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <strong id="museumSpotName" style="font-size:16px;"></strong>
+            <span id="museumSpotTag" class="style-tag lego"></span>
+          </div>
+          <div id="museumSpotDate" style="font-size:12px;font-weight:700;color:var(--ink-sub);"></div>
+        </div>
+        <button id="btnMuseumPlaySfx" class="brick-btn brick-orange" type="button" style="height:40px;padding:0 12px;font-size:14px;">🔊 彩蛋</button>
+      </div>
+      <div id="museumGrid" class="museum-grid"></div>
     </div>
   </div>
 
@@ -1772,10 +1957,10 @@
           '鱼', '虫', '米', '白', '足', '牙', '竹', '马'
         ],
         chars: [
-          /* 01-05: 石、水、门、火、车 */
+          /* 01-05: 石、水、门、火、车（confusables 供进阶模式形近字狙击） */
           {
             id: 'zh_01', char: '石', group: '01-05', emoji: '🪨',
-            learned: false, mastered: false,
+            learned: false, mastered: false, confusables: ['右', '后', '古'],
             words: [
               { text: '石头', emoji: '🪨' },
               { text: '矿石', emoji: '⛏️' },
@@ -1789,7 +1974,7 @@
           },
           {
             id: 'zh_02', char: '水', group: '01-05', emoji: '💧',
-            learned: false, mastered: false,
+            learned: false, mastered: false, confusables: ['永', '冰', '木'],
             words: [
               { text: '水果', emoji: '🍎' },
               { text: '海水', emoji: '🌊' },
@@ -1803,7 +1988,7 @@
           },
           {
             id: 'zh_03', char: '门', group: '01-05', emoji: '🚪',
-            learned: false, mastered: false,
+            learned: false, mastered: false, confusables: ['问', '闪', '们'],
             words: [
               { text: '木门', emoji: '🚪' },
               { text: '开门', emoji: '🔑' },
@@ -1817,7 +2002,7 @@
           },
           {
             id: 'zh_04', char: '火', group: '01-05', emoji: '🔥',
-            learned: false, mastered: false,
+            learned: false, mastered: false, confusables: ['灭', '人', '伙'],
             words: [
               { text: '火山', emoji: '🌋' },
               { text: '火车', emoji: '🚂' },
@@ -1831,7 +2016,7 @@
           },
           {
             id: 'zh_05', char: '车', group: '01-05', emoji: '🚗',
-            learned: false, mastered: false,
+            learned: false, mastered: false, confusables: ['东', '军', '连'],
             words: [
               { text: '汽车', emoji: '🚗' },
               { text: '矿车', emoji: '🛒' },
@@ -1846,7 +2031,7 @@
           /* 06-09: 春、夏、秋、冬 */
           {
             id: 'zh_06', char: '春', group: '06-09', emoji: '🌱',
-            learned: false, mastered: false,
+            learned: false, mastered: false, confusables: ['看', '香', '吞'],
             words: [
               { text: '春风', emoji: '🍃' },
               { text: '春天', emoji: '🌱' },
@@ -1859,7 +2044,7 @@
           },
           {
             id: 'zh_07', char: '夏', group: '06-09', emoji: '☀️',
-            learned: false, mastered: false,
+            learned: false, mastered: false, confusables: ['复', '百', '面'],
             words: [
               { text: '夏天', emoji: '🍉' },
               { text: '夏日', emoji: '🏖️' },
@@ -1872,7 +2057,7 @@
           },
           {
             id: 'zh_08', char: '秋', group: '06-09', emoji: '🍁',
-            learned: false, mastered: false,
+            learned: false, mastered: false, confusables: ['禾', '秒', '种'],
             words: [
               { text: '秋天', emoji: '🍁' },
               { text: '秋风', emoji: '🍂' },
@@ -1885,7 +2070,7 @@
           },
           {
             id: 'zh_09', char: '冬', group: '06-09', emoji: '⛄',
-            learned: false, mastered: false,
+            learned: false, mastered: false, confusables: ['东', '条', '各'],
             words: [
               { text: '冬天', emoji: '⛄' },
               { text: '冬雪', emoji: '❄️' },
@@ -1900,7 +2085,7 @@
           /* 10-14: 山、风、云、星、桥 */
           {
             id: 'zh_10', char: '山', group: '10-14', emoji: '⛰️',
-            learned: false, mastered: false,
+            learned: false, mastered: false, confusables: ['出', '由', '画'],
             words: [
               { text: '高山', emoji: '⛰️' },
               { text: '雪山', emoji: '🏔️' },
@@ -1913,7 +2098,7 @@
           },
           {
             id: 'zh_11', char: '风', group: '10-14', emoji: '💨',
-            learned: false, mastered: false,
+            learned: false, mastered: false, confusables: ['凤', '几', '凡'],
             words: [
               { text: '大风', emoji: '💨' },
               { text: '风车', emoji: '🎡' },
@@ -1926,7 +2111,7 @@
           },
           {
             id: 'zh_12', char: '云', group: '10-14', emoji: '☁️',
-            learned: false, mastered: false,
+            learned: false, mastered: false, confusables: ['去', '会', '运'],
             words: [
               { text: '白云', emoji: '☁️' },
               { text: '乌云', emoji: '⛈️' },
@@ -1939,7 +2124,7 @@
           },
           {
             id: 'zh_13', char: '星', group: '10-14', emoji: '⭐',
-            learned: false, mastered: false,
+            learned: false, mastered: false, confusables: ['早', '是', '里'],
             words: [
               { text: '星空', emoji: '🌌' },
               { text: '海星', emoji: '🌟' },
@@ -1952,7 +2137,7 @@
           },
           {
             id: 'zh_14', char: '桥', group: '10-14', emoji: '🌉',
-            learned: false, mastered: false,
+            learned: false, mastered: false, confusables: ['校', '高', '轿'],
             words: [
               { text: '石桥', emoji: '🌉' },
               { text: '木桥', emoji: '🪵' },
@@ -1967,7 +2152,7 @@
           /* 15-19: 手、雨、花、鸟、木 */
           {
             id: 'zh_15', char: '手', group: '15-19', emoji: '🖐️',
-            learned: false, mastered: false,
+            learned: false, mastered: false, confusables: ['毛', '牛', '千'],
             words: [
               { text: '小手', emoji: '🖐️' },
               { text: '拍手', emoji: '👏' },
@@ -1980,7 +2165,7 @@
           },
           {
             id: 'zh_16', char: '雨', group: '15-19', emoji: '🌧️',
-            learned: false, mastered: false,
+            learned: false, mastered: false, confusables: ['两', '雪', '雷'],
             words: [
               { text: '雨伞', emoji: '☂️' },
               { text: '下雨', emoji: '🌧️' },
@@ -1993,7 +2178,7 @@
           },
           {
             id: 'zh_17', char: '花', group: '15-19', emoji: '🌸',
-            learned: false, mastered: false,
+            learned: false, mastered: false, confusables: ['草', '化', '叶'],
             words: [
               { text: '花朵', emoji: '🌸' },
               { text: '鲜花', emoji: '💐' },
@@ -2006,7 +2191,7 @@
           },
           {
             id: 'zh_18', char: '鸟', group: '15-19', emoji: '🐦',
-            learned: false, mastered: false,
+            learned: false, mastered: false, confusables: ['乌', '马', '岛'],
             words: [
               { text: '小鸟', emoji: '🐦' },
               { text: '飞鸟', emoji: '🕊️' },
@@ -2019,7 +2204,7 @@
           },
           {
             id: 'zh_19', char: '木', group: '15-19', emoji: '🪵',
-            learned: false, mastered: false,
+            learned: false, mastered: false, confusables: ['本', '禾', '术'],
             words: [
               { text: '积木', emoji: '🧱' },
               { text: '木头', emoji: '🪵' },
@@ -2269,8 +2454,10 @@
       coins: 0,
       logs: [],
       mistakes: {},
+      masteryStats: {},
       buildHistory: {},
       unlockedBuilds: [],
+      unlockedDates: {},
       cachedNotionProgress: null,
       prefs: {
         lang: 'zh',
@@ -2287,18 +2474,34 @@
       }
     };
 
+    function migrateBuildId(id) {
+      if (!id || typeof id !== 'string') return null;
+      return id.includes('__') ? id : `${id}__lego`;
+    }
+
     function loadStore() {
       try {
         const raw = window.localStorage.getItem(STORAGE_KEY);
         if (!raw) return structuredCloneFallback(DEFAULT_STORE);
         const parsed = JSON.parse(raw);
+        const rawUnlocked = Array.isArray(parsed.unlockedBuilds) ? parsed.unlockedBuilds : [];
+        const migratedUnlocked = Array.from(new Set(rawUnlocked.map(migrateBuildId).filter(Boolean)));
+        const migratedHistory = {};
+        if (parsed.buildHistory && typeof parsed.buildHistory === 'object') {
+          Object.entries(parsed.buildHistory).forEach(([k, v]) => {
+            const mk = migrateBuildId(k);
+            if (mk) migratedHistory[mk] = v;
+          });
+        }
         return {
           stars: typeof parsed.stars === 'number' && parsed.stars >= 0 ? Math.floor(parsed.stars) : 0,
           coins: typeof parsed.coins === 'number' && parsed.coins >= 0 ? Math.floor(parsed.coins) : 0,
           logs: Array.isArray(parsed.logs) ? parsed.logs.slice(0, 10) : [],
           mistakes: parsed.mistakes && typeof parsed.mistakes === 'object' ? parsed.mistakes : {},
-          buildHistory: parsed.buildHistory && typeof parsed.buildHistory === 'object' ? parsed.buildHistory : {},
-          unlockedBuilds: Array.isArray(parsed.unlockedBuilds) ? parsed.unlockedBuilds : [],
+          masteryStats: parsed.masteryStats && typeof parsed.masteryStats === 'object' ? parsed.masteryStats : {},
+          buildHistory: migratedHistory,
+          unlockedBuilds: migratedUnlocked,
+          unlockedDates: parsed.unlockedDates && typeof parsed.unlockedDates === 'object' ? parsed.unlockedDates : {},
           cachedNotionProgress: parsed.cachedNotionProgress || null,
           prefs: Object.assign({}, DEFAULT_STORE.prefs, parsed.prefs || {})
         };
@@ -2431,6 +2634,45 @@
           tone(987.77, 0.00, 0.09, 'sine', 0.17);
           tone(1318.5, 0.08, 0.34, 'sine', 0.20);
           tone(2637.0, 0.09, 0.24, 'triangle', 0.07);
+        },
+        playThemeSfx(themeId) {
+          switch (themeId) {
+            case 'rocket':
+            case 'ufo':
+              tone(220, 0.00, 0.26, 'sawtooth', 0.08, 880);
+              tone(440, 0.14, 0.22, 'triangle', 0.12, 1180);
+              break;
+            case 'fire-truck':
+              tone(620, 0.00, 0.16, 'sine', 0.14, 860);
+              tone(860, 0.16, 0.18, 'sine', 0.14, 620);
+              break;
+            case 'steam-train':
+              tone(587, 0.00, 0.16, 'triangle', 0.15);
+              tone(740, 0.02, 0.16, 'triangle', 0.12);
+              tone(587, 0.20, 0.24, 'triangle', 0.15);
+              break;
+            case 'submarine':
+            case 'whale':
+            case 'shark':
+              tone(980, 0.00, 0.28, 'sine', 0.15, 760);
+              tone(640, 0.16, 0.20, 'sine', 0.10, 920);
+              break;
+            case 'dino':
+            case 'volcano':
+              tone(170, 0.00, 0.22, 'sawtooth', 0.11, 95);
+              tone(130, 0.12, 0.22, 'triangle', 0.12, 85);
+              break;
+            case 'robot':
+            case 'minecart':
+              tone(660, 0.00, 0.07, 'square', 0.08);
+              tone(880, 0.08, 0.07, 'square', 0.08);
+              tone(1100, 0.16, 0.12, 'square', 0.09);
+              break;
+            default:
+              tone(523.25, 0.00, 0.10, 'triangle', 0.15);
+              tone(659.25, 0.08, 0.10, 'triangle', 0.15);
+              tone(783.99, 0.16, 0.18, 'triangle', 0.16);
+          }
         }
       };
     })();
@@ -2590,421 +2832,348 @@
     })();
 
     /* =========================================================================
-       6. VOXEL MINI-BUILD SVG RENDERER (21 Models × 5 Layers, 7-Day No-Repeat)
+       6. TRUE 3D DUAL-STYLE VOXEL / LEGO ENGINE (21 Themes × 2 Styles = 42 Models)
+       -------------------------------------------------------------------------
+       - 🧱 乐高立体款 (style: 'lego'): 亮面塑料倒角 + 立体右/顶面挤出 + 顶部凸起 3D 乐高颗粒 + 乐高底板
+       - 🟩 方块世界款 (style: 'mc'):   锐利等距 3D 方块挤出 + 像素颗粒纹理 + 方形像素眼 + 草方块底座
+       - 42 款独立收集模型 + 7 天不重复随机池（不连续抽到同主题）
        ========================================================================= */
     const BUILD_NO_REPEAT_MS = 7 * 24 * 60 * 60 * 1000;
 
-    const VOXEL_BUILDS = [
+    function shadeHex(hex, delta) {
+      const n = parseInt(hex.slice(1), 16);
+      const clamp = v => Math.max(0, Math.min(255, v));
+      const r = clamp(((n >> 16) & 255) + delta);
+      const g = clamp(((n >> 8) & 255) + delta);
+      const b = clamp((n & 255) + delta);
+      return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+    }
+
+    const STYLE_PALETTES = {
+      lego: {
+        red: '#ef4444', red2: '#dc2626', orange: '#f97316', yellow: '#facc15', gold: '#f59e0b',
+        green: '#22c55e', green2: '#16a34a', blue: '#2563eb', sky: '#38bdf8', cyan: '#06b6d4',
+        purple: '#9333ea', pink: '#f472b6', white: '#f8fafc', silver: '#cbd5e1',
+        stone: '#94a3b8', dark: '#334155', black: '#1e293b', brown: '#b45309', wood: '#d97706', ice: '#bae6fd'
+      },
+      mc: {
+        red: '#c83428', red2: '#9f231b', orange: '#e06824', yellow: '#ebd24a', gold: '#dfb830',
+        green: '#5da63a', green2: '#3f7c2a', blue: '#2e58b8', sky: '#5ec7e8', cyan: '#4be2dc',
+        purple: '#7e48b8', pink: '#d97aa2', white: '#e7e6de', silver: '#b4b8bf',
+        stone: '#7f8389', dark: '#4c515a', black: '#262930', brown: '#8c5e35', wood: '#ad7d4c', ice: '#98dbff'
+      }
+    };
+
+    function render3DBox(x, y, w, h, colorKey, style, opts = {}) {
+      const hex = (STYLE_PALETTES[style] && STYLE_PALETTES[style][colorKey]) || colorKey;
+      const topC = shadeHex(hex, style === 'lego' ? 32 : 26);
+      const sideC = shadeHex(hex, style === 'lego' ? -36 : -44);
+      const edgeC = shadeHex(hex, style === 'lego' ? -60 : -72);
+      const dx = opts.d !== undefined ? opts.d : (style === 'lego' ? 5 : 6.5);
+      const dy = opts.dy !== undefined ? opts.dy : (style === 'lego' ? -4 : -5.2);
+      const rx = style === 'lego' ? 2.2 : 0;
+
+      let out = '';
+      /* 3D Top Face */
+      out += `<polygon points="${x},${y} ${x + dx},${y + dy} ${x + w + dx},${y + dy} ${x + w},${y}" fill="${topC}" stroke="${edgeC}" stroke-width="1.3" stroke-linejoin="round"/>`;
+      /* 3D Right Extruded Wall */
+      out += `<polygon points="${x + w},${y} ${x + w + dx},${y + dy} ${x + w + dx},${y + h + dy} ${x + w},${y + h}" fill="${sideC}" stroke="${edgeC}" stroke-width="1.3" stroke-linejoin="round"/>`;
+      /* 3D Front Face */
+      out += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${hex}" stroke="${edgeC}" stroke-width="1.4"/>`;
+
+      if (style === 'lego') {
+        /* Glossy plastic specular sheen */
+        if (w >= 10 && h >= 8) {
+          out += `<rect x="${x + 2}" y="${y + 2}" width="${Math.max(4, w - 5)}" height="${Math.min(3.2, h * 0.28)}" rx="1.4" fill="#ffffff" opacity="0.34"/>`;
+        }
+        /* Raised 3D Lego Studs on top face */
+        if (opts.studs !== false && w >= 12) {
+          const count = Math.min(4, Math.max(1, Math.floor((w - 2) / 13)));
+          const step = w / count;
+          for (let i = 0; i < count; i++) {
+            const sx = x + step * (i + 0.5) + dx * 0.48;
+            const sy = y + dy * 0.52;
+            out += `<rect x="${(sx - 3.3).toFixed(1)}" y="${(sy - 3.2).toFixed(1)}" width="6.6" height="3.4" rx="1.2" fill="${sideC}" stroke="${edgeC}" stroke-width="0.9"/>`;
+            out += `<ellipse cx="${sx.toFixed(1)}" cy="${(sy - 3.2).toFixed(1)}" rx="3.4" ry="1.6" fill="${topC}" stroke="${edgeC}" stroke-width="0.9"/>`;
+          }
+        }
+      } else {
+        /* Authentic Minecraft Pixel Grain Texture on front & side */
+        const cell = 5;
+        for (let px = x + 2; px < x + w - 3; px += cell) {
+          for (let py = y + 2; py < y + h - 3; py += cell) {
+            const hash = ((Math.round(px) * 13 + Math.round(py) * 7) % 5);
+            if (hash === 0) {
+              out += `<rect x="${px}" y="${py}" width="3.5" height="3.5" fill="#ffffff" opacity="0.16"/>`;
+            } else if (hash === 2) {
+              out += `<rect x="${px}" y="${py}" width="3.5" height="3.5" fill="#000000" opacity="0.14"/>`;
+            }
+          }
+        }
+      }
+
+      /* Optional Eyes (round glossy for Lego, sharp square pixel for Minecraft) */
+      if (opts.eyes) {
+        opts.eyes.forEach(([ex, ey]) => {
+          if (style === 'lego') {
+            out += `<circle cx="${ex}" cy="${ey}" r="3.4" fill="#ffffff" stroke="#1e293b" stroke-width="1"/>`;
+            out += `<circle cx="${ex + 0.9}" cy="${ey}" r="1.8" fill="#0f172a"/>`;
+            out += `<circle cx="${ex + 0.2}" cy="${ey - 0.8}" r="0.7" fill="#ffffff"/>`;
+          } else {
+            out += `<rect x="${ex - 3.5}" y="${ey - 3.2}" width="7" height="6.4" fill="#ffffff" stroke="#0f172a" stroke-width="1"/>`;
+            out += `<rect x="${ex - 0.5}" y="${ey - 2}" width="3.5" height="4" fill="#0f172a"/>`;
+          }
+        });
+      }
+      return out;
+    }
+
+    function renderBasePlatform(style) {
+      if (style === 'lego') {
+        return `<ellipse cx="55" cy="99" rx="43" ry="7.5" fill="#cbd5e1" stroke="#94a3b8" stroke-width="1.5"/>
+                <ellipse cx="55" cy="96.5" rx="41" ry="6" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.2"/>`;
+      }
+      /* Minecraft 3D Grass/Dirt Voxel Pedestal */
+      return `<polygon points="12,95 20,88 100,88 92,95" fill="#6ab942" stroke="#366620" stroke-width="1.3"/>
+              <polygon points="92,95 100,88 100,97 92,104" fill="#6b4423" stroke="#3f2612" stroke-width="1.3"/>
+              <rect x="12" y="95" width="80" height="9" fill="#8b5a2b" stroke="#3f2612" stroke-width="1.3"/>
+              <rect x="12" y="95" width="80" height="3.2" fill="#5aa134"/>`;
+    }
+
+    /* 21 Theme Blueprints (each layer = array of 3D boxes: [x, y, w, h, colorKey, opts]) */
+    const VOXEL_THEMES = [
       {
-        id: 'rocket',
-        zhName: '🚀 像素小火箭',
-        enName: '🚀 Voxel Rocket',
+        themeId: 'rocket', zhTitle: '🚀 小火箭', enTitle: '🚀 Rocket',
         layers: [
-          `<rect x="26" y="84" width="14" height="12" rx="2" fill="#f97316" stroke="#c2410c" stroke-width="2"/>
-           <rect x="60" y="84" width="14" height="12" rx="2" fill="#f97316" stroke="#c2410c" stroke-width="2"/>
-           <rect x="43" y="86" width="14" height="10" rx="2" fill="#facc15" stroke="#ca8a04" stroke-width="2"/>`,
-          `<rect x="18" y="66" width="16" height="18" rx="2" fill="#ef4444" stroke="#b91c1c" stroke-width="2"/>
-           <rect x="66" y="66" width="16" height="18" rx="2" fill="#ef4444" stroke="#b91c1c" stroke-width="2"/>
-           <rect x="34" y="66" width="32" height="18" rx="2" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/>`,
-          `<rect x="32" y="48" width="36" height="18" rx="2" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
-           <rect x="38" y="54" width="24" height="6" rx="1" fill="#3b82f6"/>`,
-          `<rect x="32" y="30" width="36" height="18" rx="2" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
-           <rect x="42" y="34" width="16" height="10" rx="3" fill="#38bdf8" stroke="#0284c7" stroke-width="2"/>`,
-          `<rect x="36" y="18" width="28" height="12" rx="2" fill="#ef4444" stroke="#b91c1c" stroke-width="2"/>
-           <rect x="43" y="8" width="14" height="10" rx="2" fill="#ef4444" stroke="#b91c1c" stroke-width="2"/>`
+          [[28,82,12,12,'orange',{studs:false}],[60,82,12,12,'orange',{studs:false}],[44,84,12,10,'yellow',{studs:false}]],
+          [[18,64,15,18,'red'],[67,64,15,18,'red'],[33,64,34,18,'silver']],
+          [[32,46,36,18,'white'],[38,52,24,6,'blue',{studs:false,d:2,dy:-1.5}]],
+          [[32,28,36,18,'white'],[42,32,16,10,'cyan',{studs:false,d:2.5,dy:-2}]],
+          [[36,18,28,10,'red'],[43,8,14,10,'red']]
         ]
       },
       {
-        id: 'dino',
-        zhName: '🦖 像素小恐龙',
-        enName: '🦖 Voxel Dino',
+        themeId: 'dino', zhTitle: '🦖 小恐龙', enTitle: '🦖 Dino',
         layers: [
-          `<rect x="30" y="80" width="16" height="14" rx="2" fill="#16a34a" stroke="#15803d" stroke-width="2"/>
-           <rect x="56" y="80" width="16" height="14" rx="2" fill="#16a34a" stroke="#15803d" stroke-width="2"/>`,
-          `<rect x="14" y="64" width="18" height="14" rx="2" fill="#22c55e" stroke="#15803d" stroke-width="2"/>
-           <rect x="32" y="62" width="40" height="18" rx="2" fill="#22c55e" stroke="#15803d" stroke-width="2"/>
-           <rect x="56" y="68" width="14" height="12" rx="2" fill="#fde047"/>`,
-          `<rect x="34" y="44" width="34" height="18" rx="2" fill="#22c55e" stroke="#15803d" stroke-width="2"/>
-           <rect x="68" y="50" width="12" height="8" rx="2" fill="#16a34a" stroke="#15803d" stroke-width="2"/>
-           <rect x="26" y="48" width="8" height="10" rx="2" fill="#f59e0b"/>`,
-          `<rect x="42" y="30" width="24" height="14" rx="2" fill="#22c55e" stroke="#15803d" stroke-width="2"/>
-           <rect x="34" y="32" width="8" height="8" rx="2" fill="#f59e0b"/>`,
-          `<rect x="42" y="10" width="38" height="22" rx="3" fill="#22c55e" stroke="#15803d" stroke-width="2"/>
-           <rect x="62" y="15" width="7" height="7" rx="1" fill="#ffffff"/>
-           <rect x="65" y="17" width="4" height="4" fill="#0f172a"/>
-           <rect x="64" y="26" width="12" height="3" fill="#14532d"/>`
+          [[28,80,16,14,'green2'],[56,80,16,14,'green2']],
+          [[14,64,18,14,'green'],[32,62,40,18,'green'],[56,68,14,11,'yellow',{studs:false,d:2,dy:-1.5}]],
+          [[34,44,34,18,'green'],[68,50,12,8,'green2',{studs:false}],[24,48,10,10,'orange',{studs:false}]],
+          [[42,30,24,14,'green'],[33,32,9,9,'orange',{studs:false}]],
+          [[40,10,40,21,'green',{eyes:[[66,18]]}],[63,25,14,3,'green2',{studs:false,d:1.5,dy:-1}]]
         ]
       },
       {
-        id: 'castle',
-        zhName: '🏰 乐高小城堡',
-        enName: '🏰 Brick Castle',
+        themeId: 'castle', zhTitle: '🏰 小城堡', enTitle: '🏰 Castle',
         layers: [
-          `<rect x="14" y="78" width="72" height="16" rx="2" fill="#cbd5e1" stroke="#64748b" stroke-width="2"/>
-           <rect x="41" y="74" width="18" height="20" rx="3" fill="#92400e" stroke="#78350f" stroke-width="2"/>`,
-          `<rect x="18" y="60" width="64" height="18" rx="2" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/>
-           <rect x="41" y="64" width="18" height="14" rx="2" fill="#92400e" stroke="#78350f" stroke-width="2"/>`,
-          `<rect x="16" y="40" width="20" height="20" rx="2" fill="#f1f5f9" stroke="#64748b" stroke-width="2"/>
-           <rect x="64" y="40" width="20" height="20" rx="2" fill="#f1f5f9" stroke="#64748b" stroke-width="2"/>
-           <rect x="36" y="44" width="28" height="16" rx="2" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/>`,
-          `<rect x="14" y="28" width="24" height="12" rx="2" fill="#3b82f6" stroke="#1d4ed8" stroke-width="2"/>
-           <rect x="62" y="28" width="24" height="12" rx="2" fill="#3b82f6" stroke="#1d4ed8" stroke-width="2"/>
-           <rect x="38" y="26" width="24" height="18" rx="2" fill="#f8fafc" stroke="#64748b" stroke-width="2"/>`,
-          `<rect x="42" y="16" width="16" height="10" rx="2" fill="#ef4444" stroke="#b91c1c" stroke-width="2"/>
-           <rect x="49" y="6" width="3" height="12" fill="#475569"/>
-           <rect x="52" y="6" width="14" height="8" rx="1" fill="#facc15" stroke="#ca8a04" stroke-width="1.5"/>`
+          [[14,76,72,18,'stone'],[41,74,18,20,'brown',{studs:false,d:2,dy:-1.5}]],
+          [[18,58,64,18,'silver'],[41,62,18,14,'brown',{studs:false,d:2,dy:-1.5}]],
+          [[15,38,20,20,'white'],[65,38,20,20,'white'],[35,42,30,16,'silver']],
+          [[13,26,24,12,'blue'],[63,26,24,12,'blue'],[37,24,26,18,'white']],
+          [[42,14,16,10,'red'],[49,5,4,10,'dark',{studs:false,d:2,dy:-1.5}],[53,5,14,8,'yellow',{studs:false,d:2,dy:-1.5}]]
         ]
       },
       {
-        id: 'steam-train',
-        zhName: '🚂 蒸汽小火车',
-        enName: '🚂 Steam Train',
+        themeId: 'steam-train', zhTitle: '🚂 蒸汽火车', enTitle: '🚂 Steam Train',
         layers: [
-          `<rect x="8" y="86" width="84" height="6" rx="2" fill="#94a3b8"/>
-           <circle cx="24" cy="80" r="8" fill="#334155" stroke="#0f172a" stroke-width="2"/>
-           <circle cx="50" cy="80" r="8" fill="#334155" stroke="#0f172a" stroke-width="2"/>
-           <circle cx="76" cy="80" r="8" fill="#334155" stroke="#0f172a" stroke-width="2"/>
-           <circle cx="24" cy="80" r="3" fill="#facc15"/>
-           <circle cx="50" cy="80" r="3" fill="#facc15"/>
-           <circle cx="76" cy="80" r="3" fill="#facc15"/>`,
-          `<rect x="12" y="64" width="76" height="14" rx="3" fill="#ef4444" stroke="#b91c1c" stroke-width="2"/>
-           <rect x="82" y="67" width="10" height="8" rx="2" fill="#facc15" stroke="#ca8a04" stroke-width="2"/>`,
-          `<rect x="16" y="42" width="34" height="22" rx="3" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
-           <rect x="50" y="46" width="34" height="18" rx="3" fill="#dc2626" stroke="#991b1b" stroke-width="2"/>
-           <rect x="22" y="48" width="18" height="10" rx="2" fill="#38bdf8" stroke="#0284c7" stroke-width="2"/>`,
-          `<rect x="12" y="34" width="42" height="8" rx="2" fill="#ef4444" stroke="#b91c1c" stroke-width="2"/>
-           <rect x="64" y="28" width="12" height="18" rx="2" fill="#334155" stroke="#0f172a" stroke-width="2"/>
-           <rect x="61" y="24" width="18" height="6" rx="2" fill="#facc15" stroke="#ca8a04" stroke-width="2"/>`,
-          `<rect x="56" y="10" width="14" height="10" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
-           <rect x="42" y="6" width="12" height="9" rx="4" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="2"/>
-           <rect x="70" y="14" width="10" height="8" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>`
+          [[10,87,80,6,'stone',{studs:false}],[20,76,13,12,'black',{studs:false}],[44,76,13,12,'black',{studs:false}],[68,76,13,12,'black',{studs:false}]],
+          [[12,62,74,14,'red'],[86,66,7,8,'yellow',{studs:false}]],
+          [[16,40,34,22,'black'],[50,45,34,17,'red2'],[22,46,18,10,'sky',{studs:false,d:2,dy:-1.5}]],
+          [[12,32,42,8,'red'],[64,26,12,19,'dark'],[61,21,18,6,'yellow']],
+          [[55,10,13,9,'white',{studs:false}],[41,6,11,8,'silver',{studs:false}],[69,13,10,8,'white',{studs:false}]]
         ]
       },
       {
-        id: 'robot',
-        zhName: '🤖 机械小战甲',
-        enName: '🤖 Voxel Robot',
+        themeId: 'robot', zhTitle: '🤖 机械战甲', enTitle: '🤖 Robot',
         layers: [
-          `<rect x="24" y="80" width="20" height="14" rx="3" fill="#475569" stroke="#1e293b" stroke-width="2"/>
-           <rect x="56" y="80" width="20" height="14" rx="3" fill="#475569" stroke="#1e293b" stroke-width="2"/>`,
-          `<rect x="28" y="64" width="14" height="16" rx="2" fill="#3b82f6" stroke="#1d4ed8" stroke-width="2"/>
-           <rect x="58" y="64" width="14" height="16" rx="2" fill="#3b82f6" stroke="#1d4ed8" stroke-width="2"/>`,
-          `<rect x="26" y="40" width="48" height="24" rx="4" fill="#60a5fa" stroke="#1d4ed8" stroke-width="2"/>
-           <rect x="38" y="46" width="24" height="12" rx="2" fill="#facc15" stroke="#b45309" stroke-width="2"/>`,
-          `<rect x="12" y="42" width="14" height="22" rx="3" fill="#94a3b8" stroke="#475569" stroke-width="2"/>
-           <rect x="74" y="42" width="14" height="22" rx="3" fill="#94a3b8" stroke="#475569" stroke-width="2"/>`,
-          `<rect x="30" y="16" width="40" height="24" rx="4" fill="#3b82f6" stroke="#1d4ed8" stroke-width="2"/>
-           <rect x="36" y="23" width="28" height="9" rx="3" fill="#38bdf8" stroke="#0369a1" stroke-width="2"/>
-           <rect x="48" y="6" width="4" height="10" fill="#475569"/>
-           <circle cx="50" cy="6" r="4" fill="#ef4444" stroke="#b91c1c" stroke-width="1.5"/>`
+          [[24,80,20,14,'dark'],[56,80,20,14,'dark']],
+          [[28,64,14,16,'blue'],[58,64,14,16,'blue']],
+          [[26,40,48,24,'sky'],[38,46,24,12,'yellow',{studs:false,d:2,dy:-1.5}]],
+          [[12,42,14,22,'silver'],[74,42,14,22,'silver']],
+          [[30,16,40,24,'blue',{eyes:[[42,27],[58,27]]}],[48,6,5,10,'dark',{studs:false,d:2,dy:-1.5}],[46,4,9,6,'red',{studs:false}]]
         ]
       },
       {
-        id: 'fire-truck',
-        zhName: '🚒 消防救援车',
-        enName: '🚒 Fire Truck',
+        themeId: 'fire-truck', zhTitle: '🚒 消防车', enTitle: '🚒 Fire Truck',
         layers: [
-          `<circle cx="28" cy="82" r="10" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
-           <circle cx="72" cy="82" r="10" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
-           <circle cx="28" cy="82" r="4" fill="#cbd5e1"/>
-           <circle cx="72" cy="82" r="4" fill="#cbd5e1"/>`,
-          `<rect x="10" y="60" width="80" height="20" rx="4" fill="#ef4444" stroke="#b91c1c" stroke-width="2"/>
-           <rect x="16" y="67" width="40" height="6" rx="2" fill="#ffffff"/>`,
-          `<rect x="56" y="38" width="32" height="24" rx="4" fill="#ef4444" stroke="#b91c1c" stroke-width="2"/>
-           <rect x="64" y="44" width="18" height="12" rx="2" fill="#38bdf8" stroke="#0284c7" stroke-width="2"/>
-           <rect x="12" y="46" width="44" height="14" rx="3" fill="#dc2626" stroke="#991b1b" stroke-width="2"/>`,
-          `<rect x="14" y="30" width="44" height="10" rx="2" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/>
-           <rect x="22" y="30" width="4" height="10" fill="#94a3b8"/>
-           <rect x="34" y="30" width="4" height="10" fill="#94a3b8"/>
-           <rect x="46" y="30" width="4" height="10" fill="#94a3b8"/>`,
-          `<rect x="64" y="28" width="14" height="10" rx="3" fill="#38bdf8" stroke="#0284c7" stroke-width="2"/>
-           <rect x="68" y="18" width="6" height="6" rx="2" fill="#facc15"/>
-           <rect x="56" y="21" width="6" height="4" rx="1" fill="#facc15"/>
-           <rect x="80" y="21" width="6" height="4" rx="1" fill="#facc15"/>`
+          [[20,78,16,15,'black',{studs:false}],[64,78,16,15,'black',{studs:false}],[24,82,8,7,'silver',{studs:false,d:1,dy:-1}],[68,82,8,7,'silver',{studs:false,d:1,dy:-1}]],
+          [[10,58,80,20,'red'],[16,66,40,6,'white',{studs:false,d:1.5,dy:-1}]],
+          [[56,36,32,22,'red'],[64,42,18,11,'sky',{studs:false,d:2,dy:-1.5}],[12,44,44,14,'red2']],
+          [[14,28,44,10,'silver'],[22,30,5,6,'stone',{studs:false,d:1,dy:-1}],[35,30,5,6,'stone',{studs:false,d:1,dy:-1}],[47,30,5,6,'stone',{studs:false,d:1,dy:-1}]],
+          [[64,25,14,11,'sky'],[67,15,8,7,'yellow',{studs:false}]]
         ]
       },
       {
-        id: 'ufo',
-        zhName: '🛸 外星小飞碟',
-        enName: '🛸 Space UFO',
+        themeId: 'ufo', zhTitle: '🛸 外星飞碟', enTitle: '🛸 Space UFO',
         layers: [
-          `<polygon points="34,68 66,68 80,94 20,94" fill="#fef08a" opacity="0.8"/>
-           <rect x="44" y="76" width="12" height="12" rx="2" fill="#38bdf8" stroke="#0284c7" stroke-width="2"/>`,
-          `<rect x="24" y="58" width="52" height="12" rx="5" fill="#64748b" stroke="#334155" stroke-width="2"/>`,
-          `<rect x="10" y="44" width="80" height="16" rx="8" fill="#cbd5e1" stroke="#475569" stroke-width="2"/>
-           <circle cx="24" cy="52" r="4" fill="#facc15"/>
-           <circle cx="50" cy="52" r="4" fill="#f43f5e"/>
-           <circle cx="76" cy="52" r="4" fill="#22c55e"/>`,
-          `<rect x="38" y="26" width="24" height="18" rx="4" fill="#4ade80" stroke="#15803d" stroke-width="2"/>
-           <circle cx="45" cy="34" r="3" fill="#0f172a"/>
-           <circle cx="55" cy="34" r="3" fill="#0f172a"/>`,
-          `<path d="M26 44 C26 14 74 14 74 44 Z" fill="#38bdf8" fill-opacity="0.38" stroke="#0284c7" stroke-width="2.5"/>
-           <rect x="48" y="8" width="4" height="10" fill="#64748b"/>
-           <circle cx="50" cy="8" r="4" fill="#facc15" stroke="#ca8a04" stroke-width="1.5"/>`
+          [[32,74,36,20,'yellow',{studs:false,d:3,dy:-2}],[44,80,12,12,'cyan',{studs:false}]],
+          [[24,58,52,14,'dark']],
+          [[10,44,80,15,'silver'],[22,49,8,6,'yellow',{studs:false,d:1,dy:-1}],[46,49,8,6,'red',{studs:false,d:1,dy:-1}],[70,49,8,6,'green',{studs:false,d:1,dy:-1}]],
+          [[36,26,28,18,'green',{eyes:[[44,34],[56,34]]}]],
+          [[28,16,44,12,'sky'],[48,6,5,10,'dark',{studs:false,d:2,dy:-1.5}],[46,4,9,6,'yellow',{studs:false}]]
         ]
       },
       {
-        id: 'submarine',
-        zhName: '🤿 深海小潜艇',
-        enName: '🤿 Sea Sub',
+        themeId: 'submarine', zhTitle: '🤿 深海潜艇', enTitle: '🤿 Sea Sub',
         layers: [
-          `<rect x="10" y="84" width="80" height="10" rx="4" fill="#38bdf8" stroke="#0284c7" stroke-width="2"/>
-           <circle cx="22" cy="76" r="4" fill="#bae6fd"/>
-           <circle cx="80" cy="74" r="5" fill="#bae6fd"/>`,
-          `<rect x="16" y="56" width="68" height="24" rx="11" fill="#facc15" stroke="#b45309" stroke-width="2"/>
-           <rect x="8" y="61" width="10" height="14" rx="2" fill="#f97316" stroke="#c2410c" stroke-width="2"/>`,
-          `<circle cx="36" cy="68" r="7" fill="#38bdf8" stroke="#0369a1" stroke-width="2"/>
-           <circle cx="55" cy="68" r="7" fill="#38bdf8" stroke="#0369a1" stroke-width="2"/>
-           <circle cx="72" cy="68" r="5" fill="#38bdf8" stroke="#0369a1" stroke-width="2"/>`,
-          `<rect x="38" y="36" width="26" height="20" rx="4" fill="#f59e0b" stroke="#b45309" stroke-width="2"/>
-           <rect x="44" y="42" width="14" height="8" rx="2" fill="#bae6fd" stroke="#0284c7" stroke-width="2"/>`,
-          `<rect x="48" y="14" width="6" height="22" rx="2" fill="#64748b" stroke="#334155" stroke-width="2"/>
-           <rect x="48" y="14" width="16" height="8" rx="2" fill="#ef4444" stroke="#b91c1c" stroke-width="2"/>`
+          [[10,83,80,10,'sky',{studs:false}],[20,74,7,7,'ice',{studs:false}],[76,72,8,8,'ice',{studs:false}]],
+          [[16,56,68,24,'yellow'],[7,61,9,14,'orange']],
+          [[28,62,13,12,'sky',{studs:false,d:2,dy:-1.5}],[47,62,13,12,'sky',{studs:false,d:2,dy:-1.5}],[65,63,11,10,'sky',{studs:false,d:2,dy:-1.5}]],
+          [[38,36,26,20,'gold'],[44,42,14,8,'ice',{studs:false,d:1.5,dy:-1}]],
+          [[47,14,7,22,'dark'],[47,14,17,8,'red']]
         ]
       },
       {
-        id: 'volcano',
-        zhName: '🌋 岩浆小火山',
-        enName: '🌋 Lava Volcano',
+        themeId: 'volcano', zhTitle: '🌋 岩浆火山', enTitle: '🌋 Volcano',
         layers: [
-          `<rect x="8" y="78" width="84" height="16" rx="3" fill="#57534e" stroke="#292524" stroke-width="2"/>`,
-          `<rect x="16" y="62" width="68" height="16" rx="3" fill="#78716c" stroke="#44403c" stroke-width="2"/>
-           <rect x="44" y="62" width="12" height="16" rx="2" fill="#f97316"/>`,
-          `<rect x="24" y="46" width="52" height="16" rx="3" fill="#78716c" stroke="#44403c" stroke-width="2"/>
-           <rect x="40" y="46" width="16" height="16" rx="2" fill="#f97316"/>`,
-          `<rect x="32" y="32" width="36" height="14" rx="3" fill="#57534e" stroke="#292524" stroke-width="2"/>
-           <rect x="36" y="30" width="28" height="10" rx="3" fill="#ef4444" stroke="#b91c1c" stroke-width="2"/>`,
-          `<rect x="42" y="12" width="16" height="18" rx="4" fill="#facc15" stroke="#ea580c" stroke-width="2"/>
-           <rect x="26" y="16" width="10" height="10" rx="2" fill="#f97316" stroke="#c2410c" stroke-width="2"/>
-           <rect x="64" y="14" width="10" height="10" rx="2" fill="#f97316" stroke="#c2410c" stroke-width="2"/>`
+          [[8,76,84,18,'dark']],
+          [[16,60,68,16,'stone'],[44,60,12,16,'orange',{studs:false,d:2,dy:-1.5}]],
+          [[24,44,52,16,'stone'],[40,44,16,16,'orange',{studs:false,d:2,dy:-1.5}]],
+          [[32,30,36,14,'dark'],[36,27,28,10,'red']],
+          [[42,10,16,17,'yellow'],[24,15,11,11,'orange'],[65,13,11,11,'orange']]
         ]
       },
       {
-        id: 'pirate-ship',
-        zhName: '⛵ 海盗大帆船',
-        enName: '⛵ Pirate Ship',
+        themeId: 'pirate-ship', zhTitle: '⛵ 海盗帆船', enTitle: '⛵ Pirate Ship',
         layers: [
-          `<rect x="6" y="82" width="88" height="12" rx="4" fill="#38bdf8" stroke="#0284c7" stroke-width="2"/>`,
-          `<rect x="16" y="64" width="68" height="18" rx="4" fill="#92400e" stroke="#78350f" stroke-width="2"/>
-           <circle cx="34" cy="73" r="4" fill="#facc15"/>
-           <circle cx="50" cy="73" r="4" fill="#facc15"/>
-           <circle cx="66" cy="73" r="4" fill="#facc15"/>`,
-          `<rect x="12" y="54" width="76" height="10" rx="2" fill="#b45309" stroke="#78350f" stroke-width="2"/>
-           <rect x="48" y="20" width="5" height="36" fill="#78350f"/>`,
-          `<rect x="24" y="28" width="52" height="24" rx="3" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
-           <rect x="24" y="36" width="52" height="7" fill="#ef4444"/>`,
-          `<rect x="42" y="16" width="17" height="10" rx="2" fill="#92400e" stroke="#78350f" stroke-width="2"/>
-           <rect x="52" y="6" width="20" height="11" rx="2" fill="#1e293b" stroke="#0f172a" stroke-width="1.5"/>
-           <circle cx="62" cy="11.5" r="2.5" fill="#ffffff"/>`
+          [[8,82,84,12,'sky',{studs:false}]],
+          [[16,64,68,18,'brown'],[30,70,8,7,'yellow',{studs:false,d:1,dy:-1}],[46,70,8,7,'yellow',{studs:false,d:1,dy:-1}],[62,70,8,7,'yellow',{studs:false,d:1,dy:-1}]],
+          [[12,54,76,10,'wood'],[47,20,6,34,'brown',{studs:false}]],
+          [[24,28,52,24,'white'],[24,36,52,7,'red',{studs:false,d:2,dy:-1.5}]],
+          [[42,16,17,10,'brown'],[53,6,20,11,'black',{studs:false}],[60,9,6,5,'white',{studs:false,d:1,dy:-1}]]
         ]
       },
       {
-        id: 'treehouse',
-        zhName: '🌳 森林小树屋',
-        enName: '🌳 Treehouse',
+        themeId: 'treehouse', zhTitle: '🌳 森林树屋', enTitle: '🌳 Treehouse',
         layers: [
-          `<rect x="16" y="82" width="68" height="12" rx="3" fill="#22c55e" stroke="#15803d" stroke-width="2"/>
-           <rect x="40" y="70" width="20" height="20" rx="2" fill="#92400e" stroke="#78350f" stroke-width="2"/>`,
-          `<rect x="40" y="54" width="20" height="18" rx="2" fill="#92400e" stroke="#78350f" stroke-width="2"/>
-           <rect x="64" y="54" width="10" height="32" rx="2" fill="#f59e0b" stroke="#b45309" stroke-width="2"/>`,
-          `<rect x="24" y="34" width="52" height="24" rx="3" fill="#d97706" stroke="#92400e" stroke-width="2"/>
-           <rect x="34" y="40" width="14" height="14" rx="2" fill="#fef08a" stroke="#ca8a04" stroke-width="2"/>
-           <rect x="54" y="40" width="12" height="18" rx="2" fill="#78350f"/>`,
-          `<rect x="14" y="20" width="72" height="18" rx="4" fill="#22c55e" stroke="#15803d" stroke-width="2"/>`,
-          `<rect x="26" y="8" width="48" height="14" rx="4" fill="#16a34a" stroke="#15803d" stroke-width="2"/>
-           <circle cx="34" cy="28" r="4" fill="#facc15"/>
-           <circle cx="66" cy="28" r="4" fill="#facc15"/>`
+          [[14,82,72,12,'green'],[40,70,20,20,'brown']],
+          [[40,54,20,16,'brown'],[64,54,10,30,'gold',{studs:false}]],
+          [[24,34,52,22,'wood'],[32,40,14,12,'yellow',{studs:false,d:2,dy:-1.5}],[54,40,12,16,'brown',{studs:false,d:2,dy:-1.5}]],
+          [[14,18,72,16,'green']],
+          [[26,6,48,12,'green2'],[30,24,7,7,'yellow',{studs:false,d:1.5,dy:-1}],[65,24,7,7,'yellow',{studs:false,d:1.5,dy:-1}]]
         ]
       },
       {
-        id: 'cake',
-        zhName: '🎂 彩虹大蛋糕',
-        enName: '🎂 Rainbow Cake',
+        themeId: 'cake', zhTitle: '🎂 彩虹蛋糕', enTitle: '🎂 Cake',
         layers: [
-          `<rect x="14" y="82" width="72" height="10" rx="4" fill="#cbd5e1" stroke="#64748b" stroke-width="2"/>`,
-          `<rect x="18" y="64" width="64" height="18" rx="3" fill="#fb7185" stroke="#be123c" stroke-width="2"/>
-           <rect x="18" y="72" width="64" height="5" fill="#fde047"/>`,
-          `<rect x="24" y="46" width="52" height="18" rx="3" fill="#38bdf8" stroke="#0284c7" stroke-width="2"/>
-           <rect x="24" y="54" width="52" height="5" fill="#ffffff"/>`,
-          `<rect x="22" y="34" width="56" height="14" rx="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
-           <circle cx="34" cy="41" r="3" fill="#ef4444"/>
-           <circle cx="50" cy="41" r="3" fill="#22c55e"/>
-           <circle cx="66" cy="41" r="3" fill="#a855f7"/>`,
-          `<rect x="34" y="18" width="6" height="16" rx="1" fill="#3b82f6" stroke="#1d4ed8" stroke-width="1.5"/>
-           <rect x="47" y="14" width="6" height="20" rx="1" fill="#ef4444" stroke="#b91c1c" stroke-width="1.5"/>
-           <rect x="60" y="18" width="6" height="16" rx="1" fill="#22c55e" stroke="#15803d" stroke-width="1.5"/>
-           <circle cx="37" cy="14" r="4" fill="#facc15"/>
-           <circle cx="50" cy="10" r="4.5" fill="#facc15"/>
-           <circle cx="63" cy="14" r="4" fill="#facc15"/>`
+          [[14,82,72,10,'silver']],
+          [[18,64,64,18,'pink'],[18,72,64,5,'yellow',{studs:false,d:2,dy:-1.5}]],
+          [[24,46,52,18,'sky'],[24,54,52,5,'white',{studs:false,d:2,dy:-1.5}]],
+          [[22,34,56,12,'white'],[32,37,6,6,'red',{studs:false,d:1,dy:-1}],[47,37,6,6,'green',{studs:false,d:1,dy:-1}],[62,37,6,6,'purple',{studs:false,d:1,dy:-1}]],
+          [[33,18,7,16,'blue',{studs:false}],[46,14,8,20,'red',{studs:false}],[60,18,7,16,'green',{studs:false}],[33,11,7,7,'yellow',{studs:false}],[46,7,8,7,'yellow',{studs:false}],[60,11,7,7,'yellow',{studs:false}]]
         ]
       },
       {
-        id: 'penguin',
-        zhName: '🐧 极地小企鹅',
-        enName: '🐧 Arctic Penguin',
+        themeId: 'penguin', zhTitle: '🐧 极地企鹅', enTitle: '🐧 Penguin',
         layers: [
-          `<rect x="26" y="82" width="20" height="10" rx="3" fill="#f97316" stroke="#c2410c" stroke-width="2"/>
-           <rect x="54" y="82" width="20" height="10" rx="3" fill="#f97316" stroke="#c2410c" stroke-width="2"/>`,
-          `<rect x="24" y="56" width="52" height="28" rx="6" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
-           <rect x="34" y="60" width="32" height="22" rx="5" fill="#ffffff"/>`,
-          `<rect x="14" y="54" width="12" height="22" rx="4" fill="#334155" stroke="#0f172a" stroke-width="2"/>
-           <rect x="74" y="54" width="12" height="22" rx="4" fill="#334155" stroke="#0f172a" stroke-width="2"/>`,
-          `<rect x="28" y="28" width="44" height="30" rx="6" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
-           <rect x="34" y="36" width="32" height="20" rx="4" fill="#ffffff"/>
-           <circle cx="42" cy="43" r="3.5" fill="#0f172a"/>
-           <circle cx="58" cy="43" r="3.5" fill="#0f172a"/>
-           <rect x="45" y="46" width="10" height="7" rx="2" fill="#f97316" stroke="#c2410c" stroke-width="1.5"/>`,
-          `<rect x="26" y="18" width="48" height="12" rx="4" fill="#ef4444" stroke="#b91c1c" stroke-width="2"/>
-           <rect x="34" y="10" width="32" height="10" rx="3" fill="#38bdf8" stroke="#0284c7" stroke-width="2"/>
-           <circle cx="50" cy="8" r="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>`
+          [[24,82,20,10,'orange'],[56,82,20,10,'orange']],
+          [[24,56,52,26,'black'],[34,60,32,20,'white',{studs:false,d:2,dy:-1.5}]],
+          [[13,54,11,22,'dark'],[76,54,11,22,'dark']],
+          [[28,28,44,28,'black',{eyes:[[41,41],[59,41]]}],[44,45,12,8,'orange',{studs:false,d:2,dy:-1.5}]],
+          [[26,18,48,10,'red'],[34,10,32,8,'sky'],[45,4,10,7,'white']]
         ]
       },
       {
-        id: 'shark',
-        zhName: '🦈 深海大鲨鱼',
-        enName: '🦈 Pixel Shark',
+        themeId: 'shark', zhTitle: '🦈 深海鲨鱼', enTitle: '🦈 Shark',
         layers: [
-          `<rect x="8" y="82" width="84" height="10" rx="4" fill="#38bdf8" stroke="#0284c7" stroke-width="2"/>`,
-          `<rect x="24" y="62" width="58" height="16" rx="4" fill="#ffffff" stroke="#64748b" stroke-width="2"/>
-           <rect x="64" y="64" width="5" height="6" fill="#e2e8f0"/>
-           <rect x="72" y="64" width="5" height="6" fill="#e2e8f0"/>`,
-          `<rect x="18" y="42" width="68" height="24" rx="6" fill="#64748b" stroke="#334155" stroke-width="2"/>
-           <rect x="8" y="38" width="14" height="28" rx="3" fill="#475569" stroke="#1e293b" stroke-width="2"/>`,
-          `<rect x="38" y="58" width="18" height="14" rx="3" fill="#475569" stroke="#1e293b" stroke-width="2"/>`,
-          `<rect x="42" y="20" width="16" height="22" rx="3" fill="#475569" stroke="#1e293b" stroke-width="2"/>
-           <rect x="68" y="48" width="7" height="7" rx="1" fill="#ffffff"/>
-           <rect x="71" y="50" width="4" height="4" fill="#0f172a"/>`
+          [[8,82,84,10,'sky',{studs:false}]],
+          [[24,62,58,16,'white'],[62,64,6,6,'silver',{studs:false,d:1,dy:-1}],[72,64,6,6,'silver',{studs:false,d:1,dy:-1}]],
+          [[18,42,68,22,'stone',{eyes:[[72,51]]}],[7,38,12,26,'dark']],
+          [[38,58,18,14,'dark']],
+          [[42,20,16,22,'dark']]
         ]
       },
       {
-        id: 'panda',
-        zhName: '🐼 像素小熊猫',
-        enName: '🐼 Voxel Panda',
+        themeId: 'panda', zhTitle: '🐼 小熊猫', enTitle: '🐼 Panda',
         layers: [
-          `<rect x="24" y="78" width="18" height="14" rx="4" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
-           <rect x="58" y="78" width="18" height="14" rx="4" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>`,
-          `<rect x="24" y="52" width="52" height="28" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
-           <rect x="24" y="52" width="52" height="10" rx="3" fill="#1e293b"/>`,
-          `<rect x="74" y="46" width="8" height="44" rx="2" fill="#22c55e" stroke="#15803d" stroke-width="2"/>
-           <rect x="64" y="56" width="14" height="10" rx="3" fill="#1e293b"/>
-           <rect x="18" y="56" width="12" height="12" rx="3" fill="#1e293b"/>`,
-          `<rect x="26" y="22" width="48" height="32" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
-           <rect x="34" y="32" width="12" height="10" rx="3" fill="#1e293b"/>
-           <rect x="54" y="32" width="12" height="10" rx="3" fill="#1e293b"/>
-           <circle cx="40" cy="37" r="2.5" fill="#ffffff"/>
-           <circle cx="60" cy="37" r="2.5" fill="#ffffff"/>
-           <rect x="46" y="43" width="8" height="5" rx="2" fill="#1e293b"/>`,
-          `<rect x="24" y="12" width="14" height="14" rx="4" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
-           <rect x="62" y="12" width="14" height="14" rx="4" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>`
+          [[24,78,18,14,'black'],[58,78,18,14,'black']],
+          [[24,52,52,26,'white'],[24,52,52,10,'black',{studs:false,d:2,dy:-1.5}]],
+          [[75,44,9,46,'green'],[64,56,12,12,'black'],[16,56,12,12,'black']],
+          [[26,22,48,30,'white',{eyes:[[40,35],[60,35]]}],[45,42,10,6,'black',{studs:false,d:1.5,dy:-1}]],
+          [[24,10,14,13,'black'],[62,10,14,13,'black']]
         ]
       },
       {
-        id: 'minecart',
-        zhName: '⛏️ 钻石小矿车',
-        enName: '⛏️ Diamond Cart',
+        themeId: 'minecart', zhTitle: '⛏️ 钻石矿车', enTitle: '⛏️ Diamond Cart',
         layers: [
-          `<rect x="8" y="86" width="84" height="6" rx="2" fill="#92400e"/>
-           <circle cx="28" cy="80" r="8" fill="#334155" stroke="#0f172a" stroke-width="2"/>
-           <circle cx="72" cy="80" r="8" fill="#334155" stroke="#0f172a" stroke-width="2"/>`,
-          `<rect x="16" y="52" width="68" height="26" rx="4" fill="#64748b" stroke="#334155" stroke-width="2"/>
-           <rect x="22" y="58" width="56" height="14" rx="2" fill="#94a3b8"/>`,
-          `<rect x="22" y="34" width="22" height="20" rx="3" fill="#22d3ee" stroke="#0891b2" stroke-width="2"/>
-           <rect x="52" y="36" width="22" height="18" rx="3" fill="#38bdf8" stroke="#0284c7" stroke-width="2"/>`,
-          `<rect x="38" y="22" width="24" height="22" rx="3" fill="#67e8f9" stroke="#0891b2" stroke-width="2"/>
-           <rect x="44" y="28" width="6" height="6" fill="#ffffff"/>`,
-          `<rect x="76" y="16" width="7" height="36" rx="1" fill="#92400e" stroke="#78350f" stroke-width="1.5"/>
-           <rect x="74" y="8" width="11" height="11" rx="2" fill="#facc15" stroke="#ea580c" stroke-width="2"/>`
+          [[8,86,84,6,'brown',{studs:false}],[22,76,14,12,'black',{studs:false}],[64,76,14,12,'black',{studs:false}]],
+          [[16,50,68,26,'dark'],[22,56,56,14,'stone',{studs:false,d:2,dy:-1.5}]],
+          [[22,32,22,18,'cyan'],[52,34,22,16,'sky']],
+          [[38,20,24,20,'cyan'],[44,25,6,6,'white',{studs:false,d:1,dy:-1}]],
+          [[76,16,7,34,'brown',{studs:false}],[74,6,11,11,'yellow']]
         ]
       },
       {
-        id: 'helicopter',
-        zhName: '🚁 乐高直升机',
-        enName: '🚁 Brick Copter',
+        themeId: 'helicopter', zhTitle: '🚁 直升机', enTitle: '🚁 Copter',
         layers: [
-          `<rect x="22" y="82" width="56" height="6" rx="2" fill="#475569"/>
-           <rect x="34" y="72" width="6" height="12" fill="#475569"/>
-           <rect x="60" y="72" width="6" height="12" fill="#475569"/>`,
-          `<rect x="26" y="48" width="54" height="26" rx="6" fill="#22c55e" stroke="#15803d" stroke-width="2"/>
-           <rect x="26" y="62" width="54" height="6" fill="#facc15"/>`,
-          `<rect x="52" y="50" width="24" height="16" rx="4" fill="#38bdf8" stroke="#0284c7" stroke-width="2"/>`,
-          `<rect x="8" y="54" width="20" height="10" rx="3" fill="#16a34a" stroke="#15803d" stroke-width="2"/>
-           <rect x="6" y="44" width="8" height="20" rx="2" fill="#facc15" stroke="#ca8a04" stroke-width="2"/>`,
-          `<rect x="49" y="34" width="6" height="14" fill="#475569"/>
-           <rect x="14" y="26" width="76" height="8" rx="3" fill="#334155" stroke="#0f172a" stroke-width="2"/>`
+          [[20,82,60,6,'dark',{studs:false}],[32,72,7,11,'dark',{studs:false}],[60,72,7,11,'dark',{studs:false}]],
+          [[26,48,54,24,'green'],[26,62,54,6,'yellow',{studs:false,d:2,dy:-1.5}]],
+          [[52,50,24,14,'sky',{studs:false,d:2,dy:-1.5}]],
+          [[8,54,18,10,'green2'],[6,42,9,20,'yellow']],
+          [[48,34,7,14,'dark',{studs:false}],[14,25,74,9,'black']]
         ]
       },
       {
-        id: 'lighthouse',
-        zhName: '🗼 像素大灯塔',
-        enName: '🗼 Lighthouse',
+        themeId: 'lighthouse', zhTitle: '🗼 大灯塔', enTitle: '🗼 Lighthouse',
         layers: [
-          `<rect x="10" y="80" width="80" height="14" rx="4" fill="#38bdf8" stroke="#0284c7" stroke-width="2"/>
-           <rect x="22" y="72" width="56" height="12" rx="3" fill="#94a3b8" stroke="#475569" stroke-width="2"/>`,
-          `<rect x="32" y="56" width="36" height="18" rx="2" fill="#ef4444" stroke="#b91c1c" stroke-width="2"/>
-           <rect x="45" y="62" width="10" height="12" rx="2" fill="#78350f"/>`,
-          `<rect x="34" y="38" width="32" height="18" rx="2" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
-           <rect x="34" y="44" width="32" height="6" fill="#ef4444"/>`,
-          `<rect x="36" y="22" width="28" height="16" rx="2" fill="#fef08a" stroke="#ca8a04" stroke-width="2"/>
-           <rect x="32" y="14" width="36" height="8" rx="2" fill="#ef4444" stroke="#b91c1c" stroke-width="2"/>`,
-          `<polygon points="36,24 8,16 8,38 36,34" fill="#fde047" opacity="0.65"/>
-           <polygon points="64,24 92,16 92,38 64,34" fill="#fde047" opacity="0.65"/>
-           <rect x="44" y="6" width="12" height="8" rx="2" fill="#ef4444" stroke="#b91c1c" stroke-width="2"/>`
+          [[10,80,80,14,'sky',{studs:false}],[22,72,56,10,'stone']],
+          [[32,54,36,18,'red'],[45,60,10,12,'brown',{studs:false,d:1.5,dy:-1}]],
+          [[34,36,32,18,'white'],[34,43,32,6,'red',{studs:false,d:2,dy:-1.5}]],
+          [[36,20,28,16,'yellow'],[32,12,36,8,'red']],
+          [[10,20,24,12,'yellow',{studs:false,d:2,dy:-1.5}],[66,20,24,12,'yellow',{studs:false,d:2,dy:-1.5}],[44,4,12,8,'red']]
         ]
       },
       {
-        id: 'snowman',
-        zhName: '⛄ 冬日小雪人',
-        enName: '⛄ Snowman',
+        themeId: 'snowman', zhTitle: '⛄ 小雪人', enTitle: '⛄ Snowman',
         layers: [
-          `<rect x="16" y="82" width="68" height="10" rx="4" fill="#e0f2fe" stroke="#7dd3fc" stroke-width="2"/>`,
-          `<rect x="26" y="58" width="48" height="26" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
-           <circle cx="50" cy="67" r="3" fill="#1e293b"/>
-           <circle cx="50" cy="76" r="3" fill="#1e293b"/>`,
-          `<rect x="12" y="56" width="14" height="5" rx="2" fill="#92400e"/>
-           <rect x="74" y="56" width="14" height="5" rx="2" fill="#92400e"/>`,
-          `<rect x="30" y="50" width="40" height="10" rx="3" fill="#ef4444" stroke="#b91c1c" stroke-width="2"/>
-           <rect x="56" y="56" width="9" height="14" rx="2" fill="#ef4444" stroke="#b91c1c" stroke-width="1.5"/>`,
-          `<rect x="32" y="26" width="36" height="26" rx="7" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
-           <circle cx="43" cy="36" r="3" fill="#0f172a"/>
-           <circle cx="57" cy="36" r="3" fill="#0f172a"/>
-           <rect x="48" y="39" width="12" height="5" rx="2" fill="#f97316"/>
-           <rect x="30" y="18" width="40" height="8" rx="2" fill="#1e293b"/>
-           <rect x="37" y="8" width="26" height="12" rx="2" fill="#1e293b"/>`
+          [[14,82,72,10,'ice']],
+          [[26,56,48,26,'white'],[47,64,6,5,'black',{studs:false,d:1,dy:-1}],[47,73,6,5,'black',{studs:false,d:1,dy:-1}]],
+          [[12,56,14,6,'brown',{studs:false}],[74,56,14,6,'brown',{studs:false}]],
+          [[30,48,40,10,'red'],[56,56,9,13,'red',{studs:false}]],
+          [[32,24,36,24,'white',{eyes:[[43,34],[57,34]]}],[48,37,12,5,'orange',{studs:false,d:1.5,dy:-1}],[28,16,44,8,'black'],[36,6,28,10,'black']]
         ]
       },
       {
-        id: 'whale',
-        zhName: '🐳 喷水大蓝鲸',
-        enName: '🐳 Blue Whale',
+        themeId: 'whale', zhTitle: '🐳 大蓝鲸', enTitle: '🐳 Blue Whale',
         layers: [
-          `<rect x="8" y="82" width="84" height="10" rx="4" fill="#bae6fd" stroke="#38bdf8" stroke-width="2"/>`,
-          `<rect x="22" y="66" width="60" height="16" rx="6" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>`,
-          `<rect x="20" y="42" width="64" height="28" rx="8" fill="#2563eb" stroke="#1e40af" stroke-width="2"/>
-           <rect x="6" y="36" width="18" height="22" rx="4" fill="#3b82f6" stroke="#1e40af" stroke-width="2"/>`,
-          `<rect x="46" y="64" width="16" height="12" rx="3" fill="#1d4ed8" stroke="#1e3a8a" stroke-width="2"/>
-           <circle cx="70" cy="54" r="4" fill="#ffffff"/>
-           <circle cx="71" cy="54" r="2" fill="#0f172a"/>`,
-          `<rect x="48" y="18" width="6" height="24" rx="2" fill="#38bdf8"/>
-           <rect x="34" y="10" width="16" height="10" rx="4" fill="#7dd3fc" stroke="#0284c7" stroke-width="2"/>
-           <rect x="52" y="10" width="16" height="10" rx="4" fill="#7dd3fc" stroke="#0284c7" stroke-width="2"/>`
+          [[8,82,84,10,'ice',{studs:false}]],
+          [[22,66,60,16,'ice']],
+          [[20,42,64,26,'blue',{eyes:[[70,53]]}],[6,36,16,22,'sky']],
+          [[46,62,16,12,'blue']],
+          [[47,18,7,24,'sky',{studs:false}],[32,10,16,10,'ice'],[53,10,16,10,'ice']]
         ]
       },
       {
-        id: 'balloon',
-        zhName: '🎈 彩色热气球',
-        enName: '🎈 Hot Air Balloon',
+        themeId: 'balloon', zhTitle: '🎈 热气球', enTitle: '🎈 Balloon',
         layers: [
-          `<rect x="38" y="76" width="24" height="16" rx="3" fill="#b45309" stroke="#78350f" stroke-width="2"/>`,
-          `<rect x="42" y="64" width="3" height="12" fill="#64748b"/>
-           <rect x="55" y="64" width="3" height="12" fill="#64748b"/>`,
-          `<rect x="28" y="46" width="44" height="18" rx="4" fill="#facc15" stroke="#ca8a04" stroke-width="2"/>`,
-          `<rect x="20" y="26" width="60" height="20" rx="5" fill="#ef4444" stroke="#b91c1c" stroke-width="2"/>
-           <rect x="36" y="26" width="28" height="20" fill="#38bdf8"/>`,
-          `<rect x="28" y="10" width="44" height="16" rx="6" fill="#a855f7" stroke="#7e22ce" stroke-width="2"/>
-           <rect x="42" y="10" width="16" height="16" fill="#22c55e"/>`
+          [[38,76,24,16,'wood']],
+          [[41,64,4,12,'stone',{studs:false,d:1.5,dy:-1}],[55,64,4,12,'stone',{studs:false,d:1.5,dy:-1}]],
+          [[28,46,44,18,'yellow']],
+          [[20,26,60,20,'red'],[36,26,28,20,'sky',{studs:false,d:2,dy:-1.5}]],
+          [[28,10,44,16,'purple'],[42,10,16,16,'green',{studs:false,d:2,dy:-1.5}]]
         ]
       }
     ];
+
+    /* Expand 21 Themes × 2 Distinct 3D Styles = 42 Collectible Models */
+    const VOXEL_BUILDS = [];
+    VOXEL_THEMES.forEach(t => {
+      VOXEL_BUILDS.push({
+        id: `${t.themeId}__lego`,
+        themeId: t.themeId,
+        style: 'lego',
+        zhName: t.zhTitle,
+        enName: t.enTitle,
+        layers: t.layers
+      });
+      VOXEL_BUILDS.push({
+        id: `${t.themeId}__mc`,
+        themeId: t.themeId,
+        style: 'mc',
+        zhName: t.zhTitle,
+        enName: t.enTitle,
+        layers: t.layers
+      });
+    });
 
     function getBuildById(buildId) {
       return VOXEL_BUILDS.find(b => b.id === buildId) || VOXEL_BUILDS[0];
@@ -3015,16 +3184,25 @@
       if (!store.buildHistory || typeof store.buildHistory !== 'object') {
         store.buildHistory = {};
       }
-      /* 1. 优先从近 7 天内完全未出现过的 21 款积木中随机抽选 */
+      const excludeTheme = excludeId ? getBuildById(excludeId).themeId : null;
+
+      /* 1. 优先从近 7 天内完全未出现过的 42 款立体模型中随机抽选（且避免连续同主题） */
       let pool = VOXEL_BUILDS.filter(b =>
-        b.id !== excludeId && (!store.buildHistory[b.id] || (now - store.buildHistory[b.id]) >= BUILD_NO_REPEAT_MS)
+        b.id !== excludeId &&
+        b.themeId !== excludeTheme &&
+        (!store.buildHistory[b.id] || (now - store.buildHistory[b.id]) >= BUILD_NO_REPEAT_MS)
       );
-      /* 2. 如果一周内已通关超过 21 轮，则从间隔最久的 5 款中随机抽选，仍保证最大间隔且绝不连重 */
+      if (!pool.length) {
+        pool = VOXEL_BUILDS.filter(b =>
+          b.id !== excludeId && (!store.buildHistory[b.id] || (now - store.buildHistory[b.id]) >= BUILD_NO_REPEAT_MS)
+        );
+      }
+      /* 2. 若一周内已玩超 42 轮，则从间隔最久的 6 款不同主题中随机抽选 */
       if (!pool.length) {
         const sorted = VOXEL_BUILDS
-          .filter(b => b.id !== excludeId)
+          .filter(b => b.id !== excludeId && b.themeId !== excludeTheme)
           .sort((a, b) => (store.buildHistory[a.id] || 0) - (store.buildHistory[b.id] || 0));
-        pool = sorted.slice(0, Math.min(5, sorted.length));
+        pool = sorted.slice(0, Math.min(6, sorted.length));
       }
       const chosen = pool[Math.floor(Math.random() * pool.length)] || VOXEL_BUILDS[0];
       store.buildHistory[chosen.id] = now;
@@ -3035,14 +3213,17 @@
     function renderVoxelBuildSvg(buildId, completedBlocks, totalBlocks = 5) {
       const build = getBuildById(buildId);
       const layerProgress = totalBlocks > 0 ? (completedBlocks / totalBlocks) * 5 : 0;
-      let inner = '';
+      let inner = `<g style="opacity:${completedBlocks > 0 ? 1 : 0.35};">${renderBasePlatform(build.style)}</g>`;
       for (let i = 0; i < 5; i++) {
         let opacity = 0.14;
         if (layerProgress >= i + 1) opacity = 1;
         else if (layerProgress > i) opacity = 0.52;
-        inner += `<g style="opacity:${opacity};transition:opacity 0.25s ease;">${build.layers[i]}</g>`;
+        const boxesHtml = build.layers[i]
+          .map(([x, y, w, h, colorKey, opts]) => render3DBox(x, y, w, h, colorKey, build.style, opts || {}))
+          .join('');
+        inner += `<g style="opacity:${opacity};transition:opacity 0.25s ease;">${boxesHtml}</g>`;
       }
-      return `<svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true">${inner}</svg>`;
+      return `<svg viewBox="0 0 112 108" width="100%" height="100%" aria-hidden="true">${inner}</svg>`;
     }
 
     /* =========================================================================
@@ -3135,13 +3316,17 @@
       const allChars = GAME_DATA.zh.chars;
 
       if (subMode === 'find') {
-        /* 3×3 九宫格：3 块相同目标核心字 + 6 块简单干扰字 */
+        /* 3×3 九宫格：3 块相同目标核心字 + 6 块干扰字（进阶模式自动混入 2 个形近易混字狙击！） */
+        const hard = isHardMode();
+        const confusables = hard && Array.isArray(target.confusables)
+          ? shuffle(target.confusables.filter(ch => ch && ch !== target.char)).slice(0, 2)
+          : [];
         const distractorPool = shuffle(
           GAME_DATA.zh.simpleDistractors
             .concat(allChars.map(c => c.char))
-            .filter(ch => ch !== target.char)
+            .filter(ch => ch !== target.char && !confusables.includes(ch))
         );
-        const uniqueDistractors = [];
+        const uniqueDistractors = confusables.slice();
         for (const ch of distractorPool) {
           if (!uniqueDistractors.includes(ch)) uniqueDistractors.push(ch);
           if (uniqueDistractors.length === 6) break;
@@ -3160,6 +3345,7 @@
           targetChar: target.char,
           foundCount: 0,
           cells,
+          hasConfusables: confusables.length > 0,
           speakText: `请找出全部的，${target.char}`
         };
       }
@@ -3199,10 +3385,17 @@
             speakText: `请拍一拍，${targetWord.text}`
           };
         } else {
-          const others = shuffle(allChars.filter(c => c.char !== target.char)).slice(0, 3);
+          const hard = isHardMode();
+          const confusables = hard && Array.isArray(target.confusables)
+            ? shuffle(target.confusables.filter(ch => ch && ch !== target.char)).slice(0, 2)
+            : [];
+          const otherPool = shuffle(
+            allChars.map(o => o.char).filter(ch => ch !== target.char && !confusables.includes(ch))
+          );
+          const distractors = confusables.concat(otherPool).slice(0, 3);
           const choices = shuffle([
             { text: target.char, isAnswer: true },
-            ...others.map(o => ({ text: o.char, isAnswer: false }))
+            ...distractors.map(ch => ({ text: ch, isAnswer: false }))
           ]);
           return {
             lang: 'zh',
@@ -3210,17 +3403,25 @@
             itemId: target.id,
             answerText: target.char,
             choices,
+            hasConfusables: confusables.length > 0,
             speakText: `请拍一拍，${target.char}`
           };
         }
       }
 
-      /* subMode === 'build': 拼词语（跨语境填空） */
+      /* subMode === 'build': 拼词语（跨语境填空；进阶模式混入 1 个形近易混字） */
       const puzzle = target.fill[Math.floor(Math.random() * target.fill.length)];
-      const others = shuffle(allChars.filter(c => c.char !== puzzle.answer)).slice(0, 2);
+      const hard = isHardMode();
+      const confusableOne = hard && Array.isArray(target.confusables)
+        ? shuffle(target.confusables.filter(ch => ch && ch !== puzzle.answer)).slice(0, 1)
+        : [];
+      const otherChars = shuffle(
+        allChars.map(o => o.char).filter(ch => ch !== puzzle.answer && !confusableOne.includes(ch))
+      );
+      const distractors = confusableOne.concat(otherChars).slice(0, 2);
       const choices = shuffle([
         { char: puzzle.answer, isAnswer: true },
-        ...others.map(o => ({ char: o.char, isAnswer: false }))
+        ...distractors.map(ch => ({ char: ch, isAnswer: false }))
       ]);
       const fullWord = `${puzzle.before}${puzzle.answer}${puzzle.after}`;
 
@@ -3419,8 +3620,10 @@
           : '点一下大积木按钮出发，开启清晰朗读与积木音效！<br/>每闯 5 关建好一座像素积木并解锁宝箱。';
       }
 
-      /* Compact Parent Status Badges */
+      /* Compact Parent Status Badges + 1-Tap Museum Shortcut */
       const badges = document.getElementById('statusBadges');
+      const unlockedCnt = Array.isArray(store.unlockedBuilds) ? store.unlockedBuilds.length : 0;
+      const museumChip = `<button type="button" class="museum-mini-trigger" data-open-museum="1">🏛️ ${unlockedCnt}/${VOXEL_BUILDS.length}</button>`;
       if (lang === 'zh') {
         const list = [];
         if (isHardMode()) list.push('<span class="status-pill pro">进阶</span>');
@@ -3432,6 +3635,7 @@
             ? '<span class="status-pill">词语</span>'
             : '<span class="status-pill">单字</span>');
         }
+        list.push(museumChip);
         badges.innerHTML = list.join('');
       } else {
         const list = [];
@@ -3442,8 +3646,14 @@
         if (store.prefs.enShowZh) {
           list.push('<span class="status-pill">释义</span>');
         }
+        list.push(museumChip);
         badges.innerHTML = list.join('');
       }
+    }
+
+    function getStyleLabel(style, lang) {
+      if (lang === 'zh') return style === 'lego' ? '🧱 乐高版' : '🟩 方块版';
+      return style === 'lego' ? '🧱 Lego 3D' : '🟩 Block 3D';
     }
 
     function renderProgressAndTower() {
@@ -3479,16 +3689,22 @@
       }
 
       const build = getBuildById(session.buildId);
+      const lang = store.prefs.lang;
       document.getElementById('towerTitle').textContent =
-        store.prefs.lang === 'zh' ? build.zhName : build.enName;
+        lang === 'zh' ? build.zhName : build.enName;
+      const tagEl = document.getElementById('towerStyleTag');
+      if (tagEl) {
+        tagEl.textContent = getStyleLabel(build.style, lang);
+        tagEl.className = `style-tag ${build.style}`;
+      }
       document.getElementById('towerSvgWrap').innerHTML =
         renderVoxelBuildSvg(session.buildId, session.roundIndex, totalBlocks);
       const unlockedCount = Array.isArray(store.unlockedBuilds) ? store.unlockedBuilds.length : 0;
       const metaEl = document.getElementById('towerMeta');
       if (metaEl) {
-        metaEl.textContent = store.prefs.lang === 'zh'
-          ? `积木图鉴 ${unlockedCount}/${VOXEL_BUILDS.length}`
-          : `Collection ${unlockedCount}/${VOXEL_BUILDS.length}`;
+        metaEl.textContent = lang === 'zh'
+          ? `🏛️ 积木博物馆 ${unlockedCount}/${VOXEL_BUILDS.length}`
+          : `🏛️ Museum ${unlockedCount}/${VOXEL_BUILDS.length}`;
       }
     }
 
@@ -3731,6 +3947,28 @@
       setTimeout(() => star.remove(), 700);
     }
 
+    function recordMasteryResult(q, hadMistake) {
+      if (!q || !q.itemId) return;
+      if (!store.masteryStats || typeof store.masteryStats !== 'object') store.masteryStats = {};
+      const st = store.masteryStats[q.itemId] || { streak: 0, cleanProofHits: 0, graduated: false };
+      if (hadMistake) {
+        st.streak = 0;
+      } else {
+        st.streak = (st.streak || 0) + 1;
+        /* 脱色纯黑模式（中文）或纯词/故事/拼词（英文）计为独立迁移证据 */
+        const isCleanProof = q.lang === 'zh'
+          ? !store.prefs.redHint
+          : (!store.prefs.enImageMode || q.kind === 'en_story' || q.kind === 'en_letter');
+        if (isCleanProof) st.cleanProofHits = (st.cleanProofHits || 0) + 1;
+        if (st.streak >= 3 && st.cleanProofHits >= 1 && !st.graduated) {
+          st.graduated = true;
+          st.graduatedAt = formatTimestamp(new Date());
+        }
+      }
+      store.masteryStats[q.itemId] = st;
+      saveStore();
+    }
+
     function applyWrongFeedback(btnEl) {
       btnEl.classList.remove('is-wrong');
       void btnEl.offsetWidth;
@@ -3739,6 +3977,7 @@
 
       session.wrongStreak += 1;
       recordMistake(session.currentQ.itemId);
+      recordMasteryResult(session.currentQ, true);
 
       if (isHardMode()) {
         session.lives = Math.max(0, session.lives - 1);
@@ -3816,6 +4055,9 @@
     function completeCurrentRound(sourceEl, celebrationSpeech) {
       session.locked = true;
       reduceMistake(session.currentQ.itemId);
+      if (session.wrongStreak === 0) {
+        recordMasteryResult(session.currentQ, false);
+      }
 
       const hard = isHardMode();
       const totalBlocks = getTargetBlocks();
@@ -3991,6 +4233,8 @@
       const build = getBuildById(session.buildId);
       if (!store.unlockedBuilds.includes(build.id)) {
         store.unlockedBuilds.push(build.id);
+        if (!store.unlockedDates || typeof store.unlockedDates !== 'object') store.unlockedDates = {};
+        store.unlockedDates[build.id] = formatTimestamp(new Date()).slice(0, 5);
         saveStore();
       }
       const threshold = getStarsPerCoin();
@@ -3998,10 +4242,11 @@
       document.getElementById('celebrateBuildBox').innerHTML = renderVoxelBuildSvg(session.buildId, totalBlocks, totalBlocks);
       document.getElementById('celebrateStarsRow').textContent = hard ? '🏆 ★ × 10 🏆' : '★★★★★';
 
+      const styleLabel = getStyleLabel(build.style, lang);
       if (lang === 'zh') {
         document.getElementById('celebrateTitle').textContent = hard
-          ? `进阶通关！${build.zhName}拼好啦！`
-          : `${build.zhName}拼好啦！`;
+          ? `进阶通关！${build.zhName}（${styleLabel}）`
+          : `${build.zhName}（${styleLabel}）拼好啦！`;
         const extra = store.stars >= threshold
           ? `现在有 ${store.stars} 颗星，快去宝箱换 1 枚奖励金币吧！`
           : `再攒 ${threshold - store.stars} 颗星就能换 1 枚实体奖励金币！`;
@@ -4010,10 +4255,11 @@
           : `本轮集齐 5 颗星星！${extra}`;
         document.getElementById('btnCelebrateChest').textContent = '🎁 打开宝箱';
         document.getElementById('btnNextRound').textContent = '再玩一轮 ▶';
+        document.getElementById('btnCelebrateMuseum').textContent = `🏛️ 去积木博物馆看看（已收集 ${store.unlockedBuilds.length}/${VOXEL_BUILDS.length}）`;
       } else {
         document.getElementById('celebrateTitle').textContent = hard
-          ? `Pro Win! ${build.enName} Built!`
-          : `${build.enName} Built!`;
+          ? `Pro Win! ${build.enName} (${styleLabel})`
+          : `${build.enName} (${styleLabel}) Built!`;
         const extra = store.stars >= threshold
           ? `You have ${store.stars} stars — ready for a Gold Coin!`
           : `${threshold - store.stars} more stars for a real Gold Coin!`;
@@ -4022,6 +4268,7 @@
           : `Awesome! +5 Stars earned! ${extra}`;
         document.getElementById('btnCelebrateChest').textContent = '🎁 Chest';
         document.getElementById('btnNextRound').textContent = 'Play Again ▶';
+        document.getElementById('btnCelebrateMuseum').textContent = `🏛️ Open Museum (${store.unlockedBuilds.length}/${VOXEL_BUILDS.length})`;
       }
 
       SoundFX.fanfare();
@@ -4039,27 +4286,73 @@
     }
 
     /* =========================================================================
-       12. PARENT SETTINGS DRAWER
+       12. PARENT SETTINGS DRAWER + MASTERY GRADUATION RADAR
        ========================================================================= */
+    function getMasteryRadar(lang) {
+      const items = lang === 'zh' ? GAME_DATA.zh.chars : GAME_DATA.en.words;
+      const stats = store.masteryStats || {};
+      const ready = [];
+      const near = [];
+      let syncedMastered = 0;
+
+      for (const item of items) {
+        if (item.mastered) {
+          syncedMastered += 1;
+          continue;
+        }
+        const st = stats[item.id];
+        const label = lang === 'zh' ? item.char : item.word;
+        if (st && st.graduated) {
+          ready.push({ id: item.id, label });
+        } else if (st && st.streak >= 2) {
+          near.push({ id: item.id, label, streak: st.streak });
+        }
+      }
+      return { ready, near: near.slice(0, 5), syncedMastered };
+    }
+
     function renderParentSettings() {
       const lang = store.prefs.lang;
       const body = document.getElementById('settingsBody');
       document.getElementById('settingsTitle').textContent = lang === 'zh' ? '⚙️ 家长设置' : '⚙️ Parent Settings';
 
-      const meta = GAME_DATA.notionSyncMeta || { updatedAt: '2026-12-27', source: '内置快照' };
+      const meta = GAME_DATA.notionSyncMeta || { updatedAt: '2026-12-27', source: '内置学习进度快照' };
       const zhLearned = GAME_DATA.zh.chars.filter(c => c.learned).length;
       const enLearned = GAME_DATA.en.words.filter(w => w.learned).length;
+      const radar = getMasteryRadar(lang);
 
       const difficultyRow = `
         <div class="setting-row">
           <div class="setting-info">
             <div class="setting-label">挑战难度</div>
-            <div class="setting-hint">轻松 5 块无限试；进阶 10 块仅 5 次失误机会，用完从头来</div>
+            <div class="setting-hint">轻松 5 块无限试；进阶 10 块仅 5 次失误机会并开启形近字干扰</div>
           </div>
           <div class="seg-toggle">
             <button class="seg-opt ${!isHardMode() ? 'active' : ''}" type="button" data-pref="difficulty" data-val="normal">轻松 5 块</button>
             <button class="seg-opt ${isHardMode() ? 'active' : ''}" type="button" data-pref="difficulty" data-val="hard">进阶 10 块</button>
           </div>
+        </div>
+      `;
+
+      const radarHtml = `
+        <div class="radar-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <span style="font-size:14px;font-weight:900;color:#14532d;">🎓 「已掌握」毕业雷达</span>
+            ${radar.ready.length
+              ? `<button id="btnCopyGraduated" type="button" class="parent-link-btn" style="background:#ffffff;color:#15803d;border-color:#86efac;">📋 复制建议清单</button>`
+              : ''}
+          </div>
+          <div style="font-size:12px;font-weight:700;color:#166534;">
+            ${lang === 'zh'
+              ? '标准：开启「纯黑挑战」脱色并连续 3 次零失误答对，即建议勾选「已掌握」'
+              : '标准：开启「纯词进阶」或故事/拼词连续 3 次零失误答对，即建议勾选「已掌握」'}
+          </div>
+          ${radar.ready.length
+            ? `<div class="radar-chips">${radar.ready.map(x => `<span class="radar-chip">🎓 ${x.label}</span>`).join('')}</div>`
+            : `<div style="font-size:12px;font-weight:700;color:#4d7c0f;">暂无新增待毕业项${radar.syncedMastered ? `（已同步掌握 ${radar.syncedMastered} 项）` : '，快试试纯黑 / 纯词模式吧！'}</div>`}
+          ${radar.near.length
+            ? `<div class="radar-chips">${radar.near.map(x => `<span class="radar-chip near">快达标：${x.label} (${x.streak}/3)</span>`).join('')}</div>`
+            : ''}
         </div>
       `;
 
@@ -4085,11 +4378,13 @@
               <button class="seg-opt ${store.prefs.zhWordMode ? 'active' : ''}" type="button" data-pref="zhWordMode" data-val="true">词语迁移</button>
             </div>
           </div>
+        ` + radarHtml + `
           <div class="setting-row">
             <div class="setting-info">
               <div class="setting-label">已学习同步状态</div>
               <div class="setting-hint">${meta.source}（${meta.updatedAt}）· 已学 ${zhLearned} 字</div>
             </div>
+            <button type="button" class="parent-link-btn" data-open-museum="1">🏛️ 积木博物馆</button>
           </div>
         `;
       } else {
@@ -4114,14 +4409,90 @@
               <button class="seg-opt ${store.prefs.enShowZh ? 'active' : ''}" type="button" data-pref="enShowZh" data-val="true">开启</button>
             </div>
           </div>
+        ` + radarHtml + `
           <div class="setting-row">
             <div class="setting-info">
               <div class="setting-label">已学习同步状态</div>
               <div class="setting-hint">${meta.source}（${meta.updatedAt}）· 已学 ${enLearned} 词</div>
             </div>
+            <button type="button" class="parent-link-btn" data-open-museum="1">🏛️ Museum</button>
           </div>
         `;
       }
+    }
+
+    /* =========================================================================
+       12B. 42-MODEL INTERACTIVE BRICK MUSEUM (21 Themes × Lego / Block 3D)
+       ========================================================================= */
+    let museumFilter = 'all';
+    let museumSpotId = null;
+
+    function openMuseumModal(focusBuildId = null) {
+      museumSpotId = focusBuildId && store.unlockedBuilds.includes(focusBuildId) ? focusBuildId : null;
+      renderMuseumModal();
+      document.getElementById('museumOverlay').classList.add('open');
+    }
+
+    function renderMuseumModal() {
+      const lang = store.prefs.lang;
+      const unlockedSet = new Set(store.unlockedBuilds || []);
+      const totalUnlocked = unlockedSet.size;
+      const legoUnlocked = VOXEL_BUILDS.filter(b => b.style === 'lego' && unlockedSet.has(b.id)).length;
+      const mcUnlocked = VOXEL_BUILDS.filter(b => b.style === 'mc' && unlockedSet.has(b.id)).length;
+
+      document.getElementById('museumTitle').textContent = lang === 'zh'
+        ? `🏛️ 积木博物馆（${totalUnlocked}/${VOXEL_BUILDS.length}）`
+        : `🏛️ Brick Museum (${totalUnlocked}/${VOXEL_BUILDS.length})`;
+
+      const tabs = lang === 'zh'
+        ? [
+            { id: 'all', label: `全部 ${totalUnlocked}/42` },
+            { id: 'lego', label: `🧱 乐高款 ${legoUnlocked}/21` },
+            { id: 'mc', label: `🟩 方块款 ${mcUnlocked}/21` }
+          ]
+        : [
+            { id: 'all', label: `All ${totalUnlocked}/42` },
+            { id: 'lego', label: `🧱 Lego ${legoUnlocked}/21` },
+            { id: 'mc', label: `🟩 Block ${mcUnlocked}/21` }
+          ];
+      document.getElementById('museumTabs').innerHTML = tabs.map(t => `
+        <button class="museum-tab ${museumFilter === t.id ? 'active' : ''}" type="button" data-mfilter="${t.id}">
+          ${t.label}
+        </button>
+      `).join('');
+
+      /* Spotlight Banner */
+      const spotEl = document.getElementById('museumSpotlight');
+      if (museumSpotId && unlockedSet.has(museumSpotId)) {
+        const b = getBuildById(museumSpotId);
+        spotEl.classList.add('show');
+        document.getElementById('museumSpotSvg').innerHTML = renderVoxelBuildSvg(b.id, 5, 5);
+        document.getElementById('museumSpotName').textContent = lang === 'zh' ? b.zhName : b.enName;
+        const tag = document.getElementById('museumSpotTag');
+        tag.textContent = getStyleLabel(b.style, lang);
+        tag.className = `style-tag ${b.style}`;
+        const dt = (store.unlockedDates && store.unlockedDates[b.id]) || '';
+        document.getElementById('museumSpotDate').textContent = lang === 'zh'
+          ? (dt ? `解锁日期：${dt} · 点右侧听专属音效！` : '已收录进博物馆 · 点右侧听专属音效！')
+          : (dt ? `Built on ${dt} · Tap for sound!` : 'Collected! Tap for sound!');
+        document.getElementById('btnMuseumPlaySfx').textContent = lang === 'zh' ? '🔊 彩蛋' : '🔊 Sound';
+      } else {
+        spotEl.classList.remove('show');
+      }
+
+      const list = VOXEL_BUILDS.filter(b => museumFilter === 'all' || b.style === museumFilter);
+      document.getElementById('museumGrid').innerHTML = list.map(b => {
+        const unlocked = unlockedSet.has(b.id);
+        const name = lang === 'zh' ? b.zhName : b.enName;
+        const styleTag = getStyleLabel(b.style, lang);
+        return `
+          <button class="museum-cell ${unlocked ? '' : 'locked'}" type="button" data-mbuild="${b.id}">
+            <div class="museum-cell-svg">${renderVoxelBuildSvg(b.id, unlocked ? 5 : 0, 5)}</div>
+            <div class="museum-cell-name">${unlocked ? name : '？？？'}</div>
+            <span class="style-tag ${b.style}" style="font-size:9px;padding:1px 5px;">${styleTag}</span>
+          </button>
+        `;
+      }).join('');
     }
 
     /* =========================================================================
@@ -4380,6 +4751,27 @@
         }
       });
       document.getElementById('settingsBody').addEventListener('click', (e) => {
+        if (e.target.closest('[data-open-museum]')) {
+          SoundFX.click();
+          document.getElementById('settingsOverlay').classList.remove('open');
+          openMuseumModal();
+          return;
+        }
+        const copyBtn = e.target.closest('#btnCopyGraduated');
+        if (copyBtn) {
+          SoundFX.click();
+          const radar = getMasteryRadar(store.prefs.lang);
+          const text = radar.ready.map(x => x.label).join('、');
+          try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(text);
+            }
+          } catch (err) {}
+          copyBtn.textContent = '✅ 已复制';
+          setTimeout(() => { copyBtn.textContent = '📋 复制建议清单'; }, 1500);
+          return;
+        }
+
         const btn = e.target.closest('[data-pref]');
         if (!btn) return;
         SoundFX.click();
@@ -4404,6 +4796,68 @@
         } else {
           renderQuestion();
         }
+      });
+
+      /* 42-Model Museum Open & Interactive Controls */
+      document.getElementById('voxelTowerCard').addEventListener('click', () => {
+        SoundFX.click();
+        openMuseumModal();
+      });
+      document.getElementById('statusBadges').addEventListener('click', (e) => {
+        if (e.target.closest('[data-open-museum]')) {
+          SoundFX.click();
+          openMuseumModal();
+        }
+      });
+      document.getElementById('btnCelebrateMuseum').addEventListener('click', () => {
+        SoundFX.click();
+        const justBuilt = session.buildId;
+        session.roundIndex = 0;
+        session.lives = getMaxMistakes();
+        session.usedIds.clear();
+        session.buildId = pickNextBuildId(session.buildId);
+        document.getElementById('celebrateOverlay').classList.remove('open');
+        nextQuestion(false);
+        openMuseumModal(justBuilt);
+      });
+      document.getElementById('btnCloseMuseum').addEventListener('click', () => {
+        SoundFX.click();
+        document.getElementById('museumOverlay').classList.remove('open');
+      });
+      document.getElementById('museumOverlay').addEventListener('click', (e) => {
+        if (e.target === e.currentTarget) {
+          document.getElementById('museumOverlay').classList.remove('open');
+        }
+      });
+      document.getElementById('museumTabs').addEventListener('click', (e) => {
+        const tab = e.target.closest('[data-mfilter]');
+        if (!tab) return;
+        SoundFX.click();
+        museumFilter = tab.getAttribute('data-mfilter');
+        renderMuseumModal();
+      });
+      document.getElementById('museumGrid').addEventListener('click', (e) => {
+        const cell = e.target.closest('[data-mbuild]');
+        if (!cell) return;
+        const id = cell.getAttribute('data-mbuild');
+        if (!(store.unlockedBuilds || []).includes(id)) {
+          SoundFX.wrong();
+          return;
+        }
+        museumSpotId = id;
+        const b = getBuildById(id);
+        SoundFX.playThemeSfx(b.themeId);
+        renderMuseumModal();
+        const lang = store.prefs.lang;
+        const spoken = lang === 'zh'
+          ? `${b.style === 'lego' ? '乐高版' : '方块版'}，${b.zhName.replace(/^[^\u4e00-\u9fff]+/, '')}`
+          : `${b.style === 'lego' ? 'Lego' : 'Blocky'} ${b.enName.replace(/^[^a-zA-Z]+/, '')}`;
+        SpeechFX.speak(spoken, lang);
+      });
+      document.getElementById('btnMuseumPlaySfx').addEventListener('click', () => {
+        if (!museumSpotId) return;
+        const b = getBuildById(museumSpotId);
+        SoundFX.playThemeSfx(b.themeId);
       });
 
       /* Star Treasure Chest Modal */
