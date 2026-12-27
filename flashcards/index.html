@@ -670,6 +670,12 @@
       color: #c2410c;
       border-color: #fdba74;
     }
+    .status-pill.sandbox {
+      background: #f3e8ff;
+      color: #6b21a8;
+      border-color: #c084fc;
+      cursor: pointer;
+    }
 
     /* ---------- Active Game Arena Visibility Matrix ---------- */
     body:not([data-game="build"]) .progress-bar-row,
@@ -973,6 +979,216 @@
 
     .battle-arena.shake-ult {
       animation: ultShake 0.48s ease;
+    }
+    .battle-arena.ult-dim::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 55% 52%, rgba(254, 240, 138, 0.12), rgba(15, 23, 42, 0.42));
+      pointer-events: none;
+      z-index: 4;
+      animation: ultDimFlash 1.25s ease forwards;
+    }
+
+    /* Visual FX Overlay Layer shared across Battle, Race, and Mine */
+    .arena-fx-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 6;
+      overflow: hidden;
+    }
+    .arena-fx-layer svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Damage / Boost Numeric Pop */
+    .fx-num-pop {
+      position: absolute;
+      top: 50%;
+      font-weight: 900;
+      line-height: 1;
+      pointer-events: none;
+      text-shadow: 0 2px 0 #ffffff, 0 -2px 0 #ffffff, 2px 0 0 #ffffff, -2px 0 0 #ffffff, 0 4px 10px rgba(0,0,0,0.28);
+      animation: numPopUp 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .fx-num-pop.t1 { right: 16%; font-size: 22px; color: #ea580c; }
+    .fx-num-pop.t2 { right: 14%; font-size: 26px; color: #2563eb; }
+    .fx-num-pop.t3 { right: 10%; font-size: 34px; color: #dc2626; animation-duration: 1.25s; }
+    .fx-num-pop.hurt { left: 15%; font-size: 22px; color: #e11d48; }
+    .fx-num-pop.boost { right: 20%; font-size: 22px; color: #f59e0b; }
+    .fx-num-pop.nitro { right: 16%; font-size: 28px; color: #ef4444; }
+
+    /* Pure-Visual Energy Crystal Gauge (replaces text pills in Battle!) */
+    .crystal-meter {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 10px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.78);
+      border: 1.5px solid #fed7aa;
+      box-shadow: inset 0 2px 4px rgba(15, 23, 42, 0.06);
+    }
+    .crystal-pip {
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+      transform: rotate(45deg) scale(0.86);
+      background: #e2e8f0;
+      border: 2px solid #cbd5e1;
+      position: relative;
+      transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .crystal-pip::after {
+      content: "";
+      position: absolute;
+      inset: 3px;
+      border-radius: 2px;
+      background: rgba(255, 255, 255, 0.55);
+      opacity: 0;
+    }
+    .crystal-pip.lit-1 {
+      background: linear-gradient(135deg, #fde047, #f59e0b);
+      border-color: #b45309;
+      transform: rotate(45deg) scale(1);
+      box-shadow: 0 0 8px rgba(245, 158, 11, 0.55);
+    }
+    .crystal-pip.lit-1::after { opacity: 1; }
+    .crystal-pip.lit-2 {
+      background: linear-gradient(135deg, #38bdf8, #2563eb);
+      border-color: #1d4ed8;
+      transform: rotate(45deg) scale(1.06);
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.7);
+    }
+    .crystal-pip.lit-2::after { opacity: 1; }
+    .crystal-pip.ready-ult {
+      background: linear-gradient(135deg, #fde047, #f97316, #ef4444);
+      border-color: #b91c1c;
+      transform: rotate(45deg) scale(1.12);
+      box-shadow: 0 0 12px rgba(239, 68, 68, 0.75);
+      animation: crystalPulse 1.1s ease-in-out infinite;
+    }
+    .crystal-pip.ready-ult::after { opacity: 1; }
+
+    /* Visual Nitro Flame Gauge (replaces text nitro pill in Race!) */
+    .nitro-flame-meter {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: #f1f5f9;
+      border: 1.5px solid #cbd5e1;
+      transition: all 0.2s ease;
+    }
+    .nitro-flame-meter.ready {
+      background: linear-gradient(90deg, #fff7ed, #fee2e2);
+      border-color: #f97316;
+      box-shadow: 0 0 8px rgba(249, 115, 22, 0.35);
+    }
+    .nitro-pip {
+      font-size: 13px;
+      line-height: 1;
+      opacity: 0.25;
+      filter: grayscale(1);
+      transform: scale(0.85);
+      transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .nitro-pip.lit {
+      opacity: 1;
+      filter: none;
+      transform: scale(1.1);
+    }
+
+    /* Fighter Action Animations */
+    .hero-svg-box.ult-ready {
+      filter: drop-shadow(0 0 7px rgba(245, 158, 11, 0.75));
+    }
+    .hero-svg-box.lunge-1 { animation: heroDash1 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
+    .hero-svg-box.lunge-2 { animation: heroJump2 0.72s cubic-bezier(0.22, 1, 0.36, 1); }
+    .hero-svg-box.lunge-3 { animation: heroUlt3 1.15s cubic-bezier(0.22, 1, 0.36, 1); }
+    .hero-svg-box.hurt { animation: springShake 0.45s ease; }
+    .monster-svg-box.lunge { animation: monsterLunge 0.42s ease; }
+    .monster-svg-box.hurt { animation: monsterHit 0.44s ease; }
+    .monster-svg-box.hurt-double { animation: monsterHitDouble 0.66s ease; }
+    .monster-svg-box.hurt-ult { animation: monsterHitUlt 0.95s ease; }
+    .monster-svg-box.ko-poof { animation: monsterKoPoof 0.6s cubic-bezier(0.4, 0, 1, 1) forwards; }
+
+    /* SVG Stroke & Beam Keyframes */
+    .fx-slash-arc {
+      stroke-dasharray: 180;
+      stroke-dashoffset: 180;
+      animation: drawSlash 0.42s cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
+    }
+    .fx-bolt-path {
+      stroke-dasharray: 220;
+      stroke-dashoffset: 220;
+      animation: drawBolt 0.52s ease-out forwards;
+    }
+    .fx-ult-beam {
+      transform-origin: 18% 50%;
+      animation: blastUltBeam 1.1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .fx-charge-ring {
+      transform-origin: 20% 50%;
+      animation: chargeRingPop 0.35s ease-out forwards;
+    }
+    .fx-fireball {
+      animation: flyFireball 0.58s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    }
+    .fx-spark {
+      animation: sparkBurst 0.58s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .fx-speed-line {
+      animation: streakLeft 0.55s linear forwards;
+    }
+    .fx-nitro-jet {
+      transform-origin: right center;
+      animation: jetFlare 0.72s ease-out forwards;
+    }
+    .fx-mud-drop {
+      animation: mudSplash 0.6s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+    }
+    .fx-pick-swing {
+      transform-origin: 65% 78%;
+      animation: pickaxeChop 0.56s cubic-bezier(0.25, 0.9, 0.35, 1) forwards;
+    }
+    .fx-pick-rebound {
+      transform-origin: 65% 78%;
+      animation: pickaxeBounce 0.52s ease-out forwards;
+    }
+    .fx-rock-chip {
+      animation: rockFly 0.62s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .fx-vault-rays {
+      transform-origin: 84% 50%;
+      animation: vaultGlow 1.1s ease-out forwards;
+    }
+    .fx-meteor {
+      animation: meteorDrop 0.92s cubic-bezier(0.32, 0, 0.85, 0.35) forwards;
+    }
+    .fx-shockwave {
+      transform-origin: 82% 58%;
+      animation: shockRing 0.85s ease-out forwards;
+    }
+    .fx-sky-bolt {
+      stroke-dasharray: 160;
+      stroke-dashoffset: 160;
+      animation: skyBoltStrike 0.82s ease-out forwards;
+    }
+    .fx-dragon-wave {
+      transform-origin: 18% 50%;
+      animation: dragonBreath 1.08s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .fx-tornado {
+      animation: tornadoSweep 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .fx-hammer {
+      transform-origin: 68% 72%;
+      animation: megaHammerSmash 0.96s cubic-bezier(0.22, 0.9, 0.35, 1) forwards;
     }
 
     .battle-header {
@@ -2466,6 +2682,165 @@
       70% { transform: translate(-25%, -50%) rotate(16deg) scale(0.95); }
       100% { transform: translate(-25%, -50%) rotate(0deg); }
     }
+    @keyframes ultDimFlash {
+      0% { opacity: 0; }
+      18% { opacity: 1; }
+      78% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+    @keyframes crystalPulse {
+      0%, 100% { transform: rotate(45deg) scale(1.06); }
+      50% { transform: rotate(45deg) scale(1.18); }
+    }
+    @keyframes heroDash1 {
+      0% { transform: translateX(0) scale(1); }
+      38% { transform: translateX(36px) scale(1.12) rotate(8deg); }
+      100% { transform: translateX(0) scale(1); }
+    }
+    @keyframes heroJump2 {
+      0% { transform: translate(0, 0) scale(1); }
+      30% { transform: translate(22px, -12px) scale(1.14) rotate(6deg); }
+      58% { transform: translate(34px, -4px) scale(1.12) rotate(-6deg); }
+      100% { transform: translate(0, 0) scale(1); }
+    }
+    @keyframes heroUlt3 {
+      0% { transform: translateX(0) scale(1); }
+      20% { transform: translateX(-6px) scale(1.16) rotate(-5deg); }
+      45% { transform: translateX(18px) scale(1.2) rotate(4deg); }
+      80% { transform: translateX(12px) scale(1.12); }
+      100% { transform: translateX(0) scale(1); }
+    }
+    @keyframes monsterHitDouble {
+      0%, 100% { transform: translateX(0) scale(1); filter: brightness(1); }
+      20% { transform: translateX(9px) scale(0.92); filter: brightness(1.8) hue-rotate(15deg); }
+      42% { transform: translateX(-4px) scale(1.03); filter: brightness(1.1); }
+      64% { transform: translateX(11px) scale(0.89); filter: brightness(2) hue-rotate(-10deg); }
+    }
+    @keyframes monsterHitUlt {
+      0%, 100% { transform: translate(0, 0) scale(1); filter: brightness(1); }
+      18% { transform: translate(0, 0) scale(0.96); filter: brightness(1.2); }
+      38% { transform: translate(14px, -4px) scale(0.84) rotate(8deg); filter: brightness(2.3) saturate(1.6); }
+      58% { transform: translate(8px, 3px) scale(0.92) rotate(-6deg); filter: brightness(1.8); }
+      78% { transform: translate(12px, -2px) scale(0.88) rotate(5deg); filter: brightness(1.5); }
+    }
+    @keyframes monsterKoPoof {
+      0% { transform: scale(1) rotate(0deg); opacity: 1; filter: brightness(1.4); }
+      40% { transform: scale(1.15) rotate(160deg); opacity: 0.9; filter: brightness(2.2); }
+      100% { transform: scale(0.05) rotate(540deg); opacity: 0; }
+    }
+    @keyframes drawSlash {
+      0% { stroke-dashoffset: 180; opacity: 0.2; }
+      35% { stroke-dashoffset: 0; opacity: 1; }
+      100% { stroke-dashoffset: -120; opacity: 0; }
+    }
+    @keyframes drawBolt {
+      0% { stroke-dashoffset: 220; opacity: 0; }
+      28% { stroke-dashoffset: 0; opacity: 1; }
+      70% { stroke-dashoffset: 0; opacity: 1; }
+      100% { stroke-dashoffset: 0; opacity: 0; }
+    }
+    @keyframes chargeRingPop {
+      0% { transform: scale(0.2); opacity: 0.95; }
+      100% { transform: scale(1.55); opacity: 0; }
+    }
+    @keyframes blastUltBeam {
+      0% { transform: scaleX(0) scaleY(0.35); opacity: 0; }
+      18% { transform: scaleX(0.08) scaleY(0.5); opacity: 0.9; }
+      34% { transform: scaleX(1.06) scaleY(1.2); opacity: 1; }
+      76% { transform: scaleX(1.02) scaleY(0.95); opacity: 1; }
+      100% { transform: scaleX(1.05) scaleY(0.1); opacity: 0; }
+    }
+    @keyframes flyFireball {
+      0% { transform: translate(0, 0) scale(0.6); opacity: 0.4; }
+      20% { opacity: 1; }
+      82% { transform: translate(-155px, 4px) scale(1.15); opacity: 1; }
+      100% { transform: translate(-172px, 0) scale(1.5); opacity: 0; }
+    }
+    @keyframes sparkBurst {
+      0% { transform: translate(0, 0) scale(1); opacity: 1; }
+      100% { transform: translate(var(--tx, 18px), var(--ty, -18px)) scale(0.15) rotate(120deg); opacity: 0; }
+    }
+    @keyframes numPopUp {
+      0% { transform: translateY(8px) scale(0.45); opacity: 0; }
+      22% { transform: translateY(-16px) scale(1.22); opacity: 1; }
+      68% { transform: translateY(-24px) scale(1); opacity: 1; }
+      100% { transform: translateY(-38px) scale(0.85); opacity: 0; }
+    }
+    @keyframes streakLeft {
+      0% { transform: translateX(40px); opacity: 0; }
+      25% { opacity: 0.95; }
+      100% { transform: translateX(-180px); opacity: 0; }
+    }
+    @keyframes jetFlare {
+      0% { transform: scaleX(0.2) scaleY(0.5); opacity: 0; }
+      25% { transform: scaleX(1.25) scaleY(1.15); opacity: 1; }
+      75% { transform: scaleX(0.95) scaleY(0.9); opacity: 0.9; }
+      100% { transform: scaleX(0.3) scaleY(0.4); opacity: 0; }
+    }
+    @keyframes mudSplash {
+      0% { transform: translate(0, 0) scale(0.5); opacity: 1; }
+      100% { transform: translate(var(--tx, -14px), var(--ty, -16px)) scale(0.3); opacity: 0; }
+    }
+    @keyframes pickaxeChop {
+      0% { transform: rotate(-68deg) translate(-8px, -12px); opacity: 0.2; }
+      24% { transform: rotate(-76deg) translate(-10px, -16px); opacity: 1; }
+      52% { transform: rotate(22deg) translate(4px, 6px); opacity: 1; }
+      72% { transform: rotate(10deg) translate(2px, 2px); opacity: 1; }
+      100% { transform: rotate(-20deg) translate(0, -4px); opacity: 0; }
+    }
+    @keyframes pickaxeBounce {
+      0% { transform: rotate(-55deg); opacity: 0.3; }
+      35% { transform: rotate(12deg); opacity: 1; }
+      58% { transform: rotate(-38deg) translate(-6px, -8px); opacity: 1; }
+      100% { transform: rotate(-25deg); opacity: 0; }
+    }
+    @keyframes rockFly {
+      0% { transform: translate(0, 0) scale(1) rotate(0deg); opacity: 1; }
+      100% { transform: translate(var(--tx, 20px), var(--ty, -22px)) scale(0.3) rotate(180deg); opacity: 0; }
+    }
+    @keyframes vaultGlow {
+      0% { transform: scale(0.2) rotate(0deg); opacity: 0; }
+      35% { transform: scale(1.18) rotate(32deg); opacity: 1; }
+      100% { transform: scale(1.5) rotate(85deg); opacity: 0; }
+    }
+    @keyframes meteorDrop {
+      0% { transform: translate(-75px, -85px) scale(0.55) rotate(-30deg); opacity: 0.2; }
+      48% { transform: translate(0, 0) scale(1.15) rotate(15deg); opacity: 1; }
+      72% { transform: translate(4px, 4px) scale(1.3) rotate(25deg); opacity: 0.9; }
+      100% { transform: translate(6px, 8px) scale(0.2) rotate(50deg); opacity: 0; }
+    }
+    @keyframes shockRing {
+      0% { transform: scale(0.2); opacity: 0; }
+      42% { transform: scale(0.4); opacity: 0.95; }
+      100% { transform: scale(1.85); opacity: 0; }
+    }
+    @keyframes skyBoltStrike {
+      0% { stroke-dashoffset: 160; opacity: 0; }
+      22% { stroke-dashoffset: 0; opacity: 1; }
+      48% { stroke-dashoffset: 0; opacity: 0.35; }
+      68% { stroke-dashoffset: 0; opacity: 1; }
+      100% { stroke-dashoffset: 0; opacity: 0; }
+    }
+    @keyframes dragonBreath {
+      0% { transform: scaleX(0.08) scaleY(0.45); opacity: 0; }
+      28% { transform: scaleX(1.06) scaleY(1.18); opacity: 1; }
+      75% { transform: scaleX(1.02) scaleY(0.95); opacity: 0.95; }
+      100% { transform: scaleX(1.1) scaleY(0.25); opacity: 0; }
+    }
+    @keyframes tornadoSweep {
+      0% { transform: translateX(-145px) scale(0.55) skewX(-12deg); opacity: 0; }
+      25% { opacity: 1; }
+      65% { transform: translateX(0px) scale(1.12) skewX(10deg); opacity: 1; }
+      85% { transform: translateX(10px) scale(1.2) skewX(-8deg); opacity: 0.9; }
+      100% { transform: translateX(16px) scale(0.4) skewX(0deg); opacity: 0; }
+    }
+    @keyframes megaHammerSmash {
+      0% { transform: rotate(-92deg) scale(0.65); opacity: 0; }
+      25% { transform: rotate(-98deg) scale(1.08); opacity: 1; }
+      52% { transform: rotate(14deg) scale(1.16); opacity: 1; }
+      68% { transform: rotate(2deg) scale(1.04); opacity: 1; }
+      100% { transform: rotate(-18deg) scale(0.85); opacity: 0; }
+    }
     @keyframes fxPopup {
       0% { opacity: 0; transform: translate(-50%, -20%) scale(0.6); }
       20% { opacity: 1; transform: translate(-50%, -55%) scale(1.12); }
@@ -2553,17 +2928,16 @@
               <div id="heroSvgWrap" class="hero-svg-box"></div>
             </div>
             <div class="battle-center-hud">
-              <div id="comboMeter" class="combo-meter">
-                <span id="comboPip1" class="combo-pip">⚔️ 普攻</span>
-                <span id="comboPip2" class="combo-pip">⚡ 小招</span>
-                <span id="comboPip3" class="combo-pip">🔥 大招</span>
+              <div id="comboMeter" class="crystal-meter" aria-label="能量晶石蓄力槽">
+                <span id="comboPip1" class="crystal-pip"></span>
+                <span id="comboPip2" class="crystal-pip"></span>
+                <span id="comboPip3" class="crystal-pip"></span>
               </div>
-              <div id="battleFooterHint" style="font-size:11px;font-weight:800;color:var(--ink-sub);">连对 3 题放大招！</div>
             </div>
             <div class="fighter-wrap">
               <button id="monsterSvgWrap" class="monster-svg-box" type="button" aria-label="查看怪兽图鉴"></button>
             </div>
-            <div id="battleFxBeam" class="battle-fx-beam"></div>
+            <div id="battleFxLayer" class="arena-fx-layer" aria-hidden="true"></div>
           </div>
           <div class="battle-footer-row">
             <div id="heroHeartsRow" class="hero-hearts-row" aria-label="勇者血量"></div>
@@ -2578,7 +2952,10 @@
               <span id="raceCarName" class="race-car-name">🏎️ 烈焰赛车</span>
               <span id="racePosText" class="monster-hp-text" style="color:#dc2626;">0/8</span>
             </div>
-            <span id="raceNitroBadge" class="nitro-badge">连对 2 题开氮气</span>
+            <div id="raceNitroMeter" class="nitro-flame-meter" aria-label="氮气蓄力指示">
+              <span id="nitroPip1" class="nitro-pip">🔥</span>
+              <span id="nitroPip2" class="nitro-pip">🔥</span>
+            </div>
           </div>
           <button id="raceShowcaseBtn" class="race-showcase" type="button" aria-label="打开赛车车库">
             <div id="raceShowcaseSvg" class="race-showcase-svg"></div>
@@ -2594,7 +2971,7 @@
               <div id="raceRivalPips" class="race-pips"></div>
               <div id="raceRivalToken" class="race-car-token" style="left:4%;"></div>
             </div>
-            <div id="raceFxBeam" class="battle-fx-beam"></div>
+            <div id="raceFxLayer" class="arena-fx-layer" aria-hidden="true"></div>
           </div>
           <div class="race-footer-row">
             <span id="raceRivalStatus">🔵 蓝车对手：0/8</span>
@@ -2613,7 +2990,7 @@
             <button id="mineVaultBtn" class="mine-vault-btn" type="button" aria-label="查看宝藏展馆">
               <span id="mineVaultIcon" style="font-size:22px;line-height:1;">🎁</span>
             </button>
-            <div id="mineFxBeam" class="battle-fx-beam"></div>
+            <div id="mineFxLayer" class="arena-fx-layer" aria-hidden="true"></div>
           </div>
           <div class="mine-footer-row">
             <div id="minePickaxeRow" class="pickaxe-row" aria-label="铁镐耐久度"></div>
@@ -2670,6 +3047,10 @@
       <div class="modal-head">
         <h2 id="chestTitle" class="modal-title">🎁 星星宝箱</h2>
         <button id="btnCloseChest" class="brick-btn modal-close" type="button" aria-label="关闭">✕</button>
+      </div>
+
+      <div id="chestSandboxNotice" style="display:none;background:#f3e8ff;border:2px solid #c084fc;border-radius:12px;padding:8px 10px;font-size:12px;font-weight:800;color:#6b21a8;text-align:center;">
+        🧪 当前为家长测试沙盒：不会计入毛裤的星星与博物馆，也不会写入 Notion
       </div>
 
       <div class="chest-stats">
@@ -2739,7 +3120,7 @@
         <h2 class="modal-title">🔒 家长验证</h2>
         <button id="btnCloseMathLock" class="brick-btn modal-close" type="button">✕</button>
       </div>
-      <p style="margin:0;font-size:14px;font-weight:700;color:var(--ink-sub);">防止小朋友误删流水，请家长点选正确答案以清空兑换记录：</p>
+      <p id="mathLockDesc" style="margin:0;font-size:14px;font-weight:700;color:var(--ink-sub);">防止小朋友误删数据，请家长点选正确答案以确认操作：</p>
       <div id="mathQuestionText" style="font-size:28px;font-weight:900;color:var(--ink-main);padding:4px 0;">6 + 3 = ?</div>
       <div id="mathChoices" class="math-choices"></div>
     </div>
@@ -2859,6 +3240,10 @@
       return `./assets/sprites/${spriteKey}.webp`;
     }
     const STORAGE_KEY = 'voxel_flashcard_arcade_v1';
+    const STORAGE_KEY_TEST = 'voxel_flashcard_arcade_test_v1';
+    const ACTIVE_PROFILE_KEY = 'voxel_flashcard_arcade_profile_v1';
+    /* One-time epoch marker: automatically clears pre-launch test scores once on first reload, then persists forever */
+    const CLEAR_TEST_EPOCH = '2026-12-27-clear-test-v1';
     const EXTERNAL_DATA_URL = './flashcards.json';
     const NOTION_PROGRESS_URL = './notion-learned.json';
 
@@ -3380,6 +3765,7 @@
        2. PERSISTENT STATE (try/catch wrapped localStorage)
        ========================================================================= */
     const DEFAULT_STORE = {
+      resetEpoch: CLEAR_TEST_EPOCH,
       stars: 0,
       coins: 0,
       logs: [],
@@ -3415,16 +3801,59 @@
       }
     };
 
+    function getActiveProfile() {
+      try {
+        const p = window.localStorage.getItem(ACTIVE_PROFILE_KEY);
+        return p === 'test' ? 'test' : 'kid';
+      } catch (e) {
+        return 'kid';
+      }
+    }
+
+    let activeProfile = getActiveProfile();
+
+    function isTestProfile() {
+      return activeProfile === 'test';
+    }
+
+    function getStorageKeyForProfile(profile = activeProfile) {
+      return profile === 'test' ? STORAGE_KEY_TEST : STORAGE_KEY;
+    }
+
     function migrateBuildId(id) {
       if (!id || typeof id !== 'string') return null;
       return id.includes('__') ? id : `${id}__lego`;
     }
 
-    function loadStore() {
+    function loadStore(profile = activeProfile) {
+      const storageKey = getStorageKeyForProfile(profile);
       try {
-        const raw = window.localStorage.getItem(STORAGE_KEY);
+        const raw = window.localStorage.getItem(storageKey);
         if (!raw) return structuredCloneFallback(DEFAULT_STORE);
         const parsed = JSON.parse(raw);
+        const mergedPrefs = Object.assign({}, DEFAULT_STORE.prefs, parsed.prefs || {});
+        if (!parsed.prefs || !parsed.prefs.gameType) {
+          mergedPrefs.gameType = (parsed.prefs && parsed.prefs.scene === 'battle') ? 'battle' : 'build';
+        }
+        if (!['build', 'battle', 'race', 'mine'].includes(mergedPrefs.gameType)) {
+          mergedPrefs.gameType = 'build';
+        }
+        if (!parsed.prefs || !parsed.prefs.arcadeV2Migrated) {
+          mergedPrefs.zhMode = 'mix';
+          mergedPrefs.enMode = 'mix';
+          mergedPrefs.arcadeV2Migrated = true;
+        }
+
+        /* One-time clean wipe of today's pre-launch test score on Kid profile (runs once, never again) */
+        if (profile === 'kid' && parsed.resetEpoch !== CLEAR_TEST_EPOCH) {
+          const fresh = structuredCloneFallback(DEFAULT_STORE);
+          fresh.resetEpoch = CLEAR_TEST_EPOCH;
+          fresh.prefs = mergedPrefs;
+          fresh.cachedNotionProgress = parsed.cachedNotionProgress || null;
+          window.localStorage.setItem(storageKey, JSON.stringify(fresh));
+          return fresh;
+        }
+
         const rawUnlocked = Array.isArray(parsed.unlockedBuilds) ? parsed.unlockedBuilds : [];
         const migratedUnlocked = Array.from(new Set(rawUnlocked.map(migrateBuildId).filter(Boolean)));
         const migratedHistory = {};
@@ -3434,20 +3863,8 @@
             if (mk) migratedHistory[mk] = v;
           });
         }
-        const mergedPrefs = Object.assign({}, DEFAULT_STORE.prefs, parsed.prefs || {});
-        if (!parsed.prefs || !parsed.prefs.gameType) {
-          mergedPrefs.gameType = (parsed.prefs && parsed.prefs.scene === 'battle') ? 'battle' : 'build';
-        }
-        if (!['build', 'battle', 'race', 'mine'].includes(mergedPrefs.gameType)) {
-          mergedPrefs.gameType = 'build';
-        }
-        /* One-time upgrade to default mixed questions when entering 4-Game Arcade */
-        if (!parsed.prefs || !parsed.prefs.arcadeV2Migrated) {
-          mergedPrefs.zhMode = 'mix';
-          mergedPrefs.enMode = 'mix';
-          mergedPrefs.arcadeV2Migrated = true;
-        }
         return {
+          resetEpoch: CLEAR_TEST_EPOCH,
           stars: typeof parsed.stars === 'number' && parsed.stars >= 0 ? Math.floor(parsed.stars) : 0,
           coins: typeof parsed.coins === 'number' && parsed.coins >= 0 ? Math.floor(parsed.coins) : 0,
           logs: Array.isArray(parsed.logs) ? parsed.logs.slice(0, 10) : [],
@@ -3475,10 +3892,70 @@
 
     function saveStore() {
       try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+        store.resetEpoch = CLEAR_TEST_EPOCH;
+        window.localStorage.setItem(getStorageKeyForProfile(activeProfile), JSON.stringify(store));
       } catch (e) {
         /* Ignore storage quota or private browsing errors gracefully */
       }
+    }
+
+    function switchProfile(targetProfile) {
+      const next = targetProfile === 'test' ? 'test' : 'kid';
+      if (next === activeProfile) return;
+      saveStore();
+      activeProfile = next;
+      try {
+        window.localStorage.setItem(ACTIVE_PROFILE_KEY, next);
+      } catch (e) {}
+      const loaded = loadStore(next);
+      Object.keys(store).forEach(k => delete store[k]);
+      Object.assign(store, loaded);
+      /* Keep current active game tab & language smoothly synced on switch */
+      session.roundIndex = 0;
+      session.lives = getMaxMistakes();
+      session.battle.monsterHp = BATTLE_CONFIG.monsterMaxHp;
+      session.battle.heroHp = BATTLE_CONFIG.heroMaxHp;
+      session.battle.combo = 0;
+      session.battle.qCount = 0;
+      session.race.heroPos = 0;
+      session.race.rivalPos = 0;
+      session.race.streak = 0;
+      session.race.qCount = 0;
+      session.mine.depth = 0;
+      session.mine.pickaxe = MINE_CONFIG.maxPickaxe;
+      session.mine.qCount = 0;
+      session.usedIds.clear();
+      renderShellChrome();
+      renderParentSettings();
+      nextQuestion(false);
+    }
+
+    function resetActiveProfileData() {
+      const preservedPrefs = structuredCloneFallback(store.prefs);
+      const preservedNotion = store.cachedNotionProgress || null;
+      const clean = structuredCloneFallback(DEFAULT_STORE);
+      clean.resetEpoch = CLEAR_TEST_EPOCH;
+      clean.prefs = preservedPrefs;
+      clean.cachedNotionProgress = preservedNotion;
+      Object.keys(store).forEach(k => delete store[k]);
+      Object.assign(store, clean);
+      saveStore();
+
+      session.roundIndex = 0;
+      session.lives = getMaxMistakes();
+      session.buildId = pickNextBuildId();
+      resetBattleWithNewMonster();
+      resetRaceWithNewCar();
+      resetMineWithNewGem();
+      session.usedIds.clear();
+
+      renderShellChrome();
+      renderProgressAndTower();
+      renderBattleArena();
+      renderRaceArena();
+      renderMineArena();
+      renderParentSettings();
+      renderChestModal(false);
     }
 
     function structuredCloneFallback(obj) {
@@ -3498,8 +3975,9 @@
         monsterId: 'creeper__mc',
         monsterHp: BATTLE_CONFIG.monsterMaxHp,
         heroHp: BATTLE_CONFIG.heroMaxHp,
-        combo: 0,               // 0..2 charge; 3rd hit triggers Ult (-3) & resets combo to 0
-        qCount: 0
+        combo: 0,               // 0..2 charge; 3rd hit triggers random Ult (-3) & resets combo to 0
+        qCount: 0,
+        lastUltId: null
       },
       race: {
         carId: 'f1-red',
@@ -3518,7 +3996,8 @@
       locked: false,            // prevent double taps during win/fail animation
       wrongStreak: 0,           // triggers helpful audio (+ hint in easy build mode) after 2 misses
       nextTimer: null,
-      mathAnswer: 9
+      mathAnswer: 9,
+      mathAction: 'clearLogs'   // 'clearLogs' | 'resetAll'
     };
 
     function getGameType() {
@@ -3636,11 +4115,35 @@
           tone(660, 0.08, 0.12, 'triangle', 0.16, 1100);
           tone(990, 0.16, 0.14, 'triangle', 0.15, 720);
         },
-        atkUlt() {
-          tone(330, 0.00, 0.12, 'sawtooth', 0.13, 660);
-          tone(523.25, 0.09, 0.13, 'sawtooth', 0.14, 1046.5);
-          tone(783.99, 0.18, 0.16, 'triangle', 0.18, 1318.5);
-          tone(1046.5, 0.28, 0.28, 'triangle', 0.19, 1568);
+        atkUlt(ultType = 'beam') {
+          if (ultType === 'meteor') {
+            tone(820, 0.00, 0.28, 'sawtooth', 0.11, 140);
+            tone(160, 0.24, 0.30, 'triangle', 0.20, 65);
+            tone(523.25, 0.34, 0.20, 'triangle', 0.15, 1046.5);
+          } else if (ultType === 'thunder') {
+            tone(1280, 0.00, 0.09, 'square', 0.10, 420);
+            tone(1520, 0.10, 0.10, 'square', 0.11, 360);
+            tone(1820, 0.20, 0.15, 'sawtooth', 0.12, 260);
+            tone(783.99, 0.30, 0.26, 'triangle', 0.17, 1318.5);
+          } else if (ultType === 'dragon') {
+            tone(220, 0.00, 0.22, 'sawtooth', 0.13, 520);
+            tone(340, 0.12, 0.24, 'sawtooth', 0.13, 880);
+            tone(880, 0.26, 0.28, 'triangle', 0.18, 1480);
+          } else if (ultType === 'tornado') {
+            tone(320, 0.00, 0.14, 'sine', 0.14, 720);
+            tone(720, 0.12, 0.14, 'sine', 0.14, 420);
+            tone(420, 0.24, 0.18, 'triangle', 0.16, 1180);
+            tone(1046.5, 0.36, 0.22, 'triangle', 0.17, 1568);
+          } else if (ultType === 'hammer') {
+            tone(620, 0.00, 0.14, 'triangle', 0.13, 280);
+            tone(140, 0.16, 0.26, 'sawtooth', 0.18, 70);
+            tone(987.77, 0.26, 0.28, 'sine', 0.18, 1318.5);
+          } else {
+            tone(330, 0.00, 0.12, 'sawtooth', 0.13, 660);
+            tone(523.25, 0.09, 0.13, 'sawtooth', 0.14, 1046.5);
+            tone(783.99, 0.18, 0.16, 'triangle', 0.18, 1318.5);
+            tone(1046.5, 0.28, 0.28, 'triangle', 0.19, 1568);
+          }
         },
         monsterHit() {
           tone(220, 0.00, 0.12, 'sawtooth', 0.12, 120);
@@ -5132,11 +5635,15 @@
         }
       }
 
-      /* Compact Parent Status Badges + 1-Tap 86-Item Museum Shortcut */
+      /* Compact Parent Status Badges + Sandbox Indicator + 1-Tap 86-Item Museum Shortcut */
       const badges = document.getElementById('statusBadges');
       const museumChip = `<button type="button" class="museum-mini-trigger" data-open-museum="1">🏛️ ${getTotalMuseumUnlocked()}/${getTotalMuseumItems()}</button>`;
+      const testBadge = isTestProfile()
+        ? `<button type="button" class="status-pill sandbox" data-open-settings="1">${lang === 'zh' ? '🧪 测试中' : '🧪 TEST'}</button>`
+        : '';
       if (lang === 'zh') {
         const list = [];
+        if (testBadge) list.push(testBadge);
         if (isHardMode()) list.push('<span class="status-pill pro">进阶</span>');
         list.push(store.prefs.redHint
           ? '<span class="status-pill hot">红字</span>'
@@ -5150,6 +5657,7 @@
         badges.innerHTML = list.join('');
       } else {
         const list = [];
+        if (testBadge) list.push(testBadge);
         if (isHardMode()) list.push('<span class="status-pill pro">PRO</span>');
         list.push(store.prefs.enImageMode
           ? '<span class="status-pill">图文</span>'
@@ -5256,27 +5764,21 @@
         `<div class="hp-seg ${i < b.monsterHp ? 'alive' : ''}"></div>`
       ).join('');
 
-      document.getElementById('heroSvgWrap').innerHTML = renderHeroSvg(monster.style, b.combo);
-      document.getElementById('monsterSvgWrap').innerHTML = renderMonsterSvg(monster.id, true);
+      const heroBox = document.getElementById('heroSvgWrap');
+      heroBox.innerHTML = renderHeroSvg(monster.style, b.combo);
+      heroBox.classList.toggle('ult-ready', b.combo >= 2);
+      const monBox = document.getElementById('monsterSvgWrap');
+      if (b.monsterHp > 0) monBox.classList.remove('ko-poof');
+      monBox.innerHTML = renderMonsterSvg(monster.id, true);
 
-      /* 3-Tier Combo Energy Pips (strictly zero English letters in Chinese mode!) */
+      /* Pure-Visual 3-Crystal Energy Charge Meter (Zero text!) */
       const p1 = document.getElementById('comboPip1');
       const p2 = document.getElementById('comboPip2');
       const p3 = document.getElementById('comboPip3');
-      p1.textContent = lang === 'zh' ? '⚔️ 普攻' : '⚔️ Hit';
-      p2.textContent = lang === 'zh' ? '⚡ 小招' : '⚡ Zap';
-      p3.textContent = lang === 'zh' ? '🔥 大招' : '🔥 Ult';
-      p1.className = 'combo-pip' + (b.combo >= 1 ? ' lit-1' : '');
-      p2.className = 'combo-pip' + (b.combo >= 2 ? ' lit-2' : '');
-      p3.className = 'combo-pip' + (b.combo >= 3 ? ' lit-3' : '');
-
-      const hintEl = document.getElementById('battleFooterHint');
-      if (lang === 'zh') {
-        hintEl.textContent = b.combo === 2 ? '下题答对就放 🔥 超级大招！'
-          : (b.combo === 1 ? '再对 1 题放 ⚡ 小招！' : '连对 3 题放大招！');
-      } else {
-        hintEl.textContent = b.combo === 2 ? 'Next hit unleashes 🔥 ULT!'
-          : (b.combo === 1 ? '1 more for ⚡ Power Zap!' : '3 in a row = 🔥 ULT!');
+      if (p1 && p2 && p3) {
+        p1.className = 'crystal-pip' + (b.combo >= 1 ? (b.combo >= 2 ? ' lit-2' : ' lit-1') : '');
+        p2.className = 'crystal-pip' + (b.combo >= 2 ? ' lit-2' : '');
+        p3.className = 'crystal-pip' + (b.combo >= 2 ? ' ready-ult' : '');
       }
 
       const heroHearts = document.getElementById('heroHeartsRow');
@@ -5291,35 +5793,196 @@
         : `Win +${BATTLE_CONFIG.winStars}★ · Full +${BATTLE_CONFIG.winStars + BATTLE_CONFIG.flawlessBonus}★`;
     }
 
-    function triggerBattleFx(type, label) {
+    function buildSparksSvg(cx, cy, colors, count = 6) {
+      let out = '';
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + 0.35;
+        const dist = 24 + (i % 3) * 14;
+        const tx = Math.round(Math.cos(angle) * dist);
+        const ty = Math.round(Math.sin(angle) * dist);
+        const sz = 6 + (i % 2) * 3;
+        const c = colors[i % colors.length];
+        out += `<rect class="fx-spark" x="${cx - sz / 2}" y="${cy - sz / 2}" width="${sz}" height="${sz}" rx="1.5" fill="${c}" style="--tx:${tx}px;--ty:${ty}px;"/>`;
+      }
+      return out;
+    }
+
+    const BATTLE_ULT_POOL = ['beam', 'meteor', 'thunder', 'dragon', 'tornado', 'hammer'];
+
+    function pickRandomUltType() {
+      const candidates = BATTLE_ULT_POOL.filter(id => id !== session.battle.lastUltId);
+      const chosen = candidates[Math.floor(Math.random() * candidates.length)] || 'beam';
+      session.battle.lastUltId = chosen;
+      return chosen;
+    }
+
+    function buildUltSvgMarkup(ultType) {
+      if (ultType === 'meteor') {
+        /* ☄️ 火山陨石天降 */
+        return `<svg viewBox="0 0 260 90" preserveAspectRatio="none">` +
+          `<circle class="fx-shockwave" cx="212" cy="52" r="24" fill="none" stroke="#f97316" stroke-width="6"/>` +
+          `<circle class="fx-shockwave" cx="212" cy="52" r="14" fill="#fde047" opacity="0.55"/>` +
+          `<g class="fx-meteor">` +
+            `<polygon points="205,40 162,4 182,4 218,32" fill="#f97316" opacity="0.72"/>` +
+            `<polygon points="206,40 174,10 186,10 214,34" fill="#fef08a" opacity="0.88"/>` +
+            `<rect x="192" y="28" width="32" height="32" rx="6" fill="#7c2d12" stroke="#431407" stroke-width="2.5"/>` +
+            `<rect x="198" y="34" width="14" height="12" rx="2" fill="#f97316"/>` +
+            `<rect x="206" y="44" width="12" height="10" rx="2" fill="#facc15"/>` +
+          `</g>` +
+          buildSparksSvg(212, 50, ['#ef4444', '#f97316', '#fde047', '#7c2d12', '#ffffff'], 10) +
+        `</svg>`;
+      }
+      if (ultType === 'thunder') {
+        /* ⛈️ 九天雷神风暴 */
+        return `<svg viewBox="0 0 260 90" preserveAspectRatio="none">` +
+          `<g opacity="0.92">` +
+            `<rect x="174" y="2" width="76" height="16" rx="8" fill="#334155"/>` +
+            `<rect x="188" y="0" width="46" height="14" rx="7" fill="#475569"/>` +
+          `</g>` +
+          `<polyline class="fx-sky-bolt" points="196,12 184,38 198,42 188,78" fill="none" stroke="#38bdf8" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity="0.65"/>` +
+          `<polyline class="fx-sky-bolt" points="196,12 184,38 198,42 188,78" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>` +
+          `<polyline class="fx-sky-bolt" points="214,10 202,40 218,46 208,84" fill="none" stroke="#facc15" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" opacity="0.72"/>` +
+          `<polyline class="fx-sky-bolt" points="214,10 202,40 218,46 208,84" fill="none" stroke="#fef9c3" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>` +
+          `<polyline class="fx-sky-bolt" points="232,14 222,38 236,44 226,76" fill="none" stroke="#38bdf8" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity="0.65"/>` +
+          `<circle class="fx-shockwave" cx="212" cy="56" r="22" fill="none" stroke="#38bdf8" stroke-width="5"/>` +
+          buildSparksSvg(212, 48, ['#facc15', '#38bdf8', '#e0f2fe', '#ffffff'], 10) +
+        `</svg>`;
+      }
+      if (ultType === 'dragon') {
+        /* 🐉 烈焰喷火龙息 */
+        return `<svg viewBox="0 0 260 90" preserveAspectRatio="none">` +
+          `<g class="fx-dragon-wave">` +
+            `<polygon points="48,45 128,14 148,26 206,8 258,45 206,82 148,64 128,76" fill="#ef4444" opacity="0.82"/>` +
+            `<polygon points="56,45 136,24 156,34 214,20 250,45 214,70 156,56 136,66" fill="#f97316"/>` +
+            `<polygon points="66,45 154,32 222,32 242,45 222,58 154,58" fill="#fef08a"/>` +
+            `<circle cx="196" cy="45" r="14" fill="#ffffff" opacity="0.85"/>` +
+          `</g>` +
+          buildSparksSvg(212, 45, ['#ef4444', '#f97316', '#facc15', '#fef08a'], 10) +
+        `</svg>`;
+      }
+      if (ultType === 'tornado') {
+        /* 🌪️ 极速积木龙卷风 */
+        return `<svg viewBox="0 0 260 90" preserveAspectRatio="none">` +
+          `<g class="fx-tornado">` +
+            `<ellipse cx="212" cy="16" rx="34" ry="8" fill="#38bdf8" opacity="0.82"/>` +
+            `<ellipse cx="212" cy="30" rx="27" ry="7" fill="#0ea5e9" opacity="0.88"/>` +
+            `<ellipse cx="212" cy="44" rx="21" ry="6" fill="#bae6fd" opacity="0.92"/>` +
+            `<ellipse cx="212" cy="58" rx="15" ry="5" fill="#0284c7" opacity="0.88"/>` +
+            `<ellipse cx="212" cy="72" rx="10" ry="4" fill="#7dd3fc" opacity="0.85"/>` +
+            `<rect x="180" y="18" width="9" height="9" rx="1.5" fill="#ef4444"/>` +
+            `<rect x="234" y="28" width="9" height="9" rx="1.5" fill="#facc15"/>` +
+            `<rect x="188" y="48" width="8" height="8" rx="1.5" fill="#22c55e"/>` +
+            `<rect x="228" y="54" width="8" height="8" rx="1.5" fill="#a855f7"/>` +
+          `</g>` +
+          buildSparksSvg(212, 45, ['#38bdf8', '#ef4444', '#facc15', '#22c55e', '#ffffff'], 10) +
+        `</svg>`;
+      }
+      if (ultType === 'hammer') {
+        /* 🔨 超级巨无霸铁锤 */
+        return `<svg viewBox="0 0 260 90" preserveAspectRatio="none">` +
+          `<circle class="fx-shockwave" cx="214" cy="54" r="24" fill="none" stroke="#facc15" stroke-width="6"/>` +
+          `<g class="fx-hammer">` +
+            `<rect x="174" y="34" width="11" height="44" rx="3" fill="#b45309" stroke="#451a03" stroke-width="2"/>` +
+            `<rect x="150" y="8" width="60" height="32" rx="6" fill="#f59e0b" stroke="#92400e" stroke-width="2.5"/>` +
+            `<rect x="156" y="12" width="48" height="10" rx="3" fill="#fef08a" opacity="0.75"/>` +
+            `<rect x="150" y="8" width="12" height="32" rx="3" fill="#ef4444" stroke="#991b1b" stroke-width="2"/>` +
+            `<rect x="198" y="8" width="12" height="32" rx="3" fill="#ef4444" stroke="#991b1b" stroke-width="2"/>` +
+          `</g>` +
+          buildSparksSvg(212, 50, ['#facc15', '#ef4444', '#f97316', '#ffffff'], 10) +
+        `</svg>`;
+      }
+      /* Default 'beam': 🌟 彩虹超级光线炮 */
+      return `<svg viewBox="0 0 260 90" preserveAspectRatio="none">` +
+        `<defs>` +
+          `<linearGradient id="ultBeamGrad" x1="0" y1="0" x2="1" y2="0">` +
+            `<stop offset="0%" stop-color="#fde047"/>` +
+            `<stop offset="45%" stop-color="#f97316"/>` +
+            `<stop offset="100%" stop-color="#ef4444"/>` +
+          `</linearGradient>` +
+        `</defs>` +
+        `<circle class="fx-charge-ring" cx="48" cy="45" r="24" fill="none" stroke="#facc15" stroke-width="5"/>` +
+        `<g class="fx-ult-beam">` +
+          `<rect x="46" y="19" width="214" height="52" rx="22" fill="url(#ultBeamGrad)" opacity="0.48"/>` +
+          `<rect x="46" y="29" width="214" height="32" rx="14" fill="url(#ultBeamGrad)"/>` +
+          `<rect x="48" y="37" width="212" height="16" rx="8" fill="#fef9c3"/>` +
+          `<rect x="52" y="42" width="208" height="6" rx="3" fill="#ffffff"/>` +
+        `</g>` +
+        buildSparksSvg(212, 45, ['#ef4444', '#facc15', '#38bdf8', '#22c55e', '#f97316', '#ffffff'], 10) +
+      `</svg>`;
+    }
+
+    function triggerBattleFx(type, isKo = false, ultType = 'beam') {
       const heroEl = document.getElementById('heroSvgWrap');
       const monEl = document.getElementById('monsterSvgWrap');
-      const beamEl = document.getElementById('battleFxBeam');
+      const layer = document.getElementById('battleFxLayer');
       const arenaEl = document.getElementById('battleArenaCard');
 
-      [heroEl, monEl, beamEl, arenaEl].forEach(el => {
+      [heroEl, monEl, arenaEl].forEach(el => {
         if (!el) return;
-        el.classList.remove('lunge', 'hurt', 'show', 'atk1', 'atk2', 'atk3', 'shake-ult');
+        el.classList.remove('lunge', 'lunge-1', 'lunge-2', 'lunge-3', 'hurt', 'hurt-double', 'hurt-ult', 'ko-poof', 'shake-ult', 'ult-dim');
         void el.offsetWidth;
       });
+      if (layer) layer.innerHTML = '';
 
       if (type === 'hurt') {
         if (monEl) monEl.classList.add('lunge');
         if (heroEl) heroEl.classList.add('hurt');
-        if (beamEl) {
-          beamEl.textContent = label;
-          beamEl.classList.add('show', 'hurt');
+        if (layer) {
+          layer.innerHTML =
+            `<svg viewBox="0 0 260 90" preserveAspectRatio="none">` +
+              `<g class="fx-fireball">` +
+                `<circle cx="205" cy="44" r="14" fill="#a855f7" opacity="0.45"/>` +
+                `<rect x="196" y="35" width="18" height="18" rx="4" fill="#9333ea" stroke="#581c87" stroke-width="2"/>` +
+                `<rect x="200" y="39" width="10" height="10" rx="2" fill="#f472b6"/>` +
+                `<rect x="214" y="40" width="9" height="8" rx="2" fill="#c084fc"/>` +
+              `</g>` +
+              buildSparksSvg(42, 44, ['#fb7185', '#c084fc', '#fde047'], 5) +
+            `</svg>` +
+            `<div class="fx-num-pop hurt">-1</div>`;
         }
-      } else {
-        if (heroEl) heroEl.classList.add('lunge');
+        return;
+      }
+
+      if (type === 'atk1') {
+        if (heroEl) heroEl.classList.add('lunge-1');
         if (monEl) monEl.classList.add('hurt');
-        if (beamEl) {
-          beamEl.textContent = label;
-          beamEl.classList.add('show', type);
+        if (layer) {
+          layer.innerHTML =
+            `<svg viewBox="0 0 260 90" preserveAspectRatio="none">` +
+              `<path class="fx-slash-arc" d="M 162 12 Q 214 34 236 78" fill="none" stroke="#f59e0b" stroke-width="11" stroke-linecap="round" opacity="0.5"/>` +
+              `<path class="fx-slash-arc" d="M 166 14 Q 212 36 232 76" fill="none" stroke="#fef08a" stroke-width="5.5" stroke-linecap="round"/>` +
+              buildSparksSvg(210, 44, ['#fde047', '#f97316', '#ffffff'], 5) +
+            `</svg>` +
+            `<div class="fx-num-pop t1">-1</div>`;
         }
-        if (type === 'atk3' && arenaEl) {
-          arenaEl.classList.add('shake-ult');
+      } else if (type === 'atk2') {
+        if (heroEl) heroEl.classList.add('lunge-2');
+        if (monEl) monEl.classList.add('hurt-double');
+        if (layer) {
+          layer.innerHTML =
+            `<svg viewBox="0 0 260 90" preserveAspectRatio="none">` +
+              `<polyline class="fx-bolt-path" points="58,36 105,22 122,42 168,26 210,44" fill="none" stroke="#2563eb" stroke-width="9" stroke-linejoin="round" stroke-linecap="round" opacity="0.55"/>` +
+              `<polyline class="fx-bolt-path" points="58,36 105,22 122,42 168,26 210,44" fill="none" stroke="#e0f2fe" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>` +
+              `<path class="fx-slash-arc" d="M 186 16 L 234 72" fill="none" stroke="#38bdf8" stroke-width="6" stroke-linecap="round"/>` +
+              `<path class="fx-slash-arc" d="M 234 16 L 186 72" fill="none" stroke="#bae6fd" stroke-width="5" stroke-linecap="round"/>` +
+              buildSparksSvg(212, 44, ['#38bdf8', '#2563eb', '#fef08a', '#ffffff'], 7) +
+            `</svg>` +
+            `<div class="fx-num-pop t2">-2!</div>`;
         }
+      } else if (type === 'atk3') {
+        if (heroEl) heroEl.classList.add('lunge-3');
+        if (monEl) monEl.classList.add('hurt-ult');
+        if (arenaEl) arenaEl.classList.add('shake-ult', 'ult-dim');
+        if (layer) {
+          layer.innerHTML = buildUltSvgMarkup(ultType) + `<div class="fx-num-pop t3">-3!!</div>`;
+        }
+      }
+
+      if (isKo && monEl) {
+        setTimeout(() => {
+          monEl.classList.remove('hurt', 'hurt-double', 'hurt-ult');
+          monEl.classList.add('ko-poof');
+        }, type === 'atk3' ? 760 : 480);
       }
     }
 
@@ -5331,15 +5994,14 @@
       document.getElementById('raceCarName').textContent = lang === 'zh' ? car.zhName : car.enName;
       document.getElementById('racePosText').textContent = `${r.heroPos}/${RACE_CONFIG.trackSteps}`;
 
-      const nitroEl = document.getElementById('raceNitroBadge');
-      const nitroReady = r.streak >= 1;
-      nitroEl.classList.toggle('ready', nitroReady);
-      if (lang === 'zh') {
-        nitroEl.textContent = r.streak >= 2 ? '🔥 氮气全开 +2'
-          : (nitroReady ? '🔥 下题氮气 +2' : '连对 2 题开氮气');
-      } else {
-        nitroEl.textContent = r.streak >= 2 ? '🔥 NITRO +2!'
-          : (nitroReady ? '🔥 Next = NITRO!' : '2 streak = Nitro');
+      /* Pure-Visual 2-Flame Nitro Meter */
+      const meter = document.getElementById('raceNitroMeter');
+      const np1 = document.getElementById('nitroPip1');
+      const np2 = document.getElementById('nitroPip2');
+      if (meter && np1 && np2) {
+        meter.classList.toggle('ready', r.streak >= 1);
+        np1.classList.toggle('lit', r.streak >= 1);
+        np2.classList.toggle('lit', r.streak >= 2);
       }
 
       document.getElementById('raceShowcaseSvg').innerHTML = renderCarSvg(car.id, true);
@@ -5369,21 +6031,59 @@
         : `Win +${RACE_CONFIG.winStars}★ · Clean +${RACE_CONFIG.winStars + RACE_CONFIG.flawlessBonus}★`;
     }
 
-    function triggerRaceFx(type, label) {
-      const beam = document.getElementById('raceFxBeam');
+    function triggerRaceFx(type) {
+      const layer = document.getElementById('raceFxLayer');
       const arena = document.getElementById('raceArenaCard');
       const heroToken = document.getElementById('raceHeroToken');
-      [beam, arena, heroToken].forEach(el => {
+      [arena, heroToken].forEach(el => {
         if (!el) return;
-        el.classList.remove('show', 'atk1', 'atk3', 'hurt', 'nitro-flash', 'spin');
+        el.classList.remove('nitro-flash', 'spin');
         void el.offsetWidth;
       });
-      if (beam) {
-        beam.textContent = label;
-        beam.classList.add('show', type === 'nitro' ? 'atk3' : (type === 'skid' ? 'hurt' : 'atk1'));
+      if (layer) layer.innerHTML = '';
+
+      const heroX = Math.max(24, Math.min(220, 24 + session.race.heroPos * 25));
+      if (type === 'nitro') {
+        if (arena) arena.classList.add('nitro-flash');
+        if (layer) {
+          layer.innerHTML =
+            `<svg viewBox="0 0 260 76" preserveAspectRatio="none">` +
+              `<rect class="fx-speed-line" x="60" y="10" width="90" height="3.5" rx="2" fill="#facc15"/>` +
+              `<rect class="fx-speed-line" x="110" y="22" width="110" height="4" rx="2" fill="#f97316"/>` +
+              `<rect class="fx-speed-line" x="75" y="34" width="85" height="3" rx="2" fill="#38bdf8"/>` +
+              `<g class="fx-nitro-jet">` +
+                `<polygon points="${heroX - 10},22 ${Math.max(2, heroX - 78)},12 ${Math.max(2, heroX - 60)},22 ${Math.max(2, heroX - 84)},32 ${heroX - 10},28" fill="#f97316"/>` +
+                `<polygon points="${heroX - 10},22 ${Math.max(6, heroX - 52)},16 ${Math.max(6, heroX - 56)},28 ${heroX - 10},26" fill="#fef08a"/>` +
+              `</g>` +
+              buildSparksSvg(heroX - 16, 22, ['#fde047', '#f97316', '#38bdf8'], 6) +
+            `</svg>` +
+            `<div class="fx-num-pop nitro">+2🔥</div>`;
+        }
+      } else if (type === 'move') {
+        if (layer) {
+          layer.innerHTML =
+            `<svg viewBox="0 0 260 76" preserveAspectRatio="none">` +
+              `<rect class="fx-speed-line" x="95" y="14" width="70" height="3" rx="1.5" fill="#ffffff" opacity="0.8"/>` +
+              `<rect class="fx-speed-line" x="125" y="28" width="60" height="2.5" rx="1.5" fill="#cbd5e1" opacity="0.75"/>` +
+              buildSparksSvg(heroX - 10, 24, ['#f8fafc', '#fde047'], 4) +
+            `</svg>` +
+            `<div class="fx-num-pop boost">+1</div>`;
+        }
+      } else if (type === 'skid') {
+        if (heroToken) heroToken.classList.add('spin');
+        if (layer) {
+          const drops = [[-18, -14], [-8, -20], [10, -16], [18, -10], [-14, 12], [12, 10]].map(([tx, ty]) =>
+            `<circle class="fx-mud-drop" cx="${heroX}" cy="24" r="4.5" fill="#92400e" stroke="#451a03" stroke-width="1" style="--tx:${tx}px;--ty:${ty}px;"/>`
+          ).join('');
+          layer.innerHTML =
+            `<svg viewBox="0 0 260 76" preserveAspectRatio="none">` +
+              drops +
+              `<rect class="fx-speed-line" x="115" y="54" width="95" height="4" rx="2" fill="#38bdf8"/>` +
+              `<rect class="fx-speed-line" x="75" y="64" width="75" height="3" rx="1.5" fill="#bae6fd"/>` +
+            `</svg>` +
+            `<div class="fx-num-pop hurt">💨</div>`;
+        }
       }
-      if (type === 'nitro' && arena) arena.classList.add('nitro-flash');
-      if (type === 'skid' && heroToken) heroToken.classList.add('spin');
     }
 
     function renderMineArena() {
@@ -5433,19 +6133,65 @@
         : `Gem +${MINE_CONFIG.winStars}★ · Full +${MINE_CONFIG.winStars + MINE_CONFIG.flawlessBonus}★`;
     }
 
-    function triggerMineFx(type, label) {
-      const beam = document.getElementById('mineFxBeam');
+    const MINE_CHIP_COLORS = [
+      ['#8b5a2b', '#5da63a', '#a06d3c'],
+      ['#94a3b8', '#64748b', '#cbd5e1'],
+      ['#a8a29e', '#e2b49a', '#57534e'],
+      ['#facc15', '#eab308', '#fef08a'],
+      ['#2563eb', '#60a5fa', '#1e40af'],
+      ['#22d3ee', '#67e8f9', '#ffffff']
+    ];
+
+    function triggerMineFx(type, layerIdx = 0) {
+      const layer = document.getElementById('mineFxLayer');
       const arena = document.getElementById('mineArenaCard');
-      [beam, arena].forEach(el => {
-        if (!el) return;
-        el.classList.remove('show', 'atk2', 'atk3', 'hurt', 'dig-shake');
-        void el.offsetWidth;
-      });
-      if (beam) {
-        beam.textContent = label;
-        beam.classList.add('show', type === 'gem' ? 'atk3' : (type === 'crack' ? 'hurt' : 'atk2'));
+      if (arena) {
+        arena.classList.remove('dig-shake');
+        void arena.offsetWidth;
+        arena.classList.add('dig-shake');
       }
-      if (arena) arena.classList.add('dig-shake');
+      if (!layer) return;
+      layer.innerHTML = '';
+
+      const idx = Math.max(0, Math.min(5, layerIdx));
+      const cx = 24 + idx * 34;
+      const chipColors = MINE_CHIP_COLORS[idx] || MINE_CHIP_COLORS[0];
+
+      if (type === 'gem') {
+        layer.innerHTML =
+          `<svg viewBox="0 0 260 66" preserveAspectRatio="none">` +
+            `<g class="fx-vault-rays">` +
+              `<polygon points="222,33 175,2 192,2" fill="#fde047" opacity="0.8"/>` +
+              `<polygon points="222,33 255,4 260,18" fill="#22d3ee" opacity="0.8"/>` +
+              `<polygon points="222,33 258,52 246,64" fill="#fde047" opacity="0.8"/>` +
+              `<polygon points="222,33 182,62 196,65" fill="#67e8f9" opacity="0.8"/>` +
+            `</g>` +
+            buildSparksSvg(222, 33, ['#22d3ee', '#fde047', '#ffffff', '#38bdf8'], 10) +
+          `</svg>` +
+          `<div class="fx-num-pop t3">💎</div>`;
+      } else if (type === 'dig') {
+        const chips = [[-22, -18], [-8, -24], [10, -22], [22, -14], [-16, 14], [16, 12]].map(([tx, ty], i) =>
+          `<rect class="fx-rock-chip" x="${cx - 4}" y="28" width="8" height="8" fill="${chipColors[i % chipColors.length]}" stroke="#1c1917" stroke-width="1" style="--tx:${tx}px;--ty:${ty}px;"/>`
+        ).join('');
+        layer.innerHTML =
+          `<svg viewBox="0 0 260 66" preserveAspectRatio="none">` +
+            `<g class="fx-pick-swing">` +
+              `<rect x="${cx - 2}" y="22" width="5" height="28" fill="#a16207" stroke="#451a03" stroke-width="1.2"/>` +
+              `<polygon points="${cx - 14},18 ${cx + 15},18 ${cx + 18},25 ${cx + 8},25 ${cx - 8},25 ${cx - 16},25" fill="#22d3ee" stroke="#0e7490" stroke-width="1.3"/>` +
+            `</g>` +
+            chips +
+          `</svg>`;
+      } else if (type === 'crack') {
+        layer.innerHTML =
+          `<svg viewBox="0 0 260 66" preserveAspectRatio="none">` +
+            `<g class="fx-pick-rebound">` +
+              `<rect x="${cx - 2}" y="22" width="5" height="28" fill="#a16207" stroke="#451a03" stroke-width="1.2"/>` +
+              `<rect x="${cx - 14}" y="18" width="28" height="7" fill="#94a3b8" stroke="#334155" stroke-width="1.2"/>` +
+            `</g>` +
+            buildSparksSvg(cx, 30, ['#f97316', '#fde047', '#ef4444'], 6) +
+          `</svg>` +
+          `<div class="fx-num-pop hurt">-1</div>`;
+      }
     }
 
     function formatZhWordHtml(wordText, coreChar) {
@@ -5725,7 +6471,7 @@
         session.battle.heroHp = Math.max(0, session.battle.heroHp - 1);
         renderBattleArena();
         SoundFX.monsterHit();
-        triggerBattleFx('hurt', store.prefs.lang === 'zh' ? '💥 怪兽反击 -1' : '💥 Ouch -1');
+        triggerBattleFx('hurt', false);
 
         if (session.battle.heroHp <= 0) {
           openFailModal();
@@ -5741,7 +6487,7 @@
         session.race.rivalPos = Math.min(RACE_CONFIG.trackSteps, session.race.rivalPos + RACE_CONFIG.rivalWrongStep);
         renderRaceArena();
         SoundFX.raceSkid();
-        triggerRaceFx('skid', store.prefs.lang === 'zh' ? '💨 打滑！蓝车 +2' : '💨 Spin! Rival +2');
+        triggerRaceFx('skid');
 
         if (session.race.rivalPos >= RACE_CONFIG.trackSteps) {
           openFailModal();
@@ -5756,7 +6502,7 @@
         session.mine.pickaxe = Math.max(0, session.mine.pickaxe - 1);
         renderMineArena();
         SoundFX.mineCrack();
-        triggerMineFx('crack', store.prefs.lang === 'zh' ? '💥 碰到硬岩！镐子 -1' : '💥 Hard Rock! -1');
+        triggerMineFx('crack', session.mine.depth);
 
         if (session.mine.pickaxe <= 0) {
           openFailModal();
@@ -5943,26 +6689,25 @@
 
         if (hitTier === 1) {
           SoundFX.atkNormal();
-          triggerBattleFx('atk1', lang === 'zh' ? '⚔️ 普攻 -1' : '⚔️ Hit -1');
+          triggerBattleFx('atk1', isVictory);
         } else if (hitTier === 2) {
           SoundFX.atkSkill();
-          triggerBattleFx('atk2', lang === 'zh' ? '⚡ 小招 -2！' : '⚡ Zap -2!');
+          triggerBattleFx('atk2', isVictory);
         } else {
-          SoundFX.atkUlt();
-          triggerBattleFx('atk3', lang === 'zh' ? '🔥 超级大招 -3！' : '🔥 SUPER ULT -3!');
-          Confetti.launch(false, 42);
+          const ultType = pickRandomUltType();
+          SoundFX.atkUlt(ultType);
+          triggerBattleFx('atk3', isVictory, ultType);
+          Confetti.launch(false, 48);
         }
 
         renderShellChrome();
         renderBattleArena();
 
-        if (hitTier === 3 && !isVictory) {
-          SpeechFX.speak(lang === 'zh' ? '超级大招！' : 'Super Ultimate!', lang);
-        } else if (celebrationSpeech) {
+        if (celebrationSpeech) {
           SpeechFX.speak(celebrationSpeech.text, celebrationSpeech.lang);
         }
 
-        const delayMs = hitTier === 3 ? 1350 : 1100;
+        const delayMs = isVictory ? (hitTier === 3 ? 1400 : 1120) : (hitTier === 3 ? 1320 : (hitTier === 2 ? 980 : 820));
         session.nextTimer = setTimeout(() => {
           if (isVictory) {
             openBattleWinModal(rewardStars);
@@ -5976,7 +6721,6 @@
       /* --- Turbo Race Mode: +1 step normal, >=2 streak => 🔥 Nitro +2 steps! --- */
       if (isRaceGame()) {
         const r = session.race;
-        const lang = store.prefs.lang;
         r.streak += 1;
         const isNitro = r.streak >= 2;
         const steps = isNitro ? RACE_CONFIG.nitroStep : RACE_CONFIG.normalStep;
@@ -5995,11 +6739,11 @@
 
         if (isNitro) {
           SoundFX.raceNitro();
-          triggerRaceFx('nitro', lang === 'zh' ? '🔥 氮气喷火 +2！' : '🔥 NITRO BOOST +2!');
+          triggerRaceFx('nitro');
           if (!isVictory) Confetti.launch(false, 28);
         } else {
           SoundFX.raceMove();
-          triggerRaceFx('move', lang === 'zh' ? '🏎️ 冲刺 +1' : '🏎️ Zoom +1');
+          triggerRaceFx('move');
         }
 
         renderShellChrome();
@@ -6012,14 +6756,14 @@
         session.nextTimer = setTimeout(() => {
           if (isVictory) openRaceWinModal(rewardStars);
           else nextQuestion(true);
-        }, isNitro ? 1200 : 1050);
+        }, isNitro ? 1150 : 920);
         return;
       }
 
       /* --- Mine Treasure Hunt Mode: Dig 1 rock layer deeper (6 layers to Gem Vault!) --- */
       if (isMineGame()) {
         const m = session.mine;
-        const lang = store.prefs.lang;
+        const dugLayerIdx = m.depth;
         m.depth = Math.min(MINE_CONFIG.totalLayers, m.depth + 1);
         m.qCount += 1;
 
@@ -6032,10 +6776,10 @@
           saveStore();
           animateStarToChest(sourceEl);
           SoundFX.mineGem();
-          triggerMineFx('gem', lang === 'zh' ? '💎 挖到宝藏啦！' : '💎 TREASURE FOUND!');
+          triggerMineFx('gem', dugLayerIdx);
         } else {
           SoundFX.mineDig();
-          triggerMineFx('dig', lang === 'zh' ? `⛏️ 挖穿第 ${m.depth} 层！` : `⛏️ Layer ${m.depth} Cleared!`);
+          triggerMineFx('dig', dugLayerIdx);
         }
 
         renderShellChrome();
@@ -6048,7 +6792,7 @@
         session.nextTimer = setTimeout(() => {
           if (isVictory) openMineWinModal(rewardStars);
           else nextQuestion(true);
-        }, isVictory ? 1250 : 1050);
+        }, isVictory ? 1220 : 920);
         return;
       }
 
@@ -6486,6 +7230,35 @@
       const enLearned = GAME_DATA.en.words.filter(w => w.learned).length;
       const radar = getMasteryRadar(lang);
 
+      const profileRow = `
+        <div class="setting-row" style="${isTestProfile() ? 'background:#faf5ff;border-color:#d8b4fe;' : ''}">
+          <div class="setting-info">
+            <div class="setting-label">${lang === 'zh' ? '使用档案' : 'Active Profile'}</div>
+            <div class="setting-hint">${isTestProfile()
+              ? (lang === 'zh' ? '🧪 测试沙盒已开启：独立计分，不污染毛裤数据、不写入远端' : '🧪 Test Sandbox: isolated from Kid stars, museum & Notion radar')
+              : (lang === 'zh' ? '👦 毛裤专属档案：累计真实星星、博物馆收藏与毕业雷达' : '👦 Kid Profile: saves real stars, museum & mastery radar')}</div>
+          </div>
+          <div class="seg-toggle">
+            <button class="seg-opt ${!isTestProfile() ? 'active' : ''}" type="button" data-profile="kid">${lang === 'zh' ? '👦 毛裤专属' : '👦 Kid'}</button>
+            <button class="seg-opt ${isTestProfile() ? 'active' : ''}" type="button" data-profile="test" style="${isTestProfile() ? 'background:#9333ea;box-shadow:0 2px 0 #6b21a8;' : ''}">${lang === 'zh' ? '🧪 家长测试' : '🧪 Test'}</button>
+          </div>
+        </div>
+      `;
+
+      const clearDataRow = `
+        <div class="setting-row" style="background:#fff1f2;border-color:#fecdd3;">
+          <div class="setting-info">
+            <div class="setting-label" style="color:#9f1239;">${lang === 'zh' ? '数据管理' : 'Data Reset'}</div>
+            <div class="setting-hint">${isTestProfile()
+              ? (lang === 'zh' ? '一键清空当前测试沙盒的所有星星与藏品（不影响毛裤专属）' : 'Instantly clear Test Sandbox stars and items')
+              : (lang === 'zh' ? '清空当前档案的星星、金币、博物馆与毕业雷达（需家长算术验证）' : 'Reset Kid stars, coins, museum & radar (Parent Math Lock)')}</div>
+          </div>
+          <button id="btnResetAllData" type="button" class="brick-btn brick-danger" style="height:36px;padding:0 11px;font-size:12px;--brick-depth:3px;flex-shrink:0;">
+            ${lang === 'zh' ? '🗑️ 一键清空' : '🗑️ Clear All'}
+          </button>
+        </div>
+      `;
+
       const qModeRow = lang === 'zh'
         ? `
           <div class="setting-row-col">
@@ -6552,7 +7325,7 @@
       `;
 
       if (lang === 'zh') {
-        body.innerHTML = qModeRow + difficultyRow + `
+        body.innerHTML = profileRow + qModeRow + difficultyRow + `
           <div class="setting-row">
             <div class="setting-info">
               <div class="setting-label">红字提示 / 纯黑挑战</div>
@@ -6581,9 +7354,9 @@
             </div>
             <button type="button" class="parent-link-btn" data-open-museum="1">🏛️ 收藏博物馆</button>
           </div>
-        `;
+        ` + clearDataRow;
       } else {
-        body.innerHTML = qModeRow + difficultyRow + `
+        body.innerHTML = profileRow + qModeRow + difficultyRow + `
           <div class="setting-row">
             <div class="setting-info">
               <div class="setting-label">图文模式 / 纯词进阶</div>
@@ -6612,7 +7385,7 @@
             </div>
             <button type="button" class="parent-link-btn" data-open-museum="1">🏛️ Museum</button>
           </div>
-        `;
+        ` + clearDataRow;
       }
     }
 
@@ -6805,6 +7578,8 @@
        13. STAR TREASURE CHEST & LEGO BANK REWARD SYSTEM
        ========================================================================= */
     function renderChestModal(showSuccessBanner = false) {
+      const noticeEl = document.getElementById('chestSandboxNotice');
+      if (noticeEl) noticeEl.style.display = isTestProfile() ? 'block' : 'none';
       const threshold = getStarsPerCoin();
       document.getElementById('chestStarsNum').textContent = store.stars;
       document.getElementById('chestCoinsNum').textContent = store.coins;
@@ -6858,7 +7633,14 @@
       SpeechFX.speak('兑换成功！请找爸爸妈妈领取一枚实体奖励金币放进小钱包！', 'zh');
     }
 
-    function openMathLockForClearLogs() {
+    function openMathLockForAction(action = 'clearLogs') {
+      session.mathAction = action;
+      const descEl = document.getElementById('mathLockDesc');
+      if (descEl) {
+        descEl.textContent = action === 'resetAll'
+          ? '防止小朋友误清星星与博物馆，请家长点选正确答案以一键清零全部进度：'
+          : '防止小朋友误删流水，请家长点选正确答案以清空兑换记录：';
+      }
       const a = 4 + Math.floor(Math.random() * 5); // 4..8
       const b = 3 + Math.floor(Math.random() * 6); // 3..8
       session.mathAnswer = a + b;
@@ -6873,6 +7655,9 @@
         <button class="brick-btn" type="button" data-math="${n}">${n}</button>
       `).join('');
       document.getElementById('mathLockOverlay').classList.add('open');
+    }
+    function openMathLockForClearLogs() {
+      openMathLockForAction('clearLogs');
     }
 
     /* =========================================================================
@@ -7066,6 +7851,22 @@
         }
       });
       document.getElementById('settingsBody').addEventListener('click', (e) => {
+        const profileBtn = e.target.closest('[data-profile]');
+        if (profileBtn) {
+          SoundFX.brickSnap();
+          switchProfile(profileBtn.getAttribute('data-profile'));
+          return;
+        }
+        const resetBtn = e.target.closest('#btnResetAllData');
+        if (resetBtn) {
+          SoundFX.click();
+          if (isTestProfile()) {
+            resetActiveProfileData();
+          } else {
+            openMathLockForAction('resetAll');
+          }
+          return;
+        }
         if (e.target.closest('[data-open-museum]')) {
           SoundFX.click();
           document.getElementById('settingsOverlay').classList.remove('open');
@@ -7138,6 +7939,12 @@
         openMuseumModal(null, 'gems');
       });
       document.getElementById('statusBadges').addEventListener('click', (e) => {
+        if (e.target.closest('[data-open-settings]')) {
+          SoundFX.click();
+          renderParentSettings();
+          document.getElementById('settingsOverlay').classList.add('open');
+          return;
+        }
         if (e.target.closest('[data-open-museum]')) {
           SoundFX.click();
           openMuseumModal(null, null);
@@ -7292,10 +8099,14 @@
         const val = Number(btn.getAttribute('data-math'));
         if (val === session.mathAnswer) {
           SoundFX.brickSnap();
-          store.logs = [];
-          saveStore();
           document.getElementById('mathLockOverlay').classList.remove('open');
-          renderChestModal(false);
+          if (session.mathAction === 'resetAll') {
+            resetActiveProfileData();
+          } else {
+            store.logs = [];
+            saveStore();
+            renderChestModal(false);
+          }
         } else {
           SoundFX.wrong();
           btn.classList.add('is-wrong');
