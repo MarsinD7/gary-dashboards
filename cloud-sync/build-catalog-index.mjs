@@ -22,7 +22,6 @@ async function main() {
   const cosmicRaw = await readFile(path.join(REPO_ROOT, "cosmic", "data.js"), "utf8");
   const seriesRaw = await readFile(path.join(REPO_ROOT, "series", "catalog.js"), "utf8");
   const steamRaw = await readFile(path.join(REPO_ROOT, "steam", "games.js"), "utf8");
-  const spireRaw = await readFile(path.join(REPO_ROOT, "spire", "cards.json"), "utf8");
 
   const cosmicCatalog = parseJsAssignment(cosmicRaw, /const\s+catalog\s*=\s*(\{[\s\S]*\})\s*;?\s*$/, "cosmic/data.js");
   const seriesCatalog = parseJsAssignment(seriesRaw, /const\s+CATALOG\s*=\s*(\[[\s\S]*\])\s*;?\s*$/, "series/catalog.js");
@@ -43,7 +42,6 @@ async function main() {
     seenSteamIds.add(String(g.id).toLowerCase());
     if (g.app) seenSteamApps.add(Number(g.app));
   }
-  const spireCards = JSON.parse(spireRaw);
 
   const index = {
     generatedAt: new Date().toISOString(),
@@ -77,12 +75,6 @@ async function main() {
       en: g.en || "",
       appName: g.appName || "",
     })),
-    spire: (spireCards || []).map((c) => ({
-      id: c.id,
-      role: c.role || "",
-      name: c.name || "",
-      en: c.en || "",
-    })),
   };
 
   const outPath = path.join(HERE, "catalog-index.json");
@@ -93,7 +85,6 @@ async function main() {
     cosmic: index.cosmic.length,
     series: index.series.length,
     steam: index.steam.length,
-    spire: index.spire.length,
   });
 }
 

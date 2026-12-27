@@ -84,19 +84,6 @@ test("business-english validates mastery options", () => {
   assert.throws(() => buildNotionPatch("business-english", { mastery: "随便" }));
 });
 
-test("spire patch maps 抓取等级 as rich_text and 抓取分类 as select", () => {
-  const props = buildNotionPatch(
-    "spire",
-    { rank: "S", kind: 0, cost: "X", costUp: 1, version: "v0.99", effect: "新效果", paths: [0, 2] },
-    { role: "defect" }
-  );
-  assert.equal(props["抓取等级"].rich_text[0].text.content, "S");
-  assert.equal(props["抓取分类"].select.name, "核心卡");
-  assert.equal(props["费用"].rich_text[0].text.content, "X");
-  assert.equal(props["升级费用"].rich_text[0].text.content, "1");
-  assert.equal(props["流派"].rich_text[0].text.content, "球组集中、零费回收");
-});
-
 test("books create payload sets title, partition, tags, and external rating", () => {
   const props = buildNotionCreateProperties("books", {
     id: "custom-new-book",
@@ -119,13 +106,12 @@ test("books create payload sets title, partition, tags, and external rating", ()
   assert.equal(props["封面版本来源"].url, "https://book.douban.com/subject/4881690/");
 });
 
-test("transformDashboard returns pageId and indexes for all 6 dashboards", () => {
+test("transformDashboard returns pageId and indexes for the catalog dashboards", () => {
   const catalogIndex = {
     books: [{ id: "b1", notionId: "11111111-1111-1111-1111-111111111111", title: "三体", en: "The Three-Body Problem" }],
     cosmic: [{ id: "three-body", title: "三体", en: "The Three-Body Problem" }],
     series: [{ imdbId: "tt7660850", zh: "继承之战", en: "Succession" }],
     steam: [{ id: "balatro", app: 2379780, name: "小丑牌", en: "Balatro" }],
-    spire: [{ id: "zap", role: "defect", name: "电击", en: "Zap" }],
   };
 
   const bookPages = [

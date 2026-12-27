@@ -19,11 +19,6 @@ export const NOTION_DATABASES = {
     databaseId: process.env.NOTION_DB_ENGLISH || "43354584-e153-815f-85da-f76cb2d92a66",
     dataSourceId: process.env.NOTION_DS_ENGLISH || "43354584-e153-8155-82f1-000b98382a53",
   },
-  spire: {
-    label: "A10｜卡牌历史档案",
-    databaseId: process.env.NOTION_DB_SPIRE || "43354584-e153-811b-9664-f0ed149f2a21",
-    dataSourceId: process.env.NOTION_DS_SPIRE || "43354584-e153-81d0-b853-000bfab821f1",
-  },
   music: {
     label: "Music Library｜音乐曲库",
     databaseId: process.env.NOTION_DB_MUSIC || "43c54584-e153-815a-a99b-f3e96ac50ac8",
@@ -37,7 +32,6 @@ export const DASHBOARD_TO_DB = {
   series: "series",
   steam: "steam",
   "business-english": "business-english",
-  spire: "spire",
   music: "music",
 };
 
@@ -346,31 +340,6 @@ const VALID_MUSIC_TAGS = new Set([
   "HiFi 试音参考",
 ]);
 
-const SPIRE_KIND_TO_NUM = {
-  核心卡: 0,
-  共用卡: 1,
-  条件卡: 2,
-  稀缺卡: 3,
-  基础牌: 4,
-};
-
-const SPIRE_NUM_TO_KIND = ["核心卡", "共用卡", "条件卡", "稀缺卡", "基础牌"];
-
-const SPIRE_ROLE_PATHS = {
-  defect: ["球组集中", "状态转化", "零费回收"],
-  necrobinder: ["奥斯提", "灾厄", "灵魂循环", "虚无"],
-};
-
-const SPIRE_RANKS = new Set(["S", "A", "B", "C", "—"]);
-
-function parseSpireCost(raw) {
-  const text = String(raw ?? "").trim().toUpperCase();
-  if (!text) return undefined;
-  if (text === "X") return "X";
-  if (/^\d{1,2}$/.test(text)) return Number(text);
-  return undefined;
-}
-
 function joinUniqueNotes(parts, maxLen = 10000) {
   const seen = new Set();
   const out = [];
@@ -399,8 +368,6 @@ export function transformDashboard(dashboard, pages, catalogIndex, syncedAt) {
       return transformSteam(pages, catalogIndex.steam || [], syncedAt);
     case "business-english":
       return transformEnglish(pages, syncedAt);
-    case "spire":
-      return transformSpire(pages, catalogIndex.spire || [], syncedAt);
     default:
       throw new Error(`Unsupported dashboard: ${dashboard}`);
   }
@@ -1117,80 +1084,6 @@ function transformEnglish(pages, syncedAt) {
   };
 }
 
-function transformSpire(pages, spireCards, syncedAt) {
-  const byId = new Map(spireCards.map((c) => [c.id, c]));
-  const byTitle = new Map();
-  for (const card of spireCards) {
-    if (card.name) byTitle.set(`${card.role}:${normalizeKey(card.name)}`, card.id);
-    if (card.en) byTitle.set(`${card.role}:${normalizeKey(card.en)}`, card.id);
-  }
-
-  const cards = {};
-  const pageIndex = new Map();
-  const pageByTitle = new Map();
-
-  for (const page of pages || []) {
-    const props = page.properties || {};
-    const pageId = String(page.id || "").trim();
-    const rawId = getText(props["卡牌 ID"]);
-    const roleLabel = getSelect(props["角色"]);
-    const role = roleLabel === "机堡" ? "defect" : roleLabel === "亡灵契约师" ? "necrobinder" : "";
-    const name = getText(props["卡牌"]);
-    const en = getText(props["英文名"]);
-
-    let id = byId.has(rawId) ? rawId : "";
-    if (!id && role && name) id = byTitle.get(`${role}:${normalizeKey(name)}`) || "";
-    if (!id && role && en) id = byTitle.get(`${role}:${normalizeKey(en)}`) || "";
-    if (!id) continue;
-
-    const baseCard = byId.get(id);
-    const meta = { pageId, role: baseCard.role, name };
-    pageIndex.set(id, meta);
-    if (name) pageByTitle.set(`${baseCard.role}:${normalizeKey(name)}`, meta);
-
-    const update = { pageId };
-    const rank = getText(props["抓取等级"]);
-    if (SPIRE_RANKS.has(rank)) update.rank = rank;
-
-    const kindLabel = getSelect(props["抓取分类"]);
-    if (Object.hasOwn(SPIRE_KIND_TO_NUM, kindLabel)) update.kind = SPIRE_KIND_TO_NUM[kindLabel];
-
-    const cost = parseSpireCost(getText(props["费用"]));
-    if (cost !== undefined) update.cost = cost;
-
-    const costUp = parseSpireCost(getText(props["升级费用"]));
-    if (costUp !== undefined) update.costUp = costUp;
-
-    const effect = getText(props["效果"]);
-    if (effect) update.effect = effect;
-
-    const upgraded = getText(props["升级效果"]);
-    if (upgraded) update.upgraded = upgraded;
-
-    const version = getText(props["历史版本"]);
-    if (version) update.version = version;
-
-    const pathText = getText(props["流派"]);
-    const rolePaths = SPIRE_ROLE_PATHS[baseCard.role] || [];
-    if (pathText && rolePaths.length) {
-      const parsedPaths = pathText
-        .split(/[、,，/]/)
-        .map((s) => rolePaths.indexOf(s.trim()))
-        .filter((idx) => idx >= 0);
-      if (parsedPaths.length) update.paths = [...new Set(parsedPaths)];
-    }
-
-    update.updated = getUpdated(page) || syncedAt;
-    cards[id] = update;
-  }
-
-  return {
-    payload: { version: 1, source: "notion-live", syncedAt, cards },
-    pageIndex,
-    pageByTitle,
-  };
-}
-
 // ---------- Write Patch Builders (Partial, non-clobbering) ----------
 
 function stripSeriesAutoPrefixes(note, existingMeta = {}) {
@@ -1435,39 +1328,6 @@ export function buildNotionPatch(dashboard, patch, existingMeta = {}) {
     if (Object.hasOwn(patch, "source")) {
       const safe = isSafePublicReferenceUrl(patch.source) ? patch.source : "";
       properties["来源"] = urlProp(safe);
-    }
-    return properties;
-  }
-
-  if (dashboard === "spire") {
-    if (Object.hasOwn(patch, "rank") && SPIRE_RANKS.has(String(patch.rank))) {
-      properties["抓取等级"] = richTextProp(String(patch.rank), 20);
-    }
-    if (Object.hasOwn(patch, "kind")) {
-      const label = SPIRE_NUM_TO_KIND[Number(patch.kind)];
-      if (label) properties["抓取分类"] = selectProp(label);
-    }
-    if (Object.hasOwn(patch, "cost")) {
-      const parsed = parseSpireCost(patch.cost);
-      if (parsed !== undefined) properties["费用"] = richTextProp(String(parsed), 10);
-    }
-    if (Object.hasOwn(patch, "costUp")) {
-      const parsed = parseSpireCost(patch.costUp);
-      if (parsed !== undefined) properties["升级费用"] = richTextProp(String(parsed), 10);
-    }
-    if (Object.hasOwn(patch, "effect")) {
-      properties["效果"] = richTextProp(patch.effect, 2000);
-    }
-    if (Object.hasOwn(patch, "upgraded")) {
-      properties["升级效果"] = richTextProp(patch.upgraded, 2000);
-    }
-    if (Object.hasOwn(patch, "version")) {
-      properties["历史版本"] = richTextProp(patch.version, 80);
-    }
-    if (Object.hasOwn(patch, "paths") && Array.isArray(patch.paths) && existingMeta.role) {
-      const rolePaths = SPIRE_ROLE_PATHS[existingMeta.role] || [];
-      const names = patch.paths.map((idx) => rolePaths[Number(idx)]).filter(Boolean);
-      if (names.length) properties["流派"] = richTextProp([...new Set(names)].join("、"), 200);
     }
     return properties;
   }
@@ -1757,14 +1617,6 @@ const FIELD_LABELS = {
   ref: "章节／集数",
   usage: "使用场景",
   example: "例句",
-  rank: "抓取等级",
-  kind: "抓取分类",
-  cost: "费用",
-  costUp: "升级费用",
-  effect: "效果",
-  upgraded: "升级效果",
-  version: "历史版本",
-  paths: "流派",
   tags: "标签",
   guitarScore: "吉他谱联动",
   startDate: "开始日期",
@@ -1808,11 +1660,6 @@ export function extractLiveRecordByPageId(dashboard, payload, targetPageId) {
   if (Array.isArray(payload.entries)) {
     for (const entry of payload.entries) {
       if (entry && normalizeUuid(entry.pageId) === norm) return entry;
-    }
-  }
-  if (payload.cards && typeof payload.cards === "object") {
-    for (const card of Object.values(payload.cards)) {
-      if (card && normalizeUuid(card.pageId) === norm) return card;
     }
   }
   return null;

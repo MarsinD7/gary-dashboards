@@ -32,11 +32,6 @@ export const DATABASES = {
     databaseId: process.env.NOTION_DB_ENGLISH || "43354584-e153-815f-85da-f76cb2d92a66",
     dataSourceId: process.env.NOTION_DS_ENGLISH || "43354584-e153-8155-82f1-000b98382a53",
   },
-  spire: {
-    label: "A10｜卡牌历史档案",
-    databaseId: process.env.NOTION_DB_SPIRE || "43354584-e153-811b-9664-f0ed149f2a21",
-    dataSourceId: process.env.NOTION_DS_SPIRE || "43354584-e153-81d0-b853-000bfab821f1",
-  },
   music: {
     label: "Music Library｜音乐曲库",
     databaseId: process.env.NOTION_DB_MUSIC || "43c54584-e153-815a-a99b-f3e96ac50ac8",
@@ -279,43 +274,6 @@ async function loadJsonFromJsAssignment(filePath, assignRegex) {
   return JSON.parse(match[1]);
 }
 
-async function loadCatalogs(siteDir) {
-  const cosmicCatalog = await loadJsonFromJsAssignment(
-    path.join(siteDir, "cosmic", "data.js"),
-    /const\s+catalog\s*=\s*(\{[\s\S]*\})\s*;?\s*$/
-  );
-  const seriesCatalog = await loadJsonFromJsAssignment(
-    path.join(siteDir, "series", "catalog.js"),
-    /const\s+CATALOG\s*=\s*(\[[\s\S]*\])\s*;?\s*$/
-  );
-  const steamGames = await loadJsonFromJsAssignment(
-    path.join(siteDir, "steam", "games.js"),
-    /window\.GAMES\s*=\s*(\[[\s\S]*\])\s*;?\s*$/
-  );
-  const spireCards = JSON.parse(await readFile(path.join(siteDir, "spire", "cards.json"), "utf8"));
-  let readingBooks = [];
-  try {
-    const booksData = JSON.parse(await readFile(path.join(siteDir, "books", "data.json"), "utf8"));
-    readingBooks = Array.isArray(booksData?.books) ? booksData.books : [];
-  } catch {
-    readingBooks = [];
-  }
-  let musicTracks = [];
-  try {
-    const musicData = JSON.parse(await readFile(path.join(siteDir, "music", "data.json"), "utf8"));
-    musicTracks = Array.isArray(musicData?.tracks) ? musicData.tracks : [];
-  } catch {
-    musicTracks = [];
-  }
-  return {
-    cosmicBooks: cosmicCatalog.books || [],
-    readingBooks,
-    musicTracks,
-    seriesShows: seriesCatalog || [],
-    steamGames: steamGames || [],
-    spireCards: spireCards || [],
-  };
-}
 
 // ---------- Additional Steam purchases (static catalog overlay) ----------
 // Merge after unpacking the legacy site archive and before reading Notion.
@@ -598,100 +556,6 @@ export function transformEnglish(pages, syncedAt) {
   return {
     payload: { version: 1, source: "notion", syncedAt, entries },
     stats: { totalPages: pages.length, matched: entries.length, ...counts },
-  };
-}
-
-const SPIRE_KIND_MAP = {
-  核心卡: 0,
-  共用卡: 1,
-  条件卡: 2,
-  稀缺卡: 3,
-  基础牌: 4,
-};
-
-const SPIRE_ROLE_PATHS = {
-  defect: ["球组集中", "状态转化", "零费回收"],
-  necrobinder: ["奥斯提", "灾厄", "灵魂循环", "虚无"],
-};
-
-const SPIRE_RANKS = new Set(["S", "A", "B", "C", "—"]);
-
-function parseSpireCost(raw) {
-  const text = String(raw || "").trim().toUpperCase();
-  if (!text) return undefined;
-  if (text === "X") return "X";
-  if (/^\d{1,2}$/.test(text)) return Number(text);
-  return undefined;
-}
-
-export function transformSpire(pages, spireCards, syncedAt) {
-  const byId = new Map(spireCards.map((c) => [c.id, c]));
-  const byTitle = new Map();
-  for (const card of spireCards) {
-    if (card.name) byTitle.set(`${card.role}:${normalizeKey(card.name)}`, card.id);
-    if (card.en) byTitle.set(`${card.role}:${normalizeKey(card.en)}`, card.id);
-  }
-
-  const cards = {};
-  let matched = 0;
-
-  for (const page of pages) {
-    const props = page.properties || {};
-    const rawId = getText(props["卡牌 ID"]);
-    const roleLabel = getSelect(props["角色"]);
-    const role = roleLabel === "机堡" ? "defect" : roleLabel === "亡灵契约师" ? "necrobinder" : "";
-    const name = getText(props["卡牌"]);
-    const en = getText(props["英文名"]);
-
-    let id = byId.has(rawId) ? rawId : "";
-    if (!id && role && name) id = byTitle.get(`${role}:${normalizeKey(name)}`) || "";
-    if (!id && role && en) id = byTitle.get(`${role}:${normalizeKey(en)}`) || "";
-    if (!id) continue;
-
-    const baseCard = byId.get(id);
-    const update = {};
-    const rank = getText(props["抓取等级"]);
-    if (SPIRE_RANKS.has(rank)) update.rank = rank;
-
-    const kindLabel = getSelect(props["抓取分类"]);
-    if (Object.hasOwn(SPIRE_KIND_MAP, kindLabel)) update.kind = SPIRE_KIND_MAP[kindLabel];
-
-    const cost = parseSpireCost(getText(props["费用"]));
-    if (cost !== undefined) update.cost = cost;
-
-    const costUp = parseSpireCost(getText(props["升级费用"]));
-    if (costUp !== undefined) update.costUp = costUp;
-
-    const effect = getText(props["效果"]);
-    if (effect) update.effect = effect;
-
-    const upgraded = getText(props["升级效果"]);
-    if (upgraded) update.upgraded = upgraded;
-
-    const version = getText(props["历史版本"]);
-    if (version) update.version = version;
-
-    const pathText = getText(props["流派"]);
-    const rolePaths = SPIRE_ROLE_PATHS[baseCard.role] || [];
-    if (pathText && rolePaths.length) {
-      const parsedPaths = pathText
-        .split(/[、,，/]/)
-        .map((s) => rolePaths.indexOf(s.trim()))
-        .filter((idx) => idx >= 0);
-      if (parsedPaths.length) update.paths = [...new Set(parsedPaths)];
-    }
-
-    if (Object.keys(update).length > 0) {
-      update.pageId = String(page.id || "").trim();
-      update.updated = getUpdated(page) || syncedAt;
-      cards[id] = update;
-      matched++;
-    }
-  }
-
-  return {
-    payload: { version: 1, source: "notion", syncedAt, cards },
-    stats: { totalPages: pages.length, matched },
   };
 }
 
@@ -1036,21 +900,6 @@ export function sanitizePublicEnglishPayload(payload) {
   };
 }
 
-export function sanitizePublicSpirePayload(payload) {
-  const cards = {};
-  for (const [id, card] of Object.entries(payload?.cards || {})) {
-    if (!card || typeof card !== "object") continue;
-    const { pageId, ...rest } = card;
-    cards[id] = rest;
-  }
-  return {
-    version: payload?.version || 1,
-    source: "notion-public-catalog",
-    syncedAt: payload?.syncedAt || "",
-    cards,
-  };
-}
-
 // ---------- Main CLI runner ----------
 
 async function writeJson(filePath, data) {
@@ -1204,13 +1053,11 @@ async function runSync(siteDir = DEFAULT_SITE_DIR) {
     return;
   }
 
-  const catalogs = await loadCatalogs(siteDir);
   const succeeded = [];
   const failed = [];
 
   // Privacy boundary: personal state for cosmic, books, series, and steam is NEVER written to public Pages.
   // It is fetched strictly after Google Sign-In via the authenticated Cloud Run backend.
-  // Only sanitized public reference catalogs (business-english terms without mastery, spire card reference) are published here.
   const jobs = [
     {
       name: "business-english",
@@ -1222,20 +1069,6 @@ async function runSync(siteDir = DEFAULT_SITE_DIR) {
           transform: (pages) => {
             const { payload, stats } = transformEnglish(pages, syncedAt);
             return { payload: sanitizePublicEnglishPayload(payload), stats: { totalPages: stats.totalPages, matched: stats.matched } };
-          },
-        },
-      ],
-    },
-    {
-      name: "spire",
-      db: DATABASES.spire,
-      outputs: [
-        {
-          label: "spire (public card catalog)",
-          out: path.join(siteDir, "spire", "notion-cards.json"),
-          transform: (pages) => {
-            const { payload, stats } = transformSpire(pages, catalogs.spireCards, syncedAt);
-            return { payload: sanitizePublicSpirePayload(payload), stats };
           },
         },
       ],

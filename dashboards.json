@@ -4,7 +4,7 @@
   "subtitle": "学习、娱乐、运动与市场工具统一入口",
   "categories": [
     { "id": "study", "label": "学习", "desc": "语言表达与财务自动化工具" },
-    { "id": "entertainment", "label": "娱乐", "desc": "书单、剧集、游戏、音乐与卡牌策略" },
+    { "id": "entertainment", "label": "娱乐", "desc": "书单、剧集、游戏与音乐" },
     { "id": "fitness", "label": "运动", "desc": "力量训练记录与主队观察" },
     { "id": "markets", "label": "市场", "desc": "AI 美股与美债利率追踪" }
   ],
@@ -68,15 +68,6 @@
       "title": "音乐看板",
       "desc": "Apple Music「All in」曲库、30 秒试听、吉他谱联动与听感手记",
       "url": "./music/",
-      "category": "entertainment",
-      "badge": "Notion 同步",
-      "hidden": false
-    },
-    {
-      "id": "spire",
-      "title": "尖塔 A10 战术档案",
-      "desc": "机堡与亡灵契约师卡牌抓位评级、费用与流派对照",
-      "url": "./spire/",
       "category": "entertainment",
       "badge": "Notion 同步",
       "hidden": false
