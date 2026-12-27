@@ -1,11 +1,13 @@
 /* 积木闪卡游乐场 · 离线全缓存 Service Worker */
 const CACHE_PREFIX = 'voxel-arcade-';
-const CACHE_NAME = 'voxel-arcade-v1-77a3a560a02c';
+const CACHE_NAME = 'voxel-arcade-v1-cdaae9cd2f1a';
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
-  "./icon.svg"
+  "./icon.svg",
+  "./icon-180.png",
+  "./icon-512.png"
 ];
 const OPTIONAL_ASSETS = [
   "./notion-learned.json"
@@ -79,13 +81,16 @@ self.addEventListener('fetch', event => {
 
   const isHtmlNav = req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html');
 
-  // HTML 导航：网络优先，断网秒回退缓存
+  // HTML 导航：网络优先，断网秒回退缓存（同时刷新 ./index.html 与 ./ 两个键）
   if (isHtmlNav) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
       try {
         const res = await fetch(req);
-        if (res && res.ok) await cache.put('./index.html', res.clone());
+        if (res && res.ok) {
+          await cache.put('./index.html', res.clone());
+          await cache.put('./', res.clone());
+        }
         return res;
       } catch {
         return (await cache.match('./index.html')) || (await cache.match('./')) || Response.error();
@@ -94,16 +99,17 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // Notion 进度 JSON：网络优先 + 离线缓存兜底
+  // Notion 进度 JSON：网络优先 + 离线缓存兜底（按规范路径键匹配，不受 no-store 影响）
   if (url.pathname.endsWith('/notion-learned.json') || url.pathname.endsWith('/flashcards.json')) {
+    const cacheKey = url.pathname.endsWith('/notion-learned.json') ? './notion-learned.json' : './flashcards.json';
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
       try {
         const res = await fetch(req);
-        if (res && res.ok) await cache.put(req, res.clone());
+        if (res && res.ok) await cache.put(cacheKey, res.clone());
         return res;
       } catch {
-        return (await cache.match(req)) || Response.error();
+        return (await cache.match(cacheKey)) || (await cache.match(req)) || Response.error();
       }
     })());
     return;

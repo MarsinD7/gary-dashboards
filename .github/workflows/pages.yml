@@ -57,7 +57,7 @@ jobs:
           cp legobank/index.html site/legobank/index.html
           rm -rf site/flashcards
           mkdir -p site/flashcards
-          cp flashcards/index.html flashcards/notion-learned.json flashcards/manifest.json flashcards/icon.svg flashcards/sw.js site/flashcards/
+          cp flashcards/index.html flashcards/notion-learned.json flashcards/manifest.json flashcards/icon.svg flashcards/icon-180.png flashcards/icon-512.png flashcards/sw.js site/flashcards/
           if [ -d flashcards/assets ]; then mkdir -p site/flashcards/assets && cp -R flashcards/assets/. site/flashcards/assets/; fi
           rm -rf site/training
           mkdir -p site/training/media

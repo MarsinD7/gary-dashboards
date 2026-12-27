@@ -11,7 +11,8 @@
   <meta name="theme-color" content="#22a447" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
-  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png" />
   <title>积木闪卡游乐场 · Voxel Flashcard Arcade</title>
   <style>
     /* =====================================================================
@@ -733,6 +734,7 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
+      flex: 1;
       min-width: 0;
     }
     .race-car-name {
@@ -1263,7 +1265,10 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      transition: transform 0.16s ease;
+      transition: transform 0.16s ease, filter 0.24s ease;
+    }
+    .hero-svg-box.gem-enchanted {
+      filter: drop-shadow(0 0 5px var(--enchant-color, #22d3ee)) drop-shadow(0 0 11px var(--enchant-color, #22d3ee));
     }
     .monster-svg-box {
       width: 56px;
@@ -1491,6 +1496,17 @@
       padding: 7px 2px;
       font-size: 11px;
       text-align: center;
+      white-space: nowrap;
+    }
+    @media (max-width: 440px) {
+      .seg-grid-5 {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 4px;
+      }
+      .seg-grid-5 .seg-opt {
+        padding: 7px 4px;
+        font-size: 11.5px;
+      }
     }
     .loadout-mini-btn {
       display: inline-flex;
@@ -4157,11 +4173,21 @@
       session.race.rivalPos = 0;
       session.race.streak = 0;
       session.race.qCount = 0;
+      const nextRewardCar = pickNextRewardCarId();
+      session.race.rewardCarId = nextRewardCar;
+      session.race.carId = (store.equippedCarId && (store.unlockedCars || []).includes(store.equippedCarId))
+        ? store.equippedCarId
+        : nextRewardCar;
       session.mine.depth = 0;
       session.mine.pickaxe = MINE_CONFIG.maxPickaxe;
       session.mine.qCount = 0;
       session.usedIds.clear();
+      document.getElementById('loadoutOverlay').classList.remove('open');
       renderShellChrome();
+      renderProgressAndTower();
+      renderBattleArena();
+      renderRaceArena();
+      renderMineArena();
       renderParentSettings();
       nextQuestion(false);
     }
@@ -5837,16 +5863,23 @@
       }
 
       if (subMode === 'phonics') {
-        /* Initial-sound Phonics listening drill (lowercase letters, zero Chinese) */
-        const target = pickWeightedItem(pool);
+        /* Initial-sound Phonics listening drill: exclude silent/digraph/long-vowel edge cases (knock, shark, island) & avoid c/k sound collisions */
+        const PHONICS_EXCLUDE = new Set(['knock', 'shark', 'island']);
+        let phonicsPool = pool.filter(w => w.word && !PHONICS_EXCLUDE.has(w.word.toLowerCase()));
+        if (!phonicsPool.length) {
+          phonicsPool = allWords.filter(w => w.word && !PHONICS_EXCLUDE.has(w.word.toLowerCase()));
+        }
+        const target = pickWeightedItem(phonicsPool);
         const firstLetter = (target.word || 'a').charAt(0).toLowerCase();
         const PHONIC_SOUNDS = {
           a: 'aaa', b: 'buh', c: 'kuh', d: 'duh', e: 'eh', f: 'fff', g: 'guh',
           h: 'huh', i: 'ih', j: 'juh', k: 'kuh', l: 'lll', m: 'mmm', n: 'nnn',
           o: 'ahh', p: 'puh', r: 'rrr', s: 'sss', t: 'tuh', u: 'uh', w: 'wuh'
         };
+        const SAME_SOUND = { c: ['c', 'k'], k: ['c', 'k'] };
+        const blocked = new Set(SAME_SOUND[firstLetter] || [firstLetter]);
         const alphabet = ['a','b','c','d','f','g','k','l','m','p','r','s','t','w'];
-        const distractors = shuffle(alphabet.filter(ch => ch !== firstLetter)).slice(0, 2);
+        const distractors = shuffle(alphabet.filter(ch => !blocked.has(ch))).slice(0, 2);
         const choices = shuffle([firstLetter, ...distractors]).map(letter => ({
           letter,
           isAnswer: letter === firstLetter
@@ -6172,9 +6205,16 @@
         `<div class="hp-seg ${i < b.monsterHp ? 'alive' : ''}"></div>`
       ).join('');
 
+      const enchant = getActiveGemEnchant();
       const heroBox = document.getElementById('heroSvgWrap');
       heroBox.innerHTML = renderHeroSvg(monster.style, b.combo);
       heroBox.classList.toggle('ult-ready', b.combo >= 2);
+      heroBox.classList.toggle('gem-enchanted', Boolean(enchant));
+      if (enchant) {
+        heroBox.style.setProperty('--enchant-color', enchant.fxMain);
+      } else if (heroBox.style.removeProperty) {
+        heroBox.style.removeProperty('--enchant-color');
+      }
       const monBox = document.getElementById('monsterSvgWrap');
       if (b.monsterHp > 0) monBox.classList.remove('ko-poof');
       monBox.innerHTML = renderMonsterSvg(monster.id, true);
@@ -6202,7 +6242,6 @@
 
       const gemBtn = document.getElementById('btnEquipGem');
       if (gemBtn) {
-        const enchant = getActiveGemEnchant();
         if (enchant) {
           gemBtn.classList.add('enchanted');
           gemBtn.style.setProperty('--enchant-color', enchant.fxMain);
@@ -6953,7 +6992,7 @@
         /* 脱色纯黑模式（中文）或纯词/故事/拼词（英文）计为独立迁移证据 */
         const isCleanProof = q.lang === 'zh'
           ? !store.prefs.redHint
-          : (!store.prefs.enImageMode || q.kind === 'en_story' || q.kind === 'en_letter');
+          : (!store.prefs.enImageMode || q.kind === 'en_story' || q.kind === 'en_letter' || q.kind === 'en_phonics');
         if (isCleanProof) st.cleanProofHits = (st.cleanProofHits || 0) + 1;
         if (st.streak >= 3 && st.cleanProofHits >= 1 && !st.graduated) {
           st.graduated = true;
@@ -7132,7 +7171,7 @@
       }
 
       if (isRaceGame()) {
-        const car = getCarById(session.race.carId);
+        const car = getCarById(getActiveRaceCarId());
         if (lang === 'zh') {
           document.getElementById('failTitle').textContent = '哎呀，蓝车对手先冲线啦！';
           document.getElementById('failSub').textContent = session.race.heroPos > 0
@@ -8727,7 +8766,7 @@
         const g = getGameType();
         const wing = g === 'battle' ? 'monsters' : (g === 'race' ? 'cars' : (g === 'mine' ? 'gems' : 'builds'));
         const focusId = g === 'battle' ? session.battle.monsterId
-          : (g === 'race' ? session.race.carId
+          : (g === 'race' ? (session.race.rewardCarId || session.race.carId)
           : (g === 'mine' ? session.mine.gemId : session.buildId));
         resetCurrentGameProgress();
         document.getElementById('celebrateOverlay').classList.remove('open');
