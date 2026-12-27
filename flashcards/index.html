@@ -396,20 +396,81 @@
     /* ---------- 5-Step Voxel Progress & Status Badges ---------- */
     .progress-bar-row {
       display: flex;
-      flex-direction: column;
-      gap: 5px;
+      flex-direction: row;
+      align-items: center;
+      gap: 9px;
       background: var(--surface);
       border: 2px solid var(--border-brick);
       border-radius: 14px;
-      padding: 6px 10px;
+      padding: 6px 9px;
       box-shadow: 0 3px 0 #d5deec;
+    }
+
+    .mini-tower-preview {
+      width: 56px;
+      height: 56px;
+      flex-shrink: 0;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 2px solid #d7dfec;
+      box-shadow: inset 0 2px 4px rgba(15, 23, 42, 0.05);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px;
+      transition: transform 0.12s ease;
+    }
+    .mini-tower-preview:active {
+      transform: scale(0.94);
+    }
+    .mini-tower-preview.pop {
+      animation: popWin 0.36s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .mini-tower-svg {
+      width: 50px;
+      height: 50px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .progress-main-col {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
     }
 
     .progress-top-line {
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
       width: 100%;
+    }
+
+    .progress-meta-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 5px;
+      flex-wrap: nowrap;
+      overflow: hidden;
+    }
+
+    .mini-build-info {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+    }
+    .mini-build-caption {
+      font-size: 12px;
+      font-weight: 900;
+      color: var(--ink-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .voxel-blocks-track {
@@ -1245,6 +1306,11 @@
         min-height: 0;
       }
 
+      .mini-tower-preview,
+      .mini-build-info {
+        display: none;
+      }
+
       .prompt-card {
         flex-direction: column;
         align-items: stretch;
@@ -1285,7 +1351,9 @@
       .star-chest-btn, .icon-tool-btn { height: 40px; }
       .group-chip { height: 27px; font-size: 11px; }
       .game-tab { height: 35px; font-size: 12px; }
-      .progress-bar-row { padding: 4px 8px; }
+      .progress-bar-row { padding: 4px 8px; gap: 7px; }
+      .mini-tower-preview { width: 48px; height: 48px; }
+      .mini-tower-svg { width: 44px; height: 44px; }
       .prompt-card { padding: 7px 10px; min-height: 62px; }
       .speak-btn { height: 44px; min-width: 84px; font-size: 14px; }
       .target-char-badge { width: 42px; height: 42px; font-size: 26px; }
@@ -1717,16 +1785,27 @@
     <!-- 4. Main Play Area (Single column on iPhone portrait; Split 2-col on Pura X Max landscape/wide) -->
     <main class="play-area">
       <section class="info-pane">
-        <!-- 5-Step / 10-Step Voxel Progress Strip + Pro Mode Hearts -->
+        <!-- 5-Step / 10-Step Voxel Progress Strip + Portrait Live 3D Build Preview + Pro Mode Hearts -->
         <div class="progress-bar-row">
-          <div class="progress-top-line">
-            <div id="progressTrack" class="voxel-blocks-track" aria-label="当前轮次进度"></div>
-            <span id="progressCount" class="progress-count">0/5</span>
-            <div id="statusBadges" class="status-badges"></div>
-          </div>
-          <div id="heartsBar" class="hearts-bar" aria-label="剩余挑战机会">
-            <div id="heartsRow" class="hearts-row"></div>
-            <span id="heartsRewardTag" class="hearts-reward-tag">通关 +10 ★</span>
+          <button id="miniTowerBtn" class="mini-tower-preview" type="button" aria-label="查看立体积木与积木博物馆">
+            <div id="miniTowerSvgWrap" class="mini-tower-svg"></div>
+          </button>
+          <div class="progress-main-col">
+            <div class="progress-top-line">
+              <div id="progressTrack" class="voxel-blocks-track" aria-label="当前轮次进度"></div>
+              <span id="progressCount" class="progress-count">0/5</span>
+            </div>
+            <div class="progress-meta-line">
+              <div class="mini-build-info">
+                <span id="miniBuildCaption" class="mini-build-caption">🚀 小火箭</span>
+                <span id="miniStyleTag" class="style-tag lego">🧱 乐高版</span>
+              </div>
+              <div id="statusBadges" class="status-badges"></div>
+            </div>
+            <div id="heartsBar" class="hearts-bar" aria-label="剩余挑战机会">
+              <div id="heartsRow" class="hearts-row"></div>
+              <span id="heartsRewardTag" class="hearts-reward-tag">通关 +10 ★</span>
+            </div>
           </div>
         </div>
 
@@ -3690,15 +3769,36 @@
 
       const build = getBuildById(session.buildId);
       const lang = store.prefs.lang;
-      document.getElementById('towerTitle').textContent =
-        lang === 'zh' ? build.zhName : build.enName;
+      const buildName = lang === 'zh' ? build.zhName : build.enName;
+      const styleLabel = getStyleLabel(build.style, lang);
+      const svgMarkup = renderVoxelBuildSvg(session.buildId, session.roundIndex, totalBlocks);
+
+      /* Wide-screen left build card */
+      document.getElementById('towerTitle').textContent = buildName;
       const tagEl = document.getElementById('towerStyleTag');
       if (tagEl) {
-        tagEl.textContent = getStyleLabel(build.style, lang);
+        tagEl.textContent = styleLabel;
         tagEl.className = `style-tag ${build.style}`;
       }
-      document.getElementById('towerSvgWrap').innerHTML =
-        renderVoxelBuildSvg(session.buildId, session.roundIndex, totalBlocks);
+      document.getElementById('towerSvgWrap').innerHTML = svgMarkup;
+
+      /* Portrait mobile live 3D build preview */
+      const miniSvgEl = document.getElementById('miniTowerSvgWrap');
+      if (miniSvgEl) miniSvgEl.innerHTML = svgMarkup;
+      const miniCaption = document.getElementById('miniBuildCaption');
+      if (miniCaption) miniCaption.textContent = buildName;
+      const miniTag = document.getElementById('miniStyleTag');
+      if (miniTag) {
+        miniTag.textContent = styleLabel;
+        miniTag.className = `style-tag ${build.style}`;
+      }
+      const miniBtn = document.getElementById('miniTowerBtn');
+      if (miniBtn && session.roundIndex > 0) {
+        miniBtn.classList.remove('pop');
+        void miniBtn.offsetWidth;
+        miniBtn.classList.add('pop');
+      }
+
       const unlockedCount = Array.isArray(store.unlockedBuilds) ? store.unlockedBuilds.length : 0;
       const metaEl = document.getElementById('towerMeta');
       if (metaEl) {
@@ -4800,6 +4900,10 @@
 
       /* 42-Model Museum Open & Interactive Controls */
       document.getElementById('voxelTowerCard').addEventListener('click', () => {
+        SoundFX.click();
+        openMuseumModal();
+      });
+      document.getElementById('miniTowerBtn').addEventListener('click', () => {
         SoundFX.click();
         openMuseumModal();
       });
