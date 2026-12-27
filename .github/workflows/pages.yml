@@ -30,11 +30,10 @@ jobs:
           cp .nojekyll index.html dashboards.json site/
           mkdir -p site/shared
           cp -R shared/. site/shared/
-          mkdir -p site/cosmic site/series site/steam site/spire
+          mkdir -p site/cosmic site/series site/steam
           cp -R cosmic/. site/cosmic/
           cp -R series/. site/series/
           cp -R steam/. site/steam/
-          cp -R spire/. site/spire/
           mkdir -p site/books/covers
           cp books/index.html books/style.css books/app.js books/data.js books/data.json site/books/
           if [ -d books/covers ]; then cp -R books/covers/. site/books/covers/; fi

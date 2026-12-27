@@ -30,7 +30,6 @@
     "series",
     "steam",
     "business-english",
-    "spire",
     "music",
     "training",
   ]);
@@ -232,12 +231,6 @@
         if (e?.collection && e?.term) {
           put(`${e.collection}:${String(e.term).trim().toLowerCase()}`, e);
         }
-      }
-    }
-    if (payload.cards && typeof payload.cards === "object") {
-      for (const [id, card] of Object.entries(payload.cards)) {
-        put(id, card);
-        if (card?.pageId) put(card.pageId, card);
       }
     }
   }

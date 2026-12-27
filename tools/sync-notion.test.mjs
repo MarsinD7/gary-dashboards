@@ -4,7 +4,6 @@ import {
   buildCatalogMeta,
   parseExternalRatings,
   sanitizePublicEnglishPayload,
-  sanitizePublicSpirePayload,
   transformBooks,
   mergeSteamCatalog,
   transformGames,
@@ -214,7 +213,7 @@ test("Steam purchase overlay deduplicates App IDs and preserves old IDs", () => 
   assert.equal(payload.records.astralascent.played, false);
 });
 
-test("public English and Spire sanitizers strip personal mastery and Notion pageIds", () => {
+test("public English sanitizer strips personal mastery and Notion pageIds", () => {
   const cleanEng = sanitizePublicEnglishPayload({
     version: 1,
     source: "notion",
@@ -234,16 +233,6 @@ test("public English and Spire sanitizers strip personal mastery and Notion page
   assert.equal(cleanEng.entries[0].mastery, "待学");
   assert.equal("pageId" in cleanEng.entries[0], false);
   assert.equal("updated" in cleanEng.entries[0], false);
-
-  const cleanSpire = sanitizePublicSpirePayload({
-    version: 1,
-    syncedAt: "2026-12-19T00:00:00.000Z",
-    cards: {
-      zap: { pageId: "secret-card-id", rank: "A", cost: 1 },
-    },
-  });
-  assert.equal(cleanSpire.cards.zap.rank, "A");
-  assert.equal("pageId" in cleanSpire.cards.zap, false);
 });
 
 test("transformMusicLibrary matches Apple ID/notionId and extracts private records + extraTracks", () => {
@@ -411,7 +400,7 @@ test("P2-8/P2-9: renderHomeHtml groups dashboards and excludes hidden entries fr
 test("P2-11: buildCatalogMeta refreshes updatedAt on success and preserves prior updatedAt on total failure", () => {
   const fresh = buildCatalogMeta({
     syncedAt: "2026-12-22T04:00:00.000Z",
-    succeeded: ["business-english", "spire"],
+    succeeded: ["business-english"],
     failed: [],
     previousMeta: { updatedAt: "2026-12-20T01:00:00.000Z" },
   });
@@ -423,7 +412,7 @@ test("P2-11: buildCatalogMeta refreshes updatedAt on success and preserves prior
   const staleFallback = buildCatalogMeta({
     syncedAt: "2026-12-22T04:00:00.000Z",
     succeeded: [],
-    failed: ["business-english", "spire"],
+    failed: ["business-english"],
     previousMeta: { updatedAt: "2026-12-20T01:00:00.000Z" },
   });
   assert.equal(staleFallback.updatedAt, "2026-12-20T01:00:00.000Z");
