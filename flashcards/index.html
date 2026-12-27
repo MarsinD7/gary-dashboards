@@ -2594,65 +2594,43 @@
       box-shadow: 0 2px 0 var(--accent-dark);
     }
 
-    /* Treasure Chest & Lego Bank Styles */
-    .chest-stats {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-    .stat-box {
-      background: #fffbeb;
-      border: 2px solid #fde68a;
-      border-radius: 16px;
-      padding: 12px 10px;
-      text-align: center;
-    }
-    .stat-box.coins {
-      background: #eff6ff;
-      border-color: #bfdbfe;
-    }
-    .stat-num {
-      font-size: 28px;
-      font-weight: 900;
-      color: var(--ink-main);
-      line-height: 1.1;
-    }
-    .stat-lbl {
-      font-size: 12px;
-      font-weight: 800;
-      color: var(--ink-sub);
-      margin-top: 4px;
-    }
-
-    .redeem-progress-box {
-      background: var(--surface-soft);
-      border: 2px solid #e2e8f0;
-      border-radius: 16px;
-      padding: 12px;
+    /* The child sees one lifetime count, including only coins handed over. */
+    .coin-total {
       display: flex;
-      flex-direction: column;
-      gap: 8px;
+      justify-content: center;
+      align-items: center;
+      gap: clamp(12px,4vw,22px);
+      padding: clamp(22px,5dvh,36px) 12px;
+      color: #7b3a09;
+      border: 2px solid #f4bd54;
+      border-radius: 21px;
+      background: radial-gradient(ellipse at 25% 36%,#fffef8,transparent 52%),linear-gradient(#fff2c1,#ffdf88);
+      box-shadow: inset 0 3px #fff9,inset 0 -5px #e999252b;
     }
-    .redeem-bar-bg {
-      width: 100%;
-      height: 16px;
-      background: #e2e8f0;
-      border-radius: 99px;
-      overflow: hidden;
-      padding: 2px;
+    .coin-medal {
+      position: relative;
+      width: clamp(78px,23vw,110px);
+      flex: 0 1 auto;
+      transform: rotate(-9deg);
+      filter: drop-shadow(0 5px 3px #9d4a1030);
     }
-    .redeem-bar-fill {
-      height: 100%;
-      border-radius: 99px;
-      background: linear-gradient(90deg, #facc15 0%, #f59e0b 100%);
-      transition: width 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    .coin-medal::before,.coin-medal::after {
+      content: '✦';
+      position: absolute;
+      color: #ef9511;
+      text-shadow: 0 1px #fff;
     }
-    .redeem-hint-text {
-      font-size: 14px;
-      font-weight: 800;
-      color: var(--ink-main);
-      text-align: center;
+    .coin-medal::before {right: -3%;top: -11%;font-size: 26px;}
+    .coin-medal::after {left: -1%;bottom: -6%;font-size: 18px;}
+    .coin-tally {font-size: 16px;font-weight: 900;line-height: 1.2;text-align: center}
+    .coin-tally strong {display: block;font-size: 21px;white-space: nowrap}
+    #chestCoinsNum {
+      font-size: clamp(46px,13vw,62px);
+      font-weight: 1000;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 2px #fff7d5;
     }
+    .coin-total.received {animation: popWin .42s cubic-bezier(.34,1.56,.64,1)}
     .redeem-action-btn {
       width: 100%;
       height: 54px;
@@ -2661,67 +2639,6 @@
       --brick-depth: 5px;
     }
 
-    .redeem-success-banner {
-      background: #fef9c3;
-      border: 2.5px solid #f59e0b;
-      border-radius: 16px;
-      padding: 14px;
-      text-align: center;
-      font-size: 15px;
-      font-weight: 900;
-      color: #78350f;
-      line-height: 1.45;
-      display: none;
-    }
-    .redeem-success-banner.show {
-      display: block;
-      animation: popWin 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
-    }
-
-    .log-panel {
-      background: var(--surface-soft);
-      border: 1.5px solid #e2e8f0;
-      border-radius: 14px;
-      padding: 10px 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .log-list {
-      margin: 0;
-      padding: 0;
-      list-style: none;
-      max-height: 145px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-    .log-item {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--ink-sub);
-      padding: 5px 8px;
-      background: #ffffff;
-      border-radius: 8px;
-      border: 1px solid #e5ebf4;
-    }
-    .log-empty {
-      font-size: 12px;
-      color: var(--ink-muted);
-      text-align: center;
-      padding: 8px 0;
-    }
-
-    .parent-footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding-top: 6px;
-      border-top: 1.5px dashed #e2e8f0;
-      flex-wrap: wrap;
-    }
     .parent-link-btn {
       font-size: 12px;
       font-weight: 800;
@@ -2749,7 +2666,7 @@
       font-size: 15px;
     }
 
-    /* Math Parent Gate for Clear Logs */
+    /* Parent gate for profile reset */
     .math-choices {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -3049,7 +2966,7 @@
       }
     }
   </style>
-  <link rel="stylesheet" href="./assets/island.css?v=3">
+  <link rel="stylesheet" href="./assets/island.css?v=4">
 </head>
 <body data-lang="zh" data-game="build">
   <canvas id="confettiCanvas" aria-hidden="true"></canvas>
@@ -3061,7 +2978,7 @@
         <button id="btnModeZh" class="mode-pill active-zh" type="button" role="tab" aria-selected="true">中文</button>
         <button id="btnModeEn" class="mode-pill" type="button" role="tab" aria-selected="false">英语</button>
       </div>
-      <button id="btnChest" class="brick-btn brick-gold star-chest-btn" type="button" aria-label="星星宝箱">
+      <button id="btnChest" class="brick-btn brick-gold star-chest-btn" type="button" aria-label="我的金币">
         <span>★</span>
         <span id="starCountText">0</span>
         <span class="chest-dot" aria-hidden="true"></span>
@@ -3294,86 +3211,48 @@
     </div>
   </div>
 
-  <!-- ================= OVERLAY 3: STAR TREASURE CHEST & LEGO BANK ================= -->
+  <!-- ================= OVERLAY 3: COIN TOTAL ================= -->
   <div id="chestOverlay" class="overlay" role="dialog" aria-modal="true">
     <div class="modal-card">
       <div class="modal-head">
-        <h2 id="chestTitle" class="modal-title">🎁 星星宝箱</h2>
+        <h2 id="chestTitle" class="modal-title">我的金币</h2>
         <button id="btnCloseChest" class="brick-btn modal-close" type="button" aria-label="关闭">✕</button>
       </div>
 
       <div id="chestSandboxNotice" style="display:none;background:#f3e8ff;border:2px solid #c084fc;border-radius:12px;padding:8px 10px;font-size:12px;font-weight:800;color:#6b21a8;text-align:center;">
-        🧪 当前为家长测试沙盒：不会计入毛裤的星星与博物馆，也不会写入 Notion
+        家长测试中 · 不计入毛裤的金币
       </div>
 
-      <div class="chest-stats">
-        <div class="stat-box">
-          <div class="stat-num">★ <span id="chestStarsNum">0</span></div>
-          <div class="stat-lbl">收集的星星</div>
-        </div>
-        <div class="stat-box coins">
-          <div class="stat-num">🪙 <span id="chestCoinsNum">0</span></div>
-          <div class="stat-lbl">本机已换金币</div>
-        </div>
+      <div class="coin-total" id="coinTotal" role="status" aria-atomic="true">
+        <span class="coin-medal" id="chestMedal" aria-hidden="true"></span>
+        <div class="coin-tally">累计已兑换<strong><span id="chestCoinsNum">0</span> 枚</strong></div>
       </div>
-
-      <div class="redeem-progress-box">
-        <div id="chestStamps"></div><div class="redeem-bar-bg">
-          <div id="redeemBarFill" class="redeem-bar-fill" style="width:0%"></div>
-        </div>
-        <div id="redeemHintText" class="redeem-hint-text"></div>
-        <button id="btnOpenRedeemConfirm" class="brick-btn brick-gold redeem-action-btn" type="button" style="display:none;">
-          🪙 领取一枚金币
-        </button>
-      </div>
-
-      <div id="redeemSuccessBanner" class="redeem-success-banner">
-        🎉 兑换成功！请找爸爸妈妈领取 1 枚实体奖励金币放进小钱包！
-      </div>
-
-      <div id="logPanel" class="log-panel" style="display:none;">
-        <div style="display:flex;align-items:center;justify-content:space-between;">
-          <span style="font-size:13px;font-weight:900;color:var(--ink-main);">最近 10 条兑换流水</span>
-          <button id="btnAskClearLogs" type="button" style="font-size:12px;font-weight:800;color:#dc2626;padding:3px 6px;">清空记录</button>
-        </div>
-        <ul id="logList" class="log-list"></ul>
-      </div>
-
-      <div class="parent-footer">
-        <button id="btnToggleLogs" class="parent-link-btn" type="button">📜 兑换记录</button>
-        <a
-          class="parent-link-btn"
-          href="https://marsind7.github.io/gary-dashboards/legobank/"
-          target="_blank"
-          rel="noopener noreferrer"
-        >🏦 乐高银行后台 ↗</a>
-      </div>
+      <button id="btnOpenRedeemConfirm" class="brick-btn brick-gold redeem-action-btn" type="button" hidden>领 1 枚金币</button>
     </div>
   </div>
 
   <!-- ================= OVERLAY 4: REDEEM CONFIRMATION ================= -->
   <div id="redeemConfirmOverlay" class="overlay" role="dialog" aria-modal="true" style="z-index:120;">
     <div class="modal-card" style="text-align:center;">
-      <div style="font-size:48px;line-height:1;">🪙</div>
-      <h2 class="modal-title">兑换奖励金币？</h2>
+      <h2 class="modal-title">拿到金币了吗？</h2>
       <p id="redeemConfirmDesc" style="margin:0;font-size:15px;font-weight:700;color:var(--ink-sub);line-height:1.5;">
-        领取一枚金币，不扣星星。
+        请爸爸妈妈给你 1 枚金币，拿到后再点「收到了」。
       </p>
       <div class="modal-actions-row">
-        <button id="btnCancelRedeem" class="brick-btn" type="button">先不换</button>
-        <button id="btnDoRedeem" class="brick-btn brick-gold" type="button">确认兑换！</button>
+        <button id="btnCancelRedeem" class="brick-btn" type="button">等一等</button>
+        <button id="btnDoRedeem" class="brick-btn brick-gold" type="button">收到了！</button>
       </div>
     </div>
   </div>
 
-  <!-- ================= OVERLAY 5: PARENT MATH LOCK FOR CLEAR LOGS ================= -->
+  <!-- ================= OVERLAY 5: PARENT MATH LOCK FOR RESET ================= -->
   <div id="mathLockOverlay" class="overlay" role="dialog" aria-modal="true" style="z-index:130;">
     <div class="modal-card" style="text-align:center;">
       <div class="modal-head">
         <h2 class="modal-title">🔒 家长验证</h2>
         <button id="btnCloseMathLock" class="brick-btn modal-close" type="button">✕</button>
       </div>
-      <p id="mathLockDesc" style="margin:0;font-size:14px;font-weight:700;color:var(--ink-sub);">防止小朋友误删数据，请家长点选正确答案以确认操作：</p>
+      <p id="mathLockDesc" style="margin:0;font-size:14px;font-weight:700;color:var(--ink-sub);">这会清空本机进度和累计金币。请家长选出正确答案确认。</p>
       <div id="mathQuestionText" style="font-size:28px;font-weight:900;color:var(--ink-main);padding:4px 0;">6 + 3 = ?</div>
       <div id="mathChoices" class="math-choices"></div>
     </div>
@@ -3442,7 +3321,7 @@
   </div>
 
   <script src="./assets/island/cues.js?v=3"></script>
-  <script src="./assets/island.js?v=3"></script>
+  <script src="./assets/island.js?v=4"></script>
   <script src="./assets/family.js?v=3"></script>
   <script>
     /* =========================================================================
@@ -4071,7 +3950,6 @@
       stars: 0,
       stamps: stampState(),
       coins: 0,
-      logs: [],
       mistakes: {},
       weakItems: {},          // 跨天薄弱池：{ [itemId]: { count, wrongDates, lastWrongDay, cleanStreak } }
       masteryStats: {},
@@ -4163,7 +4041,8 @@
           stamps: stampState(parsed.stamps),
           stars: typeof parsed.stars === 'number' && parsed.stars >= 0 ? Math.floor(parsed.stars) : 0,
           coins: typeof parsed.coins === 'number' && parsed.coins >= 0 ? Math.floor(parsed.coins) : 0,
-          logs: Array.isArray(parsed.logs) ? parsed.logs.slice(0, 10) : [],
+          // Preserve old saves without displaying or adding any redemption history.
+          ...(Array.isArray(parsed.logs) && parsed.logs.length ? {logs:parsed.logs} : {}),
           mistakes: parsed.mistakes && typeof parsed.mistakes === 'object' ? parsed.mistakes : {},
           weakItems: parsed.weakItems && typeof parsed.weakItems === 'object' ? parsed.weakItems : {},
           masteryStats: parsed.masteryStats && typeof parsed.masteryStats === 'object' ? parsed.masteryStats : {},
@@ -4316,8 +4195,7 @@
       locked: false,            // prevent double taps during win/fail animation
       wrongStreak: 0,           // triggers helpful audio (+ hint in easy build mode) after 2 misses
       nextTimer: null,
-      mathAnswer: 9,
-      mathAction: 'clearLogs'   // 'clearLogs' | 'resetAll'
+      mathAnswer: null
     };
 
     function getGameType() {
@@ -7886,6 +7764,13 @@
       `;
 
       const clearDataRow = `
+        <div class="setting-row">
+          <div class="setting-info">
+            <div class="setting-label">实体金币</div>
+            <div class="setting-hint">收到金币后再确认。累计数只保存在本机。</div>
+          </div>
+          <a class="parent-link-btn" href="../legobank/" target="_blank" rel="noopener noreferrer">乐高银行 ↗</a>
+        </div>
         <div class="setting-row" style="background:#fff1f2;border-color:#fecdd3;">
           <div class="setting-info">
             <div class="setting-label" style="color:#9f1239;">${lang === 'zh' ? '数据管理' : 'Data Reset'}</div>
@@ -8265,60 +8150,30 @@
     }
 
     /* =========================================================================
-       13. STAR TREASURE CHEST & LEGO BANK REWARD SYSTEM
+       13. PHYSICAL COIN REWARDS
        ========================================================================= */
-    function renderChestModal(showSuccessBanner = false) {
-      const noticeEl = document.getElementById('chestSandboxNotice');
-      if (noticeEl) noticeEl.style.display = isTestProfile() ? 'block' : 'none';
-      document.getElementById('chestStarsNum').textContent = store.stars;
-      document.getElementById('chestCoinsNum').textContent = store.coins;
-
-      paintStamps();
-      el('redeemBarFill').style.width=counts().reduce((a,b)=>a+b)/(2*store.stamps.goal)*100+'%';
-      el('redeemHintText').textContent=stampNote()+` 初级每天每种语言盖 1 格，进阶通关直接盖满该语言。中英各满 ${store.stamps.goal} 格领 1 枚金币，间隔几天也能接着攒。`;
-      const redeemBtn=el('btnOpenRedeemConfirm');
-      redeemBtn.textContent='领取一枚金币（待领 '+store.stamps.pending+' 枚）';
-      redeemBtn.style.display=store.stamps.pending?'inline-flex':'none';
-
-      const banner = document.getElementById('redeemSuccessBanner');
-      banner.classList.toggle('show', showSuccessBanner);
-
-      /* Render latest 10 logs */
-      const logList = document.getElementById('logList');
-      if (!store.logs.length) {
-        logList.innerHTML = '<li class="log-empty">还没有兑换记录。</li>';
-      } else {
-        logList.innerHTML = store.logs.map(entry => `<li class="log-item">${entry}</li>`).join('');
-      }
+    function renderChestModal(received = false) {
+      el('chestSandboxNotice').style.display=isTestProfile()?'block':'none';
+      el('chestMedal').innerHTML=picture('coin');
+      el('chestCoinsNum').textContent=store.coins;
+      el('coinTotal').classList.toggle('received',received);
+      el('btnOpenRedeemConfirm').hidden=!store.stamps.pending;
     }
 
     function executeRedeemCoin() {
-      if(!store.stamps.pending||!el('redeemConfirmOverlay').classList.contains('open')) return;
+      if(!store.stamps.pending||!el('redeemConfirmOverlay').classList.contains('open'))return;
+      hidePanel('redeemConfirmOverlay');
       store.stamps.pending--;
-      store.coins += 1;
-      const entry = `${formatTimestamp(new Date())} · 兑换 +1 枚奖励金币`;
-      store.logs.unshift(entry);
-      if (store.logs.length > 10) store.logs.length = 10;
+      store.coins++;
       saveStore();
-
-      document.getElementById('redeemConfirmOverlay').classList.remove('open');
       renderShellChrome();
       renderChestModal(true);
-      document.getElementById('logPanel').style.display = 'flex';
-
       SoundFX.coin();
       Confetti.launch(true, 100);
-      SpeechFX.speak('兑换成功！请找爸爸妈妈领取一枚实体奖励金币放进小钱包！', 'zh');
+      SpeechFX.speak(`收到啦！你已经兑换了 ${store.coins} 枚金币。`, 'zh');
     }
 
-    function openMathLockForAction(action = 'clearLogs') {
-      session.mathAction = action;
-      const descEl = document.getElementById('mathLockDesc');
-      if (descEl) {
-        descEl.textContent = action === 'resetAll'
-          ? '防止小朋友误清星星与博物馆，请家长点选正确答案以一键清零全部进度：'
-          : '防止小朋友误删流水，请家长点选正确答案以清空兑换记录：';
-      }
+    function openResetMathLock() {
       const a = 4 + Math.floor(Math.random() * 5); // 4..8
       const b = 3 + Math.floor(Math.random() * 6); // 3..8
       session.mathAnswer = a + b;
@@ -8333,9 +8188,6 @@
         <button class="brick-btn" type="button" data-math="${n}">${n}</button>
       `).join('');
       document.getElementById('mathLockOverlay').classList.add('open');
-    }
-    function openMathLockForClearLogs() {
-      openMathLockForAction('clearLogs');
     }
 
     /* =========================================================================
@@ -8518,7 +8370,7 @@
           if (isTestProfile()) {
             resetActiveProfileData();
           } else {
-            openMathLockForAction('resetAll');
+            openResetMathLock();
           }
           return;
         }
@@ -8721,18 +8573,10 @@
         }
       });
 
-      document.getElementById('btnToggleLogs').addEventListener('click', () => {
+      el('btnOpenRedeemConfirm').addEventListener('click', () => {
+        if(!store.stamps.pending)return;
         SoundFX.click();
-        const panel = document.getElementById('logPanel');
-        panel.style.display = panel.style.display === 'none' ? 'flex' : 'none';
-      });
-
-      /* Redeem Secondary Confirmation */
-      document.getElementById('btnOpenRedeemConfirm').addEventListener('click', () => {
-        SoundFX.click();
-        document.getElementById('redeemConfirmDesc').textContent =
-          '请和家长确认，只在约定的手机上兑换。金币记录只保存在本机，星星会留下。';
-        document.getElementById('redeemConfirmOverlay').classList.add('open');
+        openPanel('redeemConfirmOverlay');
       });
       document.getElementById('btnCancelRedeem').addEventListener('click', () => {
         SoundFX.click();
@@ -8740,11 +8584,7 @@
       });
       document.getElementById('btnDoRedeem').addEventListener('click', executeRedeemCoin);
 
-      /* Clear Logs Math Lock */
-      document.getElementById('btnAskClearLogs').addEventListener('click', () => {
-        SoundFX.click();
-        openMathLockForClearLogs();
-      });
+      /* Parent confirmation for profile reset */
       document.getElementById('btnCloseMathLock').addEventListener('click', () => {
         SoundFX.click();
         document.getElementById('mathLockOverlay').classList.remove('open');
@@ -8753,16 +8593,11 @@
         const btn = e.target.closest('[data-math]');
         if (!btn) return;
         const val = Number(btn.getAttribute('data-math'));
-        if (val === session.mathAnswer) {
+        if (val === session.mathAnswer && el('mathLockOverlay').classList.contains('open')) {
           SoundFX.brickSnap();
-          document.getElementById('mathLockOverlay').classList.remove('open');
-          if (session.mathAction === 'resetAll') {
-            resetActiveProfileData();
-          } else {
-            store.logs = [];
-            saveStore();
-            renderChestModal(false);
-          }
+          hidePanel('mathLockOverlay');
+          session.mathAnswer=null;
+          resetActiveProfileData();
         } else {
           SoundFX.wrong();
           btn.classList.add('is-wrong');
