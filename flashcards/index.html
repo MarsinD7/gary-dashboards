@@ -396,8 +396,8 @@
     /* ---------- 5-Step Voxel Progress & Status Badges ---------- */
     .progress-bar-row {
       display: flex;
-      align-items: center;
-      gap: 8px;
+      flex-direction: column;
+      gap: 5px;
       background: var(--surface);
       border: 2px solid var(--border-brick);
       border-radius: 14px;
@@ -405,11 +405,67 @@
       box-shadow: 0 3px 0 #d5deec;
     }
 
+    .progress-top-line {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      width: 100%;
+    }
+
     .voxel-blocks-track {
       display: flex;
       align-items: center;
       gap: 5px;
       flex: 1;
+      min-width: 0;
+    }
+    .voxel-blocks-track.is-hard {
+      gap: 3px;
+    }
+    .voxel-blocks-track.is-hard .v-step {
+      height: 14px;
+      border-radius: 4px;
+    }
+
+    .hearts-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 3px;
+      border-top: 1px dashed #e2e8f0;
+    }
+    .hearts-bar.show {
+      display: flex;
+    }
+    .hearts-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 16px;
+      line-height: 1;
+    }
+    .heart-pip {
+      display: inline-block;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+    .heart-pip.lost {
+      opacity: 0.28;
+      transform: scale(0.84);
+      filter: grayscale(1);
+    }
+    .hearts-row.danger .heart-pip:not(.lost) {
+      animation: speakBounce 0.7s ease-in-out infinite;
+    }
+    .hearts-reward-tag {
+      font-size: 11px;
+      font-weight: 900;
+      color: #b45309;
+      background: #fef3c7;
+      border: 1px solid #fcd34d;
+      padding: 2px 7px;
+      border-radius: 8px;
+      white-space: nowrap;
     }
 
     .v-step {
@@ -448,6 +504,11 @@
     .v-step.filled[data-c="2"] { background: #22c55e; }
     .v-step.filled[data-c="3"] { background: #3b82f6; }
     .v-step.filled[data-c="4"] { background: #a855f7; }
+    .v-step.filled[data-c="5"] { background: #ec4899; }
+    .v-step.filled[data-c="6"] { background: #14b8a6; }
+    .v-step.filled[data-c="7"] { background: #f97316; }
+    .v-step.filled[data-c="8"] { background: #6366f1; }
+    .v-step.filled[data-c="9"] { background: #eab308; }
     .v-step.current {
       background: var(--accent-soft);
       border-color: var(--accent);
@@ -497,6 +558,11 @@
       background: #1e293b;
       color: #ffffff;
       border-color: #0f172a;
+    }
+    .status-pill.pro {
+      background: #ffedd5;
+      color: #c2410c;
+      border-color: #fdba74;
     }
 
     /* ---------- Voxel Build Tower Card (Shown in Wide / Pura X Landscape) ---------- */
@@ -1493,11 +1559,17 @@
     <!-- 4. Main Play Area (Single column on iPhone portrait; Split 2-col on Pura X Max landscape/wide) -->
     <main class="play-area">
       <section class="info-pane">
-        <!-- 5-Step Voxel Progress Strip -->
+        <!-- 5-Step / 10-Step Voxel Progress Strip + Pro Mode Hearts -->
         <div class="progress-bar-row">
-          <div id="progressTrack" class="voxel-blocks-track" aria-label="当前轮次进度"></div>
-          <span id="progressCount" class="progress-count">0/5</span>
-          <div id="statusBadges" class="status-badges"></div>
+          <div class="progress-top-line">
+            <div id="progressTrack" class="voxel-blocks-track" aria-label="当前轮次进度"></div>
+            <span id="progressCount" class="progress-count">0/5</span>
+            <div id="statusBadges" class="status-badges"></div>
+          </div>
+          <div id="heartsBar" class="hearts-bar" aria-label="剩余挑战机会">
+            <div id="heartsRow" class="hearts-row"></div>
+            <span id="heartsRewardTag" class="hearts-reward-tag">通关 +10 ★</span>
+          </div>
         </div>
 
         <!-- Wide-Screen Voxel Mini-Build Tower (auto-shown on Huawei Pura X Max landscape / wide) -->
@@ -1524,7 +1596,7 @@
     <div class="modal-card start-card">
       <div class="start-emblem">🧱✨</div>
       <h1 class="modal-title" style="font-size: 24px;">积木闪卡游乐场</h1>
-      <p class="start-desc">点一下大积木按钮出发，开启清晰朗读与积木音效！<br/>每闯 5 关建好一座像素积木并解锁宝箱。</p>
+      <p id="startDescText" class="start-desc">点一下大积木按钮出发，开启清晰朗读与积木音效！<br/>每闯 5 关建好一座像素积木并解锁宝箱。</p>
       <button id="btnStartPlay" class="brick-btn brick-primary start-cta" type="button">▶ 开始玩！</button>
     </div>
   </div>
@@ -1621,17 +1693,27 @@
     </div>
   </div>
 
-  <!-- ================= OVERLAY 6: 5-ROUND CELEBRATION MODAL ================= -->
+  <!-- ================= OVERLAY 6: CELEBRATION MODAL ================= -->
   <div id="celebrateOverlay" class="overlay" role="dialog" aria-modal="true" style="z-index:110;">
     <div class="modal-card celebrate-card">
       <div id="celebrateBuildBox" class="celebrate-build-box"></div>
-      <div class="celebrate-stars">★★★★★</div>
+      <div id="celebrateStarsRow" class="celebrate-stars">★★★★★</div>
       <h2 id="celebrateTitle" class="modal-title" style="font-size:23px;">太棒啦！积木拼好啦！</h2>
       <p id="celebrateSub" style="margin:0;font-size:15px;font-weight:700;color:var(--ink-sub);"></p>
       <div class="modal-actions-row" style="width:100%;">
         <button id="btnCelebrateChest" class="brick-btn brick-gold" type="button">🎁 看宝箱</button>
         <button id="btnNextRound" class="brick-btn brick-primary" type="button">再玩一轮 ▶</button>
       </div>
+    </div>
+  </div>
+
+  <!-- ================= OVERLAY 7: PRO MODE TOWER COLLAPSE (FRUSTRATION EDUCATION) ================= -->
+  <div id="failOverlay" class="overlay" role="dialog" aria-modal="true" style="z-index:115;">
+    <div class="modal-card celebrate-card">
+      <div style="font-size:56px;line-height:1;">🧱💥</div>
+      <h2 id="failTitle" class="modal-title" style="font-size:22px;">哎呀，积木塔塌啦！</h2>
+      <p id="failSub" style="margin:0;font-size:15px;font-weight:700;color:var(--ink-sub);line-height:1.55;"></p>
+      <button id="btnRetryChallenge" class="brick-btn brick-orange start-cta" type="button" style="height:52px;font-size:18px;">💪 重新开始挑战</button>
     </div>
   </div>
 
@@ -1657,7 +1739,10 @@
        ========================================================================= */
 
     const STARS_PER_COIN = 10;
-    const ROUNDS_PER_SESSION = 5;
+    const DIFFICULTY_CONFIG = {
+      normal: { blocks: 5, maxMistakes: Infinity },
+      hard: { blocks: 10, maxMistakes: 5 }
+    };
     const STORAGE_KEY = 'voxel_flashcard_arcade_v1';
     const EXTERNAL_DATA_URL = './flashcards.json';
     const NOTION_PROGRESS_URL = './notion-learned.json';
@@ -2189,6 +2274,7 @@
       cachedNotionProgress: null,
       prefs: {
         lang: 'zh',
+        difficulty: 'normal', // normal (5块无限试) | hard (10块5颗心)
         zhMode: 'find',      // find | listen | build | mix
         enMode: 'listen',    // listen | story | letter | mix
         zhGroup: 'learned',  // 默认优先复习 Notion 中已勾选「已学习」的字
@@ -2238,15 +2324,28 @@
     /* Session Runtime State */
     const session = {
       started: false,
-      roundIndex: 0,            // 0..4 completed in current 5-round set
-      usedIds: new Set(),       // avoid repeating same word within 5 rounds
+      roundIndex: 0,            // completed blocks in current set (0..5 or 0..10)
+      lives: DIFFICULTY_CONFIG.hard.maxMistakes,
+      usedIds: new Set(),       // avoid repeating same word within a set
       buildId: 'rocket',        // active voxel build ID (7-day non-repeating)
       currentQ: null,           // active question object
-      locked: false,            // prevent double taps during win animation
-      wrongStreak: 0,           // triggers helpful audio + gentle hint after 2 misses
+      locked: false,            // prevent double taps during win/fail animation
+      wrongStreak: 0,           // triggers helpful audio (+ hint in easy mode) after 2 misses
       nextTimer: null,
       mathAnswer: 9
     };
+
+    function isHardMode() {
+      return store.prefs.difficulty === 'hard';
+    }
+
+    function getTargetBlocks() {
+      return isHardMode() ? DIFFICULTY_CONFIG.hard.blocks : DIFFICULTY_CONFIG.normal.blocks;
+    }
+
+    function getMaxMistakes() {
+      return isHardMode() ? DIFFICULTY_CONFIG.hard.maxMistakes : DIFFICULTY_CONFIG.normal.maxMistakes;
+    }
 
     /* =========================================================================
        3. WEB AUDIO API SYNTHESIZER (Zero External Audio Files)
@@ -2315,6 +2414,12 @@
         wrong() {
           tone(250, 0.00, 0.11, 'sine', 0.13, 175);
           tone(185, 0.09, 0.15, 'sine', 0.11, 215);
+        },
+        tumble() {
+          tone(440, 0.00, 0.09, 'triangle', 0.15, 360);
+          tone(350, 0.09, 0.09, 'triangle', 0.14, 280);
+          tone(270, 0.18, 0.11, 'triangle', 0.13, 210);
+          tone(200, 0.29, 0.20, 'sine', 0.13, 145);
         },
         fanfare() {
           const notes = [523.25, 659.25, 783.99, 1046.5, 987.77, 1046.5];
@@ -2927,12 +3032,15 @@
       return chosen.id;
     }
 
-    function renderVoxelBuildSvg(buildId, filledCount) {
+    function renderVoxelBuildSvg(buildId, completedBlocks, totalBlocks = 5) {
       const build = getBuildById(buildId);
+      const layerProgress = totalBlocks > 0 ? (completedBlocks / totalBlocks) * 5 : 0;
       let inner = '';
       for (let i = 0; i < 5; i++) {
-        const isOn = i < filledCount;
-        inner += `<g style="opacity:${isOn ? 1 : 0.14};transition:opacity 0.25s ease;">${build.layers[i]}</g>`;
+        let opacity = 0.14;
+        if (layerProgress >= i + 1) opacity = 1;
+        else if (layerProgress > i) opacity = 0.52;
+        inner += `<g style="opacity:${opacity};transition:opacity 0.25s ease;">${build.layers[i]}</g>`;
       }
       return `<svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true">${inner}</svg>`;
     }
@@ -3303,10 +3411,19 @@
         </button>
       `).join('');
 
+      /* Start Gate description reflects current difficulty */
+      const startDesc = document.getElementById('startDescText');
+      if (startDesc) {
+        startDesc.innerHTML = isHardMode()
+          ? '点一下大积木按钮出发，开启清晰朗读与积木音效！<br/>当前为进阶挑战：拼满 10 块赢 10 ★，共 5 次失误机会！'
+          : '点一下大积木按钮出发，开启清晰朗读与积木音效！<br/>每闯 5 关建好一座像素积木并解锁宝箱。';
+      }
+
       /* Compact Parent Status Badges */
       const badges = document.getElementById('statusBadges');
       if (lang === 'zh') {
         const list = [];
+        if (isHardMode()) list.push('<span class="status-pill pro">进阶</span>');
         list.push(store.prefs.redHint
           ? '<span class="status-pill hot">红字</span>'
           : '<span class="status-pill dark">纯黑</span>');
@@ -3318,6 +3435,7 @@
         badges.innerHTML = list.join('');
       } else {
         const list = [];
+        if (isHardMode()) list.push('<span class="status-pill pro">PRO</span>');
         list.push(store.prefs.enImageMode
           ? '<span class="status-pill">图文</span>'
           : '<span class="status-pill dark">纯词</span>');
@@ -3329,22 +3447,42 @@
     }
 
     function renderProgressAndTower() {
+      const hard = isHardMode();
+      const totalBlocks = getTargetBlocks();
       const track = document.getElementById('progressTrack');
+      track.classList.toggle('is-hard', hard);
       let html = '';
-      for (let i = 0; i < ROUNDS_PER_SESSION; i++) {
+      for (let i = 0; i < totalBlocks; i++) {
         const cls = i < session.roundIndex
           ? `v-step filled`
           : (i === session.roundIndex ? 'v-step current' : 'v-step');
         html += `<div class="${cls}" data-c="${i}"></div>`;
       }
       track.innerHTML = html;
-      document.getElementById('progressCount').textContent = `${session.roundIndex}/${ROUNDS_PER_SESSION}`;
+      document.getElementById('progressCount').textContent = `${session.roundIndex}/${totalBlocks}`;
+
+      /* Hearts bar for Pro mode (5 lives) */
+      const heartsBar = document.getElementById('heartsBar');
+      if (heartsBar) {
+        heartsBar.classList.toggle('show', hard);
+        if (hard) {
+          const maxLives = getMaxMistakes();
+          const heartsRow = document.getElementById('heartsRow');
+          heartsRow.classList.toggle('danger', session.lives === 1);
+          heartsRow.innerHTML = Array.from({ length: maxLives }, (_, i) => {
+            const alive = i < session.lives;
+            return `<span class="heart-pip ${alive ? '' : 'lost'}">${alive ? '❤️' : '🤍'}</span>`;
+          }).join('');
+          document.getElementById('heartsRewardTag').textContent =
+            store.prefs.lang === 'zh' ? '通关 +10 ★' : 'Win +10 ★';
+        }
+      }
 
       const build = getBuildById(session.buildId);
       document.getElementById('towerTitle').textContent =
         store.prefs.lang === 'zh' ? build.zhName : build.enName;
       document.getElementById('towerSvgWrap').innerHTML =
-        renderVoxelBuildSvg(session.buildId, session.roundIndex);
+        renderVoxelBuildSvg(session.buildId, session.roundIndex, totalBlocks);
       const unlockedCount = Array.isArray(store.unlockedBuilds) ? store.unlockedBuilds.length : 0;
       const metaEl = document.getElementById('towerMeta');
       if (metaEl) {
@@ -3594,7 +3732,6 @@
     }
 
     function applyWrongFeedback(btnEl) {
-      SoundFX.wrong();
       btnEl.classList.remove('is-wrong');
       void btnEl.offsetWidth;
       btnEl.classList.add('is-wrong');
@@ -3603,11 +3740,61 @@
       session.wrongStreak += 1;
       recordMistake(session.currentQ.itemId);
 
-      /* Gentle scaffolding after 2 misses: replay speech + soft highlight on correct brick */
+      if (isHardMode()) {
+        session.lives = Math.max(0, session.lives - 1);
+        renderProgressAndTower();
+
+        if (session.lives <= 0) {
+          openFailModal();
+          return;
+        }
+        SoundFX.wrong();
+        /* 进阶挑战连错只重读语音，不直接闪烁泄题 */
+        if (session.wrongStreak >= 2) {
+          SpeechFX.speak(session.currentQ.speakText, session.currentQ.lang);
+        }
+        return;
+      }
+
+      SoundFX.wrong();
+      /* Easy mode gentle scaffolding after 2 misses: replay speech + soft highlight on correct brick */
       if (session.wrongStreak >= 2) {
         SpeechFX.speak(session.currentQ.speakText, session.currentQ.lang);
         highlightHintTarget();
       }
+    }
+
+    function openFailModal() {
+      session.locked = true;
+      clearTimeout(session.nextTimer);
+      SoundFX.tumble();
+
+      const lang = store.prefs.lang;
+      const builtSoFar = session.roundIndex;
+      if (lang === 'zh') {
+        document.getElementById('failTitle').textContent = '哎呀，积木塔塌啦！';
+        document.getElementById('failSub').textContent = builtSoFar > 0
+          ? `刚才已经拼好了 ${builtSoFar} 块积木，很勇敢啦！5 次机会用完啦，深呼吸一下，我们从第 1 块重新挑战吧！`
+          : '5 次机会用完啦，没关系！深呼吸一下，我们从第 1 块重新开始挑战吧！';
+        document.getElementById('btnRetryChallenge').textContent = '💪 重新开始挑战';
+        SpeechFX.speak('哎呀，积木塔塌啦！没关系，深呼吸，我们重新再来！', 'zh');
+      } else {
+        document.getElementById('failTitle').textContent = 'Oops! Tower Fell!';
+        document.getElementById('failSub').textContent = builtSoFar > 0
+          ? `You built ${builtSoFar} blocks! Out of hearts — take a deep breath and try again from block 1!`
+          : 'Out of hearts! Take a deep breath and try again from block 1!';
+        document.getElementById('btnRetryChallenge').textContent = '💪 Try Again!';
+        SpeechFX.speak('Oh no, the tower fell! Take a deep breath and try again!', 'en');
+      }
+      document.getElementById('failOverlay').classList.add('open');
+    }
+
+    function restartAfterFail() {
+      session.roundIndex = 0;
+      session.lives = getMaxMistakes();
+      session.usedIds.clear();
+      document.getElementById('failOverlay').classList.remove('open');
+      nextQuestion(true);
     }
 
     function highlightHintTarget() {
@@ -3630,14 +3817,24 @@
       session.locked = true;
       reduceMistake(session.currentQ.itemId);
 
-      /* +1 Star & update chest counter */
-      store.stars += 1;
+      const hard = isHardMode();
+      const totalBlocks = getTargetBlocks();
       session.roundIndex += 1;
-      saveStore();
+      const isSetFinished = session.roundIndex >= totalBlocks;
+
+      /* Easy mode: +1 star per block; Pro mode: +10 stars all at once when all 10 blocks succeed */
+      if (!hard) {
+        store.stars += 1;
+        saveStore();
+        animateStarToChest(sourceEl);
+      } else if (isSetFinished) {
+        store.stars += totalBlocks;
+        saveStore();
+        animateStarToChest(sourceEl);
+      }
 
       SoundFX.success();
       setTimeout(() => SoundFX.brickSnap(), 240);
-      animateStarToChest(sourceEl);
       renderShellChrome();
       renderProgressAndTower();
 
@@ -3645,7 +3842,6 @@
         SpeechFX.speak(celebrationSpeech.text, celebrationSpeech.lang);
       }
 
-      const isSetFinished = session.roundIndex >= ROUNDS_PER_SESSION;
       const delayMs = celebrationSpeech ? 1300 : 1050;
 
       session.nextTimer = setTimeout(() => {
@@ -3790,6 +3986,8 @@
        ========================================================================= */
     function openCelebrationModal() {
       const lang = store.prefs.lang;
+      const hard = isHardMode();
+      const totalBlocks = getTargetBlocks();
       const build = getBuildById(session.buildId);
       if (!store.unlockedBuilds.includes(build.id)) {
         store.unlockedBuilds.push(build.id);
@@ -3797,32 +3995,43 @@
       }
       const threshold = getStarsPerCoin();
 
-      document.getElementById('celebrateBuildBox').innerHTML = renderVoxelBuildSvg(session.buildId, 5);
+      document.getElementById('celebrateBuildBox').innerHTML = renderVoxelBuildSvg(session.buildId, totalBlocks, totalBlocks);
+      document.getElementById('celebrateStarsRow').textContent = hard ? '🏆 ★ × 10 🏆' : '★★★★★';
+
       if (lang === 'zh') {
-        document.getElementById('celebrateTitle').textContent = `${build.zhName}拼好啦！`;
+        document.getElementById('celebrateTitle').textContent = hard
+          ? `进阶通关！${build.zhName}拼好啦！`
+          : `${build.zhName}拼好啦！`;
         const extra = store.stars >= threshold
           ? `现在有 ${store.stars} 颗星，快去宝箱换 1 枚奖励金币吧！`
           : `再攒 ${threshold - store.stars} 颗星就能换 1 枚实体奖励金币！`;
-        document.getElementById('celebrateSub').textContent = `本轮集齐 5 颗星星！${extra}`;
+        document.getElementById('celebrateSub').textContent = hard
+          ? `一口气拼完 10 块积木，赢走 10 颗星星！${extra}`
+          : `本轮集齐 5 颗星星！${extra}`;
         document.getElementById('btnCelebrateChest').textContent = '🎁 打开宝箱';
         document.getElementById('btnNextRound').textContent = '再玩一轮 ▶';
       } else {
-        document.getElementById('celebrateTitle').textContent = `${build.enName} Built!`;
+        document.getElementById('celebrateTitle').textContent = hard
+          ? `Pro Win! ${build.enName} Built!`
+          : `${build.enName} Built!`;
         const extra = store.stars >= threshold
           ? `You have ${store.stars} stars — ready for a Gold Coin!`
           : `${threshold - store.stars} more stars for a real Gold Coin!`;
-        document.getElementById('celebrateSub').textContent = `Awesome! +5 Stars earned! ${extra}`;
+        document.getElementById('celebrateSub').textContent = hard
+          ? `10 blocks completed! +10 Stars earned! ${extra}`
+          : `Awesome! +5 Stars earned! ${extra}`;
         document.getElementById('btnCelebrateChest').textContent = '🎁 Chest';
         document.getElementById('btnNextRound').textContent = 'Play Again ▶';
       }
 
       SoundFX.fanfare();
-      Confetti.launch(false, 95);
+      Confetti.launch(false, hard ? 130 : 95);
       document.getElementById('celebrateOverlay').classList.add('open');
     }
 
     function startFreshSession(autoSpeak = true) {
       session.roundIndex = 0;
+      session.lives = getMaxMistakes();
       session.usedIds.clear();
       session.buildId = pickNextBuildId(session.buildId);
       document.getElementById('celebrateOverlay').classList.remove('open');
@@ -3841,8 +4050,21 @@
       const zhLearned = GAME_DATA.zh.chars.filter(c => c.learned).length;
       const enLearned = GAME_DATA.en.words.filter(w => w.learned).length;
 
+      const difficultyRow = `
+        <div class="setting-row">
+          <div class="setting-info">
+            <div class="setting-label">挑战难度</div>
+            <div class="setting-hint">轻松 5 块无限试；进阶 10 块仅 5 次失误机会，用完从头来</div>
+          </div>
+          <div class="seg-toggle">
+            <button class="seg-opt ${!isHardMode() ? 'active' : ''}" type="button" data-pref="difficulty" data-val="normal">轻松 5 块</button>
+            <button class="seg-opt ${isHardMode() ? 'active' : ''}" type="button" data-pref="difficulty" data-val="hard">进阶 10 块</button>
+          </div>
+        </div>
+      `;
+
       if (lang === 'zh') {
-        body.innerHTML = `
+        body.innerHTML = difficultyRow + `
           <div class="setting-row">
             <div class="setting-info">
               <div class="setting-label">红字提示 / 纯黑挑战</div>
@@ -3871,7 +4093,7 @@
           </div>
         `;
       } else {
-        body.innerHTML = `
+        body.innerHTML = difficultyRow + `
           <div class="setting-row">
             <div class="setting-info">
               <div class="setting-label">图文模式 / 纯词进阶</div>
@@ -4162,15 +4384,22 @@
         if (!btn) return;
         SoundFX.click();
         const key = btn.getAttribute('data-pref');
-        const val = btn.getAttribute('data-val') === 'true';
+        const rawVal = btn.getAttribute('data-val');
+        const val = rawVal === 'true' ? true : (rawVal === 'false' ? false : rawVal);
         const prev = store.prefs[key];
         store.prefs[key] = val;
         saveStore();
         renderParentSettings();
         renderShellChrome();
 
-        /* Re-render current question immediately (or regenerate if switching single/word mode) */
-        if (key === 'zhWordMode' && prev !== val && (store.prefs.zhMode === 'listen' || store.prefs.zhMode === 'mix')) {
+        /* Reset current session cleanly when switching difficulty */
+        if (key === 'difficulty' && prev !== val) {
+          session.roundIndex = 0;
+          session.lives = getMaxMistakes();
+          session.usedIds.clear();
+          document.getElementById('failOverlay').classList.remove('open');
+          nextQuestion(session.started);
+        } else if (key === 'zhWordMode' && prev !== val && (store.prefs.zhMode === 'listen' || store.prefs.zhMode === 'mix')) {
           nextQuestion(true);
         } else {
           renderQuestion();
@@ -4239,7 +4468,13 @@
         }
       });
 
-      /* 5-Round Celebration Buttons */
+      /* Pro Mode Tower Collapse Retry Button */
+      document.getElementById('btnRetryChallenge').addEventListener('click', () => {
+        SoundFX.brickSnap();
+        restartAfterFail();
+      });
+
+      /* Celebration Buttons */
       document.getElementById('btnNextRound').addEventListener('click', () => {
         SoundFX.brickSnap();
         startFreshSession(true);
@@ -4247,6 +4482,7 @@
       document.getElementById('btnCelebrateChest').addEventListener('click', () => {
         SoundFX.click();
         session.roundIndex = 0;
+        session.lives = getMaxMistakes();
         session.usedIds.clear();
         session.buildId = pickNextBuildId(session.buildId);
         document.getElementById('celebrateOverlay').classList.remove('open');
@@ -4257,6 +4493,7 @@
     }
 
     /* Initial Boot */
+    session.lives = getMaxMistakes();
     session.buildId = pickNextBuildId();
     bindEvents();
     renderShellChrome();
