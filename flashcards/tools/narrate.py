@@ -217,7 +217,7 @@ if __name__ == "__main__":
     args.out.mkdir(parents=True, exist_ok=False)
     args.cache.mkdir(parents=True, exist_ok=True)
     book = json.loads((HERE / "pronunciations.json").read_text())
-    groups = {name: recordings(args.models, args.cache, "en" if name == "en" else "zh", lines)
+    groups = {name: recordings(args.models, args.cache, "en" if name in ("en", "stories") else "zh", lines)
               for name, lines in book.items()}
     groups["fx"] = sounds()
     pack(groups, args.out)
