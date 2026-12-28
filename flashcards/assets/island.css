@@ -239,11 +239,14 @@ body[data-game=rescue] #rescueField{display:block}
 @keyframes gleam{0%,24%{background-position:100% 0}68%,100%{background-position:0 0}}
 .foil-top{width:100%;display:flex;align-items:center;justify-content:space-between;font-size:4cqw;letter-spacing:1px;color:#fff7c6}
 .foil-top b{border-radius:8px;background:#051e3c7d;padding:1.5cqw 3cqw}
-.prize-art{width:100%;height:79cqw;filter:drop-shadow(0 3cqw 2cqw #0922407d)}
+.prize-art,.medal{display:block;position:relative;width:90%;flex:none;pointer-events:none}
+.prize-art:before,.medal:before{content:"";display:block;padding-top:100%}
+.prize-art>svg,.medal>svg,.card-crop{position:absolute;inset:0;display:block;overflow:hidden}
+.card-crop img{position:absolute;max-width:none;max-height:none;display:block}
 .prize-name,.foil-side.back>b{font-size:8cqw;text-shadow:0 3px 1px var(--dark)}
 .foil-side small{font-size:4cqw;color:#fff6bc;letter-spacing:.2em}
 .foil-side.back{transform:rotateY(180deg) translateZ(1px)}
-.medal{width:46cqw;height:46cqw}
+.medal{width:52%}
 .lore{width:94%;padding:4cqw;background:#05133766;font-size:5.6cqw;line-height:1.6;border-radius:5cqw}
 .celebrate-card{gap:9px}
 .celebrate-build-box{cursor:pointer;width:clamp(85px,20dvh,165px);height:clamp(85px,20dvh,165px);border-color:#f7d78c;background:radial-gradient(#fff,#fff1c3)}
@@ -349,3 +352,11 @@ body[data-game=mine] .mine-layer-cell{min-width:0;min-height:0;height:auto;flex-
  .zh-cue{height:min(11cqw,17cqh)}
  .zh-cue + .card-zh-word{font-size:clamp(17px,6.7cqw,27px)}
 }
+
+.voice-row{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:800}
+.voice-row select{flex:1;min-width:0;width:0;height:42px;padding:0 7px;border-radius:11px;border:1px solid #ccdaec;background:#fff;color:#193454;font-size:16px}
+.voice-row .parent-link-btn{min-height:42px;padding-inline:12px}
+.voice-row .seg-toggle{flex:1}
+.voice-row .seg-opt{font-size:14px}
+#voiceNotice:empty{display:none}
+#voiceNotice{color:#1754ab;overflow-wrap:anywhere}
