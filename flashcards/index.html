@@ -13,7 +13,7 @@
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png" />
-  <title>毛裤的积木岛 · Flashcard Island</title>
+  <title>毛裤的积木岛</title>
   <style>
     /* =====================================================================
        VOXEL FLASHCARD ARCADE — 3D LEGO / MINECRAFT TACTILE DESIGN SYSTEM
@@ -106,8 +106,11 @@
       touch-action: manipulation;
     }
 
-    body[data-lang="en"] {
+    #boardStage[lang="en-US"] {
       font-family: var(--font-en);
+    }
+    .card-gloss[lang="zh-CN"] {
+      font-family: var(--font-zh);
     }
 
     button {
@@ -1492,6 +1495,9 @@
       padding: 3px;
       border-radius: 11px;
     }
+    .seg-grid-5 [data-val="mix"] {
+      grid-column: 1 / -1;
+    }
     .seg-grid-5 .seg-opt {
       padding: 7px 2px;
       font-size: 11px;
@@ -2548,9 +2554,10 @@
     /* Parent Settings Drawer Rows */
     .setting-row {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 8px 12px;
       padding: 12px;
       border-radius: 15px;
       background: var(--surface-soft);
@@ -2558,6 +2565,7 @@
     }
     .setting-info {
       display: flex;
+      flex: 1 1 170px;
       flex-direction: column;
       gap: 2px;
     }
@@ -2578,7 +2586,11 @@
       padding: 3px;
       border-radius: 11px;
       gap: 3px;
-      flex-shrink: 0;
+      flex: 1 0 auto;
+    }
+    .seg-toggle .seg-opt {
+      flex: 1;
+      min-height: 36px;
     }
     .seg-opt {
       padding: 7px 11px;
@@ -2990,7 +3002,7 @@
     <!-- 2. Compact Single-Row Group Selector -->
     <nav id="groupStrip" class="group-strip" aria-label="词库分组"></nav>
 
-    <!-- 3. 4 Chunky Arcade Game Type Tabs -->
+    <!-- 3. 5 Chunky Arcade Game Type Tabs -->
     <nav id="gameTabs" class="game-tabs" aria-label="游戏类型切换"></nav>
 
     <!-- 4. Main Play Area (Single column on iPhone portrait; Split 2-col on Pura X Max landscape/wide) -->
@@ -3136,7 +3148,7 @@
       </section>
 
       <!-- Core Interactive Board -->
-      <section id="boardStage" class="board-stage" aria-live="polite"></section>
+      <section id="boardStage" class="board-stage" translate="no" aria-live="polite"></section>
     </main>
   </div>
 
@@ -3321,7 +3333,7 @@
   </div>
 
   <script src="./assets/island/cues.js?v=3"></script>
-  <script src="./assets/island.js?v=4"></script>
+  <script src="./assets/island.js?v=5"></script>
   <script src="./assets/family.js?v=3"></script>
   <script>
     /* =========================================================================
@@ -3717,13 +3729,22 @@
       /* -------------------- 英文模块：方块双语闪卡（对齐 21 套主题与已学习状态） -------------------- */
       en: {
         groups: [
-          { id: 'learned', label: '✅ Learned' },
-          { id: 'all', label: 'All Topics' },
-          { id: 'vol1', label: 'Vol.1 奇幻' },
-          { id: 'vol2', label: 'Vol.2 探险' },
-          { id: 'vol3', label: 'Vol.3 冒险' },
-          { id: 'vol4', label: 'Vol.4 日常' }
+          { id: 'learned', label: '✅ 已学习' },
+          { id: 'all', label: '全部主题' },
+          { id: 'vol1', label: '第1册 · 奇幻' },
+          { id: 'vol2', label: '第2册 · 探险' },
+          { id: 'vol3', label: '第3册 · 冒险' },
+          { id: 'vol4', label: '第4册 · 日常' }
         ],
+        themeNames: {
+          'snowy-treehouse':'雪山树屋', 'steam-train':'蒸汽火车', 'sky-island':'浮空岛',
+          'citywalk':'漫步奇遇', 'thailand-trip':'热带之旅', 'space-station':'空间站',
+          'deep-sea':'深海潜艇', 'dino-fossil':'恐龙化石', 'robot-workshop':'机器人维修',
+          'time-machine':'时光机', 'concert-night':'演唱会', 'volcano-lava':'火山岩浆',
+          'pirate-island':'海盗宝藏', 'arctic-polar':'极地', 'treehouse-jungle':'森林树屋',
+          'candy-factory':'甜品魔法', 'market-trip':'超市小帮手', 'kitchen-chef':'小厨房',
+          'farm-day':'小农场', 'fire-truck':'消防车', 'rainy-day':'踩水坑'
+        },
         words: [
           /* Vol.1 奇幻出发 */
           {
@@ -5902,12 +5923,8 @@
        9. UI RENDERING (Top Controls, 5 Game Tabs, Prompt, Core Board)
        ========================================================================= */
     function getQModeLabel(lang) {
-      if (lang === 'zh') {
-        const map = { pair:'听音二选一',order:'按顺序组词',mix: '🎲 混合出题', find: '🧱 找积木', listen: '👂 听音拍', build: '🧩 拼词语', phrase3: '✨ 三字词' };
-        return map[store.prefs.zhMode] || '🎲 混合出题';
-      }
-      const map = { pair:'Listen & choose',order:'Spell the word',mix: '🎲 Mix Mode', listen: '👂 Listen', story: '📖 Story', letter: '🔤 Letters', phonics: '🎵 Phonics' };
-      return map[store.prefs.enMode] || '🎲 Mix Mode';
+      const mode = store.prefs[lang + 'Mode'];
+      return mode === 'mix' ? '混合出题' : formats[lang][mode] || '混合出题';
     }
 
     function getTotalMuseumUnlocked() {
@@ -5926,7 +5943,6 @@
       const g = getGameType();
       document.body.setAttribute('data-lang', lang);
       document.body.setAttribute('data-game', g);
-      document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en-US';
 
       /* Mode switcher pills */
       const btnZh = document.getElementById('btnModeZh');
@@ -5947,9 +5963,6 @@
       btnMute.textContent = store.prefs.muted ? '🔇' : '🔊';
       btnMute.classList.toggle('is-muted', store.prefs.muted);
 
-      /* Speak button label (Strictly Chinese-only in zh mode!) */
-      document.getElementById('btnSpeak').textContent = lang === 'zh' ? '🔊 读一读' : '🔊 Listen';
-
       /* Quick Question-Mode chip */
       const qChip = document.getElementById('btnQModeQuick');
       if (qChip) qChip.title = getQModeLabel(lang);
@@ -5963,7 +5976,7 @@
         : GAME_DATA.en.words.filter(w => w.learned).length;
       groupStrip.innerHTML = groups.map(grp => {
         const label = grp.id === 'learned'
-          ? (lang === 'zh' ? `✅ 已学习(${learnedCount})` : `✅ Learned(${learnedCount})`)
+          ? `✅ 已学习(${learnedCount})`
           : grp.label;
         return `
           <button class="group-chip ${grp.id === activeGroup ? 'active' : ''}" type="button" data-group="${grp.id}">
@@ -5972,27 +5985,27 @@
         `;
       }).join('');
 
-      /* 4 Chunky Arcade Game Type Tabs */
+      /* 5 Chunky Arcade Game Type Tabs */
       const gameTabs = document.getElementById('gameTabs');
       const tabs = [
-        ['build','搭建','Build',tile('friends',8)],
-        ['battle','对战','Battle',tile('heroes',heroIndex())],
-        ['race','赛车','Race',tile('cars',0)],
-        ['mine','挖矿','Mine',tile('friends',7)],
-        ['rescue','救援','Rescue',tile('rescue',0)]
+        ['build','搭建',tile('friends',8)],
+        ['battle','对战',tile('heroes',heroIndex())],
+        ['race','赛车',tile('cars',0)],
+        ['mine','挖矿',tile('friends',7)],
+        ['rescue','救援',tile('rescue',0)]
       ];
-      gameTabs.innerHTML=tabs.map(([id,zh,en,icon])=>`<button class="brick-btn game-tab ${id===g?'active':''}" data-game="${id}">${icon}${label(zh,en)}</button>`).join('');
+      gameTabs.innerHTML=tabs.map(([id,name,icon])=>`<button class="brick-btn game-tab ${id===g?'active':''}" data-game="${id}">${icon}${name}</button>`).join('');
 
       /* Compact Parent Status Badges + Sandbox Indicator + 1-Tap 100-Item Museum Shortcut */
       const badges = document.getElementById('statusBadges');
       const museumChip = `<button type="button" class="museum-mini-trigger" data-open-museum="1">🏛️ ${getTotalMuseumUnlocked()}/${getTotalMuseumItems()}</button>`;
       const testBadge = isTestProfile()
-        ? `<button type="button" class="status-pill sandbox" data-open-settings="1">${lang === 'zh' ? '🧪 测试中' : '🧪 TEST'}</button>`
+        ? `<button type="button" class="status-pill sandbox" data-open-settings="1">🧪 测试中</button>`
         : '';
+      const list = [];
+      if (testBadge) list.push(testBadge);
+      if (isHardMode()) list.push('<span class="status-pill pro">进阶</span>');
       if (lang === 'zh') {
-        const list = [];
-        if (testBadge) list.push(testBadge);
-        if (isHardMode()) list.push('<span class="status-pill pro">进阶</span>');
         list.push(store.prefs.redHint
           ? '<span class="status-pill hot">红字</span>'
           : '<span class="status-pill dark">纯黑</span>');
@@ -6001,26 +6014,20 @@
             ? '<span class="status-pill">词语</span>'
             : '<span class="status-pill">单字</span>');
         }
-        list.push(museumChip);
-        badges.innerHTML = list.join('');
       } else {
-        const list = [];
-        if (testBadge) list.push(testBadge);
-        if (isHardMode()) list.push('<span class="status-pill pro">PRO</span>');
         list.push(!isHardMode()
           ? '<span class="status-pill">图文</span>'
           : '<span class="status-pill dark">纯词</span>');
         if (store.prefs.enShowZh) {
           list.push('<span class="status-pill">释义</span>');
         }
-        list.push(museumChip);
-        badges.innerHTML = list.join('');
       }
+      list.push(museumChip);
+      badges.innerHTML = list.join('');
     }
 
-    function getStyleLabel(style, lang) {
-      if (lang === 'zh') return style === 'lego' ? '🧱 拼装版' : '🟩 像素版';
-      return style === 'lego' ? '🧱 Studs' : '🟩 Voxel';
+    function getStyleLabel(style) {
+      return style === 'lego' ? '🧱 拼装版' : '🟩 像素版';
     }
 
     function renderProgressAndTower() {
@@ -6051,15 +6058,13 @@
             const alive = i < session.lives;
             return `<span class="heart-pip ${alive ? '' : 'lost'}">${alive ? '❤️' : '🤍'}</span>`;
           }).join('');
-          document.getElementById('heartsRewardTag').textContent =
-            store.prefs.lang === 'zh' ? '通关 +6 ★' : 'Win +6 ★';
+          document.getElementById('heartsRewardTag').textContent = '通关 +6 ★';
         }
       }
 
       const build = getBuildById(session.buildId);
-      const lang = store.prefs.lang;
-      const buildName = lang === 'zh' ? build.zhName : build.enName;
-      const styleLabel = getStyleLabel(build.style, lang);
+      const buildName = build.zhName;
+      const styleLabel = getStyleLabel(build.style);
       const svgMarkup = renderVoxelBuildSvg(session.buildId, session.roundIndex, totalBlocks);
 
       /* Wide-screen left build card */
@@ -6091,20 +6096,17 @@
       const unlockedCount = Array.isArray(store.unlockedBuilds) ? store.unlockedBuilds.length : 0;
       const metaEl = document.getElementById('towerMeta');
       if (metaEl) {
-        metaEl.textContent = lang === 'zh'
-          ? `🏛️ 积木博物馆 ${unlockedCount}/${VOXEL_BUILDS.length}`
-          : `🏛️ Museum ${unlockedCount}/${VOXEL_BUILDS.length}`;
+        metaEl.textContent = `🏛️ 积木博物馆 ${unlockedCount}/${VOXEL_BUILDS.length}`;
       }
     }
 
     function renderBattleArena() {
       const b = session.battle;
       const monster = getMonsterById(b.monsterId);
-      const lang = store.prefs.lang;
 
-      document.getElementById('battleMonsterName').textContent = lang === 'zh' ? monster.zhName : monster.enName;
+      document.getElementById('battleMonsterName').textContent = monster.zhName;
       const stEl = document.getElementById('battleMonsterStyle');
-      stEl.textContent = getStyleLabel(monster.style, lang);
+      stEl.textContent = getStyleLabel(monster.style);
       stEl.className = `style-tag ${monster.style}`;
       document.getElementById('monsterHpText').textContent = `${b.monsterHp}/${BATTLE_CONFIG.monsterMaxHp}`;
 
@@ -6116,7 +6118,7 @@
       const enchant = getActiveGemEnchant();
       const heroBox = document.getElementById('heroSvgWrap');
       heroBox.innerHTML = tile('heroes',heroIndex());
-      el('btnHero').textContent=label('换英雄','Hero')+' ↻';
+      el('btnHero').textContent='换英雄 ↻';
       heroBox.classList.toggle('ult-ready', b.combo >= 2);
       heroBox.classList.toggle('gem-enchanted', Boolean(enchant));
       if (enchant) {
@@ -6145,9 +6147,7 @@
         return `<span class="heart-pip ${alive ? '' : 'lost'}">${alive ? '❤️' : '🤍'}</span>`;
       }).join('');
 
-      document.getElementById('battleRewardTag').textContent = lang === 'zh'
-        ? `胜 +${BATTLE_CONFIG.winStars}★ · 满血 +${BATTLE_CONFIG.winStars + BATTLE_CONFIG.flawlessBonus}★`
-        : `Win +${BATTLE_CONFIG.winStars}★ · Full +${BATTLE_CONFIG.winStars + BATTLE_CONFIG.flawlessBonus}★`;
+      document.getElementById('battleRewardTag').textContent = `胜 +${BATTLE_CONFIG.winStars}★ · 满血 +${BATTLE_CONFIG.winStars + BATTLE_CONFIG.flawlessBonus}★`;
 
       const gemBtn = document.getElementById('btnEquipGem');
       if (gemBtn) {
@@ -6155,10 +6155,10 @@
           gemBtn.classList.add('enchanted');
           gemBtn.style.setProperty('--enchant-color', enchant.fxMain);
           gemBtn.style.setProperty('--enchant-soft', enchant.fxSoft);
-          gemBtn.textContent = lang === 'zh' ? `${enchant.icon} 已附魔` : `${enchant.icon} On`;
+          gemBtn.textContent = `${enchant.icon} 已附魔`;
         } else {
           gemBtn.classList.remove('enchanted');
-          gemBtn.textContent = lang === 'zh' ? '💎 附魔' : '💎 Gem';
+          gemBtn.textContent = '💎 附魔';
         }
       }
     }
@@ -6369,13 +6369,12 @@
     function renderRaceArena() {
       const r = session.race;
       const car = getCarById(getActiveRaceCarId());
-      const lang = store.prefs.lang;
 
-      document.getElementById('raceCarName').textContent = lang === 'zh' ? car.zhName : car.enName;
+      document.getElementById('raceCarName').textContent = car.zhName;
       document.getElementById('racePosText').textContent = `${r.heroPos}/${RACE_CONFIG.trackSteps}`;
       const pickCarBtn = document.getElementById('btnPickCar');
       if (pickCarBtn) {
-        pickCarBtn.textContent = lang === 'zh' ? '🔄 换车' : '🔄 Car';
+        pickCarBtn.textContent = '🔄 换车';
       }
 
       /* Pure-Visual 2-Flame Nitro Meter */
@@ -6407,12 +6406,8 @@
       heroToken.innerHTML = `<span class="nitro-flame-tail">🔥</span>${renderCarSvg(car.id, true)}`;
       rivalToken.innerHTML = renderCarSvg('rival-blue', true);
 
-      document.getElementById('raceRivalStatus').textContent = lang === 'zh'
-        ? `🔵 蓝车对手：${r.rivalPos}/${RACE_CONFIG.trackSteps}`
-        : `🔵 Blue Rival: ${r.rivalPos}/${RACE_CONFIG.trackSteps}`;
-      document.getElementById('raceRewardTag').textContent = lang === 'zh'
-        ? `冠 +${RACE_CONFIG.winStars}★ · 零失误 +${RACE_CONFIG.winStars + RACE_CONFIG.flawlessBonus}★`
-        : `Win +${RACE_CONFIG.winStars}★ · Clean +${RACE_CONFIG.winStars + RACE_CONFIG.flawlessBonus}★`;
+      document.getElementById('raceRivalStatus').textContent = `🔵 蓝车对手：${r.rivalPos}/${RACE_CONFIG.trackSteps}`;
+      document.getElementById('raceRewardTag').textContent = `冠 +${RACE_CONFIG.winStars}★ · 零失误 +${RACE_CONFIG.winStars + RACE_CONFIG.flawlessBonus}★`;
     }
 
     function triggerRaceFx(type) {
@@ -6475,21 +6470,18 @@
 
     function renderMineArena() {
       const m = session.mine;
-      const lang = store.prefs.lang;
       const activeIdx = Math.min(MINE_CONFIG.totalLayers - 1, m.depth);
       const curLayer = MINE_LAYERS[activeIdx];
 
       document.getElementById('mineDepthTitle').textContent = m.depth >= MINE_CONFIG.totalLayers
-        ? (lang === 'zh' ? '💎 已挖穿钻石宝库！' : '💎 Diamond Vault Opened!')
-        : (lang === 'zh' ? `⛏️ 正在挖掘：${curLayer.icon} ${curLayer.zhName}` : `⛏️ Digging: ${curLayer.icon} ${curLayer.enName}`);
-      document.getElementById('mineDepthCount').textContent = lang === 'zh'
-        ? `${m.depth}/${MINE_CONFIG.totalLayers} 层`
-        : `${m.depth}/${MINE_CONFIG.totalLayers}`;
+        ? '💎 已挖穿钻石宝库！'
+        : `⛏️ 正在挖掘：${curLayer.icon} ${curLayer.zhName}`;
+      document.getElementById('mineDepthCount').textContent = `${m.depth}/${MINE_CONFIG.totalLayers} 层`;
 
       document.getElementById('mineStrataTrack').innerHTML = MINE_LAYERS.map((layer, idx) => {
         const dug = idx < m.depth;
         const active = idx === m.depth;
-        const lbl = lang === 'zh' ? layer.zhName : layer.enName;
+        const lbl = layer.zhName;
         return `
           <div class="mine-layer-cell ${dug ? 'dug' : ''} ${active ? 'active-layer' : ''}" style="background:${layer.bg};">
             <span class="layer-ico">${dug ? '✓' : (active ? '⛏️' : layer.icon)}</span>
@@ -6515,9 +6507,7 @@
         return `<span class="pickaxe-pip ${ok ? '' : 'broken'}">⛏️</span>`;
       }).join('');
 
-      document.getElementById('mineRewardTag').textContent = lang === 'zh'
-        ? `宝 +${MINE_CONFIG.winStars}★ · 满镐 +${MINE_CONFIG.winStars + MINE_CONFIG.flawlessBonus}★`
-        : `Gem +${MINE_CONFIG.winStars}★ · Full +${MINE_CONFIG.winStars + MINE_CONFIG.flawlessBonus}★`;
+      document.getElementById('mineRewardTag').textContent = `宝 +${MINE_CONFIG.winStars}★ · 满镐 +${MINE_CONFIG.winStars + MINE_CONFIG.flawlessBonus}★`;
     }
 
     const MINE_CHIP_COLORS = [
@@ -6594,6 +6584,8 @@
       const promptEl = document.getElementById('promptContent');
       const boardEl = document.getElementById('boardStage');
       if (!q) return;
+      // The lesson controls the board and speech. The surrounding UI stays Chinese.
+      boardEl.lang = q.lang === 'en' ? 'en-US' : 'zh-CN';
 
       if(q.kind==='pair'||q.kind==='order'){renderBonus(q);return}
       /* ---------------- CHINESE: 1. 找积木 (3x3) ---------------- */
@@ -6738,8 +6730,8 @@
         promptEl.innerHTML = `
           <div class="prompt-emoji">🎧</div>
           <div class="prompt-text-wrap">
-            <div class="prompt-main">Listen &amp; Tap!</div>
-            <div class="prompt-sub">Tap the matching brick</div>
+            <div class="prompt-main">${formats.en.listen}</div>
+            <div class="prompt-sub">点出你听到的单词</div>
           </div>
         `;
 
@@ -6749,7 +6741,7 @@
               <button class="choice-card" type="button" data-idx="${idx}">
                 ${showImg ? `<div class="card-emoji">${picture(c.word,c.emoji)}</div>` : ''}
                 <div class="card-en-word ${showImg ? '' : 'pure-only'}">${c.word}</div>
-                ${showZh ? `<div class="card-gloss">${c.zh}</div>` : ''}
+                ${showZh ? `<div class="card-gloss" lang="zh-CN">${c.zh}</div>` : ''}
               </button>
             `).join('')}
           </div>
@@ -6769,8 +6761,8 @@
         promptEl.innerHTML = `
           <div class="prompt-emoji">📖</div>
           <div class="prompt-text-wrap">
-            <div class="prompt-main">Story Match</div>
-            <div class="prompt-sub">Pick the word for the story</div>
+            <div class="prompt-main">${formats.en.story}</div>
+            <div class="prompt-sub">选一个词，把故事补完整</div>
           </div>
         `;
 
@@ -6785,7 +6777,7 @@
                 <button class="brick-choice" type="button" data-idx="${idx}">
                   ${showImg ? `<span class="story-pick-emoji">${picture(c.word,c.emoji)}</span>` : ''}
                   <span class="story-pick-word">${c.word}</span>
-                  ${showZh ? `<span class="card-gloss">${c.zh}</span>` : ''}
+                  ${showZh ? `<span class="card-gloss" lang="zh-CN">${c.zh}</span>` : ''}
                 </button>
               `).join('')}
             </div>
@@ -6802,8 +6794,8 @@
         promptEl.innerHTML = `
           <div class="prompt-emoji">🔤</div>
           <div class="prompt-text-wrap">
-            <div class="prompt-main">Letter Blocks</div>
-            <div class="prompt-sub">Tap the missing letter</div>
+            <div class="prompt-main">${formats.en.letter}</div>
+            <div class="prompt-sub">点出缺少的字母</div>
           </div>
         `;
 
@@ -6819,7 +6811,7 @@
             <div class="scene-box">
               ${showImg ? `<div class="scene-big-emoji">${questionPicture(q)}</div>` : ''}
               <div class="letter-word-row">${cellsHtml}</div>
-              ${showZh ? `<div class="card-gloss" style="font-size:13px;">${q.zh}</div>` : ''}
+              ${showZh ? `<div class="card-gloss" lang="zh-CN" style="font-size:13px;">${q.zh}</div>` : ''}
             </div>
             <div class="tray-3">
               ${q.choices.map((c, idx) => `
@@ -6840,8 +6832,8 @@
         promptEl.innerHTML = `
           <div class="prompt-emoji">🎵</div>
           <div class="prompt-text-wrap">
-            <div class="prompt-main">First Sound Phonics</div>
-            <div class="prompt-sub">Listen &amp; tap the starting letter</div>
+            <div class="prompt-main">${formats.en.phonics}</div>
+            <div class="prompt-sub">听一听，选出第一个字母</div>
           </div>
         `;
         boardEl.innerHTML = `
@@ -6852,7 +6844,7 @@
                 <span id="enPhonicsBlank" class="letter-cell missing ${q.solved ? 'filled' : ''}" style="vertical-align:middle;">${q.solved ? q.missing : '?'}</span>
                 <span style="margin-left:8px;letter-spacing:2px;font-weight:900;font-size:28px;">${q.word.slice(1)}</span>
               </div>
-              ${showZh ? `<div class="card-gloss" style="font-size:13px;">${q.zh}</div>` : ''}
+              ${showZh ? `<div class="card-gloss" lang="zh-CN" style="font-size:13px;">${q.zh}</div>` : ''}
             </div>
             <div class="tray-3">
               ${q.choices.map((c, idx) => `
@@ -6941,7 +6933,7 @@
       const box=el('celebrateMasteryBox');
       const names=session.newMasters||[];
       box.style.display=names.length&&!isTestProfile()?'flex':'none';
-      box.textContent=label('进阶达标 · ','Five clean rounds · ')+names.join(' · ');
+      box.textContent='进阶达标 · '+names.join(' · ');
     }
 
     function applyWrongFeedback(btnEl) {
@@ -7021,82 +7013,49 @@
       clearTimeout(session.nextTimer);
       SoundFX.tumble();
 
-      const lang = store.prefs.lang;
       if (isBattleGame()) {
         const dealt = BATTLE_CONFIG.monsterMaxHp - session.battle.monsterHp;
         const m = getMonsterById(session.battle.monsterId);
-        if (lang === 'zh') {
-          document.getElementById('failTitle').textContent = '哎呀，勇者能量用完啦！';
-          document.getElementById('failSub').textContent = dealt > 0
-            ? `刚才已经打掉了${m.zhName} ${dealt} 滴血，真勇敢！休息一下深呼吸，我们满血重新挑战它吧！`
-            : `差一点就打中啦！休息一下深呼吸，我们满血重新挑战${m.zhName}吧！`;
-          document.getElementById('btnRetryChallenge').textContent = '⚔️ 重新挑战怪兽';
-          SpeechFX.speak('哎呀，勇者能量用完啦！没关系，深呼吸，我们重新挑战它！', 'zh');
-        } else {
-          document.getElementById('failTitle').textContent = 'Hero Out of Hearts!';
-          document.getElementById('failSub').textContent = dealt > 0
-            ? `Brave fight! You dealt ${dealt} damage! Take a deep breath and challenge ${m.enName} again!`
-            : `Almost had it! Take a deep breath and try again!`;
-          document.getElementById('btnRetryChallenge').textContent = '⚔️ Battle Again!';
-          SpeechFX.speak('Hero is out of hearts! Take a deep breath and battle again!', 'en');
-        }
+        document.getElementById('failTitle').textContent = '哎呀，勇者能量用完啦！';
+        document.getElementById('failSub').textContent = dealt > 0
+          ? `刚才已经打掉了${m.zhName} ${dealt} 滴血，真勇敢！休息一下深呼吸，我们满血重新挑战它吧！`
+          : `差一点就打中啦！休息一下深呼吸，我们满血重新挑战${m.zhName}吧！`;
+        document.getElementById('btnRetryChallenge').textContent = '⚔️ 重新挑战怪兽';
+        SpeechFX.speak('哎呀，勇者能量用完啦！没关系，深呼吸，我们重新挑战它！', 'zh');
         document.getElementById('failOverlay').classList.add('open');
         return;
       }
 
       if (isRaceGame()) {
         const car = getCarById(getActiveRaceCarId());
-        if (lang === 'zh') {
-          document.getElementById('failTitle').textContent = '哎呀，蓝车对手先冲线啦！';
-          document.getElementById('failSub').textContent = session.race.heroPos > 0
-            ? `${car.zhName}刚才冲到了第 ${session.race.heroPos} 格！没关系，深呼吸踩油门，我们重新发车超过它！`
-            : `蓝车跑太快啦！没关系，深呼吸握紧方向盘，我们重新发车赢回来！`;
-          document.getElementById('btnRetryChallenge').textContent = '🏎️ 重新发车比赛';
-          SpeechFX.speak('哎呀，蓝车对手先冲线啦！没关系，我们重新发车超过它！', 'zh');
-        } else {
-          document.getElementById('failTitle').textContent = 'Blue Rival Finished First!';
-          document.getElementById('failSub').textContent = `Great driving with ${car.enName}! Take a deep breath and race again!`;
-          document.getElementById('btnRetryChallenge').textContent = '🏎️ Race Again!';
-          SpeechFX.speak('Blue rival finished first! Take a deep breath and race again!', 'en');
-        }
+        document.getElementById('failTitle').textContent = '哎呀，蓝车对手先冲线啦！';
+        document.getElementById('failSub').textContent = session.race.heroPos > 0
+          ? `${car.zhName}刚才冲到了第 ${session.race.heroPos} 格！没关系，深呼吸踩油门，我们重新发车超过它！`
+          : `蓝车跑太快啦！没关系，深呼吸握紧方向盘，我们重新发车赢回来！`;
+        document.getElementById('btnRetryChallenge').textContent = '🏎️ 重新发车比赛';
+        SpeechFX.speak('哎呀，蓝车对手先冲线啦！没关系，我们重新发车超过它！', 'zh');
         document.getElementById('failOverlay').classList.add('open');
         return;
       }
 
       if (isMineGame()) {
-        if (lang === 'zh') {
-          document.getElementById('failTitle').textContent = '哎呀，小矿镐崩断啦！';
-          document.getElementById('failSub').textContent = session.mine.depth > 0
-            ? `刚才已经挖穿了 ${session.mine.depth} 层矿脉，离钻石宝库很近啦！回地面修好新矿镐重新出发吧！`
-            : '地下岩石太硬啦！没关系，回地面换把闪亮新矿镐重新挖宝吧！';
-          document.getElementById('btnRetryChallenge').textContent = '⛏️ 换新矿镐再挖';
-          SpeechFX.speak('哎呀，小矿镐崩断啦！没关系，换把新矿镐我们重新挖宝！', 'zh');
-        } else {
-          document.getElementById('failTitle').textContent = 'Pickaxe Snapped!';
-          document.getElementById('failSub').textContent = `You dug through ${session.mine.depth} layers! Grab a fresh pickaxe and dig again!`;
-          document.getElementById('btnRetryChallenge').textContent = '⛏️ Dig Again!';
-          SpeechFX.speak('Oh no, the pickaxe broke! Grab a fresh one and dig again!', 'en');
-        }
+        document.getElementById('failTitle').textContent = '哎呀，小矿镐崩断啦！';
+        document.getElementById('failSub').textContent = session.mine.depth > 0
+          ? `刚才已经挖穿了 ${session.mine.depth} 层矿脉，离钻石宝库很近啦！回地面修好新矿镐重新出发吧！`
+          : '地下岩石太硬啦！没关系，回地面换把闪亮新矿镐重新挖宝吧！';
+        document.getElementById('btnRetryChallenge').textContent = '⛏️ 换新矿镐再挖';
+        SpeechFX.speak('哎呀，小矿镐崩断啦！没关系，换把新矿镐我们重新挖宝！', 'zh');
         document.getElementById('failOverlay').classList.add('open');
         return;
       }
 
       const builtSoFar = session.roundIndex;
-      if (lang === 'zh') {
-        document.getElementById('failTitle').textContent = '哎呀，积木塔塌啦！';
-        document.getElementById('failSub').textContent = builtSoFar > 0
-          ? `刚才已经拼好了 ${builtSoFar} 块积木，很勇敢啦！3 次机会用完啦，深呼吸一下，我们从第 1 块重新挑战吧！`
-          : '3 次机会用完啦，没关系！深呼吸一下，我们从第 1 块重新开始挑战吧！';
-        document.getElementById('btnRetryChallenge').textContent = '💪 重新开始挑战';
-        SpeechFX.speak('哎呀，积木塔塌啦！没关系，深呼吸，我们重新再来！', 'zh');
-      } else {
-        document.getElementById('failTitle').textContent = 'Oops! Tower Fell!';
-        document.getElementById('failSub').textContent = builtSoFar > 0
-          ? `You built ${builtSoFar} blocks! Out of hearts — take a deep breath and try again from block 1!`
-          : 'Out of hearts! Take a deep breath and try again from block 1!';
-        document.getElementById('btnRetryChallenge').textContent = '💪 Try Again!';
-        SpeechFX.speak('Oh no, the tower fell! Take a deep breath and try again!', 'en');
-      }
+      document.getElementById('failTitle').textContent = '哎呀，积木塔塌啦！';
+      document.getElementById('failSub').textContent = builtSoFar > 0
+        ? `刚才已经拼好了 ${builtSoFar} 块积木，很勇敢啦！3 次机会用完啦，深呼吸一下，我们从第 1 块重新挑战吧！`
+        : '3 次机会用完啦，没关系！深呼吸一下，我们从第 1 块重新开始挑战吧！';
+      document.getElementById('btnRetryChallenge').textContent = '💪 重新开始挑战';
+      SpeechFX.speak('哎呀，积木塔塌啦！没关系，深呼吸，我们重新再来！', 'zh');
       document.getElementById('failOverlay').classList.add('open');
     }
 
@@ -7154,7 +7113,6 @@
       /* --- Monster Battle Mode: 1 -> 2 -> 3 (Ult & Reset) Attack Loop --- */
       if (isBattleGame()) {
         const b = session.battle;
-        const lang = store.prefs.lang;
         const hitTier = b.combo + 1; // 1 = 普攻(-1), 2 = 小招(-2), 3 = 大招(-3)
         const dmg = b.qCount===5 ? b.monsterHp : hitTier;
         b.monsterHp = Math.max(0, b.monsterHp - dmg);
@@ -7179,7 +7137,7 @@
           SoundFX.atkSkill();
           triggerBattleFx('atk2', isVictory);
         } else {
-          const ultType = HEROES[heroIndex()][2];
+          const ultType = HEROES[heroIndex()].effect;
           SoundFX.atkUlt(ultType);
           triggerBattleFx('atk3', isVictory, ultType);
           Confetti.launch(false, 48);
@@ -7493,7 +7451,6 @@
        11. 6-QUESTION CELEBRATION MODAL
        ========================================================================= */
     function openCelebrationModal() {
-      const lang = store.prefs.lang;
       const hard = isHardMode();
       const totalBlocks = getTargetBlocks();
       const build = getBuildById(session.buildId);
@@ -7507,28 +7464,16 @@
       document.getElementById('celebrateBuildBox').innerHTML = renderVoxelBuildSvg(session.buildId, totalBlocks, totalBlocks);
       document.getElementById('celebrateStarsRow').textContent = hard ? '🏆 ★ × 6 🏆' : '★★★★★★';
 
-      const styleLabel = getStyleLabel(build.style, lang);
-      if (lang === 'zh') {
-        document.getElementById('celebrateTitle').textContent = hard
-          ? `进阶通关！${build.zhName}（${styleLabel}）`
-          : `${build.zhName}（${styleLabel}）拼好啦！`;
-        document.getElementById('celebrateSub').textContent = hard
-          ? `一口气拼完 6 块积木，赢走 6 颗星星！`
-          : `本轮集齐 6 颗星星！`;
-        document.getElementById('btnCelebrateChest').textContent = '🎁 打开宝箱';
-        document.getElementById('btnNextRound').textContent = '再玩一轮 ▶';
-        document.getElementById('btnCelebrateMuseum').textContent = `🏛️ 去积木博物馆看看（已收集 ${store.unlockedBuilds.length}/${VOXEL_BUILDS.length}）`;
-      } else {
-        document.getElementById('celebrateTitle').textContent = hard
-          ? `Pro Win! ${build.enName} (${styleLabel})`
-          : `${build.enName} (${styleLabel}) Built!`;
-        document.getElementById('celebrateSub').textContent = hard
-          ? `6 blocks completed! +6 Stars earned! `
-          : `Awesome! +6 Stars earned! `;
-        document.getElementById('btnCelebrateChest').textContent = '🎁 Chest';
-        document.getElementById('btnNextRound').textContent = 'Play Again ▶';
-        document.getElementById('btnCelebrateMuseum').textContent = `🏛️ Open Museum (${store.unlockedBuilds.length}/${VOXEL_BUILDS.length})`;
-      }
+      const styleLabel = getStyleLabel(build.style);
+      document.getElementById('celebrateTitle').textContent = hard
+        ? `进阶通关！${build.zhName}（${styleLabel}）`
+        : `${build.zhName}（${styleLabel}）拼好啦！`;
+      document.getElementById('celebrateSub').textContent = hard
+        ? `一口气拼完 6 块积木，赢走 6 颗星星！`
+        : `本轮集齐 6 颗星星！`;
+      document.getElementById('btnCelebrateChest').textContent = '🎁 打开宝箱';
+      document.getElementById('btnNextRound').textContent = '再玩一轮 ▶';
+      document.getElementById('btnCelebrateMuseum').textContent = `🏛️ 去积木博物馆看看（已收集 ${store.unlockedBuilds.length}/${VOXEL_BUILDS.length}）`;
 
       SoundFX.fanfare();
       Confetti.launch(false, hard ? 130 : 95);
@@ -7537,7 +7482,6 @@
     }
 
     function openBattleWinModal(rewardStars) {
-      const lang = store.prefs.lang;
       const b = session.battle;
       const monster = getMonsterById(b.monsterId);
       const flawless = b.heroHp >= BATTLE_CONFIG.heroMaxHp;
@@ -7548,28 +7492,19 @@
         store.defeatedDates[monster.id] = formatTimestamp(new Date()).slice(0, 5);
         saveStore();
       }
-      const styleLabel = getStyleLabel(monster.style, lang);
+      const styleLabel = getStyleLabel(monster.style);
 
       document.getElementById('celebrateBuildBox').innerHTML = renderMonsterSvg(monster.id, true);
       document.getElementById('celebrateStarsRow').textContent = flawless
         ? `🏆 ★ × ${rewardStars} 🏆`
         : `⚔️ ★ × ${rewardStars} ⚔️`;
 
-      if (lang === 'zh') {
-        document.getElementById('celebrateTitle').textContent = `打败了 ${monster.zhName}（${styleLabel}）！`;
-        const bonusNote = flawless ? `满血无伤额外 +${BATTLE_CONFIG.flawlessBonus} ★，` : '';
-        document.getElementById('celebrateSub').textContent = `${bonusNote}赢得 ${rewardStars} 颗星星！`;
-        document.getElementById('btnCelebrateChest').textContent = '🎁 打开宝箱';
-        document.getElementById('btnNextRound').textContent = '打下一只怪兽 ▶';
-        document.getElementById('btnCelebrateMuseum').textContent = `👾 去怪兽墙看看战利品（${store.defeatedMonsters.length}/${VOXEL_MONSTERS.length}）`;
-      } else {
-        document.getElementById('celebrateTitle').textContent = `Defeated ${monster.enName} (${styleLabel})!`;
-        const bonusNote = flawless ? `Flawless +${BATTLE_CONFIG.flawlessBonus}★ bonus! ` : '';
-        document.getElementById('celebrateSub').textContent = `${bonusNote}+${rewardStars} Stars earned! `;
-        document.getElementById('btnCelebrateChest').textContent = '🎁 Chest';
-        document.getElementById('btnNextRound').textContent = 'Next Monster ▶';
-        document.getElementById('btnCelebrateMuseum').textContent = `👾 Open Monster Wall (${store.defeatedMonsters.length}/${VOXEL_MONSTERS.length})`;
-      }
+      document.getElementById('celebrateTitle').textContent = `打败了 ${monster.zhName}（${styleLabel}）！`;
+      const bonusNote = flawless ? `满血无伤额外 +${BATTLE_CONFIG.flawlessBonus} ★，` : '';
+      document.getElementById('celebrateSub').textContent = `${bonusNote}赢得 ${rewardStars} 颗星星！`;
+      document.getElementById('btnCelebrateChest').textContent = '🎁 打开宝箱';
+      document.getElementById('btnNextRound').textContent = '打下一只怪兽 ▶';
+      document.getElementById('btnCelebrateMuseum').textContent = `👾 去怪兽墙看看战利品（${store.defeatedMonsters.length}/${VOXEL_MONSTERS.length}）`;
 
       SoundFX.fanfare();
       Confetti.launch(false, 130);
@@ -7578,7 +7513,6 @@
     }
 
     function openRaceWinModal(rewardStars) {
-      const lang = store.prefs.lang;
       const r = session.race;
       const rewardCarId = r.rewardCarId || r.carId;
       const car = getCarById(rewardCarId);
@@ -7597,25 +7531,14 @@
         ? `🏆 ★ × ${rewardStars} 🏆`
         : `🏁 ★ × ${rewardStars} 🏁`;
 
-      if (lang === 'zh') {
-        document.getElementById('celebrateTitle').textContent = isNewUnlock
-          ? `冲线夺冠！解锁 ${car.zhName}！`
-          : `冲线夺冠！冠军赛车 ${car.zhName}！`;
-        const bonusNote = flawless ? `零失误大满贯额外 +${RACE_CONFIG.flawlessBonus} ★，` : '';
-        document.getElementById('celebrateSub').textContent = `${bonusNote}赢得 ${rewardStars} 颗星星！`;
-        document.getElementById('btnCelebrateChest').textContent = '🎁 打开宝箱';
-        document.getElementById('btnNextRound').textContent = '再赛一局 ▶';
-        document.getElementById('btnCelebrateMuseum').textContent = `🏎️ 去赛车车库看看收藏（${store.unlockedCars.length}/${VOXEL_CARS.length}）`;
-      } else {
-        document.getElementById('celebrateTitle').textContent = isNewUnlock
-          ? `Champion! Unlocked ${car.enName}!`
-          : `Champion! ${car.enName} Wins!`;
-        const bonusNote = flawless ? `Clean Sweep +${RACE_CONFIG.flawlessBonus}★! ` : '';
-        document.getElementById('celebrateSub').textContent = `${bonusNote}+${rewardStars} Stars earned! `;
-        document.getElementById('btnCelebrateChest').textContent = '🎁 Chest';
-        document.getElementById('btnNextRound').textContent = 'Next Race ▶';
-        document.getElementById('btnCelebrateMuseum').textContent = `🏎️ Open Car Garage (${store.unlockedCars.length}/${VOXEL_CARS.length})`;
-      }
+      document.getElementById('celebrateTitle').textContent = isNewUnlock
+        ? `冲线夺冠！解锁 ${car.zhName}！`
+        : `冲线夺冠！冠军赛车 ${car.zhName}！`;
+      const bonusNote = flawless ? `零失误大满贯额外 +${RACE_CONFIG.flawlessBonus} ★，` : '';
+      document.getElementById('celebrateSub').textContent = `${bonusNote}赢得 ${rewardStars} 颗星星！`;
+      document.getElementById('btnCelebrateChest').textContent = '🎁 打开宝箱';
+      document.getElementById('btnNextRound').textContent = '再赛一局 ▶';
+      document.getElementById('btnCelebrateMuseum').textContent = `🏎️ 去赛车车库看看收藏（${store.unlockedCars.length}/${VOXEL_CARS.length}）`;
 
       SoundFX.fanfare();
       Confetti.launch(false, 130);
@@ -7624,7 +7547,6 @@
     }
 
     function openMineWinModal(rewardStars) {
-      const lang = store.prefs.lang;
       const m = session.mine;
       const gem = getGemById(m.gemId);
       const flawless = m.pickaxe >= MINE_CONFIG.maxPickaxe;
@@ -7641,21 +7563,12 @@
         ? `🏆 ★ × ${rewardStars} 🏆`
         : `💎 ★ × ${rewardStars} 💎`;
 
-      if (lang === 'zh') {
-        document.getElementById('celebrateTitle').textContent = `挖到稀世宝藏！${gem.zhName}！`;
-        const bonusNote = flawless ? `满耐久完美挖穿额外 +${MINE_CONFIG.flawlessBonus} ★，` : '';
-        document.getElementById('celebrateSub').textContent = `${bonusNote}赢得 ${rewardStars} 颗星星！`;
-        document.getElementById('btnCelebrateChest').textContent = '🎁 打开宝箱';
-        document.getElementById('btnNextRound').textContent = '再挖一座矿洞 ▶';
-        document.getElementById('btnCelebrateMuseum').textContent = `💎 去宝藏展馆看看收藏（${store.unlockedGems.length}/${VOXEL_GEMS.length}）`;
-      } else {
-        document.getElementById('celebrateTitle').textContent = `Treasure Found! ${gem.enName}!`;
-        const bonusNote = flawless ? `Full Pickaxe +${MINE_CONFIG.flawlessBonus}★! ` : '';
-        document.getElementById('celebrateSub').textContent = `${bonusNote}+${rewardStars} Stars earned! `;
-        document.getElementById('btnCelebrateChest').textContent = '🎁 Chest';
-        document.getElementById('btnNextRound').textContent = 'Next Cave ▶';
-        document.getElementById('btnCelebrateMuseum').textContent = `💎 Open Gem Vault (${store.unlockedGems.length}/${VOXEL_GEMS.length})`;
-      }
+      document.getElementById('celebrateTitle').textContent = `挖到稀世宝藏！${gem.zhName}！`;
+      const bonusNote = flawless ? `满耐久完美挖穿额外 +${MINE_CONFIG.flawlessBonus} ★，` : '';
+      document.getElementById('celebrateSub').textContent = `${bonusNote}赢得 ${rewardStars} 颗星星！`;
+      document.getElementById('btnCelebrateChest').textContent = '🎁 打开宝箱';
+      document.getElementById('btnNextRound').textContent = '再挖一座矿洞 ▶';
+      document.getElementById('btnCelebrateMuseum').textContent = `💎 去宝藏展馆看看收藏（${store.unlockedGems.length}/${VOXEL_GEMS.length}）`;
 
       SoundFX.fanfare();
       Confetti.launch(true, 130);
@@ -7731,7 +7644,8 @@
         for(const key of new Set(items.map(x=>x.themeKey).filter(Boolean))){
           const group=items.filter(x=>x.themeKey===key);
           if(group.some(x=>!x.mastered)&&group.every(x=>x.mastered||stats[x.id]?.parentStatus==='confirmed')){
-            themes.push(key+' ('+group.map(x=>x.word).join(', ')+')');
+            const name = DEFAULT_GAME_DATA.en.themeNames[key] || '英文主题';
+            themes.push(name + ' · ' + group.map(x=>x.word).join('、'));
           }
         }
       }
@@ -7741,7 +7655,6 @@
     function renderParentSettings() {
       const lang = store.prefs.lang;
       const body = document.getElementById('settingsBody');
-      document.getElementById('settingsTitle').textContent = lang === 'zh' ? '⚙️ 家长设置' : '⚙️ Parent Settings';
 
       const meta = GAME_DATA.notionSyncMeta || { updatedAt: '2026-12-27', source: '内置学习进度快照' };
       const zhLearned = GAME_DATA.zh.chars.filter(c => c.learned).length;
@@ -7751,14 +7664,14 @@
       const profileRow = `
         <div class="setting-row" style="${isTestProfile() ? 'background:#faf5ff;border-color:#d8b4fe;' : ''}">
           <div class="setting-info">
-            <div class="setting-label">${lang === 'zh' ? '使用档案' : 'Active Profile'}</div>
+            <div class="setting-label">使用档案</div>
             <div class="setting-hint">${isTestProfile()
-              ? (lang === 'zh' ? '🧪 测试沙盒已开启：独立计分，不污染毛裤数据、不写入远端' : '🧪 Test Sandbox: isolated from Kid stars, museum & Notion radar')
-              : (lang === 'zh' ? '👦 毛裤专属档案：累计真实星星、博物馆收藏与毕业雷达' : '👦 Kid Profile: saves real stars, museum & mastery radar')}</div>
+              ? '🧪 测试档单独计分，不影响毛裤的进度，也不会上传。'
+              : '👦 记录毛裤的星星、收藏和学习进度。'}</div>
           </div>
           <div class="seg-toggle">
-            <button class="seg-opt ${!isTestProfile() ? 'active' : ''}" type="button" data-profile="kid">${lang === 'zh' ? '👦 毛裤专属' : '👦 Kid'}</button>
-            <button class="seg-opt ${isTestProfile() ? 'active' : ''}" type="button" data-profile="test" style="${isTestProfile() ? 'background:#9333ea;box-shadow:0 2px 0 #6b21a8;' : ''}">${lang === 'zh' ? '🧪 家长测试' : '🧪 Test'}</button>
+            <button class="seg-opt ${!isTestProfile() ? 'active' : ''}" type="button" data-profile="kid">👦 毛裤专属</button>
+            <button class="seg-opt ${isTestProfile() ? 'active' : ''}" type="button" data-profile="test" style="${isTestProfile() ? 'background:#9333ea;box-shadow:0 2px 0 #6b21a8;' : ''}">🧪 家长测试</button>
           </div>
         </div>
       `;
@@ -7773,13 +7686,13 @@
         </div>
         <div class="setting-row" style="background:#fff1f2;border-color:#fecdd3;">
           <div class="setting-info">
-            <div class="setting-label" style="color:#9f1239;">${lang === 'zh' ? '数据管理' : 'Data Reset'}</div>
+            <div class="setting-label" style="color:#9f1239;">数据管理</div>
             <div class="setting-hint">${isTestProfile()
-              ? (lang === 'zh' ? '一键清空当前测试沙盒的所有星星与藏品（不影响毛裤专属）' : 'Instantly clear Test Sandbox stars and items')
-              : (lang === 'zh' ? '清空本机进度。已同步的收藏会在再次连接时恢复。' : 'Reset Kid stars, coins, museum & radar (Parent Math Lock)')}</div>
+              ? '清空测试档的进度，毛裤的档案会保留。'
+              : '清空本机进度。已同步的收藏会在再次连接时恢复。'}</div>
           </div>
           <button id="btnResetAllData" type="button" class="brick-btn brick-danger" style="height:36px;padding:0 11px;font-size:12px;--brick-depth:3px;flex-shrink:0;">
-            ${lang === 'zh' ? '🗑️ 一键清空' : '🗑️ Clear All'}
+            🗑️ 一键清空
           </button>
         </div>
       `;
@@ -7788,27 +7701,25 @@
       const weakTop3 = getWeeklyWeakTop3(lang);
       const weakRadarHtml = isTestProfile() ? '' : `
         <div class="weak-radar-card">
-          <div style="font-size:14px;font-weight:900;color:#9a3412;">${lang === 'zh' ? '📊 本周常卡壳前三名（跨天回炉）' : '📊 Weekly Weak Top 3'}</div>
+          <div style="font-size:14px;font-weight:900;color:#9a3412;">📊 本周最常答错的字词</div>
           <div style="font-size:12px;font-weight:700;color:#c2410c;">
-            ${lang === 'zh'
-              ? '昨天或更早答错的字词，今天每局前 3 题自动优先复习，连对 2 次移出'
-              : 'Missed words resurface in the first 3 questions next day until 2 clean hits'}
+            以前答错的字词会在每局前 3 题优先出现，连续答对 2 次后移出。
           </div>
           ${weakTop3.length
-            ? `<div class="radar-chips">${weakTop3.map(w => `<span class="weak-chip">${w.label} · ${lang === 'zh' ? `错${w.count}次` : `${w.count}×`}</span>`).join('')}</div>`
-            : `<div style="font-size:12px;font-weight:700;color:#ea580c;">${lang === 'zh' ? '本周表现超棒，暂无常卡壳字词！' : 'Awesome week — no weak words right now!'}</div>`}
+            ? `<div class="radar-chips">${weakTop3.map(w => `<span class="weak-chip">${w.label} · 错${w.count}次</span>`).join('')}</div>`
+            : `<div style="font-size:12px;font-weight:700;color:#ea580c;">本周还没有常错的字词，继续加油！</div>`}
         </div>
       `;
 
       const difficultyRow = `
         <div class="setting-row">
           <div class="setting-info">
-            <div class="setting-label">${lang === 'zh' ? '挑战难度' : 'Difficulty'}</div>
-            <div class="setting-hint">每天中英各通关一局，初级累计 ${store.stamps.goal} 天领 1 枚金币，进阶当天领 1 枚。初级有图，进阶无图，有 3 次提示，错 3 次结束。切换难度会重开未完成的局。</div>
+            <div class="setting-label">挑战难度</div>
+            <div class="setting-hint">每天中英各通关一局。初级有图，累计 ${store.stamps.goal} 天领 1 枚金币。进阶无图，当天领 1 枚，有 3 次提示，错 3 次结束。切换难度会重开本局。</div>
           </div>
           <div class="seg-toggle">
-            <button class="seg-opt ${!isHardMode() ? 'active' : ''}" type="button" data-pref="difficulty" data-val="normal">${lang === 'zh' ? '初级' : 'Easy'}</button>
-            <button class="seg-opt ${isHardMode() ? 'active' : ''}" type="button" data-pref="difficulty" data-val="hard">${lang === 'zh' ? '进阶' : 'Pro'}</button>
+            <button class="seg-opt ${!isHardMode() ? 'active' : ''}" type="button" data-pref="difficulty" data-val="normal">初级</button>
+            <button class="seg-opt ${isHardMode() ? 'active' : ''}" type="button" data-pref="difficulty" data-val="hard">进阶</button>
           </div>
         </div>
       `;
@@ -7816,8 +7727,8 @@
       const radarHtml = isTestProfile()
         ? `
           <div class="radar-card" style="background:#faf5ff;border-color:#d8b4fe;">
-            <span style="font-size:14px;font-weight:900;color:#6b21a8;">🎓 「已掌握」毕业雷达（测试模式已暂停）</span>
-            <div style="font-size:12px;font-weight:700;color:#7e22ce;">当前处于家长测试沙盒，不会累计毕业进度，也不会影响毛裤的 Notion 清单。</div>
+            <span style="font-size:14px;font-weight:900;color:#6b21a8;">🎓 进阶认读记录（测试时暂停）</span>
+            <div style="font-size:12px;font-weight:700;color:#7e22ce;">家长测试时不累计认读轮数，也不会影响毛裤的 Notion 清单。</div>
           </div>
         `
         : `
@@ -7874,7 +7785,7 @@
           <div class="setting-row">
             <div class="setting-info">
               <div class="setting-label">中文释义开关</div>
-              <div class="setting-hint">默认关闭；开启后卡片底部显示极小号中文</div>
+              <div class="setting-hint">默认关闭。开启后，初级题目的单词下方会显示中文意思。</div>
             </div>
             <div class="seg-toggle">
               <button class="seg-opt ${!store.prefs.enShowZh ? 'active' : ''}" type="button" data-pref="enShowZh" data-val="false">关闭</button>
@@ -7887,7 +7798,7 @@
               <div class="setting-label">已学习同步状态</div>
               <div class="setting-hint">${meta.source}（${meta.updatedAt}）· 已学 ${enLearned} 词</div>
             </div>
-            <button type="button" class="parent-link-btn" data-open-museum="1">🏛️ Museum</button>
+            <button type="button" class="parent-link-btn" data-open-museum="1">🏛️ 收藏博物馆</button>
           </div>
         ` + clearDataRow;
       }
@@ -7919,7 +7830,6 @@
     }
 
     function renderMuseumModal() {
-      const lang = store.prefs.lang;
       const buildSet = new Set(store.unlockedBuilds || []);
       const monSet = new Set(store.defeatedMonsters || []);
       const carSet = new Set(store.unlockedCars || []);
@@ -7928,23 +7838,14 @@
       const totalGot = buildSet.size + monSet.size + carSet.size + gemSet.size;
       const totalAll = getTotalMuseumItems();
 
-      document.getElementById('museumTitle').textContent = lang === 'zh'
-        ? `🏛️ 本机收藏博物馆（${totalGot}/${totalAll}）`
-        : `🏛️ Local Museum (${totalGot}/${totalAll})`;
+      document.getElementById('museumTitle').textContent = `🏛️ 本机收藏博物馆（${totalGot}/${totalAll}）`;
 
-      const tabs = lang === 'zh'
-        ? [
-            { id: 'builds', label: `🧱 积木 ${buildSet.size}/42` },
-            { id: 'monsters', label: `👾 怪兽 ${monSet.size}/28` },
-            { id: 'cars', label: `🏎️ 赛车 ${carSet.size}/${VOXEL_CARS.length}` },
-            { id: 'gems', label: `💎 宝藏 ${gemSet.size}/${VOXEL_GEMS.length}` }
-          ]
-        : [
-            { id: 'builds', label: `🧱 Builds ${buildSet.size}/42` },
-            { id: 'monsters', label: `👾 Boss ${monSet.size}/28` },
-            { id: 'cars', label: `🏎️ Cars ${carSet.size}/${VOXEL_CARS.length}` },
-            { id: 'gems', label: `💎 Gems ${gemSet.size}/${VOXEL_GEMS.length}` }
-          ];
+      const tabs = [
+        { id: 'builds', label: `🧱 积木 ${buildSet.size}/42` },
+        { id: 'monsters', label: `👾 怪兽 ${monSet.size}/28` },
+        { id: 'cars', label: `🏎️ 赛车 ${carSet.size}/${VOXEL_CARS.length}` },
+        { id: 'gems', label: `💎 宝藏 ${gemSet.size}/${VOXEL_GEMS.length}` }
+      ];
       document.getElementById('museumTabs').innerHTML = tabs.map(t => `
         <button class="museum-tab ${museumWing === t.id ? 'active' : ''}" type="button" data-mwing="${t.id}">
           ${t.label}
@@ -7956,17 +7857,11 @@
       if (museumWing === 'builds') {
         const legoCnt = VOXEL_BUILDS.filter(b => b.style === 'lego' && buildSet.has(b.id)).length;
         const mcCnt = VOXEL_BUILDS.filter(b => b.style === 'mc' && buildSet.has(b.id)).length;
-        const subs = lang === 'zh'
-          ? [
-              { id: 'all', label: `全部 ${buildSet.size}/42` },
-              { id: 'lego', label: `🧱 拼装版 ${legoCnt}/21` },
-              { id: 'mc', label: `🟩 像素版 ${mcCnt}/21` }
-            ]
-          : [
-              { id: 'all', label: `All ${buildSet.size}/42` },
-              { id: 'lego', label: `🧱 Studs ${legoCnt}/21` },
-              { id: 'mc', label: `🟩 Voxel ${mcCnt}/21` }
-            ];
+        const subs = [
+          { id: 'all', label: `全部 ${buildSet.size}/42` },
+          { id: 'lego', label: `🧱 拼装版 ${legoCnt}/21` },
+          { id: 'mc', label: `🟩 像素版 ${mcCnt}/21` }
+        ];
         subEl.classList.add('show');
         subEl.innerHTML = subs.map(s => `
           <button class="museum-sub-pill ${museumBuildStyle === s.id ? 'active' : ''}" type="button" data-bstyle="${s.id}">${s.label}</button>
@@ -7983,29 +7878,29 @@
         if (museumSpot.wing === 'builds') {
           const b = getBuildById(museumSpot.id);
           svgHtml = renderVoxelBuildSvg(b.id, 5, 5);
-          name = lang === 'zh' ? b.zhName : b.enName;
-          tagText = getStyleLabel(b.style, lang);
+          name = b.zhName;
+          tagText = getStyleLabel(b.style);
           tagCls = b.style;
           dt = (store.unlockedDates && store.unlockedDates[b.id]) || '';
         } else if (museumSpot.wing === 'monsters') {
           const m = getMonsterById(museumSpot.id);
           svgHtml = renderMonsterSvg(m.id, true);
-          name = lang === 'zh' ? m.zhName : m.enName;
-          tagText = getStyleLabel(m.style, lang);
+          name = m.zhName;
+          tagText = getStyleLabel(m.style);
           tagCls = m.style;
           dt = (store.defeatedDates && store.defeatedDates[m.id]) || '';
         } else if (museumSpot.wing === 'cars') {
           const c = getCarById(museumSpot.id);
           svgHtml = renderCarSvg(c.id, true);
-          name = lang === 'zh' ? c.zhName : c.enName;
-          tagText = lang === 'zh' ? '🏎️ 冠军赛车' : '🏎️ Pro Racer';
+          name = c.zhName;
+          tagText = '🏎️ 冠军赛车';
           tagCls = 'lego';
           dt = (store.carDates && store.carDates[c.id]) || '';
         } else if (museumSpot.wing === 'gems') {
           const gItem = getGemById(museumSpot.id);
           svgHtml = renderGemSvg(gItem.id, true);
-          name = lang === 'zh' ? gItem.zhName : gItem.enName;
-          tagText = lang === 'zh' ? '💎 地下稀宝' : '💎 Rare Gem';
+          name = gItem.zhName;
+          tagText = '💎 地下稀宝';
           tagCls = 'mc';
           dt = (store.gemDates && store.gemDates[gItem.id]) || '';
         }
@@ -8015,10 +7910,8 @@
         const tag = document.getElementById('museumSpotTag');
         tag.textContent = tagText;
         tag.className = `style-tag ${tagCls}`;
-        document.getElementById('museumSpotDate').textContent = lang === 'zh'
-          ? (dt ? `收录日期：${dt} · 点右侧听专属音效！` : '已收录进博物馆 · 点右侧听专属音效！')
-          : (dt ? `Collected ${dt} · Tap for sound!` : 'Collected! Tap for sound!');
-        document.getElementById('btnMuseumPlaySfx').textContent = lang === 'zh' ? '🔊 彩蛋' : '🔊 Sound';
+        document.getElementById('museumSpotDate').textContent = (dt ? `收录日期：${dt} · 点右侧听专属音效！` : '已收录进博物馆 · 点右侧听专属音效！');
+        document.getElementById('btnMuseumPlaySfx').textContent = '🔊 彩蛋';
       } else {
         spotEl.classList.remove('show');
       }
@@ -8029,8 +7922,8 @@
         const list = VOXEL_BUILDS.filter(b => museumBuildStyle === 'all' || b.style === museumBuildStyle);
         gridEl.innerHTML = list.map(b => {
           const unlocked = buildSet.has(b.id);
-          const name = lang === 'zh' ? b.zhName : b.enName;
-          const styleTag = getStyleLabel(b.style, lang);
+          const name = b.zhName;
+          const styleTag = getStyleLabel(b.style);
           return `
             <button class="museum-cell ${unlocked ? '' : 'locked'}" type="button" data-mbuild="${b.id}">
               <div class="museum-cell-svg">${renderVoxelBuildSvg(b.id, unlocked ? 5 : 0, 5)}</div>
@@ -8042,8 +7935,8 @@
       } else if (museumWing === 'monsters') {
         gridEl.innerHTML = VOXEL_MONSTERS.map(m => {
           const unlocked = monSet.has(m.id);
-          const name = lang === 'zh' ? m.zhName : m.enName;
-          const styleTag = getStyleLabel(m.style, lang);
+          const name = m.zhName;
+          const styleTag = getStyleLabel(m.style);
           return `
             <button class="museum-cell ${unlocked ? '' : 'locked'}" type="button" data-mmonster="${m.id}">
               <div class="museum-cell-svg">${renderMonsterSvg(m.id, unlocked)}</div>
@@ -8055,24 +7948,24 @@
       } else if (museumWing === 'cars') {
         gridEl.innerHTML = VOXEL_CARS.map(c => {
           const unlocked = carSet.has(c.id);
-          const name = lang === 'zh' ? c.zhName : c.enName;
+          const name = c.zhName;
           return `
             <button class="museum-cell ${unlocked ? '' : 'locked'}" type="button" data-mcar="${c.id}">
               <div class="museum-cell-svg">${renderCarSvg(c.id, unlocked)}</div>
               <div class="museum-cell-name">${unlocked ? name : '？？？'}</div>
-              <span class="style-tag lego" style="font-size:9px;padding:1px 5px;">${lang === 'zh' ? '🏎️ 赛车' : '🏎️ Car'}</span>
+              <span class="style-tag lego" style="font-size:9px;padding:1px 5px;">🏎️ 赛车</span>
             </button>
           `;
         }).join('');
       } else {
         gridEl.innerHTML = VOXEL_GEMS.map(gItem => {
           const unlocked = gemSet.has(gItem.id);
-          const name = lang === 'zh' ? gItem.zhName : gItem.enName;
+          const name = gItem.zhName;
           return `
             <button class="museum-cell ${unlocked ? '' : 'locked'}" type="button" data-mgem="${gItem.id}">
               <div class="museum-cell-svg">${renderGemSvg(gItem.id, unlocked)}</div>
               <div class="museum-cell-name">${unlocked ? name : '？？？'}</div>
-              <span class="style-tag mc" style="font-size:9px;padding:1px 5px;">${lang === 'zh' ? '💎 宝藏' : '💎 Gem'}</span>
+              <span class="style-tag mc" style="font-size:9px;padding:1px 5px;">💎 宝藏</span>
             </button>
           `;
         }).join('');
@@ -8091,7 +7984,6 @@
     }
 
     function renderLoadoutModal() {
-      const lang = store.prefs.lang;
       const titleEl = document.getElementById('loadoutTitle');
       const hintEl = document.getElementById('loadoutHint');
       const gridEl = document.getElementById('loadoutGrid');
@@ -8099,14 +7991,12 @@
       if (activeLoadoutKind === 'cars') {
         const unlocked = new Set(store.unlockedCars || []);
         const currentEquipped = store.equippedCarId;
-        titleEl.textContent = lang === 'zh' ? '🏎️ 选择出战赛车' : '🏎️ Pick Race Car';
-        hintEl.textContent = lang === 'zh'
-          ? '点选已解锁的赛车即可出战（获胜仍会继续解锁还没集齐的盲盒赛车！）'
-          : 'Drive any unlocked car — winning still unlocks new cars!';
+        titleEl.textContent = '🏎️ 选择出战赛车';
+        hintEl.textContent = '点选已解锁的赛车即可出战（获胜仍会继续解锁还没集齐的盲盒赛车！）';
         const autoHtml = `
           <button type="button" class="loadout-cell ${!currentEquipped ? 'equipped' : ''}" data-equip-car="">
             <div style="font-size:32px;line-height:1.4;">🎲</div>
-            <div class="museum-cell-name">${lang === 'zh' ? '随机酷车' : 'Random Car'}</div>
+            <div class="museum-cell-name">随机酷车</div>
           </button>
         `;
         const carsHtml = VOXEL_CARS.map(c => {
@@ -8115,8 +8005,8 @@
           return `
             <button type="button" class="loadout-cell ${eq ? 'equipped' : ''} ${ok ? '' : 'locked'}" data-equip-car="${c.id}">
               <div style="width:58px;height:52px;">${renderCarSvg(c.id, ok)}</div>
-              <div class="museum-cell-name">${ok ? (lang === 'zh' ? c.zhName : c.enName) : '？？？'}</div>
-              ${eq ? `<span class="style-tag lego" style="font-size:9px;padding:1px 5px;">${lang === 'zh' ? '出战中' : 'Active'}</span>` : ''}
+              <div class="museum-cell-name">${ok ? c.zhName : '？？？'}</div>
+              ${eq ? `<span class="style-tag lego" style="font-size:9px;padding:1px 5px;">出战中</span>` : ''}
             </button>
           `;
         }).join('');
@@ -8124,14 +8014,12 @@
       } else {
         const unlocked = new Set(store.unlockedGems || []);
         const currentEquipped = store.equippedGemId;
-        titleEl.textContent = lang === 'zh' ? '💎 武器宝石附魔' : '💎 Gem Enchant';
-        hintEl.textContent = lang === 'zh'
-          ? '装上矿洞挖到的宝石，勇者的剑光与闪电会变成专属彩色光效！'
-          : 'Equip a gem from Mine mode to tint your hero blade & sparks!';
+        titleEl.textContent = '💎 武器宝石附魔';
+        hintEl.textContent = '装上矿洞挖到的宝石，勇者的剑光与闪电会变成专属彩色光效！';
         const noneHtml = `
           <button type="button" class="loadout-cell ${!currentEquipped ? 'equipped' : ''}" data-equip-gem="">
             <div style="font-size:32px;line-height:1.4;">⚔️</div>
-            <div class="museum-cell-name">${lang === 'zh' ? '经典金剑' : 'Classic'}</div>
+            <div class="museum-cell-name">经典金剑</div>
           </button>
         `;
         const gemsHtml = VOXEL_GEMS.map(g => {
@@ -8140,8 +8028,8 @@
           return `
             <button type="button" class="loadout-cell ${eq ? 'equipped' : ''} ${ok ? '' : 'locked'}" data-equip-gem="${g.id}">
               <div style="width:58px;height:54px;">${renderGemSvg(g.id, ok)}</div>
-              <div class="museum-cell-name">${ok ? (lang === 'zh' ? g.zhName : g.enName) : '？？？'}</div>
-              ${eq ? `<span class="style-tag mc" style="font-size:9px;padding:1px 5px;">${lang === 'zh' ? '已附魔' : 'Equipped'}</span>` : ''}
+              <div class="museum-cell-name">${ok ? g.zhName : '？？？'}</div>
+              ${eq ? `<span class="style-tag mc" style="font-size:9px;padding:1px 5px;">已附魔</span>` : ''}
             </button>
           `;
         }).join('');
@@ -8493,7 +8381,6 @@
         renderMuseumModal();
       });
       document.getElementById('museumGrid').addEventListener('click', (e) => {
-        const lang = store.prefs.lang;
         const mCell = e.target.closest('[data-mmonster]');
         if (mCell) {
           const mid = mCell.getAttribute('data-mmonster');
@@ -8502,11 +8389,9 @@
           const m = getMonsterById(mid);
           SoundFX.playThemeSfx(m.sfx);
           renderMuseumModal();
-          const spoken = lang === 'zh'
-            ? `${m.style === 'lego' ? '拼装版' : '像素版'}，${m.zhName.replace(/^[^\u4e00-\u9fff]+/, '')}`
-            : `${m.style === 'lego' ? 'Toy' : 'Blocky'} ${m.enName.replace(/^[^a-zA-Z]+/, '')}`;
+          const spoken = `${m.style === 'lego' ? '拼装版' : '像素版'}，${m.zhName.replace(/^[^\u4e00-\u9fff]+/, '')}`;
           openCard(museumSpot.wing,museumSpot.id);
-          SpeechFX.speak(spoken, lang);
+          SpeechFX.speak(spoken, 'zh');
           return;
         }
         const cCell = e.target.closest('[data-mcar]');
@@ -8517,9 +8402,9 @@
           const c = getCarById(cid);
           SoundFX.raceNitro();
           renderMuseumModal();
-          const spoken = lang === 'zh' ? c.zhName.replace(/^[^\u4e00-\u9fff]+/, '') : c.enName.replace(/^[^a-zA-Z]+/, '');
+          const spoken = c.zhName.replace(/^[^\u4e00-\u9fff]+/, '');
           openCard(museumSpot.wing,museumSpot.id);
-          SpeechFX.speak(spoken, lang);
+          SpeechFX.speak(spoken, 'zh');
           return;
         }
         const gCell = e.target.closest('[data-mgem]');
@@ -8530,9 +8415,9 @@
           const gItem = getGemById(gid);
           SoundFX.mineGem();
           renderMuseumModal();
-          const spoken = lang === 'zh' ? gItem.zhName.replace(/^[^\u4e00-\u9fff]+/, '') : gItem.enName.replace(/^[^a-zA-Z]+/, '');
+          const spoken = gItem.zhName.replace(/^[^\u4e00-\u9fff]+/, '');
           openCard(museumSpot.wing,museumSpot.id);
-          SpeechFX.speak(spoken, lang);
+          SpeechFX.speak(spoken, 'zh');
           return;
         }
         const cell = e.target.closest('[data-mbuild]');
@@ -8543,11 +8428,9 @@
         const b = getBuildById(id);
         SoundFX.playThemeSfx(b.themeId);
         renderMuseumModal();
-        const spoken = lang === 'zh'
-          ? `${b.style === 'lego' ? '拼装版' : '像素版'}，${b.zhName.replace(/^[^\u4e00-\u9fff]+/, '')}`
-          : `${b.style === 'lego' ? 'Toy' : 'Blocky'} ${b.enName.replace(/^[^a-zA-Z]+/, '')}`;
+        const spoken = `${b.style === 'lego' ? '拼装版' : '像素版'}，${b.zhName.replace(/^[^\u4e00-\u9fff]+/, '')}`;
         openCard(museumSpot.wing,museumSpot.id);
-        SpeechFX.speak(spoken, lang);
+        SpeechFX.speak(spoken, 'zh');
       });
       document.getElementById('btnMuseumPlaySfx').addEventListener('click', () => {
         if (!museumSpot) return;
