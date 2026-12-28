@@ -354,7 +354,7 @@ body[data-game=mine] .mine-layer-cell{min-width:0;min-height:0;height:auto;flex-
 }
 
 .voice-row{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:800}
-.voice-row select{flex:1;min-width:0;width:0;height:42px;padding:0 7px;border-radius:11px;border:1px solid #ccdaec;background:#fff;color:#193454;font-size:16px}
+.voice-row .voice-name{flex:1;min-width:0;padding-left:5px;color:#536987;font-size:13px}
 .voice-row .parent-link-btn{min-height:42px;padding-inline:12px}
 .voice-row .seg-toggle{flex:1}
 .voice-row .seg-opt{font-size:14px}
