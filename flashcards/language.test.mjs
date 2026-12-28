@@ -173,3 +173,98 @@ test('the offline cache includes the guide and the exact scripts used by the gam
   assert.match(core, /"\.\/assets\/island\/glue-guide\.mp3"/);
   assert.ok(readFileSync(new URL('./assets/island/glue-guide.mp3', import.meta.url)).length > 0);
 });
+
+test('both settings panels offer Chinese and English previews and pace', () => {
+  const {run,nodes} = lesson();
+  for (const lang of ['zh','en']) {
+    run(`store.prefs.lang='${lang}';renderParentSettings()`);
+    const panel=nodes.settingsBody.innerHTML;
+    for (const choice of ['zh','en']) {
+      assert.ok(panel.includes(`data-voice="${choice}"`));
+      assert.ok(panel.includes(`data-preview="${choice}"`));
+    }
+    assert.match(panel,/data-pace="slow">慢一点/);
+  }
+});
+
+test('voice selection keeps Mandarin separate and saved online voices yield to offline ones', () => {
+  const {run}=lesson();
+  run(`
+    window.navigator={onLine:true};
+    const voices=[
+      {lang:'zh-HK',name:'粤语（增强）',localService:true},
+      {lang:'zh_CN',name:'普通话',localService:true},
+      {lang:'zh_CN',name:'普通话（增强）',localService:true},
+      {lang:'en_US',name:'Ava (Compact)',localService:true},
+      {lang:'en-US',name:'Natural',voiceURI:'remote',localService:false}
+    ];
+    window.speechSynthesis={getVoices:()=>voices};
+    SpeechFX.refreshVoices();
+  `);
+  assert.equal(run("SpeechFX.pickVoice('zh').name"),'普通话（增强）');
+  assert.equal(run("SpeechFX.pickVoice('en').name"),'Ava (Compact)');
+  assert.equal(run("store.prefs.enVoice='remote';SpeechFX.pickVoice('en').name"),'Natural');
+  assert.equal(run("window.navigator.onLine=false;SpeechFX.pickVoice('en').name"),'Ava (Compact)');
+  assert.equal(run("voices.splice(1,2); SpeechFX.refreshVoices(); SpeechFX.pickVoice('zh')"),undefined);
+});
+
+test('speech uses a pause at the blank and keeps glue sentences intact', () => {
+  const {run}=lesson();
+  const say = type => run(`session.currentQ=generateEnQuestion('${type}'); speechLine(session.currentQ.speakText,'en')`);
+  assert.match(say('story'),/…/);
+  assert.doesNotMatch(say('story'),/hmm|____/);
+  assert.equal(say('glue'),run('session.currentQ.sentence'));
+  assert.equal(say('phonics'),run('session.currentQ.word'));
+  run("store.prefs.lang='zh'; session.currentQ=generateZhQuestion('phrase3')");
+  assert.match(run("speechLine(session.currentQ.speakText,'zh')"), /少了哪个字呢？$/);
+  assert.equal(run("speechLine('请拍一拍，石头','zh')"),'石头');
+});
+
+test('replay cancels the previous voice and late completions advance only once', () => {
+  const {run}=lesson();
+  run(`
+    const VOICE_CUES={}, timers=new Map(), spoken=[];
+    let handle=0, advances=0;
+    const setTimeout=fn=>{timers.set(++handle,fn);return handle};
+    const clearTimeout=id=>timers.delete(id);
+    el('btnSpeak').classList={remove(){},toggle(){}};
+    window.speechSynthesis={getVoices:()=>[],cancel(){},speak:u=>spoken.push(u)};
+    window.SpeechSynthesisUtterance=class{constructor(text){this.text=text}};
+    session.currentQ=generateEnQuestion('listen');
+    SpeechFX.speak('old','en');
+    const stale=spoken[0].onend;
+    afterAnswer({text:'rocket',lang:'en'},1300,()=>advances++);
+    stale();
+  `);
+  assert.equal(run('spoken[0].onend'),null);
+  assert.equal(run('spoken[1].text'),'rocket');
+  assert.equal(run('advances'),0);
+  run('spoken[1].onend();spoken[1].onend()');
+  assert.equal(run('timers.size'),1);
+  run('timers.get(session.nextTimer)()');
+  assert.equal(run('advances'),1);
+});
+
+test('both sides of every card have a local illustration even when the sheet never loads', () => {
+  const {run}=lesson();
+  run(`
+    window.islandFiles=new Proxy({}, {get:(_,file)=>file});
+    const faces=[{},{}], images=[];
+    el('foil').querySelectorAll=()=>faces;
+    const Image=class {constructor(){this.style={};images.push(this)}};
+    const failed=[];
+    let count=0;
+    for(const [wing,[items]] of Object.entries(albums())){
+      for(const {id} of items){
+        faces.forEach(f=>f.innerHTML='');
+        images.length=0;
+        cardPicture(wing,id);
+        if(!faces.every(f=>f.innerHTML.includes('<svg')) || images.length!==2 || !images.every(i=>i.src.endsWith('.webp'))) failed.push(id);
+        count++;
+      }
+    }
+  `);
+  assert.equal(run('count'),100);
+  assert.deepEqual(Array.from(run('failed')),[]);
+  assert.equal(run("artForSprite('build_robot__lego',(sheet,i)=>sheet+'/'+i)"),'build0/4');
+});
