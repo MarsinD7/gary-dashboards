@@ -3010,6 +3010,7 @@
   </style>
   <link rel="stylesheet" href="./assets/island.css?v=6">
   <link rel="stylesheet" href="./assets/voyage.css?v=9">
+  <link rel="stylesheet" href="./assets/math.css?v=10">
 </head>
 <body data-lang="zh" data-game="build">
   <canvas id="confettiCanvas" aria-hidden="true"></canvas>
@@ -3017,9 +3018,10 @@
   <div class="app-shell">
     <!-- 1. Top Bar: Big Dual-Mode Switcher + Shared Star Chest + Settings + Mute -->
     <header class="top-bar"><button id="btnHome" aria-label="返回小岛" class="brick-btn">⌂</button>
-      <div class="mode-capsule" role="tablist" aria-label="中英文双模切换">
+      <div class="mode-capsule" role="tablist" aria-label="选择中文、英语或数学">
         <button id="btnModeZh" class="mode-pill active-zh" type="button" role="tab" aria-selected="true">中文</button>
         <button id="btnModeEn" class="mode-pill" type="button" role="tab" aria-selected="false">英语</button>
+        <button id="btnModeMath" class="mode-pill" type="button" role="tab" aria-selected="false">数学</button>
       </div>
       <button id="btnChest" class="brick-btn brick-gold star-chest-btn" type="button" aria-label="我的金币">
         <span>★</span>
@@ -3068,6 +3070,7 @@
           </div>
         </div>
 
+        <div id="guardField"></div>
         <div id="rescueField">
           <b id="rescueTitle"></b><span id="routeArt"></span><span id="routeGift"></span>
           <div class="path"></div><span id="nest"></span><span class="walker"></span>
@@ -3203,9 +3206,10 @@
           <button id="homeStamps" aria-label="我的印章"></button>
           <button id="homeNote"></button>
         </div>
-        <div class="depart-row">
+        <div class="depart-row subjects">
           <button class="launch zh" id="btnStartPlay" data-begin="zh"><b>中文</b><small></small></button>
           <button class="launch en" data-begin="en"><b>英语</b><small></small></button>
+          <button class="launch math" data-begin="math"><b>数学</b><small>选玩 ›</small></button>
         </div>
         <div class="depart-row">
           <button class="side-trip" id="homeDetect"></button>
@@ -3317,7 +3321,7 @@
       <div id="celebrateBuildBox" class="celebrate-build-box"></div>
       <div class="prize-row"><button id="winFlip">看看收藏卡 ↻</button>
         <button id="btnRecruit" hidden>带它出战 ＋</button></div>
-      <div id="questMsg"></div><div id="celebrateStarsRow" class="celebrate-stars">★★★★★</div>
+      <div id="winMove" hidden></div><div id="questMsg"></div><div id="celebrateStarsRow" class="celebrate-stars">★★★★★</div>
       <h2 id="celebrateTitle" class="modal-title" style="font-size:23px;">太棒啦！积木拼好啦！</h2>
       <div id="winStamps"></div><b id="stampMsg"></b><p id="celebrateSub" style="margin:0;font-size:15px;font-weight:700;color:var(--ink-sub);"></p>
       <div class="modal-actions-row" style="width:100%;">
@@ -3379,14 +3383,20 @@
   <div class="overlay" id="voyageOverlay" role="dialog" aria-modal="true" aria-label="小岛冒险">
     <section id="voyageSheet"></section>
   </div>
+  <div class="overlay" id="guardOverlay" role="dialog" aria-modal="true" aria-labelledby="guardTitle">
+    <div class="skill-sheet"><h2 id="guardTitle">答对啦，选一座炮塔！</h2>
+      <div id="guardPreview"></div><div id="guardOptions"></div>
+    </div>
+  </div>
   <div class="overlay" id="skillOverlay" role="dialog" aria-modal="true" aria-labelledby="skillTitle">
     <section class="skill-sheet">
       <span id="skillHint"></span><h2 id="skillTitle"></h2><div id="skillList"></div>
     </section>
   </div>
-  <script src="./assets/island/narration.js?v=9"></script>
-  <script src="./assets/voyage.js?v=9"></script>
-  <script src="./assets/island.js?v=9"></script>
+  <script src="./assets/island/narration.js?v=10"></script>
+  <script src="./assets/math.js?v=10"></script>
+  <script src="./assets/voyage.js?v=10"></script>
+  <script src="./assets/island.js?v=10"></script>
   <script src="./assets/family.js?v=4"></script>
   <script>
     /* =========================================================================
@@ -4185,6 +4195,8 @@
       resetEpoch: CLEAR_TEST_EPOCH,
       stars: 0,
       stamps: stampState(),
+      dayOneApplied: true,
+      math: mathState(),
       voyage: voyageState(),
       recentDraws: [],
       coins: 0,
@@ -4208,6 +4220,7 @@
       cachedNotionProgress: null,
       prefs: {
         lang: 'zh',
+        mathMode: 'mix', mathDifficulty: 'normal', mathGame: 'guard',
         gameType: 'build',   // build (🧱 搭积木) | battle (👾 打怪兽) | race (🏎️ 极速赛车) | mine (⛏️ 矿洞寻宝)
         difficulty: 'normal', // six questions, three misses end a pro game
         zhMode: 'mix',       // 默认混合闯关 (mix | find | listen | build | phrase3)
@@ -4247,11 +4260,23 @@
       return id.includes('__') ? id : `${id}__lego`;
     }
 
+    /* Vol.10 · 补回首日双语通关。一次性迁移，不跨档案，不覆盖已兑换的奖励。 */
+    function restoreFirstDay(data,profile,applied) {
+      const day='2026-12-28',s=data.stamps;
+      if(profile==='kid'&&!applied&&!data.coins&&!s.pending&&!s.finished){
+        for(const lang of ['zh','en']){
+          const row=s[lang];
+          if(!row.length || (row.length===1 && row[0]>day))row.unshift(day);
+        }
+      }
+      return data;
+    }
+
     function loadStore(profile = activeProfile) {
       const storageKey = getStorageKeyForProfile(profile);
       try {
         const raw = window.localStorage.getItem(storageKey);
-        if (!raw) return structuredCloneFallback(DEFAULT_STORE);
+        if (!raw) return restoreFirstDay(structuredCloneFallback(DEFAULT_STORE),profile,false);
         const parsed = JSON.parse(raw);
         const mergedPrefs = Object.assign({}, DEFAULT_STORE.prefs, parsed.prefs || {});
         if (!parsed.prefs || !parsed.prefs.gameType) {
@@ -4266,6 +4291,9 @@
           mergedPrefs.arcadeV2Migrated = true;
         }
 
+        if (!['zh','en','math'].includes(mergedPrefs.lang)) mergedPrefs.lang='zh';
+        if (!Object.hasOwn(MATH_NAMES,mergedPrefs.mathMode)) mergedPrefs.mathMode='mix';
+        if (!['guard','battle','build','race','mine','rescue'].includes(mergedPrefs.mathGame)) mergedPrefs.mathGame='guard';
         const rawUnlocked = Array.isArray(parsed.unlockedBuilds) ? parsed.unlockedBuilds : [];
         const migratedUnlocked = Array.from(new Set(rawUnlocked.map(migrateBuildId).filter(Boolean)));
         const migratedHistory = {};
@@ -4275,8 +4303,10 @@
             if (mk) migratedHistory[mk] = v;
           });
         }
-        return {
+        return restoreFirstDay({
           resetEpoch: CLEAR_TEST_EPOCH,
+          dayOneApplied: true,
+          math: mathState(parsed.math),
           stamps: stampState(parsed.stamps),
           voyage: voyageState(parsed.voyage),
           recentDraws: recentDraws(parsed.recentDraws),
@@ -4303,7 +4333,7 @@
           equippedGemId: typeof parsed.equippedGemId === 'string' ? parsed.equippedGemId : null,
           cachedNotionProgress: parsed.cachedNotionProgress || null,
           prefs: mergedPrefs
-        };
+        },profile,parsed.dayOneApplied);
       } catch (e) {
         return structuredCloneFallback(DEFAULT_STORE);
       }
@@ -4437,7 +4467,7 @@
     };
 
     function getGameType() {
-      return store.prefs.gameType || 'build';
+      return isMath()?store.prefs.mathGame:store.prefs.gameType || 'build';
     }
     function isBuildGame() { return getGameType() === 'build'; }
     function isBattleGame() { return getGameType() === 'battle'; }
@@ -4446,7 +4476,7 @@
     function isBattleScene() { return isBattleGame(); }
 
     function isHardMode() {
-      return store.prefs.difficulty === 'hard';
+      return (isMath()?store.prefs.mathDifficulty:store.prefs.difficulty) === 'hard';
     }
 
     function getTargetBlocks() {
@@ -5720,7 +5750,7 @@
 
     function getCurrentRoundStepNum() {
       const g = getGameType();
-      return g === 'rescue' ? session.rescue.step : g === 'battle' ? session.battle.qCount
+      return g === 'guard' ? challenge().step||0 : g === 'rescue' ? session.rescue.step : g === 'battle' ? session.battle.qCount
         : (g === 'race' ? session.race.qCount
         : (g === 'mine' ? session.mine.qCount : session.roundIndex));
     }
@@ -6183,6 +6213,7 @@
 
     /* Vol.9 · 隐藏的首屏预排不占用本局名额或跨天记录。 */
     function drawQuestion(lang, mode) {
+      if (lang==='math')return drawMath(mode);
       if (session.started) refreshDeck();
       session.drawMode = lang + ':' + (lang === 'zh' && mode === 'listen' && store.prefs.zhWordMode ? 'words' : mode);
       session.reviewId = null;
@@ -6206,7 +6237,7 @@
       const lang = store.prefs.lang;
       const stepNum=getCurrentRoundStepNum();
       const format=store.prefs[lang+'Mode'];
-      const mode = format !== 'mix' ? format :
+      const mode = lang==='math'||format !== 'mix' ? format :
         lang === 'en' ? englishMixMode(stepNum) : Object.keys(formats[lang]).slice(1)[stepNum % 6];
       session.currentQ = drawQuestion(lang, mode);
       showChallenge();
@@ -6219,6 +6250,7 @@
       if(store.prefs.muted)audibleHint();
 
       paintRescue();
+      if(isGuard())paintGuard();
       if (autoSpeak && session.started && !rescueSetup()) {
         speakQuestion(session.currentQ);
       }
@@ -6256,6 +6288,8 @@
       btnEn.className = 'mode-pill' + (lang === 'en' ? ' active-en' : '');
       btnZh.setAttribute('aria-selected', String(lang === 'zh'));
       btnEn.setAttribute('aria-selected', String(lang === 'en'));
+      el('btnModeMath').className='mode-pill'+(isMath()?' active-math':'');
+      el('btnModeMath').setAttribute('aria-selected',String(isMath()));
 
       /* Star chest counter */
       document.getElementById('starCountText').textContent = store.stars;
@@ -6290,6 +6324,9 @@
         `;
       }).join('');
 
+      groupStrip.setAttribute('aria-label',isMath()?'数学题型':'词库分组');
+      if(isMath())paintMathTopics(groupStrip);
+
       /* 5 Chunky Arcade Game Type Tabs */
       const gameTabs = document.getElementById('gameTabs');
       const tabs = [
@@ -6299,6 +6336,7 @@
         ['mine','挖矿',tile('friends',7)],
         ['rescue','救援',tile('rescue',0)]
       ];
+      if(isMath())tabs.unshift(['guard','守城',artForSprite('build_castle__mc')]);
       gameTabs.innerHTML=tabs.map(([id,name,icon])=>`<button class="brick-btn game-tab ${id===g?'active':''}" data-game="${id}">${icon}${name}</button>`).join('');
 
       /* Compact Parent Status Badges + Sandbox Indicator + 1-Tap 100-Item Museum Shortcut */
@@ -6319,7 +6357,7 @@
             ? '<span class="status-pill">词语</span>'
             : '<span class="status-pill">单字</span>');
         }
-      } else {
+      } else if (lang==='en') {
         list.push(!isHardMode()
           ? '<span class="status-pill">图文</span>'
           : '<span class="status-pill dark">纯词</span>');
@@ -6911,6 +6949,7 @@
       boardEl.lang = q.lang === 'en' ? 'en-US' : 'zh-CN';
 
       el('btnSpeak').textContent = q.kind === 'en_glue' ? '读一读' : '🔊 读一读';
+      if (q.topic) {renderMath(q,promptEl,boardEl);return}
       if (q.kind === 'en_glue') { renderGlueQuestion(q, promptEl, boardEl); return; }
       if(q.kind==='pair'||q.kind==='order'){renderBonus(q);return}
       /* ---------------- CHINESE: 1. 找积木 (3x3) ---------------- */
@@ -7269,6 +7308,16 @@
       setTimeout(() => btnEl.classList.remove('is-wrong'), 480);
 
       session.wrongStreak += 1;
+      if(isMath()){
+        if(isHardMode())challengeMiss();
+        else {
+          challenge().miss++;
+          SoundFX.wrong();
+          if(session.wrongStreak>=2)mathTip(session.currentQ);
+          else speakQuestion(session.currentQ);
+        }
+        return;
+      }
       recordMistake(session.currentQ.itemId);
       recordMasteryResult(session.currentQ, true);
       if(isHardMode()){challengeMiss();return;}
@@ -7387,6 +7436,7 @@
     function restartAfterFail() {
       delete session.budgets[getGameType()];
       if(isRescue())session.rescue={step:0,buddy:null,route:null};
+      if(isGuard()){hidePanel('failOverlay');nextQuestion(true);return}
       if (isBattleGame()) {
         session.battle.skill = null;
         session.battle.transform = false;
@@ -7430,10 +7480,15 @@
 
     function completeCurrentRound(sourceEl, celebrationSpeech) {
       session.locked = true;
-      reduceMistake(session.currentQ.itemId);
-      recordWeakCleanHit(session.currentQ.itemId, session.wrongStreak > 0 || session.currentQ.hinted);
-      if (session.wrongStreak === 0 && !session.currentQ.hinted) {
-        recordMasteryResult(session.currentQ, false);
+      if(isMath()){
+        mathHit(session.currentQ);
+        if(isGuard()){guardTurn();return}
+      }else{
+        reduceMistake(session.currentQ.itemId);
+        recordWeakCleanHit(session.currentQ.itemId, session.wrongStreak > 0 || session.currentQ.hinted);
+        if (session.wrongStreak === 0 && !session.currentQ.hinted) {
+          recordMasteryResult(session.currentQ, false);
+        }
       }
 
       if(isRescue()){advanceRescue(sourceEl,celebrationSpeech);return;}
@@ -7459,7 +7514,7 @@
         const isVictory = r.heroPos >= RACE_CONFIG.trackSteps;
         let rewardStars = 0;
         if (isVictory) {
-          const flawless = r.rivalPos === 0;
+          const flawless = r.rivalPos === 0 && (!isMath() || !challenge().miss);
           rewardStars = RACE_CONFIG.winStars + (flawless ? RACE_CONFIG.flawlessBonus : 0);
           stampWin();
           store.stars += rewardStars;
@@ -7496,7 +7551,7 @@
         const isVictory = m.depth >= MINE_CONFIG.totalLayers;
         let rewardStars = 0;
         if (isVictory) {
-          const flawless = m.pickaxe >= MINE_CONFIG.maxPickaxe;
+          const flawless = m.pickaxe >= MINE_CONFIG.maxPickaxe && (!isMath() || !challenge().miss);
           rewardStars = MINE_CONFIG.winStars + (flawless ? MINE_CONFIG.flawlessBonus : 0);
           stampWin();
           store.stars += rewardStars;
@@ -7588,6 +7643,7 @@
       const idx = Number(btn.getAttribute('data-idx'));
       const q = session.currentQ;
 
+      if (q.topic) {answerMath(q,btn,idx);return}
       if (q.kind === 'en_glue') { handleGlueChoice(q, btn, idx); return; }
       if(q.kind==='pair'||q.kind==='order'){handleBonus(q,btn,idx);return}
       /* --- Chinese 找积木 3×3 --- */
@@ -7788,7 +7844,7 @@
     function openBattleWinModal(rewardStars) {
       const b = session.battle;
       const monster = opponent();
-      const flawless = b.heroHp >= BATTLE_CONFIG.heroMaxHp;
+      const flawless = b.heroHp >= BATTLE_CONFIG.heroMaxHp && (!isMath() || !challenge().miss);
 
       if (!b.storm && !store.defeatedMonsters.includes(monster.id)) {
         store.defeatedMonsters.push(monster.id);
@@ -7820,7 +7876,7 @@
       const r = session.race;
       const rewardCarId = r.rewardCarId || r.carId;
       const car = getCarById(rewardCarId);
-      const flawless = r.rivalPos === 0;
+      const flawless = r.rivalPos === 0 && (!isMath() || !challenge().miss);
       const isNewUnlock = !store.unlockedCars.includes(car.id);
 
       if (isNewUnlock) {
@@ -7853,7 +7909,7 @@
     function openMineWinModal(rewardStars) {
       const m = session.mine;
       const gem = getGemById(m.gemId);
-      const flawless = m.pickaxe >= MINE_CONFIG.maxPickaxe;
+      const flawless = m.pickaxe >= MINE_CONFIG.maxPickaxe && (!isMath() || !challenge().miss);
 
       if (!store.unlockedGems.includes(gem.id)) {
         store.unlockedGems.push(gem.id);
@@ -7910,6 +7966,7 @@
 
     function resetCurrentGameProgress() {
       delete session.budgets[getGameType()];
+      if(isGuard()){session.usedIds.clear();return}
       if (isRescue()) session.rescue={step:0,buddy:null,route:null};
       else if (isBattleGame()) resetBattleWithNewMonster();
       else if (isRaceGame()) resetRaceWithNewCar();
@@ -8057,7 +8114,9 @@
           </div>
         `;
 
-      if (lang === 'zh') {
+      if(lang==='math'){
+        body.innerHTML=profileRow+testQuest+mathSettings()+voicePanel()+family.panel()+clearDataRow;
+      } else if (lang === 'zh') {
         body.innerHTML = profileRow + testQuest + qModeRow + difficultyRow + `
           <div class="setting-row">
             <div class="setting-info">
@@ -8455,7 +8514,8 @@
       /* file:// 协议直接跳过网络请求，保证零报错 */
       if (window.location.protocol !== 'http:' && window.location.protocol !== 'https:') return;
 
-      const fullData = await fetchJsonQuiet(EXTERNAL_DATA_URL);
+      // Pages 只发布内置词库和学习进度。自托管环境仍支持外部完整词库。
+      const fullData = location.hostname==='marsind7.github.io'?null:await fetchJsonQuiet(EXTERNAL_DATA_URL);
       if (fullData && fullData.zh && Array.isArray(fullData.zh.chars) && fullData.en && Array.isArray(fullData.en.words)) {
         // Legacy external vocabulary files may predate the built-in glue lesson.
         fullData.en.glueWords = DEFAULT_GAME_DATA.en.glueWords;
@@ -8480,7 +8540,9 @@
       bindIsland();
       bindVoicePanel();
       el('btnModeZh').onclick=()=>{if(!chinese())begin('zh')};
-      el('btnModeEn').onclick=()=>{if(chinese())begin('en')};
+      el('btnModeEn').onclick=()=>{if(store.prefs.lang!=='en')begin('en')};
+      el('btnModeMath').onclick=()=>{if(!isMath())begin('math')};
+      bindMath();
       /* Group Filter Click */
       document.getElementById('groupStrip').addEventListener('click', (e) => {
         const btn = e.target.closest('[data-group]');
@@ -8500,10 +8562,10 @@
         const btn = e.target.closest('button[data-game]');
         if (!btn) return;
         const g = btn.getAttribute('data-game');
-        if (store.prefs.gameType === g) return;
+        if (getGameType() === g) return;
         SoundFX.brickSnap();
         SpeechFX.stop();
-        store.prefs.gameType = g;
+        store.prefs[isMath()?'mathGame':'gameType'] = g;
         saveStore();
         renderShellChrome();
         renderProgressAndTower();
@@ -8622,7 +8684,9 @@
         renderShellChrome();
 
         /* Reset current session cleanly when switching difficulty or question format */
-        if (key === 'difficulty' && prev !== val) {
+        if ((key === 'mathDifficulty'||key==='mathMode') && prev!==val) {
+          resetMathRounds();
+        } else if (key === 'difficulty' && prev !== val) {
           resetDifficulty();
         } else if ((key === 'zhMode' || key === 'enMode') && prev !== val) {
           resetCurrentGameProgress();
@@ -8672,6 +8736,7 @@
         SoundFX.click();
         const g = getGameType();
         const wing = g === 'battle' ? 'monsters' : (g === 'race' ? 'cars' : (g === 'mine' ? 'gems' : 'builds'));
+        if(isMath()){baseTab='badges';openVoyage(true);return}
         if (isBattleGame() && session.battle.storm) {baseTab='monsters';openVoyage(true);return;}
         const focusId = g === 'rescue' ? null : g === 'battle' ? session.battle.monsterId
           : (g === 'race' ? (session.race.rewardCarId || session.race.carId)
@@ -8821,6 +8886,7 @@
         SoundFX.brickSnap();
         resetCurrentGameProgress();
         hidePanel('celebrateOverlay');
+        if(isMath()){begin('math');return}
         if(doneToday('zh')&&doneToday('en')){session.locked=false;goHome();}
         else begin(chinese()?'en':'zh');
       });
@@ -8829,6 +8895,7 @@
         resetCurrentGameProgress();
         document.getElementById('celebrateOverlay').classList.remove('open');
         session.locked=false;goHome();
+        if(isMath())return;
         renderChestModal(false);
         document.getElementById('chestOverlay').classList.add('open');
       });
