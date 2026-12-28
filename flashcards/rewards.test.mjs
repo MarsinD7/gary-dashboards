@@ -15,7 +15,7 @@ function start(saved) {
     window: { islandFiles: { 'island.mp3': 'test' } },
     fetch: async () => ({ ok: false })
   };
-  runInNewContext(readFileSync(new URL('./assets/voyage.js',import.meta.url),'utf8') + '\n' + game, app);
+  runInNewContext(readFileSync(new URL('./assets/math.js',import.meta.url),'utf8')+'\n'+readFileSync(new URL('./assets/voyage.js',import.meta.url),'utf8') + '\n' + game, app);
   store.voyage = app.voyageState();
   app.isBattleGame = app.getGameType = () => false;
   store.stamps = app.stampState(saved);

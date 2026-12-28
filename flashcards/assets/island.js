@@ -185,7 +185,7 @@ async function showVoiceStatus(){
       label.textContent='当前浏览器无法离线保存录音，请联网使用。';
       return;
     }
-    const cacheName='voxel-arcade-voyage-v9';
+    const cacheName='voxel-arcade-academy-v10';
     const cached=await caches.has(cacheName);
     const files=cached?await (await caches.open(cacheName)).keys():[];
     const urls=new Set(files.map(req=>req.url));
@@ -238,17 +238,12 @@ function audibleHint() {
   sub.lang=q.lang==='en'?'en-US':'zh-CN';
   sub.textContent=q.answerWord||q.answerText||q.speakText.replace(/^请拍一拍，/,'');
 }
-const HEROES=[
-  {name:'烈焰狮',effect:'dragon',attack:'火焰吐息'},
-  {name:'闪电企鹅',effect:'thunder',attack:'闪电风暴'},
-  {name:'翡翠角角',effect:'hammer',attack:'水晶重锤'},
-  {name:'星云猫',effect:'meteor',attack:'星星陨石'}
-];
+const HEROES=[{name:'烈焰狮'},{name:'闪电企鹅'},{name:'翡翠角角'},{name:'星云猫'}];
 const heroIndex=()=> HEROES[store.prefs.hero]?store.prefs.hero:0;
 function chooseHero(){
-  popup('选一位出战英雄',HEROES.map(({name,attack},i)=>
-    `<button class="toy-pick ${i===heroIndex()?'selected':''}" data-hero="${i}">${tile('heroes',i)}<b>${name}</b><small>${attack}</small></button>`
-  ).join(''),'每五关都有守卫，换英雄会保留本局进度。');
+  popup('选一位出战英雄',HEROES.map(({name},i)=>
+    `<button class="toy-pick ${i===heroIndex()?'selected':''}" data-hero="${i}">${tile('heroes',i)}<b>${name}</b><small>${i===heroIndex()?'正在出战':'选我出战'}</small></button>`
+  ).join(''),'答对第 3 题选绝招，第 6 题再释放。换英雄会保留进度和绝招。');
 }
 function chooseBuild(){
   if(session.roundIndex || session.locked)return;
@@ -293,6 +288,7 @@ function doneToday(lang){
   return s.finished===day||s[lang].includes(day)||s[lang].length===s.goal;
 }
 function stampWin(){
+  if(isMath()){mathWin();return}
   finishMasteryRound();
   voyageWon();
   const s=store.stamps,lang=store.prefs.lang,day=getTodayKey();
@@ -315,13 +311,17 @@ function stampRow(){
 function stampNote(){
   const n=counts().reduce((a,b)=>a+b),s=store.stamps;
   if(s.finished===getTodayKey())return s.pending?'印章集齐啦！可以领金币了。':'金币已领取，今天收工啦！';
-  if(doneToday('zh') && doneToday('en'))return `今天完成啦！已集到 ${n} / ${2*s.goal} 枚印章。`;
+  if(doneToday('zh') && doneToday('en'))return `今天完成啦！已集齐 ${Math.min(...counts())} / ${s.goal} 天。`;
   if(doneToday('zh'))return '今天再来一局英文。';
   if(doneToday('en'))return '今天再来一局中文。';
-  return n?'印章还在，接着收集吧。':(isHardMode()?'进阶 · 中英各一局，当天领金币':`初级 · 中英每天各一局，攒 ${s.goal} 天领金币`);
+  if(n)return Math.min(...counts())?`已集齐 ${Math.min(...counts())} / ${s.goal} 天 · 今天再来一局吧！`:'印章还在，接着收集吧。';
+  return (store.prefs.difficulty==='hard'?'进阶 · 中英各一局，当天领金币':`初级 · 中英每天各一局，攒 ${s.goal} 天领金币`);
 }
 function paintStamps(){
   paintVoyage();
+  const finished=store.math.played===getTodayKey();
+  el('btnModeMath').classList.toggle('stamped',finished);
+  document.querySelector('[data-begin="math"] small').textContent=finished?'已挑战 ✓':'选玩 ›';
   el('testHome').hidden=!isTestProfile();
   el('homeStamps').innerHTML=stampRow();
   el('homeNote').textContent=store.stamps.pending?'宝箱里有 '+store.stamps.pending+' 枚金币待领取':stampNote();
@@ -333,7 +333,9 @@ function paintStamps(){
 }
 function endRound(){
   family.sync();
-  el('winStamps').innerHTML=stampRow();
+  const math=isMath();
+  el('celebrateOverlay').classList.toggle('math-finish',math);
+  el('winStamps').innerHTML=math?'':stampRow();
   el('stampMsg').textContent=stampNote();
   const done=doneToday('zh')&&doneToday('en');
   el('btnNextRound').textContent=done?'今天收工 ✓':(chinese()?'玩一局英文 ›':'玩一局中文 ›');
@@ -343,10 +345,11 @@ function endRound(){
     const bothToday=[s.zh,s.en].every(row=>row.filter(date=>date===day).length===1);
     cue(s.finished===day?'guide10':bothToday?'guide9':'guideRest');
   }
-  if(isRescue()&&!done)cue('guide7');
-  if(isBattleGame()&&!(session.newStamp&&done))cue('adopt');
-  el('winFlip').hidden=isRescue();
+  if(!math&&isRescue()&&!done)cue('guide7');
+  if(!math&&isBattleGame()&&!(session.newStamp&&done))cue('adopt');
+  el('winFlip').hidden=isRescue()||isGuard();
   showQuestWin();
+  if(math)showMathWin();
   openPanel('celebrateOverlay');
 }
 const languageRounds={};
@@ -354,7 +357,7 @@ const roundKeys=['roundIndex','lives','buildId','battle','mine','race','rescue',
 function resetLanguageRounds(){
   session.visit=null;
   session.budgets={};
-  delete languageRounds.zh;delete languageRounds.en;
+  delete languageRounds.zh;delete languageRounds.en;delete languageRounds.math;
   session.rescue={step:0,buddy:null,route:null};
 }
 function changeLanguage(lang) {
@@ -567,6 +570,7 @@ function openCard(wing,id){
   card.style.transition='';
 }
 function prize(){
+  if(isGuard())return;
   if(isBattleGame()&&session.battle.storm){baseTab='monsters';openVoyage(true);return}
   if(isRescue())return;
   if(isBuildGame())return openCard('builds',session.buildId);
@@ -601,7 +605,7 @@ function bindIsland(){
   el('heroSvgWrap').onclick=chooseHero;
   el('pickClose').onclick=()=>{
     SpeechFX.stop();hidePanel('pickOverlay');
-    if(isRescue()&&session.rescue.buddy===null){store.prefs.gameType='build';saveStore();renderShellChrome();nextQuestion(true);}
+    if(isRescue()&&session.rescue.buddy===null){store.prefs[isMath()?'mathGame':'gameType']='build';saveStore();renderShellChrome();nextQuestion(true);}
     else if(session.currentQ)SpeechFX.speak(session.currentQ.speakText,store.prefs.lang);
   };
   el('pickList').onclick=e=>{
@@ -686,6 +690,7 @@ function bindIsland(){
 
 const formats={
   zh:{mix:'混合',find:'找字',listen:'听音',build:'拼词',phrase3:'三字词',pair:'二选一',order:'组词'},
+  math:MATH_NAMES,
   en:{mix:'混合',listen:'听音选词',story:'故事填空',letter:'补全单词',phonics:'听辨首音',glue:'胶水词',pair:'听音二选一',order:'拼写单词'}
 };
 function formatControls(lang){
@@ -765,7 +770,7 @@ function challenge(){
 function showChallenge(){
   document.body.classList.toggle('pro',isHardMode());
   el('hardHUD').hidden=!isHardMode();
-  el('btnQModeQuick').textContent=`题型 ${Math.min(6,getCurrentRoundStepNum()+1)}/6`;
+  el('btnQModeQuick').textContent=`${isMath()?(isHardMode()?'进阶':'初级'):'题型'} ${Math.min(6,getCurrentRoundStepNum()+1)}/6`;
   if(!isHardMode())return;
   const b=challenge();
   el('hintBtn').textContent='提示 '+b.hints;
@@ -775,6 +780,7 @@ function showChallenge(){
 function useHint(){
   const q=session.currentQ,b=challenge();
   if(!isHardMode()||!q||session.locked||q.hinted||!b.hints)return;
+  if(isMath()){b.hints--;mathTip(q);showChallenge();return}
   b.hints--;q.hinted=true;recordMasteryResult(q,false);renderQuestion();showChallenge();
   if(['zh_find','zh_listen_char','zh_listen_word'].includes(q.kind))highlightHintTarget();
   if(q.kind==='order'){
@@ -789,6 +795,7 @@ function challengeMiss(){
   const b=challenge();
   b.miss++;
   showChallenge();
+  if(isGuard())paintGuard();
   if(isBattleGame()){
     session.battle.heroHp=3-b.miss;renderBattleArena();triggerBattleFx('hurt',false);
   }else if(isRaceGame()){
@@ -801,7 +808,7 @@ function challengeMiss(){
   if(b.miss===3){
     session.locked=true;SpeechFX.stop();SoundFX.tumble();
     el('failTitle').textContent='这局结束啦';
-    el('failSub').textContent='答错 3 次。休息一下，之前的印章都还在。';
+    el('failSub').textContent=isMath()?'答错 3 次啦，休息一下再试吧！徽章都还在。':'答错 3 次。休息一下，之前的印章都还在。';
     el('btnRetryChallenge').textContent='再试一次';
     openPanel('failOverlay');
   }else{
@@ -809,7 +816,9 @@ function challengeMiss(){
   }
 }
 function resetDifficulty(){
+  const mathRound=languageRounds.math;
   resetLanguageRounds();
+  if(mathRound)languageRounds.math=mathRound;
   session.roundIndex=0;session.lives=getMaxMistakes();
   resetBattleWithNewMonster();resetRaceWithNewCar();resetMineWithNewGem();
   session.usedIds.clear();
