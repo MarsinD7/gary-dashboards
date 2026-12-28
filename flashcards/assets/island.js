@@ -3,7 +3,6 @@ const el = id => document.getElementById(id);
 const openPanel = id => el(id).classList.add('open');
 const hidePanel = id => el(id).classList.remove('open');
 const chinese = () => store.prefs.lang === 'zh';
-const label = (zh, en) => chinese() ? zh : en;
 const isRescue = () => getGameType() === 'rescue';
 const islandUrl = file => window.islandFiles?.[file] || new URL('./assets/island/' + file,document.baseURI).href;
 const artWords = 'snow train cloud island mango bridge knock door rocket star shark dino robot gear clock music lava pirate gold penguin forest cake candy magic apple cart spoon cow duck fire truck rain boot splash stone droplet car sprout summer autumn winter mountain windmill clap flower bird bricks diamond wave volcano leaves beach peak storm night starfish gloves umbrella horse coin'.split(' ');
@@ -147,24 +146,25 @@ function audibleHint() {
   q.audioFallback=true;
   recordMasteryResult(q,false);
   sub.classList.add('audio-fallback');
+  sub.lang=q.lang==='en'?'en-US':'zh-CN';
   sub.textContent=q.answerWord||q.answerText||q.speakText.replace(/^请拍一拍，/,'');
 }
 const HEROES=[
-  ['烈焰狮','Blaze','dragon','火焰吐息'],
-  ['闪电企鹅','Bolt','thunder','闪电风暴'],
-  ['翡翠角角','Jade','hammer','水晶重锤'],
-  ['星云猫','Nova','meteor','星星陨石']
+  {name:'烈焰狮',effect:'dragon',attack:'火焰吐息'},
+  {name:'闪电企鹅',effect:'thunder',attack:'闪电风暴'},
+  {name:'翡翠角角',effect:'hammer',attack:'水晶重锤'},
+  {name:'星云猫',effect:'meteor',attack:'星星陨石'}
 ];
 const heroIndex=()=> HEROES[store.prefs.hero]?store.prefs.hero:0;
 function chooseHero(){
-  popup('选一位出战英雄',HEROES.map(([name,en,_,attack],i)=>
-    `<button class="toy-pick ${i===heroIndex()?'selected':''}" data-hero="${i}">${tile('heroes',i)}<b>${label(name,en)}</b><small>${attack}</small></button>`
+  popup('选一位出战英雄',HEROES.map(({name,attack},i)=>
+    `<button class="toy-pick ${i===heroIndex()?'selected':''}" data-hero="${i}">${tile('heroes',i)}<b>${name}</b><small>${attack}</small></button>`
   ).join(''),'对手随机出场，换英雄会保留本局进度。');
 }
 function chooseBuild(){
   if(session.roundIndex || session.locked)return;
   const unlocked=VOXEL_BUILDS.filter(b=>store.unlockedBuilds.includes(b.id));
-  const choices=unlocked.map(b=>`<button class="toy-pick" data-plan="${b.id}"><span class="model-preview">${renderVoxelBuildSvg(b.id,5,5)}</span><b>${label(b.zhName,b.enName)}</b><small>${getStyleLabel(b.style,store.prefs.lang)}</small></button>`);
+  const choices=unlocked.map(b=>`<button class="toy-pick" data-plan="${b.id}"><span class="model-preview">${renderVoxelBuildSvg(b.id,5,5)}</span><b>${b.zhName}</b><small>${getStyleLabel(b.style)}</small></button>`);
   for(const style of ['mc','lego']){
     const left=VOXEL_BUILDS.filter(b=>b.style===style&&!store.unlockedBuilds.includes(b.id));
     if(left.length)choices.unshift(`<button class="toy-pick" data-plan="random" data-style="${style}">${tile(style==='mc'?'build1':'build0',1)}<b>${style==='mc'?'像素方块':'凸点拼装'}</b><small>随机新图纸 · 还差 ${left.length} 件</small></button>`);
@@ -219,7 +219,7 @@ function stampWin(){
 }
 function stampRow(){
   const [z,e]=counts(),goal=store.stamps.goal;
-  const pairs=Array.from({length:goal},(_,i)=>`<span class="stamp-pair"><b class="${z>i?'got':''}">中</b><b class="english ${e>i?'got':''}">A</b></span>`);
+  const pairs=Array.from({length:goal},(_,i)=>`<span class="stamp-pair"><b class="${z>i?'got':''}">中</b><b class="english ${e>i?'got':''}">英</b></span>`);
   return `<div class="stamps" role="img" aria-label="中文 ${z}/${goal}，英文 ${e}/${goal}">${pairs.join('')}<span class="coin-art">${picture('coin')}</span></div>`;
 }
 function stampNote(){
@@ -561,11 +561,11 @@ function bindIsland(){
 
 const formats={
   zh:{mix:'混合',find:'找字',listen:'听音',build:'拼词',phrase3:'三字词',pair:'二选一',order:'组词'},
-  en:{mix:'Mix',listen:'Listen',story:'Story',letter:'Letters',phonics:'Phonics',pair:'Pick 2',order:'Spell'}
+  en:{mix:'混合',listen:'听音选词',story:'故事填空',letter:'补全单词',phonics:'听辨首音',pair:'听音二选一',order:'拼写单词'}
 };
 function formatControls(lang){
-  return `<div class="setting-row-col"><div class="setting-label">${label('出题题型','Question Format')}</div>
-  <div class="setting-hint">混合模式每局六题，每种题型一次。也可选择单项练习。</div>
+  return `<div class="setting-row-col"><div class="setting-label">出题题型</div>
+  <div class="setting-hint">混合模式每种题型各出一题，也可单独练习。</div>
   <div class="seg-grid-5">${Object.entries(formats[lang]).map(([mode,name])=>`<button class="seg-opt ${mode===store.prefs[lang+'Mode']?'active':''}" data-pref="${lang}Mode" data-val="${mode}">${name}</button>`).join('')}</div></div>`;
 }
 function preferredOthers(pool,all,target,n){
@@ -608,8 +608,9 @@ function bonusQuestion(mode){
 }
 function renderBonus(q){
   const pair=q.kind==='pair',zh=q.lang==='zh',pictures=!isHardMode()||q.hinted;
-  const title=pair?label('听音二选一','Listen & choose'):label('按顺序组词','Spell the word');
-  el('promptContent').innerHTML=`<div class="prompt-text-wrap"><div class="prompt-main">${title}</div><div class="prompt-sub">${pair?label('听听是哪一个','Which one?'):label('从第一个字开始点','Tap in order')}</div></div>`;
+  const title=zh?(pair?'听音二选一':'按顺序组词'):formats.en[q.kind];
+  const hint=pair?'听听是哪一个':(zh?'从第一个字开始点':'按顺序点出每个字母');
+  el('promptContent').innerHTML=`<div class="prompt-text-wrap"><div class="prompt-main">${title}</div><div class="prompt-sub">${hint}</div></div>`;
   if(pair){
     el('boardStage').innerHTML=`<div class="pair-grid">${q.choices.map((v,i)=>`<button class="choice-card" data-idx="${i}">${pictures?`<div class="card-emoji">${questionPicture({...v,lang:q.lang})}</div>`:''}<div class="${zh?'card-zh-single':'card-en-word'}">${v.char||v.word}</div></button>`).join('')}</div>`;
   }else{
@@ -639,10 +640,10 @@ function challenge(){
 function showChallenge(){
   document.body.classList.toggle('pro',isHardMode());
   el('hardHUD').hidden=!isHardMode();
-  el('btnQModeQuick').textContent=`${chinese()?'题型':'Mode'} ${Math.min(6,getCurrentRoundStepNum()+1)}/6`;
+  el('btnQModeQuick').textContent=`题型 ${Math.min(6,getCurrentRoundStepNum()+1)}/6`;
   if(!isHardMode())return;
   const b=challenge();
-  el('hintBtn').textContent=label('提示 ','Hint ')+b.hints;
+  el('hintBtn').textContent='提示 '+b.hints;
   el('hintBtn').disabled=!b.hints||session.currentQ?.hinted||session.locked;
   el('mistakes').textContent=`✕ ${b.miss}/3`;
 }
@@ -654,6 +655,7 @@ function useHint(){
   if(q.kind==='order'){
     const sub=el('promptContent').querySelector('.prompt-sub');
     sub.classList.add('audio-fallback');
+    sub.lang=q.lang==='en'?'en-US':'zh-CN';
     sub.textContent=q.speakText;
   }
   SpeechFX.speak(q.speakText,q.lang);
@@ -673,9 +675,9 @@ function challengeMiss(){
   }
   if(b.miss===3){
     session.locked=true;SpeechFX.stop();SoundFX.tumble();
-    el('failTitle').textContent=label('这局结束啦','Game over');
-    el('failSub').textContent=label('答错 3 次。休息一下，之前的印章都还在。','Three misses. Your stamps are safe.');
-    el('btnRetryChallenge').textContent=label('再试一次','Try again');
+    el('failTitle').textContent='这局结束啦';
+    el('failSub').textContent='答错 3 次。休息一下，之前的印章都还在。';
+    el('btnRetryChallenge').textContent='再试一次';
     openPanel('failOverlay');
   }else{
     SoundFX.wrong();SpeechFX.speak(session.currentQ.speakText,session.currentQ.lang);
