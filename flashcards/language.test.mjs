@@ -22,6 +22,7 @@ function lesson() {
   });
   const run = code => runInContext(code, context);
   run(read('./assets/island/narration.js'));
+  run(read('./assets/voyage.js'));
   run(read('./assets/island.js'));
   // Exercise the same renderers without booting audio, networking or event handlers.
   run(html.split('<script>')[1].split('/* Initial Boot */')[0]);
@@ -214,7 +215,10 @@ test('every lesson, prompt, reward and album entry has both recorded speeds', ()
       for (const p of target.fill) lines.push(p.before+p.answer+p.after,question('zh_build',p));
     }
     for (const p of zh.phrases3) lines.push(p.parts.join(''),question('zh_phrase3',p));
-    for (const w of en.words) lines.push(w.word,question('en_story',{storyTemplate:w.story}),question('en_phonics',w));
+    for (const w of en.words) {
+      lines.push(w.word,question('en_phonics',w));
+      for (const storyTemplate of [w.story,...w.moreStories]) lines.push(question('en_story',{storyTemplate}));
+    }
     for (const w of en.glueWords) lines.push(...w.sentences);
     return lines;
   })()`);
@@ -337,4 +341,127 @@ test('both sides of every card have a local illustration even when the sheet nev
   assert.equal(run('count'),100);
   assert.deepEqual(Array.from(run('failed')),[]);
   assert.equal(run("artForSprite('build_robot__lego',(sheet,i)=>sheet+'/'+i)"),'build0/4');
+});
+
+test('all expanded lessons keep their source item and rotate through distinct, answerable contexts', () => {
+  const {run}=lesson();
+  const zh=run('DEFAULT_GAME_DATA.zh');
+  assert.equal(zh.chars.length,19);
+  for (const c of zh.chars) {
+    const fill=c.fill.map(p=>p.before+p.answer+p.after);
+    assert.equal(new Set(fill).size,4,c.char);
+    assert.ok(c.fill.every(p=>p.answer===c.char && p.before+p.after));
+    const three=zh.phrases3.filter(p=>p.id===c.id);
+    assert.equal(new Set(three.map(p=>p.parts.join(''))).size,3,c.char);
+    for(const p of three) {
+      assert.equal(p.parts.length,3);
+      assert.equal(p.parts[p.blankIdx],c.char);
+      assert.equal(p.answer,c.char);
+      assert.equal(p.choices.length,3);
+      assert.equal(p.choices.filter(x=>x===c.char).length,1);
+    }
+  }
+  const en=run('DEFAULT_GAME_DATA.en.words');
+  assert.equal(en.length,34);
+  for(const w of en){
+    const stories=[w.story,...w.moreStories];
+    assert.equal(new Set(stories).size,3);
+    assert.ok(stories.every(t=>t.split('____').length===2));
+  }
+});
+
+test('the test profile rotates across launches and avoids consuming unseen preview draws', () => {
+  const {run}=lesson();
+  run(`activeProfile='test';store.prefs.lang='zh';store.prefs.zhGroup='all';
+    window.localStorage={rows:{},getItem(k){return this.rows[k]},setItem(k,v){this.rows[k]=v}};
+    saveStore();drawQuestion('zh','build');drawQuestion('zh','build')`);
+  assert.equal(run('store.recentDraws.length+session.usedIds.size'),0);
+  run('session.started=true');
+  const first=[];
+  for(let j=0;j<19;j++){
+    run("Object.assign(store,loadStore('test')); session.usedIds.clear()");
+    first.push(run("drawQuestion('zh','build')"));
+  }
+  assert.equal(new Set(first.map(q=>q.itemId)).size,19);
+  assert.equal(run("loadStore('kid').recentDraws.length"),0);
+  assert.equal(run("loadStore('test').recentDraws.length"),19);
+  const next=run("session.usedIds.clear();drawQuestion('zh','build')");
+  assert.equal(next.itemId,first[0].itemId);
+  assert.notEqual(next.fullWord,first[0].fullWord);
+  run("store.recentDraws[0].date='2026-11-02';store.recentDraws[1].date='2026-11-01';getTodayKey=()=> '2026-12-01'");
+  assert.equal(run('recentDraws(store.recentDraws.slice(0,2)).length'),1);
+});
+
+test('single target drills exhaust every story, glue sentence, phrase and fill before repeating', () => {
+  const {run}=lesson();
+  run(`session.started=true;
+    getActiveZhPool=()=>GAME_DATA.zh.chars.filter(w=>w.char==='火');
+    getActiveEnPool=()=>GAME_DATA.en.words.filter(w=>w.word==='train');
+    const pick=pickWeightedItem;
+    pickWeightedItem=pool=>pick(pool.filter(w=>!w.id.startsWith('glue_')||w.word==='so'));`);
+  for(const [lang,modes] of [['zh',['build','order','build','order']],['zh',Array(3).fill('phrase3')],
+                            ['en',Array(3).fill('story')],['en',Array(3).fill('glue')]]){
+    run(`store.prefs.lang='${lang}';session.usedIds.clear()`);
+    const draws=modes.map(mode=>run(`questionContext(drawQuestion('${lang}','${mode}'))`));
+    assert.equal(new Set(draws).size,modes.length,draws.join(' '));
+  }
+});
+
+test('rematches respect the learned filter, avoid the missed context and retain gate guardians', () => {
+  const {run}=lesson();
+  run(`Object.assign(store.prefs,{lang:'zh',gameType:'battle',zhGroup:'learned'});
+    applyNotionProgressOverlay({learnedZhChars:['火','石','车','水']},'test');
+    session.started=true;
+    session.battle.monsterId='dragon__mc';
+    session.currentQ={itemId:'zh_04',fullWord:'火车'};
+    getTodayKey=()=> '2026-12-01'; recordMistake('zh_04');
+    recordMistake('zh_19');recordMistake('zh_19');
+    getTodayKey=()=> '2026-12-02';session.battle.monsterId='slime__lego'`);
+  const q=run("drawQuestion('zh','build')");
+  assert.equal(q.itemId,'zh_04');
+  assert.equal(q.rematch,true);
+  assert.notEqual(q.fullWord,'火车');
+  assert.equal(run('opponentId()'),'dragon__mc');
+  const boss=run("session.usedIds.clear();resetBattleWithNewMonster();store.voyage.cleared=4;drawQuestion('zh','build')");
+  assert.equal(run('opponent().speciesId'),'golem');
+  assert.equal(boss.visitor,'dragon__mc');
+  run("recordWeakCleanHit('zh_04',false);recordWeakCleanHit('zh_04',true)");
+  assert.equal(run('store.weakItems.zh_04.cleanStreak'),1);
+  run("recordWeakCleanHit('zh_04',false)");
+  assert.equal(run('store.weakItems.zh_04'),undefined);
+  run("session.usedIds.clear();session.battle.qCount=3;recordMistake('zh_04');getTodayKey=()=> '2026-12-03'");
+  assert.equal(run("!!drawQuestion('zh','build').rematch"),false);
+});
+
+test('one bilingual day lights one gate even with a full stamp row, preview and companions stay local', () => {
+  const {run}=lesson();
+  run(`let day='2026-11-01';getTodayKey=()=>day;
+    function win(lang){store.prefs.lang=lang;stampWin()}
+    win('zh');day='2026-11-03';win('en')`);
+  assert.equal(run("store.voyage.cleared"),0);
+  run(`win('zh');win('zh');win('en');store.voyage=voyageState(JSON.parse(JSON.stringify(store.voyage)))`);
+  assert.equal(run("store.voyage.cleared"),1);
+  assert.equal(run("todaysQuest().stage"),1);
+  assert.ok(!run('canVisit(25)'));
+  run("day='2026-11-05';win('zh');day='2026-11-06';win('zh');win('en')");
+  assert.equal(run("store.voyage.cleared"),2);
+  assert.equal(run('store.stamps.pending'),0);
+  run(`for(let n=7;n<=31;n++){
+    day=getTodayKeyReal(n);
+    win('en');win('zh');win('en');
+  }
+  function getTodayKeyReal(n){return new Date(2026,10,n,12).toISOString().slice(0,10)}`);
+  assert.equal(run("store.voyage.cleared"),25);
+  assert.equal(run('todaysQuest().stage'),25);
+  assert.ok(run('canVisit(25)&&!canVisit(26)'));
+  run(`store.prefs.gameType='battle';session.started=true;
+    const finale=drawQuestion('zh','find');win('zh');store.voyage.buddy='tempest'`);
+  assert.equal(run('opponentId()'),'tempest');
+  assert.equal(run('currentBuddy()'),'tempest');
+  assert.equal(run('store.defeatedMonsters.length'),0);
+  assert.equal(run('getTotalMuseumItems()'),100);
+  run("store.prefs.gameType='rescue';session.rescue.buddy=1;win('en');win('en')");
+  assert.deepEqual([...run('store.voyage.pets')],[1]);
+  run("activeProfile='test';store.voyage=voyageState()");
+  assert.ok(run('canVisit(25)&&!canVisit(26)'));
 });
