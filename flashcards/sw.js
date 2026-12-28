@@ -1,11 +1,12 @@
 /* 积木闪卡游乐场 · 离线全缓存 Service Worker */
 const CACHE_PREFIX = 'voxel-arcade-';
-const CACHE_NAME = 'voxel-arcade-island-zh-ui-v5';
+const CACHE_NAME = 'voxel-arcade-island-glue-v6';
 const CORE_ASSETS = [
-  "./assets/family.js?v=3",
+  "./assets/family.js?v=4",
   "./assets/island.css?v=4",
-  "./assets/island.js?v=5",
+  "./assets/island.js?v=6",
   "./assets/island/cues.js?v=3",
+  "./assets/island/glue-guide.mp3",
   "./",
   "./index.html",
   "./manifest.json",
