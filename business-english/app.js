@@ -182,7 +182,7 @@
     showUsage: true,
     scenario: "revenue",
     // Flashcard state
-    flashScope: "due",
+    flashScope: el("flashScope").value,
     flashGroup: "",
     flashDir: "en2zh",
     flashDeck: [],
@@ -406,10 +406,16 @@
     el("pillTodo").textContent = String(todo);
     el("pillReview").textContent = String(review);
     el("pillDone").textContent = String(done);
-    el("flashDueBadge").textContent = String(todo + review);
+    const flashMode = state.mode === "flashcard";
+    const badge = el("flashDueBadge");
+    badge.textContent = String(flashMode ? state.flashDeck.length : todo + review);
+    badge.title = flashMode ? "本轮卡片数" : "待学和复习中的词数";
 
     for (const pill of document.querySelectorAll("[data-mastery-pill]")) {
-      pill.classList.toggle("is-active", pill.dataset.masteryPill === state.masteryFilter);
+      const value = pill.dataset.masteryPill;
+      const selected = flashMode ? (value || "all") === state.flashScope : value === state.masteryFilter;
+      pill.classList.toggle("is-active", selected);
+      pill.setAttribute("aria-pressed", String(selected));
     }
 
     const stamp = formatSyncTime(notionSyncedAt);
@@ -629,6 +635,7 @@
 
   // ---------- MODE 3: Flashcards ----------
   function rebuildFlashDeck(shuffle = false) {
+    el("flashScope").value = state.flashScope;
     const inCol = allEntries().filter((e) => e.collection === state.collection);
     let deck = inCol.filter((e) => {
       if (state.flashGroup && e.group !== state.flashGroup) return false;
@@ -671,9 +678,8 @@
       </div>`;
       el("flashSwitchAll")?.addEventListener("click", () => {
         state.flashScope = "all";
-        el("flashScope").value = "all";
         rebuildFlashDeck(true);
-        renderFlashcard();
+        renderCurrentView();
       });
       return;
     }
@@ -690,7 +696,7 @@
       </div>`;
       el("flashRestartBtn")?.addEventListener("click", () => {
         rebuildFlashDeck(true);
-        renderFlashcard();
+        renderCurrentView();
       });
       return;
     }
@@ -822,12 +828,10 @@
 
     for (const pill of document.querySelectorAll("[data-mastery-pill]")) {
       pill.addEventListener("click", () => {
-        state.masteryFilter = pill.dataset.masteryPill;
         if (state.mode === "flashcard") {
-          state.flashScope = state.masteryFilter || "all";
-          el("flashScope").value = state.flashScope;
+          state.flashScope = pill.dataset.masteryPill || "all";
           rebuildFlashDeck(false);
-        }
+        } else state.masteryFilter = pill.dataset.masteryPill;
         renderCurrentView();
       });
     }
@@ -859,16 +863,16 @@
     el("flashScope").addEventListener("change", () => {
       state.flashScope = el("flashScope").value;
       rebuildFlashDeck(false);
-      renderFlashcard();
+      renderCurrentView();
     });
     el("flashGroup").addEventListener("change", () => {
       state.flashGroup = el("flashGroup").value;
       rebuildFlashDeck(false);
-      renderFlashcard();
+      renderCurrentView();
     });
     el("btnFlashShuffle").addEventListener("click", () => {
       rebuildFlashDeck(true);
-      renderFlashcard();
+      renderCurrentView();
       showToast("已随机打乱闪卡顺序");
     });
 
@@ -1076,8 +1080,9 @@
     if (!task.key || !allEntries().some(item => entryKey(item) === task.key)) return;
     state.collection = task.collection;
     state.mode = "flashcard";
-    state.flashScope = task.scope;
-    el("flashScope").value = task.scope;
+    if ([...el("flashScope").options].some(option => option.value === task.scope)) {
+      state.flashScope = task.scope;
+    }
     populateGroupSelects();
     rebuildFlashDeck();
     state.flashIndex = Math.max(0, state.flashDeck.findIndex(card => entryKey(card) === task.key));
