@@ -69,12 +69,16 @@ function voyageWon(){
     v[lang]=true;
     if(v.zh&&v.en&&v.cleared<FINAL_GATE){v.cleared++;session.advanced=true}
   }
+  saveCompanions();
+  saveStore();
+}
+function saveCompanions(){
+  const v=store.voyage;
   if(isRescue()){
     const pet=session.rescue.buddy;
     if([0,1].includes(pet)&&!v.pets.includes(pet)){v.pets.push(pet);v.pet=pet}
   }
   if(isBattleGame()&&session.battle.storm)v.storm=true;
-  saveStore();
 }
 function questNote(){
   const {zh,en,stage}=todaysQuest();
@@ -90,7 +94,7 @@ function opponentId(){return session.battle.storm?STORM.id:session.battle.monste
 function opponent(){return session.battle.storm?STORM:getMonsterById(session.battle.monsterId)}
 function prepareDuel(q){
   const b=session.battle;
-  const review=session.reviewId===q.itemId;
+  const review=!!q.itemId&&session.reviewId===q.itemId;
   const rival=review&&store.weakItems[q.itemId]?.opponent;
   if(!b.stage){
     b.stage=session.visit||todaysQuest().stage;
@@ -136,6 +140,11 @@ function recruit(){
 }
 function showQuestWin(){
   const b=session.battle;
+  // 结算徽记和最后一击都用第三题学习的技能，英雄和伙伴只做动作。
+  const move=isBattleGame()&&MOVES[b.skill];
+  el('winMove').hidden=!move;
+  el('winMove').className=move?'move '+b.skill:'';
+  el('winMove').innerHTML=move?skillIcon(b.skill)+'最后一击 · '+move.name:'';
   el('btnRecruit').hidden=!isBattleGame();
   if(isBattleGame()){
     el('btnRecruit').textContent=currentBuddy()===opponentId()?'已加入队伍 ✓':'带它出战 ＋';
@@ -192,11 +201,11 @@ function drawMap(){
     <span class="world-land w${j}"></span>${r.short}</button>`).join('');
   const label=preview?'家长试玩':n<=v.cleared?'再玩一次':'第 '+n+' 关';
   const buttons=locked?`<button class="to-today" data-gate="${today.stage}">回到第 ${today.stage} 关 ›</button>`:
-    ['zh','en'].map(lang=>`<button data-duel="${lang}">${lang==='zh'?'中文':'英语'}${today[lang]&&!preview?' ✓':''}<small>${label} ›</small></button>`).join('');
+    ['zh','en','math'].map(lang=>`<button data-duel="${lang}">${lang==='zh'?'中文':lang==='math'?'数学':'英语'}${today[lang]&&!preview?' ✓':''}<small>${lang==='math'?'加练':label} ›</small></button>`).join('');
   drawVoyage(w.name,scene,`<div class="quest-tabs zones">${tabs}</div>
     <div class="quest-count"><b>点亮 ${v.cleared} / 25</b><span>${preview?'家长测试 · 独立存档':locked?'先点亮前面的关卡':questNote()}</span></div>
     <div class="quest-actions">${buttons}</div>
-    <small>任意玩法中英各赢一局，每天点亮一关。进度保存在本机。</small>`,false);
+    <small>中英各赢一局点亮一关。数学选玩，进度在本机。</small>`,false);
 }
 const plainName=x=>x.zhName.replace(/^[^一-龥]+/,'');
 const SHELVES={
@@ -204,10 +213,12 @@ const SHELVES={
   builds:['积木','搭好一座积木，就能摆进基地。','收好积木'],
   cars:['赛车','赢得赛车，开着它去看地图吧！','随机出战'],
   gems:['宝石','挖到一颗宝石，给英雄的武器附魔。','取下宝石'],
+  badges:['徽章','完成一局数学，赢得一枚徽章。','收好徽章'],
   pets:['恐龙','去救援里送宝宝回家，它就会留在这里。','']
 };
 function shelfItems(k){
   const v=store.voyage;
+  if(k==='badges')return store.math.badges.map(id=>({id,name:MATH_NAMES[id]+'徽章',art:mathMedal(id)}));
   if(k==='pets')return v.pets.map(i=>({id:String(i),name:['大牙','角角'][i],art:tile('rescue',i)}));
   const [catalog,owned]=albums()[k];
   const items=catalog.filter(item=>owned.includes(item.id));
@@ -217,7 +228,7 @@ function shelfItems(k){
 }
 function drawBase(){
   const v=store.voyage;
-  const chosen={monsters:currentBuddy(),builds:v.build,cars:store.equippedCarId,gems:store.equippedGemId,pets:String(v.pet)};
+  const chosen={badges:store.math.worn,monsters:currentBuddy(),builds:v.build,cars:store.equippedCarId,gems:store.equippedGemId,pets:String(v.pet)};
   let shelf='',scene=`<div class="world-land w5"></div><span class="base-hero">${tile('heroes',heroIndex())}</span>`;
   for(const key of Object.keys(SHELVES)){
     const items=shelfItems(key),active=items.find(x=>x.id===chosen[key]);
@@ -237,6 +248,7 @@ function equipBase(id){
   if(id&&!shelfItems(baseTab).some(x=>x.id===id))return;
   const v=store.voyage;
   if(baseTab==='monsters')v.buddy=id||null;
+  if(baseTab==='badges')store.math.worn=id||null;
   if(baseTab==='builds')v.build=id||null;
   if(baseTab==='cars'){
     store.equippedCarId=id||null;
@@ -262,7 +274,7 @@ function embark(n,lang){
     delete session.budgets.battle;
   }
   session.visit=n;
-  store.prefs.gameType='battle';
+  store.prefs[isMath()?'mathGame':'gameType']='battle';
   saveStore();
   hidePanel('voyageOverlay');
   begin(lang);
@@ -313,7 +325,7 @@ function skillIcon(id){
 }
 function offerSkill(hit,cast){
   const b=session.battle,final=hit===6;
-  const choices=final?[b.skill||'fire']:Object.keys(MOVES);
+  const choices=final&&MOVES[b.skill]?[b.skill]:Object.keys(MOVES);
   el('skillTitle').textContent=final?'最后一击，毛裤来！':'能量满啦，学个绝招！';
   el('skillHint').textContent=final?'打败'+plainName(opponent())+'！':'第 3 题答对啦 · 选一个试试';
   const wrap=el('skillList');
@@ -345,6 +357,7 @@ function paintDuel(b){
   el('battleGuest').innerHTML=q?.visitor?buddyArt(q.visitor):'';
   el('battleGuest').hidden=!q?.visitor;
   el('battleMonsterName').textContent=plainName(mon);
+  el('heroSvgWrap').insertAdjacentHTML('beforeend',store.math.worn?mathMedal(store.math.worn):'');
   el('monsterSvgWrap').setAttribute('aria-label',b.storm?'查看星空之城':'查看怪兽图鉴');
   el('battleMonsterStyle').textContent=q?.rematch?'复仇战':changed?'风暴觉醒':(b.stage||1)+' 关 · '+WORLDS[i].name;
   el('battleMonsterStyle').className='style-tag voyage-tag';
@@ -377,7 +390,7 @@ function resolveBattleAttack(sourceEl,celebrationSpeech,skill){
   const victory=b.qCount===6;
   let stars=0;
   if(victory){
-    stars=BATTLE_CONFIG.winStars+(b.heroHp>=BATTLE_CONFIG.heroMaxHp?BATTLE_CONFIG.flawlessBonus:0);
+    stars=BATTLE_CONFIG.winStars+(b.heroHp>=BATTLE_CONFIG.heroMaxHp&&(!isMath()||!challenge().miss)?BATTLE_CONFIG.flawlessBonus:0);
     stampWin();
     store.stars+=stars;
     saveStore();
@@ -387,9 +400,6 @@ function resolveBattleAttack(sourceEl,celebrationSpeech,skill){
     const fx=MOVES[skill].effect;
     SoundFX.atkUlt(fx);
     triggerBattleFx('atk3',victory,fx);
-    if(victory&&HEROES[heroIndex()].effect!==fx){
-      el('battleFxLayer').insertAdjacentHTML('beforeend',buildUltSvgMarkup(HEROES[heroIndex()].effect));
-    }
     Confetti.launch(false,48);
     celebrationSpeech={text:guideLines[skill+'Move'],lang:'zh'};
   }else{
