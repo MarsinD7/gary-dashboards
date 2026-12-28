@@ -110,14 +110,22 @@ function stopCue(){
   if(playing){ playing.onended=null; try{playing.stop()}catch{} playing=null; }
   el('btnSpeak').classList.remove('speaking');
 }
+// 小耳朵听一听，点一点你听到的词！
+let glueGuideAudio;
+function glueGuide(ctx) {
+  return glueGuideAudio ??= fetch(islandUrl('glue-guide.mp3'))
+    .then(r=>r.ok?r.arrayBuffer():null)
+    .then(bytes=>bytes && ctx.decodeAudioData(bytes)).catch(()=>null);
+}
 async function cue(key, done, fallback) {
   SpeechFX.stop();
   const id=playSequence;
   const ctx=warmVoice();
   if(store.prefs.muted) return;
-  const buffer=ctx && await voiceBuffer;
+  const guide=key==='glueGuide';
+  const buffer=ctx && await (guide?glueGuide(ctx):voiceBuffer);
   if(id!==playSequence) return;
-  if(!buffer || !Object.hasOwn(VOICE_CUES,key)) { (fallback||done)?.(); return; }
+  if(!buffer || (!guide && !Object.hasOwn(VOICE_CUES,key))) { (fallback||done)?.(); return; }
   const sound=ctx.createBufferSource();
   sound.buffer=buffer;
   sound.connect(ctx.destination);
@@ -129,7 +137,8 @@ async function cue(key, done, fallback) {
     el('btnSpeak').classList.remove('speaking');
     done?.();
   };
-  sound.start(0,...VOICE_CUES[key]);
+  if(guide) sound.start();
+  else sound.start(0,...VOICE_CUES[key]);
 }
 function soundKey(text,lang){
   const key=lang==='zh'?text.replace(/^(请找出全部的|请拍一拍|太棒啦)，/,''):text.replace(/^Great! /,'').replace(/!$/,'').toLowerCase();
@@ -139,6 +148,10 @@ function soundKey(text,lang){
 }
 function audibleHint() {
   const q=session.currentQ;
+  if(q?.kind==='en_glue' && !session.locked){
+    el('promptContent').querySelector('.prompt-sub').textContent='看一看，点出句子里的词';
+    return;
+  }
   if(!q || !['zh_listen_char','zh_listen_word','en_listen','pair','order'].includes(q.kind))return;
   const sub=el('promptContent').querySelector('.prompt-sub');
   if(!sub||session.locked)return;
@@ -497,10 +510,10 @@ function bindIsland(){
       session.rescue.route=route;
       paintRescue();
       nextQuestion(false);
-      cue(route==='bridge'?'guide5':'guide6',()=>{if(!session.locked)SpeechFX.speak(session.currentQ.speakText,store.prefs.lang)});
+      cue(route==='bridge'?'guide5':'guide6',()=>{if(!session.locked)speakQuestion(session.currentQ)});
       return;
     }
-    if(session.currentQ)SpeechFX.speak(session.currentQ.speakText,store.prefs.lang);
+    if(session.currentQ)speakQuestion(session.currentQ);
   };
   el('earClose').onclick=closeEar;
   el('earPlay').onclick=playClue;
@@ -561,11 +574,11 @@ function bindIsland(){
 
 const formats={
   zh:{mix:'混合',find:'找字',listen:'听音',build:'拼词',phrase3:'三字词',pair:'二选一',order:'组词'},
-  en:{mix:'混合',listen:'听音选词',story:'故事填空',letter:'补全单词',phonics:'听辨首音',pair:'听音二选一',order:'拼写单词'}
+  en:{mix:'混合',listen:'听音选词',story:'故事填空',letter:'补全单词',phonics:'听辨首音',glue:'胶水词',pair:'听音二选一',order:'拼写单词'}
 };
 function formatControls(lang){
   return `<div class="setting-row-col"><div class="setting-label">出题题型</div>
-  <div class="setting-hint">混合模式每种题型各出一题，也可单独练习。</div>
+  <div class="setting-hint">${lang==='en'?'混合每局 6 题，含 1 题胶水词。听音二选一和拼写单词轮换。也可以选一项单独练。':'混合模式每种题型各出一题，也可单独练习。'}</div>
   <div class="seg-grid-5">${Object.entries(formats[lang]).map(([mode,name])=>`<button class="seg-opt ${mode===store.prefs[lang+'Mode']?'active':''}" data-pref="${lang}Mode" data-val="${mode}">${name}</button>`).join('')}</div></div>`;
 }
 function preferredOthers(pool,all,target,n){
