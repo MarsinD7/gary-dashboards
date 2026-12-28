@@ -121,6 +121,41 @@ test("storage denial is visible and in-memory state survives", () => {
   assert.equal(ctx.api.hasStorageError(),true);
 });
 
+test("English flashcards use the displayed five-minute default and cap only that round", () => {
+  const file = "business-english/app.js";
+  const select = excerpt("business-english/index.html", '<select id="flashScope"', "</select>");
+  const scope = { value: select.match(/<option value="([^"]+)"/)[1] };
+  const entries = Array.from({length: 100}, (_, i) => ({
+    term: String(i), collection: "MD&A", mastery: i < 3 ? "已掌握" : i === 99 ? "复习中" : "待学"
+  }));
+  const {state, rebuildFlashDeck} = vm.runInNewContext([
+    excerpt(file, "const MASTERY_CYCLE =", "const COLLECTION_GROUPS"),
+    excerpt(file, "const state = {", "function readLocalMastery"),
+    excerpt(file, "function rebuildFlashDeck(", "function renderFlashcard("),
+    "({state, rebuildFlashDeck})"
+  ].join("\n"), {
+    el: id => id === "flashScope" ? scope : null, allEntries: () => entries,
+    effectiveMastery: entry => entry.mastery, localMastery: {}
+  });
+  rebuildFlashDeck();
+  assert.equal(state.flashScope, scope.value);
+  assert.equal(state.flashDeck.length, 10);
+  assert.equal(state.flashDeck[0].mastery, "复习中");
+  assert.ok(state.flashDeck.every(e => e.mastery !== "已掌握"));
+  for (const [value, size] of [["已掌握",3], ["due",97], ["all",100], ["quick",10]]) {
+    state.flashScope = value;
+    rebuildFlashDeck();
+    assert.equal(scope.value, value);
+    assert.equal(state.flashDeck.length, size);
+  }
+  entries.length = 7;
+  rebuildFlashDeck();
+  assert.equal(state.flashDeck.length, 4);
+  entries.length = 3;
+  rebuildFlashDeck();
+  assert.equal(state.flashDeck.length, 0);
+});
+
 test("series increments only recognized progress and preserves episode counts", () => {
   const bump = vm.runInNewContext(excerpt("series/app.js","function bumpProgress","  const drafts") + "bumpProgress");
   for (const [text,next] of [["","S1E1"],["S02E09","S02E10"],["3/10","4/10"],["第2季第3集","第2季第4集"],["10/10",""],["第二季",""],["第3季",""]]) assert.equal(bump(text), next);
