@@ -3008,7 +3008,7 @@
     }
     .seg-grid-5 [data-pref="enMode"][data-val="order"] { grid-column: 1 / -1; }
   </style>
-  <link rel="stylesheet" href="./assets/island.css?v=4">
+  <link rel="stylesheet" href="./assets/island.css?v=5">
 </head>
 <body data-lang="zh" data-game="build">
   <canvas id="confettiCanvas" aria-hidden="true"></canvas>
@@ -3363,7 +3363,7 @@
   </div>
 
   <script src="./assets/island/cues.js?v=3"></script>
-  <script src="./assets/island.js?v=6"></script>
+  <script src="./assets/island.js?v=7"></script>
   <script src="./assets/family.js?v=4"></script>
   <script>
     /* =========================================================================
@@ -4064,6 +4064,7 @@
         redHint: true,       // 中文：红字提示 / 纯黑挑战
         zhWordMode: false,   // 中文听音拍：单字模式 / 词语迁移
         enShowZh: false,     // 英文：中文释义开关（默认关闭）
+        zhVoice: '', enVoice: '', readingPace: 'normal',
         muted: false
       }
     };
@@ -4164,6 +4165,7 @@
     function switchProfile(targetProfile) {
       const next = targetProfile === 'test' ? 'test' : 'kid';
       if (next === activeProfile) return;
+      SpeechFX.stop();
       saveStore();
       activeProfile = next;
       try {
@@ -4503,96 +4505,168 @@
     })();
 
     /* =========================================================================
-       4. WEB SPEECH API ENGINE (zh-CN @ 0.88, en-US @ 0.84, iOS Safari hardened)
+       4. 中英文朗读 · 优先选自然语音，设备不能朗读时使用本地录音
        ========================================================================= */
     const SpeechFX = (() => {
-      let voices = [];
-      let speakTimer = null;
+      let voices = [], active, watchdog, sequence = 0;
+      const languages = { zh: 'zh-CN', en: 'en-US' };
+      const voiceId = v => v.voiceURI || v.lang + '/' + v.name;
+      const locale = v => (v.lang || '').replaceAll('_','-').toLowerCase();
+      const offline = () => window.navigator?.onLine === false;
+      const enhanced = v => /premium|enhanced|natural|neural|siri|wavenet|精品|增强|自然|高品质|神经网络/i.test(v.name);
+      const novelty = v => /espeak|eloquence|whisper|bad news|good news|bells|trinoids|zarvox|bubbles|boing|cellos|hysterical|superstar|wobble|organ|jester/i.test(v.name);
 
+      function candidates(lang) {
+        return voices.filter(v => lang === 'zh'
+          ? /^(zh|cmn)(-|$)/.test(locale(v)) && !/-(hk|mo|yue)(-|$)|粤语|廣東話|cantonese/i.test(locale(v)+'-'+v.name)
+          : /^en(-|$)/.test(locale(v)));
+      }
+      function rank(v,lang) {
+        const preferred = lang === 'zh' ? /^(zh|cmn)(-hans)?-cn/ : /^en-us/;
+        return (enhanced(v) ? 60 : 0) + (preferred.test(locale(v)) ? 24 : 0) +
+          (v.localService ? 10 : 0) + (v.default ? 5 : 0) -
+          (/compact|精简/i.test(v.name) ? 15 : 0) - (novelty(v) ? 110 : 0);
+      }
+      function pickVoice(lang,localOnly=false) {
+        const list = candidates(lang).filter(v => !(localOnly || offline()) || v.localService !== false);
+        const normal = list.filter(v => !novelty(v)).sort((a,b) => rank(b,lang)-rank(a,lang));
+        return list.find(v => voiceId(v) === store.prefs[lang+'Voice']) ||
+          normal.find(v => v.localService !== false) || normal[0];
+      }
       function refreshVoices() {
-        try {
-          if ('speechSynthesis' in window) {
-            voices = window.speechSynthesis.getVoices() || [];
+        try { voices = window.speechSynthesis?.getVoices() || []; }
+        catch { voices = []; }
+      }
+      function fillSelectors() {
+        for (const lang of ['zh','en']) {
+          const select = document.getElementById(lang+'Voice');
+          if (!select?.options) continue;
+          const list = candidates(lang).sort((a,b) => rank(b,lang)-rank(a,lang));
+          const auto = new Option(list.length ? '自动优选' :
+            (window.speechSynthesis && !voices.length ? '跟随手机系统' : '仅内置录音'),'');
+          select.replaceChildren(auto);
+          for (const voice of list) {
+            const status = voice.localService === true ? ' · 本机' : voice.localService === false ? ' · 联网' : '';
+            select.add(new Option(voice.name + status,voiceId(voice)));
           }
-        } catch (e) {
-          voices = [];
+          select.value = store.prefs[lang+'Voice'] || '';
+          if (select.selectedIndex<0) select.selectedIndex = 0;
+          select.disabled = !list.length;
         }
       }
       refreshVoices();
-      if ('speechSynthesis' in window && window.speechSynthesis.onvoiceschanged !== undefined) {
-        window.speechSynthesis.onvoiceschanged = refreshVoices;
-      }
-
-      function pickVoice(langCode) {
-        if (!voices.length) refreshVoices();
-        const lower = langCode.toLowerCase();
-        const prefix = lower.split('-')[0];
-        const exact = voices.filter(v => (v.lang || '').toLowerCase().replace('_', '-').startsWith(lower));
-        if (exact.length) {
-          const preferred = exact.find(v =>
-            /tingting|xiaoxiao|meijia|samantha|ava|aria|allison|google/i.test(v.name)
-          );
-          return preferred || exact[0];
-        }
-        return voices.find(v => (v.lang || '').toLowerCase().startsWith(prefix)) || null;
-      }
+      window.speechSynthesis?.addEventListener?.('voiceschanged',()=>{refreshVoices();fillSelectors()});
 
       function setSpeakingUI(active) {
-        const btn = document.getElementById('btnSpeak');
-        if (btn) btn.classList.toggle('speaking', active);
+        el('btnSpeak')?.classList.toggle('speaking',active);
       }
-
-      function speak(text, lang, onDone, systemOnly=false) {
-        const key=soundKey(text,lang);
-        if(!systemOnly && key && !store.prefs.muted){
-          cue(key,onDone,()=>speak(text,lang,onDone,true));
-          return;
-        }
-        stopCue();
-        if (!text || store.prefs.muted || !('speechSynthesis' in window)) {
-          if(session.currentQ?.speakText===text)audibleHint();
-          if (onDone) onDone();
-          return;
-        }
-        clearTimeout(speakTimer);
-        try {
-          window.speechSynthesis.cancel();
-        } catch (e) {}
-
-        speakTimer = setTimeout(() => {
-          try {
-            const utter = new SpeechSynthesisUtterance(text);
-            const targetLang = lang === 'en' ? 'en-US' : 'zh-CN';
-            utter.lang = targetLang;
-            utter.rate = lang === 'en' ? 0.84 : 0.88;
-            utter.pitch = 1.05;
-            let voice = pickVoice(targetLang);
-            if (lang === 'en' && session.currentQ?.kind === 'en_glue' && !navigator.onLine && !voice?.localService) {
-              voice = voices.find(v => v.localService && /^en([-_]|$)/i.test(v.lang)) || voice;
-            }
-            if (voice) utter.voice = voice;
-            utter.onstart = () => setSpeakingUI(true);
-            utter.onend = () => { setSpeakingUI(false); if (onDone) onDone(); };
-            utter.onerror = ev => { if(!['canceled','interrupted'].includes(ev.error)&&session.currentQ?.speakText===text)audibleHint(); setSpeakingUI(false); if (onDone) onDone(); };
-            window.speechSynthesis.speak(utter);
-          } catch (e) {
-            setSpeakingUI(false);
-            if (onDone) onDone();
-          }
-        }, 40);
-      }
-
       function stop() {
+        ++sequence;
+        clearTimeout(watchdog);
         stopCue();
-        clearTimeout(speakTimer);
         setSpeakingUI(false);
-        try {
-          if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-        } catch (e) {}
+        if (active) {
+          active.onend = active.onerror = active.onstart = null;
+          active = null;
+          try { window.speechSynthesis.cancel(); } catch {}
+        }
       }
+      function speak(text, lang, onDone, recording) {
+        stop();
+        const id = sequence;
+        const key = recording || soundKey(text,lang);
+        const preview = el('voiceNotice');
+        const fallback = () => {
+          if (session.currentQ?.speakText===text) audibleHint();
+          if (preview?.textContent?.startsWith('正在试听')) preview.textContent='手机暂时无法朗读，请检查系统语音。';
+          onDone?.();
+        };
+        if (!text || store.prefs.muted) { onDone?.(); return; }
+        if (!voices.length) refreshVoices();
+        const engine = window.speechSynthesis;
+        const voice = pickVoice(lang);
+        // WebKit can expose a working default voice before it populates getVoices().
+        const hasEngine = engine && typeof window.SpeechSynthesisUtterance === 'function';
+        const words = speechLine(text,lang);
+        const playClip = () => {
+          if (key) {
+            if(preview?.textContent?.startsWith('正在试听')) preview.textContent='正在试听 · 内置录音';
+            playRecording(key,onDone,fallback);
+          }
+          else fallback();
+        };
+        if (!hasEngine || (!voice && voices.length)) { playClip(); return; }
 
-      return { speak, stop };
+        function read(selected) {
+          if (id!==sequence) return;
+          let started = false, finished = false;
+          function finish(failed) {
+            if (finished || id!==sequence) return;
+            finished = true;
+            clearTimeout(watchdog);
+            active = null;
+            setSpeakingUI(false);
+            if (!failed) { onDone?.(); return; }
+            if (!started && selected?.localService===false) {
+              const local = pickVoice(lang,true);
+              if (local) {
+                if(preview?.textContent?.startsWith('正在试听')) preview.textContent='正在试听 · '+local.name;
+                read(local);
+                return;
+              }
+            }
+            playClip();
+          }
+          try {
+            const utter = active = new window.SpeechSynthesisUtterance(words);
+            utter.lang = (selected?.lang || languages[lang]).replaceAll('_','-');
+            if (selected) utter.voice = selected;
+            // Preserve the speaker's pitch and phrasing. Slow only a little for isolated words.
+            const short = lang==='zh' ? words.length<=3 : !words.includes(' ');
+            const pace = short ? 0.90 : lang==='zh' ? 0.98 : 0.95;
+            utter.rate = pace * (store.prefs.readingPace==='slow' ? 0.87 : 1);
+            utter.pitch = 1;
+            utter.onstart = () => {
+              if (id!==sequence || finished) return;
+              started = true;
+              setSpeakingUI(true);
+            };
+            utter.onend = () => finish(false);
+            utter.onerror = () => finish(true);
+            // A stalled phone voice must never block the next question.
+            watchdog = setTimeout(() => {
+              if (finished || id!==sequence) return;
+              utter.onend = utter.onerror = null;
+              try { engine.cancel(); } catch {}
+              finish(!started);
+            },short ? 4000 : 9500);
+            engine.speak(utter);
+          } catch { finish(true); }
+        }
+        read(voice);
+      }
+      return { speak, stop, refreshVoices, fillSelectors, pickVoice };
     })();
+
+    // Keep the celebration visible until both the animation and the spoken answer finish.
+    function afterAnswer(speech, delay, advance) {
+      const q=session.currentQ;
+      if(!speech){session.nextTimer=setTimeout(advance,delay);return}
+      let done=false;
+      const started=Date.now();
+      const finish=()=>{
+        if(done||session.currentQ!==q)return;
+        done=true;
+        session.finishRead=null;
+        clearTimeout(session.nextTimer);
+        session.nextTimer=setTimeout(()=>{
+          if(session.currentQ===q)advance();
+        },Math.max(220,delay-(Date.now()-started)));
+      };
+      session.finishRead=finish;
+      session.nextTimer=setTimeout(finish,11000);
+      SpeechFX.speak(speech.text,speech.lang,finish);
+    }
 
     /* =========================================================================
        5. CONFETTI ENGINE (Lightweight Offline Canvas Burst)
@@ -5130,9 +5204,9 @@
       });
     }
 
-    function renderVoxelBuildSvg(buildId, completedBlocks, totalBlocks = 5) {
+    function renderVoxelBuildSvg(buildId, completedBlocks, totalBlocks = 5, vectorOnly = false) {
       const art=artForSprite('build_'+buildId);
-      if(art)return islandSprite(art,{progress:completedBlocks/totalBlocks});
+      if(art && !vectorOnly)return islandSprite(art,{progress:completedBlocks/totalBlocks});
 
       const build = getBuildById(buildId);
       const layerProgress = totalBlocks > 0 ? (completedBlocks / totalBlocks) * 5 : 0;
@@ -5149,7 +5223,7 @@
       }
       const fallbackSvg = `<svg viewBox="0 0 112 108" width="100%" height="100%" aria-hidden="true">${inner}</svg>`;
       const ratio = totalBlocks > 0 ? completedBlocks / totalBlocks : 0;
-      return renderSpriteStage(`build_${build.id}`, fallbackSvg, { progress: ratio });
+      return vectorOnly ? fallbackSvg : renderSpriteStage(`build_${build.id}`, fallbackSvg, { progress: ratio });
     }
 
     /* =========================================================================
@@ -5376,7 +5450,7 @@
       return chosen.id;
     }
 
-    function renderMonsterSvg(monsterId, unlocked = true) {
+    function renderMonsterSvg(monsterId, unlocked = true, vectorOnly = false) {
       const m = getMonsterById(monsterId);
       const opacity = unlocked ? 1 : 0.16;
       const ordered = m.style === 'mc' ? sortIsoBoxes(m.boxes) : m.boxes;
@@ -5385,7 +5459,7 @@
         ordered.map(([x, y, w, h, c, o]) => render3DBox(x, y, w, h, c, m.style, o || {})).join('') +
         `</g>`;
       const fallbackSvg = `<svg viewBox="0 0 112 108" width="100%" height="100%" aria-hidden="true">${inner}</svg>`;
-      return renderSpriteStage(`mon_${m.id}`, fallbackSvg, { locked: !unlocked });
+      return vectorOnly ? fallbackSvg : renderSpriteStage(`mon_${m.id}`, fallbackSvg, { locked: !unlocked });
     }
 
     /* =========================================================================
@@ -5427,7 +5501,7 @@
       return chosen.id;
     }
 
-    function renderCarSvg(carId, unlocked = true) {
+    function renderCarSvg(carId, unlocked = true, vectorOnly = false) {
       const isRival = carId === 'rival-blue';
       const car = isRival ? { id: 'rival-blue', color: 'blue', trim: 'sky' } : getCarById(carId);
       const opacity = unlocked ? 1 : 0.16;
@@ -5443,7 +5517,7 @@
         boxes.map(([x, y, w, h, c, o]) => render3DBox(x, y, w, h, c, 'lego', o || {})).join('') +
         `</g>`;
       const fallbackSvg = `<svg viewBox="0 0 112 108" width="100%" height="100%" aria-hidden="true">${inner}</svg>`;
-      return renderSpriteStage(`car_${car.id}`, fallbackSvg, { locked: !unlocked });
+      return vectorOnly ? fallbackSvg : renderSpriteStage(`car_${car.id}`, fallbackSvg, { locked: !unlocked });
     }
 
     /* =========================================================================
@@ -5514,7 +5588,7 @@
       return chosen.id;
     }
 
-    function renderGemSvg(gemId, unlocked = true) {
+    function renderGemSvg(gemId, unlocked = true, vectorOnly = false) {
       const isMystery = gemId === 'mystery-box';
       const gem = isMystery ? { id: 'mystery-box', color: 'dark', accent: 'gold' } : getGemById(gemId);
       const opacity = unlocked ? 1 : 0.16;
@@ -5526,7 +5600,7 @@
         boxes.map(([x, y, w, h, c, o]) => render3DBox(x, y, w, h, c, 'mc', o || {})).join('') +
         `</g>`;
       const fallbackSvg = `<svg viewBox="0 0 112 108" width="100%" height="100%" aria-hidden="true">${inner}</svg>`;
-      return renderSpriteStage(`gem_${gem.id}`, fallbackSvg, { locked: !unlocked });
+      return vectorOnly ? fallbackSvg : renderSpriteStage(`gem_${gem.id}`, fallbackSvg, { locked: !unlocked });
     }
 
     /* =========================================================================
@@ -6005,6 +6079,7 @@
 
     function nextQuestion(autoSpeak = true) {
       clearTimeout(session.nextTimer);
+      session.finishRead = null;
       session.locked = false;
       session.wrongStreak = 0;
 
@@ -7291,18 +7366,14 @@
         renderShellChrome();
         renderBattleArena();
 
-        if (celebrationSpeech) {
-          SpeechFX.speak(celebrationSpeech.text, celebrationSpeech.lang);
-        }
-
         const delayMs = isVictory ? (hitTier === 3 ? 1400 : 1120) : (hitTier === 3 ? 1320 : (hitTier === 2 ? 980 : 820));
-        session.nextTimer = setTimeout(() => {
+        afterAnswer(celebrationSpeech, Math.max(1300,delayMs), () => {
           if (isVictory) {
             openBattleWinModal(rewardStars);
           } else {
             nextQuestion(true);
           }
-        }, Math.max(1300,delayMs));
+        });
         return;
       }
 
@@ -7338,14 +7409,10 @@
         renderShellChrome();
         renderRaceArena();
 
-        if (celebrationSpeech) {
-          SpeechFX.speak(celebrationSpeech.text, celebrationSpeech.lang);
-        }
-
-        session.nextTimer = setTimeout(() => {
+        afterAnswer(celebrationSpeech, 1300, () => {
           if (isVictory) openRaceWinModal(rewardStars);
           else nextQuestion(true);
-        }, 1300);
+        });
         return;
       }
 
@@ -7375,14 +7442,10 @@
         renderShellChrome();
         renderMineArena();
 
-        if (celebrationSpeech) {
-          SpeechFX.speak(celebrationSpeech.text, celebrationSpeech.lang);
-        }
-
-        session.nextTimer = setTimeout(() => {
+        afterAnswer(celebrationSpeech, 1300, () => {
           if (isVictory) openMineWinModal(rewardStars);
           else nextQuestion(true);
-        }, 1300);
+        });
         return;
       }
 
@@ -7408,19 +7471,13 @@
       renderShellChrome();
       renderProgressAndTower();
 
-      if (celebrationSpeech) {
-        SpeechFX.speak(celebrationSpeech.text, celebrationSpeech.lang);
-      }
-
-      const delayMs = celebrationSpeech ? 1300 : 1050;
-
-      session.nextTimer = setTimeout(() => {
+      afterAnswer(celebrationSpeech, 1300, () => {
         if (isSetFinished) {
           openCelebrationModal();
         } else {
           nextQuestion(true);
         }
-      }, Math.max(1300,delayMs));
+      });
     }
 
     /* 胶水词 · 等整句读完再交给原通关流程，避免 1.3 秒切题截断朗读。 */
@@ -7443,10 +7500,12 @@
         const finish = () => {
           if (finished || session.currentQ !== q) return;
           finished = true;
+          session.finishRead = null;
           clearTimeout(session.nextTimer);
           completeCurrentRound(btn, null);
         };
         // Some mobile speech engines never signal completion after an interruption.
+        session.finishRead = finish;
         session.nextTimer = setTimeout(finish, 7000);
         SpeechFX.speak(q.sentence, 'en', finish);
       }, 180);
@@ -7947,7 +8006,7 @@
               <button class="seg-opt ${store.prefs.zhWordMode ? 'active' : ''}" type="button" data-pref="zhWordMode" data-val="true">词语迁移</button>
             </div>
           </div>
-        ` + family.panel() + weakRadarHtml + radarHtml + `
+        ` + voicePanel() + family.panel() + weakRadarHtml + radarHtml + `
           <div class="setting-row">
             <div class="setting-info">
               <div class="setting-label">已学习同步状态</div>
@@ -7968,7 +8027,7 @@
               <button class="seg-opt ${store.prefs.enShowZh ? 'active' : ''}" type="button" data-pref="enShowZh" data-val="true">开启</button>
             </div>
           </div>
-        ` + family.panel() + weakRadarHtml + radarHtml + `
+        ` + voicePanel() + family.panel() + weakRadarHtml + radarHtml + `
           <div class="setting-row">
             <div class="setting-info">
               <div class="setting-label">已学习同步状态</div>
@@ -7978,6 +8037,8 @@
           </div>
         ` + clearDataRow;
       }
+      SpeechFX.refreshVoices();
+      SpeechFX.fillSelectors();
       family.paint();
     }
 
@@ -8345,6 +8406,7 @@
        ========================================================================= */
     function bindEvents() {
       bindIsland();
+      bindVoicePanel();
       el('btnModeZh').onclick=()=>{if(!chinese())begin('zh')};
       el('btnModeEn').onclick=()=>{if(chinese())begin('en')};
       /* Group Filter Click */
@@ -8381,6 +8443,7 @@
 
       /* Quick Question-Format pill opens Parent Settings */
       document.getElementById('btnQModeQuick').addEventListener('click', () => {
+        SpeechFX.stop();
         SoundFX.click();
         renderParentSettings();
         document.getElementById('settingsOverlay').classList.add('open');
@@ -8409,11 +8472,13 @@
 
       /* Parent Settings Drawer */
       document.getElementById('btnSettings').addEventListener('click', () => {
+        SpeechFX.stop();
         SoundFX.click();
         renderParentSettings();
         document.getElementById('settingsOverlay').classList.add('open');
       });
       document.getElementById('btnCloseSettings').addEventListener('click', () => {
+        SpeechFX.stop();
         if(!rescueSetup() && session.currentQ)speakQuestion(session.currentQ);
         SoundFX.click();
         document.getElementById('settingsOverlay').classList.remove('open');
