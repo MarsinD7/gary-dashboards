@@ -100,27 +100,6 @@ function islandSprite(art,opts) {
   </span></span>`;
 }
 
-// Decode the bundled fallback clips once for offline use.
-const voiceData = fetch(islandUrl('island.mp3')).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
-let voiceBuffer, playing, playSequence=0;
-function warmVoice() {
-  const ctx=SoundFX.ensureCtx();
-  if(!ctx) return;
-  if(!voiceBuffer) voiceBuffer=voiceData.then(data=>data && new Promise((resolve,reject)=>ctx.decodeAudioData(data,resolve,reject))).catch(()=>null);
-  return ctx;
-}
-function stopCue(){
-  ++playSequence;
-  if(playing){ playing.onended=null; try{playing.stop()}catch{} playing=null; }
-  el('btnSpeak').classList.remove('speaking');
-}
-// 小耳朵听一听，点一点你听到的词！
-let glueGuideAudio;
-function glueGuide(ctx) {
-  return glueGuideAudio ??= fetch(islandUrl('glue-guide.mp3'))
-    .then(r=>r.ok?r.arrayBuffer():null)
-    .then(bytes=>bytes && ctx.decodeAudioData(bytes)).catch(()=>null);
-}
 // Shared narration for lessons, rewards, collection cards and spoken navigation.
 const guideLines={
   guide0:'毛裤，今天你来带路！',
@@ -135,9 +114,8 @@ const guideLines={
   glueGuide:'小耳朵听一听，点一点你听到的词！'
 };
 function cue(key,done,fallback){
-  if(guideLines[key])return SpeechFX.speak(guideLines[key],'zh',done,key);
-  if(key.startsWith('fx-'))return playRecording(key,done,fallback);
-  return SpeechFX.speak(key,'en',done,key);
+  if(guideLines[key])return SpeechFX.speak(guideLines[key],'zh',done);
+  return SpeechFX.speak(key,key.startsWith('fx-')?'fx':'en',done,fallback);
 }
 function speechLine(text,lang){
   const q=session.currentQ;
@@ -159,10 +137,9 @@ function speechLine(text,lang){
 function voicePanel(){
   return `<div class="setting-row-col voice-panel">
     <div class="setting-label">朗读声音</div>
-    <div class="setting-hint">自动优先选本机声音。标有「联网」的声音需要网络。离线时也能听已缓存的录音。</div>
-    ${[['zh','中文'],['en','英文']].map(([lang,title])=>`<div class="voice-row">
-      <label for="${lang}Voice">${title}</label>
-      <select id="${lang}Voice" data-voice="${lang}"><option value="">自动优选</option></select>
+    <div class="setting-hint" id="voiceOffline" role="status">首次联网时自动保存录音，保存后可离线听。</div>
+    ${[['zh','中文','普通话 · 男老师'],['en','英文','美式英语 · 女老师']].map(([lang,title,voice])=>`<div class="voice-row">
+      <span>${title}</span><span class="voice-name">${voice}</span>
       <button type="button" class="parent-link-btn" data-preview="${lang}" aria-label="试听${title}">试听</button>
     </div>`).join('')}
     <div class="voice-row"><span>语速</span><div class="seg-toggle">
@@ -171,16 +148,31 @@ function voicePanel(){
     <div id="voiceNotice" class="setting-hint" role="status"></div>
   </div>`;
 }
+async function showVoiceStatus(){
+  const label=el('voiceOffline');
+  if(!label?.isConnected)return;
+  const wait='录音尚未存齐，请保持联网，稍后重新打开游戏。';
+  try{
+    if(!window.caches||!navigator.serviceWorker){
+      label.textContent='当前浏览器无法离线保存录音，请联网使用。';
+      return;
+    }
+    const cacheName='voxel-arcade-island-audio-v8';
+    const cached=await caches.has(cacheName);
+    const files=cached?await (await caches.open(cacheName)).keys():[];
+    const urls=new Set(files.map(req=>req.url));
+    const count=NARRATION_FILES.filter(file=>urls.has(islandUrl(file))).length;
+    const registration=await navigator.serviceWorker.getRegistration();
+    if(count===NARRATION_FILES.length&&registration?.active&&!registration.installing){
+      label.textContent='中英文录音已保存，可以离线听。';
+    }else if(navigator.onLine && (!registration || registration.installing || registration.waiting)){
+      label.textContent='正在保存中英文录音（'+count+' / '+NARRATION_FILES.length+'），请保持联网。';
+      setTimeout(()=>{if(label.isConnected&&el('settingsOverlay').classList.contains('open'))showVoiceStatus()},1100);
+    }else label.textContent=wait;
+  }catch{label.textContent=wait}
+}
 function bindVoicePanel(){
   const panel=el('settingsBody');
-  panel.addEventListener('change',e=>{
-    const select=e.target.closest('[data-voice]');
-    if(!select)return;
-    SpeechFX.stop();
-    store.prefs[select.dataset.voice+'Voice']=select.value;
-    saveStore();
-    el('voiceNotice').textContent='';
-  });
   panel.addEventListener('click',e=>{
     const btn=e.target.closest('[data-preview],[data-pace]');
     if(!btn)return;
@@ -195,43 +187,13 @@ function bindVoicePanel(){
     const lang=btn.dataset.preview,notice=el('voiceNotice');
     if(store.prefs.muted){notice.textContent='游戏已静音，请先打开声音。';return}
     SoundFX.unlock();
-    const voice=SpeechFX.pickVoice(lang);
-    notice.textContent=voice?'正在试听 · '+voice.name:'正在试听 · 自动优选';
+    notice.textContent=lang==='zh'?'正在试听普通话…':'正在试听美式英语…';
     const end=()=>{if(notice.textContent.startsWith('正在试听'))notice.textContent=''};
     if(lang==='zh')cue('guide3',end);
-    else SpeechFX.speak('Look at my rocket!','en',end,'rocket');
+    else SpeechFX.speak('Look at my rocket!','en',end);
   });
 }
 
-async function playRecording(key, done, fallback) {
-  SpeechFX.stop();
-  const id=playSequence;
-  const ctx=warmVoice();
-  if(store.prefs.muted) return;
-  const guide=key==='glueGuide';
-  const buffer=ctx && await (guide?glueGuide(ctx):voiceBuffer);
-  if(id!==playSequence) return;
-  if(!buffer || (!guide && !Object.hasOwn(VOICE_CUES,key))) { (fallback||done)?.(); return; }
-  const sound=ctx.createBufferSource();
-  sound.buffer=buffer;
-  sound.connect(ctx.destination);
-  playing=sound;
-  el('btnSpeak').classList.add('speaking');
-  sound.onended=()=>{
-    if(id!==playSequence) return;
-    playing=null;
-    el('btnSpeak').classList.remove('speaking');
-    done?.();
-  };
-  if(guide) sound.start();
-  else sound.start(0,...VOICE_CUES[key]);
-}
-function soundKey(text,lang){
-  const key=lang==='zh'?text.replace(/^(请找出全部的|请拍一拍|太棒啦)，/,''):text.replace(/^Great! /,'').replace(/!$/,'').toLowerCase();
-  if(Object.hasOwn(VOICE_CUES,key))return key;
-  if(session.currentQ?.kind==='en_phonics' && session.currentQ.speakText===text)return session.currentQ.word;
-  return '';
-}
 function audibleHint() {
   const q=session.currentQ;
   if(q?.kind==='en_glue' && !session.locked){
@@ -389,7 +351,6 @@ function goHome(){
 }
 function begin(lang){
   SoundFX.unlock();
-  warmVoice();
   SpeechFX.stop();
   hidePanel('startOverlay');
   changeLanguage(lang);
