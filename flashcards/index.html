@@ -3008,7 +3008,7 @@
     }
     .seg-grid-5 [data-pref="enMode"][data-val="order"] { grid-column: 1 / -1; }
   </style>
-  <link rel="stylesheet" href="./assets/island.css?v=5">
+  <link rel="stylesheet" href="./assets/island.css?v=6">
 </head>
 <body data-lang="zh" data-game="build">
   <canvas id="confettiCanvas" aria-hidden="true"></canvas>
@@ -3362,8 +3362,8 @@
     </div>
   </div>
 
-  <script src="./assets/island/cues.js?v=3"></script>
-  <script src="./assets/island.js?v=7"></script>
+  <script src="./assets/island/narration.js?v=8"></script>
+  <script src="./assets/island.js?v=8"></script>
   <script src="./assets/family.js?v=4"></script>
   <script>
     /* =========================================================================
@@ -4064,7 +4064,7 @@
         redHint: true,       // 中文：红字提示 / 纯黑挑战
         zhWordMode: false,   // 中文听音拍：单字模式 / 词语迁移
         enShowZh: false,     // 英文：中文释义开关（默认关闭）
-        zhVoice: '', enVoice: '', readingPace: 'normal',
+        readingPace: 'normal',
         muted: false
       }
     };
@@ -4317,7 +4317,7 @@
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
           if (!AudioCtx) return null;
           if (!ctx) ctx = new AudioCtx();
-          if (ctx.state === 'suspended') ctx.resume();
+          if (ctx.state === 'suspended' || ctx.state === 'interrupted') ctx.resume().catch(()=>{});
           return ctx;
         } catch (e) {
           return null;
@@ -4505,147 +4505,85 @@
     })();
 
     /* =========================================================================
-       4. 中英文朗读 · 优先选自然语音，设备不能朗读时使用本地录音
+       4. 中英文朗读 · 课前录好，两档语速共用同一张索引
        ========================================================================= */
     const SpeechFX = (() => {
-      let voices = [], active, watchdog, sequence = 0;
-      const languages = { zh: 'zh-CN', en: 'en-US' };
-      const voiceId = v => v.voiceURI || v.lang + '/' + v.name;
-      const locale = v => (v.lang || '').replaceAll('_','-').toLowerCase();
-      const offline = () => window.navigator?.onLine === false;
-      const enhanced = v => /premium|enhanced|natural|neural|siri|wavenet|精品|增强|自然|高品质|神经网络/i.test(v.name);
-      const novelty = v => /espeak|eloquence|whisper|bad news|good news|bells|trinoids|zarvox|bubbles|boing|cellos|hysterical|superstar|wobble|organ|jester/i.test(v.name);
+      let active, watchdog, sequence = 0;
+      const buffers = new Map();
 
-      function candidates(lang) {
-        return voices.filter(v => lang === 'zh'
-          ? /^(zh|cmn)(-|$)/.test(locale(v)) && !/-(hk|mo|yue)(-|$)|粤语|廣東話|cantonese/i.test(locale(v)+'-'+v.name)
-          : /^en(-|$)/.test(locale(v)));
-      }
-      function rank(v,lang) {
-        const preferred = lang === 'zh' ? /^(zh|cmn)(-hans)?-cn/ : /^en-us/;
-        return (enhanced(v) ? 60 : 0) + (preferred.test(locale(v)) ? 24 : 0) +
-          (v.localService ? 10 : 0) + (v.default ? 5 : 0) -
-          (/compact|精简/i.test(v.name) ? 15 : 0) - (novelty(v) ? 110 : 0);
-      }
-      function pickVoice(lang,localOnly=false) {
-        const list = candidates(lang).filter(v => !(localOnly || offline()) || v.localService !== false);
-        const normal = list.filter(v => !novelty(v)).sort((a,b) => rank(b,lang)-rank(a,lang));
-        return list.find(v => voiceId(v) === store.prefs[lang+'Voice']) ||
-          normal.find(v => v.localService !== false) || normal[0];
-      }
-      function refreshVoices() {
-        try { voices = window.speechSynthesis?.getVoices() || []; }
-        catch { voices = []; }
-      }
-      function fillSelectors() {
-        for (const lang of ['zh','en']) {
-          const select = document.getElementById(lang+'Voice');
-          if (!select?.options) continue;
-          const list = candidates(lang).sort((a,b) => rank(b,lang)-rank(a,lang));
-          const auto = new Option(list.length ? '自动优选' :
-            (window.speechSynthesis && !voices.length ? '跟随手机系统' : '仅内置录音'),'');
-          select.replaceChildren(auto);
-          for (const voice of list) {
-            const status = voice.localService === true ? ' · 本机' : voice.localService === false ? ' · 联网' : '';
-            select.add(new Option(voice.name + status,voiceId(voice)));
-          }
-          select.value = store.prefs[lang+'Voice'] || '';
-          if (select.selectedIndex<0) select.selectedIndex = 0;
-          select.disabled = !list.length;
+      // Only keep the two most recent decoded packs in memory on a phone.
+      async function loadPack(ctx, file) {
+        if (buffers.has(file)) {
+          const buffer = buffers.get(file);
+          buffers.delete(file);
+          buffers.set(file, buffer);
+          return buffer;
+        }
+        const pending = fetch(islandUrl(file)).then(async res => {
+          if (!res.ok) throw new Error(file);
+          const bytes = await res.arrayBuffer();
+          return new Promise((resolve, reject) => ctx.decodeAudioData(bytes, resolve, reject));
+        });
+        buffers.set(file, pending);
+        if (buffers.size > 2) buffers.delete(buffers.keys().next().value);
+        try { return await pending; }
+        catch (error) {
+          if (buffers.get(file) === pending) buffers.delete(file);
+          throw error;
         }
       }
-      refreshVoices();
-      window.speechSynthesis?.addEventListener?.('voiceschanged',()=>{refreshVoices();fillSelectors()});
 
-      function setSpeakingUI(active) {
-        el('btnSpeak')?.classList.toggle('speaking',active);
-      }
       function stop() {
         ++sequence;
         clearTimeout(watchdog);
-        stopCue();
-        setSpeakingUI(false);
+        el('btnSpeak')?.classList.toggle('speaking',false);
         if (active) {
-          active.onend = active.onerror = active.onstart = null;
+          active.onended = null;
+          try { active.stop(); } catch {}
+          active.disconnect();
           active = null;
-          try { window.speechSynthesis.cancel(); } catch {}
         }
       }
-      function speak(text, lang, onDone, recording) {
+
+      async function speak(text, lang, onDone, onError) {
         stop();
+        if (!text || store.prefs.muted) { onDone?.(); return; }
         const id = sequence;
-        const key = recording || soundKey(text,lang);
-        const preview = el('voiceNotice');
-        const fallback = () => {
-          if (session.currentQ?.speakText===text) audibleHint();
-          if (preview?.textContent?.startsWith('正在试听')) preview.textContent='手机暂时无法朗读，请检查系统语音。';
+        const key = lang === 'fx' ? text : speechLine(text,lang);
+        const cue = typeof NARRATION !== 'undefined' && Object.hasOwn(NARRATION,key) && NARRATION[key];
+        const ctx = SoundFX.ensureCtx();
+        const finish = failed => {
+          if (id !== sequence) return;
+          stop();
+          if (failed) {
+            if (session.currentQ?.speakText === text) audibleHint();
+            const notice = el('voiceNotice');
+            if (notice?.textContent?.startsWith('正在试听')) notice.textContent='录音暂时无法播放，请联网后再试。';
+            if (onError) { onError(); return; }
+          }
           onDone?.();
         };
-        if (!text || store.prefs.muted) { onDone?.(); return; }
-        if (!voices.length) refreshVoices();
-        const engine = window.speechSynthesis;
-        const voice = pickVoice(lang);
-        // WebKit can expose a working default voice before it populates getVoices().
-        const hasEngine = engine && typeof window.SpeechSynthesisUtterance === 'function';
-        const words = speechLine(text,lang);
-        const playClip = () => {
-          if (key) {
-            if(preview?.textContent?.startsWith('正在试听')) preview.textContent='正在试听 · 内置录音';
-            playRecording(key,onDone,fallback);
-          }
-          else fallback();
-        };
-        if (!hasEngine || (!voice && voices.length)) { playClip(); return; }
-
-        function read(selected) {
-          if (id!==sequence) return;
-          let started = false, finished = false;
-          function finish(failed) {
-            if (finished || id!==sequence) return;
-            finished = true;
-            clearTimeout(watchdog);
-            active = null;
-            setSpeakingUI(false);
-            if (!failed) { onDone?.(); return; }
-            if (!started && selected?.localService===false) {
-              const local = pickVoice(lang,true);
-              if (local) {
-                if(preview?.textContent?.startsWith('正在试听')) preview.textContent='正在试听 · '+local.name;
-                read(local);
-                return;
-              }
-            }
-            playClip();
-          }
-          try {
-            const utter = active = new window.SpeechSynthesisUtterance(words);
-            utter.lang = (selected?.lang || languages[lang]).replaceAll('_','-');
-            if (selected) utter.voice = selected;
-            // Preserve the speaker's pitch and phrasing. Slow only a little for isolated words.
-            const short = lang==='zh' ? words.length<=3 : !words.includes(' ');
-            const pace = short ? 0.90 : lang==='zh' ? 0.98 : 0.95;
-            utter.rate = pace * (store.prefs.readingPace==='slow' ? 0.87 : 1);
-            utter.pitch = 1;
-            utter.onstart = () => {
-              if (id!==sequence || finished) return;
-              started = true;
-              setSpeakingUI(true);
-            };
-            utter.onend = () => finish(false);
-            utter.onerror = () => finish(true);
-            // A stalled phone voice must never block the next question.
-            watchdog = setTimeout(() => {
-              if (finished || id!==sequence) return;
-              utter.onend = utter.onerror = null;
-              try { engine.cancel(); } catch {}
-              finish(!started);
-            },short ? 4000 : 9500);
-            engine.speak(utter);
-          } catch { finish(true); }
-        }
-        read(voice);
+        if (!ctx || !cue) { finish(true); return; }
+        const pos = lang !== 'fx' && store.prefs.readingPace === 'slow' ? 3 : 1;
+        el('btnSpeak')?.classList.toggle('speaking',true);
+        watchdog = setTimeout(() => finish(true),4000);
+        try {
+          const [buffer] = await Promise.all([
+            loadPack(ctx,NARRATION_FILES[cue[0]]),
+            ctx.state === 'running' ? null : ctx.resume()
+          ]);
+          if (sequence !== id) return;
+          if (ctx.state !== 'running' || store.prefs.muted) { finish(true); return; }
+          const source = active = ctx.createBufferSource();
+          source.buffer = buffer;
+          source.connect(ctx.destination);
+          source.onended = () => finish(false);
+          source.start(0,cue[pos],cue[pos+1]);
+          clearTimeout(watchdog);
+          watchdog = setTimeout(() => finish(false),cue[pos+1]*1000+800);
+        } catch { finish(true); }
       }
-      return { speak, stop, refreshVoices, fillSelectors, pickVoice };
+      return { speak, stop };
     })();
 
     // Keep the celebration visible until both the animation and the spoken answer finish.
@@ -7504,7 +7442,7 @@
           clearTimeout(session.nextTimer);
           completeCurrentRound(btn, null);
         };
-        // Some mobile speech engines never signal completion after an interruption.
+        // Keep the round moving if audio is interrupted in the background.
         session.finishRead = finish;
         session.nextTimer = setTimeout(finish, 7000);
         SpeechFX.speak(q.sentence, 'en', finish);
@@ -8037,8 +7975,7 @@
           </div>
         ` + clearDataRow;
       }
-      SpeechFX.refreshVoices();
-      SpeechFX.fillSelectors();
+      showVoiceStatus();
       family.paint();
     }
 
@@ -8295,7 +8232,7 @@
       renderChestModal(true);
       SoundFX.coin();
       Confetti.launch(true, 100);
-      SpeechFX.speak(`收到啦！你已经兑换了 ${store.coins} 枚金币。`, 'zh');
+      SpeechFX.speak('收到啦！又攒到一枚金币，真棒！', 'zh');
     }
 
     function openResetMathLock() {

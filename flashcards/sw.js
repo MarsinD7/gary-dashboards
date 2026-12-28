@@ -1,12 +1,12 @@
 /* 积木闪卡游乐场 · 离线全缓存 Service Worker */
+importScripts('./assets/island/narration.js?v=8');
 const CACHE_PREFIX = 'voxel-arcade-';
-const CACHE_NAME = 'voxel-arcade-island-voice-v7';
+const CACHE_NAME = 'voxel-arcade-island-audio-v8';
 const CORE_ASSETS = [
   "./assets/family.js?v=4",
-  "./assets/island.css?v=5",
-  "./assets/island.js?v=7",
-  "./assets/island/cues.js?v=3",
-  "./assets/island/glue-guide.mp3",
+  "./assets/island.css?v=6",
+  "./assets/island.js?v=8",
+  "./assets/island/narration.js?v=8",
   "./",
   "./index.html",
   "./manifest.json",
@@ -31,7 +31,6 @@ const MEDIA_ASSETS = [
   "./assets/island/gems.webp",
   "./assets/island/gems2.webp",
   "./assets/island/heroes.webp",
-  "./assets/island/island.mp3",
   "./assets/island/rescue.webp",
   "./assets/island/speedway.webp",
   "./assets/island/valley.webp",
@@ -71,6 +70,11 @@ self.addEventListener('install', event => {
         await cache.put(url, res);
       })
     );
+    // Only activate a new release once every clip in its index is available.
+    const audio = NARRATION_FILES.map(name => './assets/island/' + name);
+    for (let i = 0; i < audio.length; i += 4) {
+      await cache.addAll(audio.slice(i,i + 4));
+    }
     await Promise.allSettled(
       OPTIONAL_ASSETS.map(async url => {
         const res = await fetch(new Request(url, { cache: 'reload' }));

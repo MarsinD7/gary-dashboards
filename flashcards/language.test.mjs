@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createContext, runInContext } from 'node:vm';
 
@@ -16,10 +17,11 @@ function lesson() {
   };
   const context = createContext({
     document, family: { panel: () => '', paint() {} },
-    window: { islandFiles: { 'island.mp3': 'test' }, addEventListener() {} },
+    window: { addEventListener() {} },
     fetch: async () => ({ ok: false })
   });
   const run = code => runInContext(code, context);
+  run(read('./assets/island/narration.js'));
   run(read('./assets/island.js'));
   // Exercise the same renderers without booting audio, networking or event handlers.
   run(html.split('<script>')[1].split('/* Initial Boot */')[0]);
@@ -170,8 +172,13 @@ test('the offline cache includes the guide and the exact scripts used by the gam
   for (const [,path] of html.matchAll(/<script src="(\.\/assets\/[^"]+)"/g)) {
     assert.ok(core.includes('"' + path + '"'), path);
   }
-  assert.match(core, /"\.\/assets\/island\/glue-guide\.mp3"/);
-  assert.ok(readFileSync(new URL('./assets/island/glue-guide.mp3', import.meta.url)).length > 0);
+  const {run}=lesson();
+  assert.ok(run("NARRATION[guideLines.glueGuide]"));
+  const index=html.match(/<script src="([^"]+narration\.js[^"]*)"/)[1];
+  assert.ok(sw.includes("importScripts('"+index+"')"));
+  assert.ok(sw.includes("NARRATION_FILES.map("));
+  assert.ok(sw.includes("cache.addAll(audio.slice("));
+  assert.ok(read('./assets/island.js').includes(sw.match(/const CACHE_NAME = '([^']+)'/)[1]));
 });
 
 test('both settings panels offer Chinese and English previews and pace', () => {
@@ -179,33 +186,59 @@ test('both settings panels offer Chinese and English previews and pace', () => {
   for (const lang of ['zh','en']) {
     run(`store.prefs.lang='${lang}';renderParentSettings()`);
     const panel=nodes.settingsBody.innerHTML;
+    assert.ok(panel.includes('id="voiceOffline"'));
     for (const choice of ['zh','en']) {
-      assert.ok(panel.includes(`data-voice="${choice}"`));
       assert.ok(panel.includes(`data-preview="${choice}"`));
     }
     assert.match(panel,/data-pace="slow">慢一点/);
   }
 });
 
-test('voice selection keeps Mandarin separate and saved online voices yield to offline ones', () => {
+test('every lesson, prompt, reward and album entry has both recorded speeds', () => {
   const {run}=lesson();
-  run(`
-    window.navigator={onLine:true};
-    const voices=[
-      {lang:'zh-HK',name:'粤语（增强）',localService:true},
-      {lang:'zh_CN',name:'普通话',localService:true},
-      {lang:'zh_CN',name:'普通话（增强）',localService:true},
-      {lang:'en_US',name:'Ava (Compact)',localService:true},
-      {lang:'en-US',name:'Natural',voiceURI:'remote',localService:false}
-    ];
-    window.speechSynthesis={getVoices:()=>voices};
-    SpeechFX.refreshVoices();
-  `);
-  assert.equal(run("SpeechFX.pickVoice('zh').name"),'普通话（增强）');
-  assert.equal(run("SpeechFX.pickVoice('en').name"),'Ava (Compact)');
-  assert.equal(run("store.prefs.enVoice='remote';SpeechFX.pickVoice('en').name"),'Natural');
-  assert.equal(run("window.navigator.onLine=false;SpeechFX.pickVoice('en').name"),'Ava (Compact)');
-  assert.equal(run("voices.splice(1,2); SpeechFX.refreshVoices(); SpeechFX.pickVoice('zh')"),undefined);
+  const expected=run(`(()=>{
+    const {zh,en}=DEFAULT_GAME_DATA;
+    const question=(kind,data)=>{
+      session.currentQ={...data,kind,speakText:'question'};
+      return speechLine('question',kind.startsWith('en_')?'en':'zh');
+    };
+    const lines=[...Object.values(guideLines),...Object.values(albumNotes).flat(),...clues.map(w=>'fx-'+w)];
+    for (const [items] of Object.values(albums())) {
+      for(const item of items){
+        const style=item.style?(item.style==='lego'?'拼装版，':'像素版，'):'';
+        lines.push(style+item.zhName.replace(/^[^一-龥]+/,''));
+      }
+    }
+    for (const target of zh.chars) {
+      lines.push(target.char,question('zh_find',{targetChar:target.char}),...target.words.map(w=>w.text));
+      for (const p of target.fill) lines.push(p.before+p.answer+p.after,question('zh_build',p));
+    }
+    for (const p of zh.phrases3) lines.push(p.parts.join(''),question('zh_phrase3',p));
+    for (const w of en.words) lines.push(w.word,question('en_story',{storyTemplate:w.story}),question('en_phonics',w));
+    for (const w of en.glueWords) lines.push(...w.sentences);
+    return lines;
+  })()`);
+  for(const [,line] of html.matchAll(/SpeechFX\.speak\('([^']+)', 'zh'/g)) expected.push(line);
+  const files=run('NARRATION_FILES');
+  const cues=run('NARRATION');
+  assert.deepEqual(Object.keys(cues).sort(),[...new Set(expected)].sort());
+  const recipe=JSON.parse(read('./tools/pronunciations.json'));
+  const lines=Object.values(recipe).flatMap(group=>Object.keys(group)).sort();
+  assert.deepEqual(lines,Object.keys(cues).filter(key=>!key.startsWith('fx-')).sort());
+  const ends=Array(files.length).fill(0);
+  for(const [text,[i,start,length,slow,slower]] of Object.entries(cues)) {
+    assert.ok(start>ends[i] && length>0 && slow>start+length && slower>=length,text);
+    if(!text.startsWith('fx-')) assert.ok(slower>length,text);
+    ends[i]=slow+slower;
+  }
+  files.forEach((file,i)=>{
+    const mp3=readFileSync(new URL('./assets/island/'+file,import.meta.url));
+    assert.match(file,/^voice-[a-z]+-[0-9a-f]{10}\.mp3$/);
+    const hash=createHash('sha256').update(mp3).digest('hex').slice(0,10);
+    assert.ok(file.endsWith('-'+hash+'.mp3'),file);
+    assert.ok(ends[i]>0 && Math.abs(ends[i]-mp3.length*8/56000)<0.5,file);
+  });
+  assert.doesNotMatch(html+read('./assets/island.js'),/speechSynthesis|SpeechSynthesisUtterance/);
 });
 
 test('speech uses a pause at the blank and keeps glue sentences intact', () => {
@@ -220,29 +253,66 @@ test('speech uses a pause at the blank and keeps glue sentences intact', () => {
   assert.equal(run("speechLine('请拍一拍，石头','zh')"),'石头');
 });
 
-test('replay cancels the previous voice and late completions advance only once', () => {
-  const {run}=lesson();
-  run(`
-    const VOICE_CUES={}, timers=new Map(), spoken=[];
-    let handle=0, advances=0;
+function recordedLesson() {
+  const game=lesson();
+  game.run(`
+    const timers=new Map(), played=[], fetched=[];
+    let handle=0, advances=0, fetchOK=true;
     const setTimeout=fn=>{timers.set(++handle,fn);return handle};
     const clearTimeout=id=>timers.delete(id);
-    el('btnSpeak').classList={remove(){},toggle(){}};
-    window.speechSynthesis={getVoices:()=>[],cancel(){},speak:u=>spoken.push(u)};
-    window.SpeechSynthesisUtterance=class{constructor(text){this.text=text}};
+    el('btnSpeak').classList={toggle(){}};
+    window.islandFiles=new Proxy({},{get:(_,file)=>file});
+    fetch=async file=>{fetched.push(file);return {ok:fetchOK,arrayBuffer:async()=>file}};
+    SoundFX.ensureCtx=()=>({
+      state:'running',decodeAudioData:(file,success)=>success(file),
+      createBufferSource:()=>({
+        connect(){},disconnect(){},stop(){this.stopped=true},
+        start(when,start,length){played.push({source:this,start,length,file:this.buffer})}
+      })
+    });
+  `);
+  return game;
+}
+
+test('replay cancels late loads and completes the current spoken answer only once', async () => {
+  const {run}=recordedLesson();
+  await run("Promise.all([SpeechFX.speak('snow','en'),SpeechFX.speak('rocket','en')])");
+  assert.equal(run('played.length'),1);
+  assert.equal(run("played[0].start===NARRATION.rocket[1]"),true);
+  assert.equal(run('fetched.length'),1);
+  run(`
+    const stale=played[0].source.onended;
     session.currentQ=generateEnQuestion('listen');
-    SpeechFX.speak('old','en');
-    const stale=spoken[0].onend;
-    afterAnswer({text:'rocket',lang:'en'},1300,()=>advances++);
+    store.prefs.readingPace='slow';
+    afterAnswer({text:'clock',lang:'en'},1300,()=>advances++);
     stale();
   `);
-  assert.equal(run('spoken[0].onend'),null);
-  assert.equal(run('spoken[1].text'),'rocket');
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.ok(run("played[0].source.stopped && played[1].start===NARRATION.clock[3] && played[1].length===NARRATION.clock[4]"));
   assert.equal(run('advances'),0);
-  run('spoken[1].onend();spoken[1].onend()');
+  run('const end=played[1].source.onended;end();end()');
   assert.equal(run('timers.size'),1);
   run('timers.get(session.nextTimer)()');
   assert.equal(run('advances'),1);
+});
+
+test('a missing recording offers a written hint, retries, and never blocks the next turn', async () => {
+  const {run}=recordedLesson();
+  await run(`
+    const q=session.currentQ=generateEnQuestion('listen');
+    let hint=0;
+    audibleHint=()=>{hint++};
+    fetchOK=false;
+    SpeechFX.speak(q.speakText,'en',()=>advances++)
+  `);
+  assert.equal(run('hint'),1);
+  assert.equal(run('advances'),1);
+  await run("fetchOK=true;SpeechFX.speak(q.speakText,'en')");
+  assert.equal(run('played.length'),1);
+  await run("store.prefs.muted=true;SpeechFX.speak(q.speakText,'en',()=>advances++)");
+  assert.equal(run('played.length'),1);
+  assert.equal(run('advances'),2);
+  assert.equal(run('timers.size'),0);
 });
 
 test('both sides of every card have a local illustration even when the sheet never loads', () => {
