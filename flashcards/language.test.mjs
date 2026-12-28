@@ -22,6 +22,7 @@ function lesson() {
   });
   const run = code => runInContext(code, context);
   run(read('./assets/island/narration.js'));
+  run(read('./assets/math.js'));
   run(read('./assets/voyage.js'));
   run(read('./assets/island.js'));
   // Exercise the same renderers without booting audio, networking or event handlers.
@@ -203,7 +204,7 @@ test('every lesson, prompt, reward and album entry has both recorded speeds', ()
       session.currentQ={...data,kind,speakText:'question'};
       return speechLine('question',kind.startsWith('en_')?'en':'zh');
     };
-    const lines=[...Object.values(guideLines),...Object.values(albumNotes).flat(),...clues.map(w=>'fx-'+w)];
+    const lines=[...Object.values(mathLines),...Object.values(guideLines),...Object.values(albumNotes).flat(),...clues.map(w=>'fx-'+w)];
     for (const [items] of Object.values(albums())) {
       for(const item of items){
         const style=item.style?(item.style==='lego'?'拼装版，':'像素版，'):'';
@@ -464,4 +465,138 @@ test('one bilingual day lights one gate even with a full stamp row, preview and 
   assert.deepEqual([...run('store.voyage.pets')],[1]);
   run("activeProfile='test';store.voyage=voyageState()");
   assert.ok(run('canVisit(25)&&!canVisit(26)'));
+});
+
+test('math generates unique, solvable choices and offline prompts at both levels', () => {
+  const {run}=lesson();
+  run(`let seed=17621;
+    Math.random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296)`);
+  const tasks=new Set();
+  const questions=run(`MATH_TOPICS.flatMap(k=>[false,true].flatMap(hard=>
+    sequence(120,()=>mathProblem(k,hard))))`);
+  assert.equal(questions.length,2640);
+  const cues=run('NARRATION'),lines=run('mathLines');
+  for(const q of questions){
+    tasks.add(q.task);
+    const {d,choices,answer,task}=q;
+    assert.ok(cues[q.speakText]&&cues[lines[q.tip]],task);
+    assert.equal(choices.length,task==='heavy'?2:3,task);
+    assert.equal(choices.filter(c=>c.isAnswer).length,1,task);
+    assert.equal(choices.find(c=>c.isAnswer).value,answer,task);
+    assert.equal(new Set(choices.map(c=>c.value)).size,choices.length,task);
+    if(typeof answer==='number')assert.ok(answer>=0&&answer<=(q.hard?20:10),task);
+    if(q.topic==='add'||q.topic==='sub'){
+      assert.equal(answer,task==='sub'?d.a-d.b:d.a+d.b);
+      assert.ok(Math.max(d.a,d.b,answer)<=(q.hard?20:10));
+    }
+    if(q.topic==='grid'){
+      assert.ok([d.u,d.v,d.x,d.y].every(n=>n>=1&&n<=d.size));
+      assert.equal(answer,'('+d.u+', '+d.v+')');
+      assert.equal(d.size,q.hard?5:3);
+    }
+    if(task==='compare'){
+      const calc=t=>{const [a,op,b]=t.split(' ');return !op?+a:op==='+'?+a + +b:a-b};
+      assert.equal(calc(d.left),d.a);assert.equal(calc(d.right),d.b);
+      assert.equal(answer,d.a===d.b?'=':d.a<d.b?'<':'>');
+    }
+    if(task==='stats')assert.equal(answer,Math.abs(d.a-d.b));
+    if(task==='count')assert.equal(answer,d.fruits.filter(x=>x==='apple').length);
+    if(task==='mirror')assert.equal([...d.form].map(i=>Math.floor(i/3)*3+2-i%3).sort().join(''),answer);
+    if(task==='sides'||task==='corners')assert.equal(d.n,answer);
+    if(task==='estimate')assert.ok(choices.every(c=>c.isAnswer||Math.abs(c.value-d.n)>Math.abs(answer-d.n)));
+    if(['measure','ruler'].includes(task))assert.equal(d.end-d.start,answer);
+    if(q.topic==='space')assert.equal(d.heights.reduce((a,b)=>a+b),answer);
+    if(q.topic==='split')assert.equal(d.a+answer,d.total);
+    if(task==='pattern')assert.equal(answer,d.row[d.row.length%d.period]);
+    if(task==='series')assert.equal(answer,d.row.at(-1)*2-d.row.at(-2));
+    if(task==='odd')assert.equal(d.faces.filter(n=>n===d.faces[answer]).length,1);
+    if(task==='wings'||task==='horns')assert.deepEqual(Array.from(d.faces,n=>!!(n&(task==='wings'?2:1))),[0,1,2].map(i=>i===answer));
+    if(q.topic==='logic'&&q.hard)assert.equal(task,['neither','noWing','noHorn','both'][answer]);
+  }
+  assert.equal(tasks.size,29);
+  assert.ok(run(`MATH_TOPICS.every(k=>sequence(30,i=>{
+    const q=mathProblem(k,i%2===0);
+    q.angle=i/5;q.hinted=i%3===0;q.solved=i%4===0;
+    const s=mathDiagram(q);
+    return s&&!/NaN|undefined|Infinity/.test(s);
+  }).every(Boolean))`));
+});
+
+test('math remembers the current problem and covers all eleven topics over two full mixes', () => {
+  const {run}=lesson();
+  run(`Object.assign(store.prefs,{lang:'math',mathDifficulty:'hard',mathGame:'guard'});
+    session.started=true;
+    const untouched=JSON.stringify([store.stamps,store.voyage,store.weakItems,store.masteryStats,store.recentDraws]);
+    const topics=[];
+    for(let i=0;i<2;i++){
+      session.budgets={};
+      for(let j=0;j<6;j++){
+        const q=drawQuestion('math','mix');
+        if(drawQuestion('math','mix')!==q)throw Error('hidden redraw');
+        if(!j)q.hinted=true;
+        topics.push(q.topic);
+        mathHit(q);
+        challenge().step=j+1;
+      }
+      stampWin();
+    }`);
+  assert.equal(run('new Set(topics).size'),11);
+  assert.equal(run('new Set(topics.slice(0,6)).size'),6);
+  assert.equal(run('new Set(topics.slice(-6)).size'),6);
+  assert.equal(run('Object.values(store.math.skills).reduce((n,s)=>n+s.clean,0)'),10);
+  assert.equal(run('store.math.badges.length'),1);
+  assert.ok(run('store.math.worn===store.math.badges[0]'));
+  assert.ok(run('untouched===JSON.stringify([store.stamps,store.voyage,store.weakItems,store.masteryStats,store.recentDraws])'));
+  assert.equal(run("drawQuestion('math','space').topic"),'space');
+});
+
+test('one initial bilingual day, never in the test profile, reset or paid-out cycle', () => {
+  const {run}=lesson();
+  run(`const mem={};window.localStorage={getItem:key=>mem[key],setItem:(k,v)=>mem[k]=v};
+    function loadKid(raw){mem[STORAGE_KEY]=raw&&JSON.stringify(raw);return loadStore('kid')}
+    const fresh=loadKid();`);
+  assert.equal(run("fresh.stamps.zh[0]"),'2026-12-28');
+  assert.equal(run("fresh.stamps.en[0]"),'2026-12-28');
+  assert.equal(run("fresh.stamps.pending+fresh.coins"),0);
+  assert.equal(run("loadStore('test').stamps.zh.length"),0);
+  assert.equal(run("loadKid(fresh).stamps.en.length"),1);
+  assert.equal(run("loadKid(DEFAULT_STORE).stamps.en.length"),0);
+  assert.equal(run("loadKid({coins:3,stamps:{}}).stamps.en.length"),0);
+  assert.equal(run("loadKid({stamps:{pending:1}}).stamps.zh.length"),0);
+  assert.equal(run("loadKid({stamps:{zh:['2026-12-28']}}).stamps.en.length"),1);
+  assert.equal(run("loadKid({stamps:{zh:['2026-12-28'],en:['2026-12-28']}}).stamps.zh.length"),1);
+  run(`Object.assign(store,fresh);
+    let day='2026-12-29';getTodayKey=()=>day;
+    function complete(){store.prefs.lang='zh';stampWin();store.prefs.lang='en';stampWin()}
+    complete();complete()`);
+  assert.equal(run("counts().join()"),'2,2');
+  assert.equal(run("store.stamps.pending"),0);
+  run("day='2026-12-30';complete();complete()");
+  assert.equal(run("store.stamps.pending"),1);
+  assert.equal(run("loadKid(store).stamps.en.length"),0);
+});
+
+test('the learned move alone controls both casts and the finishing label for every hero', () => {
+  const {run}=lesson();
+  run(`store.prefs.gameType='battle';
+    const effects=[],spoken=[];
+    SoundFX.atkUlt=x=>effects.push(x);Confetti.launch=()=>{};
+    triggerBattleFx=(t,k,x)=>effects.push(x);
+    renderBattleArena=renderShellChrome=playMove=stampWin=animateStarToChest=()=>{};
+    afterAnswer=line=>spoken.push(line.text);
+    buildUltSvgMarkup=()=>{throw Error('second hero overlay')};
+    for(let h=0;h<HEROES.length;h++){
+      store.prefs.hero=h;
+      for(const id of Object.keys(MOVES)){
+        for(const n of [2,5]){
+          Object.assign(session.battle,{qCount:n,monsterHp:12,skill:id});
+          resolveBattleAttack(null,null,id);
+          if(effects.pop()!==MOVES[id].effect||effects.pop()!==MOVES[id].effect||spoken.pop()!==guideLines[id+'Move'])throw Error(id);
+        }
+        showQuestWin();
+        if(el('winMove').hidden||!el('winMove').innerHTML.includes(MOVES[id].name))throw Error(id);
+      }
+    }
+    store.prefs.gameType='build';showQuestWin();`);
+  assert.ok(run("el('winMove').hidden"));
 });
