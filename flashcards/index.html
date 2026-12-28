@@ -2977,6 +2977,36 @@
         transition-duration: 0.01ms !important;
       }
     }
+    /* Glue words · plain print with no picture clues */
+    .glue-prompt .prompt-sub { display: block; line-height: 1.25; }
+    .glue-layout .scene-box {
+      display: grid;
+      place-items: center;
+      padding-inline: 4%;
+    }
+    .glue-sentence {
+      font-size: clamp(22px, min(8.7cqw, 13cqh), 49px);
+      line-height: 1.48;
+      font-weight: 750;
+      color: #152746;
+      text-align: center;
+      text-wrap: balance;
+    }
+    .glue-layout .glue-word {
+      font: 800 clamp(21px, min(7.5cqw, 12cqh), 42px)/1.15 var(--font-en);
+    }
+    .glue-hint {
+      text-decoration: underline dotted #cf7300 .1em;
+      text-underline-offset: .15em;
+    }
+    .glue-lit {
+      color: #065b38;
+      background: #adf3ce;
+      border-radius: .24em;
+      box-shadow: 0 0 0 .09em #adf3ce, 0 .15em 0 .07em #32aa74;
+      transition: background-color .18s, color .18s;
+    }
+    .seg-grid-5 [data-pref="enMode"][data-val="order"] { grid-column: 1 / -1; }
   </style>
   <link rel="stylesheet" href="./assets/island.css?v=4">
 </head>
@@ -3333,8 +3363,8 @@
   </div>
 
   <script src="./assets/island/cues.js?v=3"></script>
-  <script src="./assets/island.js?v=5"></script>
-  <script src="./assets/family.js?v=3"></script>
+  <script src="./assets/island.js?v=6"></script>
+  <script src="./assets/family.js?v=4"></script>
   <script>
     /* =========================================================================
        1. EXTENSIBLE CONFIGURATION & DATA LAYER
@@ -3745,6 +3775,33 @@
           'candy-factory':'甜品魔法', 'market-trip':'超市小帮手', 'kitchen-chef':'小厨房',
           'farm-day':'小农场', 'fire-truck':'消防车', 'rainy-day':'踩水坑'
         },
+        /* 胶水词 · 整句听读，整词认读 */
+        glueWords: [
+          { id: 'glue_so', word: 'so', zh: '很；那么',
+            sentences: ['I feel so happy!', 'The rocket is so fast!', 'The snow is so soft!'] },
+          { id: 'glue_my', word: 'my', zh: '我的',
+            sentences: ['This is my nose!', 'This is my train!', 'Look at my star!'] },
+          { id: 'glue_this', word: 'this', zh: '这个；这',
+            sentences: ['This is my robot!', 'This is my cake!', 'This is my door!'] },
+          { id: 'glue_is', word: 'is', zh: '是',
+            sentences: ['This is my gear!', 'The shark is big!', 'It is my clock!'] },
+          { id: 'glue_the', word: 'the', zh: '这个；那个',
+            sentences: ['The train is fast!', 'Look at the penguin!', 'The cake is sweet!'] },
+          { id: 'glue_i', word: 'I', zh: '我',
+            sentences: ['I feel sad!', 'I can knock!', 'I like mango!'] },
+          { id: 'glue_you', word: 'you', zh: '你；你们',
+            sentences: ['You are my friend!', 'Can you look?', 'You feel glad!'] },
+          { id: 'glue_it', word: 'it', zh: '它',
+            sentences: ['It is my door!', 'Look at it!', 'It is so big!'] },
+          { id: 'glue_and', word: 'and', zh: '和；并且',
+            sentences: ['You and I dance!', 'The shark and dino roar!', 'Knock and open!'] },
+          { id: 'glue_feel', word: 'feel', zh: '感觉',
+            sentences: ['I feel so glad!', 'I feel happy!', 'Do you feel sad?'] },
+          { id: 'glue_can', word: 'can', zh: '能；会',
+            sentences: ['I can jump!', 'You can look!', 'The robot can help!'] },
+          { id: 'glue_look', word: 'look', zh: '看',
+            sentences: ['Look at my rocket!', 'Look at the gold!', 'Look! It is a star!'] }
+        ],
         words: [
           /* Vol.1 奇幻出发 */
           {
@@ -3963,6 +4020,12 @@
 
     let GAME_DATA = DEFAULT_GAME_DATA;
 
+    /* 认读索引也收录胶水词。常规词池和 Notion 主题仍只使用原词库。 */
+    function recognitionCatalog() {
+      const { zh, en } = GAME_DATA;
+      return { zh, en: { words: [...en.words, ...en.glueWords] } };
+    }
+
     /* =========================================================================
        2. PERSISTENT STATE (try/catch wrapped localStorage)
        ========================================================================= */
@@ -3994,7 +4057,7 @@
         gameType: 'build',   // build (🧱 搭积木) | battle (👾 打怪兽) | race (🏎️ 极速赛车) | mine (⛏️ 矿洞寻宝)
         difficulty: 'normal', // six questions, three misses end a pro game
         zhMode: 'mix',       // 默认混合闯关 (mix | find | listen | build | phrase3)
-        enMode: 'mix',       // 默认混合闯关 (mix | listen | story | letter | phonics)
+        enMode: 'mix',       // mix | listen | story | letter | phonics | glue | pair | order
         arcadeV2Migrated: true,
         zhGroup: 'learned',  // 默认优先复习 Notion 中已勾选「已学习」的字
         enGroup: 'learned',  // 默认优先复习 Notion 中已勾选「已学习」的主题
@@ -4503,7 +4566,10 @@
             utter.lang = targetLang;
             utter.rate = lang === 'en' ? 0.84 : 0.88;
             utter.pitch = 1.05;
-            const voice = pickVoice(targetLang);
+            let voice = pickVoice(targetLang);
+            if (lang === 'en' && session.currentQ?.kind === 'en_glue' && !navigator.onLine && !voice?.localService) {
+              voice = voices.find(v => v.localService && /^en([-_]|$)/i.test(v.lang)) || voice;
+            }
             if (voice) utter.voice = voice;
             utter.onstart = () => setSpeakingUI(true);
             utter.onend = () => { setSpeakingUI(false); if (onDone) onDone(); };
@@ -5496,6 +5562,7 @@
     }
 
     function getWeeklyWeakTop3(lang) {
+      const GAME_DATA = recognitionCatalog();
       if (isTestProfile()) return [];
       const items = lang === 'zh' ? GAME_DATA.zh.chars : GAME_DATA.en.words;
       const byId = new Map(items.map(it => [it.id, it]));
@@ -5785,6 +5852,22 @@
     }
 
     function generateEnQuestion(subMode) {
+      /* 胶水词 · 其他出现在同一句里的小词也能听见，不能用作干扰项。 */
+      if (subMode === 'glue') {
+        const target = pickWeightedItem(GAME_DATA.en.glueWords);
+        const sentence = shuffle(target.sentences)[0];
+        const heard = new Set(sentence.toLowerCase().match(/[a-z]+/g));
+        const pool = GAME_DATA.en.glueWords.filter(item => !heard.has(item.word.toLowerCase()));
+        const others = preferredOthers(pool, pool, target, 2);
+        const choices = shuffle([target, ...others]).map(item => ({
+          word: item.word, isAnswer: item.id === target.id
+        }));
+        return {
+          lang: 'en', kind: 'en_glue', itemId: target.id, answerWord: target.word,
+          sentence, choices, speakText: sentence
+        };
+      }
+
       const pool = getActiveEnPool();
       const allWords = GAME_DATA.en.words;
 
@@ -5892,6 +5975,34 @@
       };
     }
 
+    /* 英文混合局 · 保留四种经典题，胶水词在前三题内参与错题复习。 */
+    function englishMixMode(step) {
+      const budget = challenge();
+      if (!budget.englishMix) {
+        const extra = store.prefs.nextEnExtra === 'order' ? 'order' : 'pair';
+        budget.englishMix = ['listen', 'glue', 'story', 'letter', 'phonics', extra];
+      }
+      const mode = budget.englishMix[step % 6];
+      if (step === 5 && !budget.extraShown) {
+        budget.extraShown = true;
+        store.prefs.nextEnExtra = mode === 'pair' ? 'order' : 'pair';
+        saveStore();
+      }
+      return mode;
+    }
+
+    function speakQuestion(q) {
+      if (q.kind === 'en_glue' && !store.prefs.muted && !challenge().glueIntro) {
+        challenge().glueIntro = true;
+        cue('glueGuide', () => {
+          if (session.currentQ === q && !session.locked && !store.prefs.muted)
+            SpeechFX.speak(q.speakText, q.lang);
+        });
+      } else {
+        SpeechFX.speak(q.speakText, q.lang);
+      }
+    }
+
     function nextQuestion(autoSpeak = true) {
       clearTimeout(session.nextTimer);
       session.locked = false;
@@ -5900,8 +6011,8 @@
       const lang = store.prefs.lang;
       const stepNum=getCurrentRoundStepNum();
       const format=store.prefs[lang+'Mode'];
-      const modes=Object.keys(formats[lang]).slice(1);
-      const mode=format==='mix'?modes[stepNum%6]:format;
+      const mode = format !== 'mix' ? format :
+        lang === 'en' ? englishMixMode(stepNum) : Object.keys(formats[lang]).slice(1)[stepNum % 6];
       session.currentQ=mode==='order'||mode==='pair'?bonusQuestion(mode):
         lang==='zh'?generateZhQuestion(mode):generateEnQuestion(mode);
       showChallenge();
@@ -5915,7 +6026,7 @@
 
       paintRescue();
       if (autoSpeak && session.started && !rescueSetup()) {
-        SpeechFX.speak(session.currentQ.speakText, lang);
+        speakQuestion(session.currentQ);
       }
     }
 
@@ -6579,6 +6690,37 @@
       }).join('');
     }
 
+    /* 胶水词 · 原句正常排版，只在提示或答对后标出完整单词。 */
+    function renderGlueQuestion(q, prompt, board) {
+      prompt.innerHTML = `<div class="prompt-text-wrap glue-prompt">
+        <div class="prompt-main">${formats.en.glue}</div>
+        <div class="prompt-sub">点出你在句子里听到的词</div>
+      </div>`;
+      board.innerHTML = `<div class="puzzle-layout glue-layout">
+        <div class="scene-box"><div class="glue-sentence" id="glueSentence"></div></div>
+        <div class="tray-3" role="group" aria-label="Choose the word you hear.">
+          ${q.choices.map((choice, i) => `<button class="brick-choice glue-word" type="button" data-idx="${i}">${choice.word}</button>`).join('')}
+        </div>
+      </div>`;
+      const line = el('glueSentence');
+      for (const token of q.sentence.split(/([a-z]+)/i)) {
+        if (token.toLowerCase() !== q.answerWord.toLowerCase()) {
+          line.append(token);
+          continue;
+        }
+        const word = document.createElement('span');
+        word.id = 'glueTarget';
+        word.textContent = token;
+        line.append(word);
+      }
+      if (q.hinted || session.wrongStreak >= 2) showGlueHint();
+    }
+
+    function showGlueHint() {
+      el('glueTarget').classList.add('glue-hint');
+      highlightHintTarget();
+    }
+
     function renderQuestion() {
       const q = session.currentQ;
       const promptEl = document.getElementById('promptContent');
@@ -6587,6 +6729,8 @@
       // The lesson controls the board and speech. The surrounding UI stays Chinese.
       boardEl.lang = q.lang === 'en' ? 'en-US' : 'zh-CN';
 
+      el('btnSpeak').textContent = q.kind === 'en_glue' ? '读一读' : '🔊 读一读';
+      if (q.kind === 'en_glue') { renderGlueQuestion(q, promptEl, boardEl); return; }
       if(q.kind==='pair'||q.kind==='order'){renderBonus(q);return}
       /* ---------------- CHINESE: 1. 找积木 (3x3) ---------------- */
       if (q.kind === 'zh_find') {
@@ -6901,6 +7045,7 @@
     }
 
     function finishMasteryRound() {
+      const GAME_DATA = recognitionCatalog();
       session.newMasters=[];
       if(isTestProfile() || !isHardMode()) return;
       const budget=challenge();
@@ -7278,6 +7423,35 @@
       }, Math.max(1300,delayMs));
     }
 
+    /* 胶水词 · 等整句读完再交给原通关流程，避免 1.3 秒切题截断朗读。 */
+    function handleGlueChoice(q, btn, idx) {
+      if (!q.choices[idx]) return;
+      if (!q.choices[idx].isAnswer) {
+        applyWrongFeedback(btn);
+        if (!session.locked && session.wrongStreak >= 2) showGlueHint();
+        return;
+      }
+      session.locked = true;
+      btn.classList.remove('is-hint');
+      btn.classList.add('correct');
+      SpeechFX.stop();
+      SoundFX.brickSnap();
+      session.nextTimer = setTimeout(() => {
+        if (session.currentQ !== q) return;
+        el('glueTarget').className = 'glue-lit';
+        let finished = false;
+        const finish = () => {
+          if (finished || session.currentQ !== q) return;
+          finished = true;
+          clearTimeout(session.nextTimer);
+          completeCurrentRound(btn, null);
+        };
+        // Some mobile speech engines never signal completion after an interruption.
+        session.nextTimer = setTimeout(finish, 7000);
+        SpeechFX.speak(q.sentence, 'en', finish);
+      }, 180);
+    }
+
     function handleBoardClick(e) {
       const btn = e.target.closest('[data-idx]');
       if (!btn || session.locked || !session.currentQ) return;
@@ -7285,6 +7459,7 @@
       const idx = Number(btn.getAttribute('data-idx'));
       const q = session.currentQ;
 
+      if (q.kind === 'en_glue') { handleGlueChoice(q, btn, idx); return; }
       if(q.kind==='pair'||q.kind==='order'){handleBonus(q,btn,idx);return}
       /* --- Chinese 找积木 3×3 --- */
       if (q.kind === 'zh_find') {
@@ -7628,6 +7803,7 @@
        12. PARENT SETTINGS DRAWER + MASTERY GRADUATION RADAR
        ========================================================================= */
     function getMasteryRadar(lang) {
+      const GAME_DATA = recognitionCatalog();
       const items = lang === 'zh' ? GAME_DATA.zh.chars : GAME_DATA.en.words;
       const stats = store.masteryStats || {};
 
@@ -7743,9 +7919,9 @@
               连续轮数保存在本机。Notion 已掌握 ${radar.syncedMastered} 项。
             </div>
             ${radar.confirmed.length ? `<strong>本机已达标 · 点按可设为再练</strong>
-              <div class="radar-chips">${radar.confirmed.map(x=>`<button type="button" class="radar-chip" data-mdefer="${x.id}">✓ ${x.label} ↩</button>`).join('')}</div>` : ''}
+              <div class="radar-chips">${radar.confirmed.map(x=>`<button type="button" class="radar-chip" data-mdefer="${x.id}">✓ ${x.label}${store.masteryStats[x.id]?.glueApproved?' · 家长已确认':''} ↩</button>`).join('')}</div>` : ''}
             ${radar.near.length ? `<div class="radar-chips">${radar.near.map(x=>`<span class="radar-chip near">${x.label} ${x.streak}/5</span>`).join('')}</div>` : ''}
-            ${lang==='en'?`<div>英文按词统计。整组达标后，家长可审核整个主题。</div>${radar.themes.map(t=>`<div>✓ ${t}</div>`).join('')}`:''}
+            ${lang==='en'?`<div>英文主题需整组达标。胶水词逐个审核，确认结果只存在本机。</div>${radar.themes.map(t=>`<div>✓ ${t}</div>`).join('')}`:''}
           </div>
         `;
 
@@ -8148,6 +8324,8 @@
 
       const fullData = await fetchJsonQuiet(EXTERNAL_DATA_URL);
       if (fullData && fullData.zh && Array.isArray(fullData.zh.chars) && fullData.en && Array.isArray(fullData.en.words)) {
+        // Legacy external vocabulary files may predate the built-in glue lesson.
+        fullData.en.glueWords = DEFAULT_GAME_DATA.en.glueWords;
         GAME_DATA = fullData;
         renderShellChrome();
         if (!session.started) nextQuestion(false);
@@ -8236,7 +8414,7 @@
         document.getElementById('settingsOverlay').classList.add('open');
       });
       document.getElementById('btnCloseSettings').addEventListener('click', () => {
-        if(!rescueSetup() && session.currentQ)SpeechFX.speak(session.currentQ.speakText,store.prefs.lang);
+        if(!rescueSetup() && session.currentQ)speakQuestion(session.currentQ);
         SoundFX.click();
         document.getElementById('settingsOverlay').classList.remove('open');
       });
