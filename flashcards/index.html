@@ -3009,6 +3009,7 @@
     .seg-grid-5 [data-pref="enMode"][data-val="order"] { grid-column: 1 / -1; }
   </style>
   <link rel="stylesheet" href="./assets/island.css?v=6">
+  <link rel="stylesheet" href="./assets/voyage.css?v=9">
 </head>
 <body data-lang="zh" data-game="build">
   <canvas id="confettiCanvas" aria-hidden="true"></canvas>
@@ -3082,10 +3083,13 @@
           </div>
           <div id="monsterHpTrack" class="monster-hp-track" aria-label="怪兽血量"></div>
           <div class="battle-stage">
+            <div id="battleSky" hidden></div>
+            <span id="battleBuddy" hidden></span><span id="battleGuest" hidden></span>
             <div class="fighter-wrap">
               <button id="heroSvgWrap" aria-label="选择英雄" class="hero-svg-box"></button>
             </div>
             <div class="battle-center-hud">
+              <span id="knownSkill"></span>
               <div id="comboMeter" class="crystal-meter" aria-label="能量晶石蓄力槽">
                 <span id="comboPip1" class="crystal-pip"></span>
                 <span id="comboPip2" class="crystal-pip"></span>
@@ -3102,6 +3106,7 @@
               <div id="heroHeartsRow" class="hero-hearts-row" aria-label="勇者血量"></div>
               <button id="btnEquipGem" class="loadout-mini-btn" type="button" aria-label="选择武器宝石附魔">💎 附魔</button>
             </div>
+            <button class="planBtn" id="btnBuddy">伙伴</button>
             <button class="planBtn" id="btnHero">换英雄</button><span id="battleRewardTag" class="hearts-reward-tag">胜 +6★ · 满血 +8★</span>
           </div>
         </div>
@@ -3185,9 +3190,15 @@
   <!-- ================= OVERLAY 1: 1-TAP AUDIO UNLOCK START GATE ================= -->
   <div id="startOverlay" class="overlay open" role="dialog" aria-modal="true">
     <div class="landing">
-      <div class="poster"><div class="brand">毛裤的积木岛</div></div>
+      <div class="poster"><div class="brand">毛裤的积木岛</div>
+        <div class="voyage-strip">
+          <button id="homeMap">冒险地图</button>
+          <button id="homeBase">我的基地</button>
+        </div>
+      </div>
       <div class="depart">
         <button id="testHome" hidden>家长测试中 · 切回毛裤档案</button>
+        <button id="testFinal" hidden>试玩第 25 关 · 凋零风暴王 ›</button>
         <div class="passport">
           <button id="homeStamps" aria-label="我的印章"></button>
           <button id="homeNote"></button>
@@ -3304,7 +3315,9 @@
   <div id="celebrateOverlay" class="overlay" role="dialog" aria-modal="true" style="z-index:110;">
     <div class="modal-card celebrate-card">
       <div id="celebrateBuildBox" class="celebrate-build-box"></div>
-      <button id="winFlip">看看收藏卡 ↻</button><div id="celebrateStarsRow" class="celebrate-stars">★★★★★</div>
+      <div class="prize-row"><button id="winFlip">看看收藏卡 ↻</button>
+        <button id="btnRecruit" hidden>带它出战 ＋</button></div>
+      <div id="questMsg"></div><div id="celebrateStarsRow" class="celebrate-stars">★★★★★</div>
       <h2 id="celebrateTitle" class="modal-title" style="font-size:23px;">太棒啦！积木拼好啦！</h2>
       <div id="winStamps"></div><b id="stampMsg"></b><p id="celebrateSub" style="margin:0;font-size:15px;font-weight:700;color:var(--ink-sub);"></p>
       <div class="modal-actions-row" style="width:100%;">
@@ -3362,8 +3375,18 @@
     </div>
   </div>
 
-  <script src="./assets/island/narration.js?v=8"></script>
-  <script src="./assets/island.js?v=8"></script>
+  <!-- Vol.9 · 冒险和手动技能 -->
+  <div class="overlay" id="voyageOverlay" role="dialog" aria-modal="true" aria-label="小岛冒险">
+    <section id="voyageSheet"></section>
+  </div>
+  <div class="overlay" id="skillOverlay" role="dialog" aria-modal="true" aria-labelledby="skillTitle">
+    <section class="skill-sheet">
+      <span id="skillHint"></span><h2 id="skillTitle"></h2><div id="skillList"></div>
+    </section>
+  </div>
+  <script src="./assets/island/narration.js?v=9"></script>
+  <script src="./assets/voyage.js?v=9"></script>
+  <script src="./assets/island.js?v=9"></script>
   <script src="./assets/family.js?v=4"></script>
   <script>
     /* =========================================================================
@@ -3375,10 +3398,11 @@
               { id: 'zh_20', char: '日', group: '20-24', emoji: '☀️',
                 words: [{ text: '日出', emoji: '🌅' }, { text: '红日', emoji: '☀️' }],
                 fill: [{ emoji: '🌅', clue: '早上从东边升起的', before: '', after: '出', answer: '日' }] }
-       - 新增英文 #22+ 词条：
+       - 新增英文 #35+ 词条：
            在 DEFAULT_GAME_DATA.en.words 追加词条：
               { id: 'en_35', word: 'sun', zh: '太阳', emoji: '☀️', group: 'vol4',
                 story: 'The bright yellow ____ shines in the sky!',
+                moreStories: ['The ____ is warm!', 'Look at the morning ____!'],
                 letter: { mask: 's_n', missing: 'u', choices: ['u', 'a', 'o'] } }
        - 外部 JSON 托管：
            如果在同目录放置 flashcards.json（结构同 DEFAULT_GAME_DATA），
@@ -3474,6 +3498,46 @@
         ],
         /* 三字短语高阶微题库（纯中文，供「三字词」专项或家长开启混合进阶使用） */
         phrases3: [
+          /* Vol.9 · 三字词换场景，仍按原来的汉字 ID 复习 */
+          { id: 'zh_01', emoji: '💎', clue: '王冠上有一颗', parts: ['蓝', '宝', '石'], blankIdx: 2, answer: '石', choices: ['石', '右', '土'] },
+          { id: 'zh_01', emoji: '🪨', clue: '爬上堆满石头的山', parts: ['石', '头', '山'], blankIdx: 0, answer: '石', choices: ['石', '右', '土'] },
+          { id: 'zh_02', emoji: '💧', clue: '叶子上有一颗', parts: ['小', '水', '滴'], blankIdx: 1, answer: '水', choices: ['水', '冰', '木'] },
+          { id: 'zh_02', emoji: '💧', clue: '运动完喝点', parts: ['白', '开', '水'], blankIdx: 2, answer: '水', choices: ['水', '冰', '木'] },
+          { id: 'zh_03', emoji: '🚪', clue: '小熊回家要', parts: ['开', '大', '门'], blankIdx: 2, answer: '门', choices: ['门', '问', '日'] },
+          { id: 'zh_03', emoji: '🚪', clue: '树屋有一扇', parts: ['小', '木', '门'], blankIdx: 2, answer: '门', choices: ['门', '问', '日'] },
+          { id: 'zh_04', emoji: '🔥', clue: '山洞里住着一只', parts: ['小', '火', '龙'], blankIdx: 1, answer: '火', choices: ['火', '灭', '人'] },
+          { id: 'zh_04', emoji: '🔥', clue: '天黑了，我们来', parts: ['点', '火', '把'], blankIdx: 1, answer: '火', choices: ['火', '灭', '人'] },
+          { id: 'zh_05', emoji: '🚗', clue: '爸爸握着方向盘在', parts: ['开', '汽', '车'], blankIdx: 2, answer: '车', choices: ['车', '东', '马'] },
+          { id: 'zh_05', emoji: '🚕', clue: '路边招手叫一辆', parts: ['出', '租', '车'], blankIdx: 2, answer: '车', choices: ['车', '东', '马'] },
+          { id: 'zh_06', emoji: '🍃', clue: '柳树摇，河边在', parts: ['吹', '春', '风'], blankIdx: 1, answer: '春', choices: ['春', '看', '冬'] },
+          { id: 'zh_06', emoji: '🌦️', clue: '燕子飞回来了，天上开始', parts: ['下', '春', '雨'], blankIdx: 1, answer: '春', choices: ['春', '看', '冬'] },
+          { id: 'zh_07', emoji: '🍉', clue: '吃着西瓜，一起', parts: ['过', '夏', '天'], blankIdx: 1, answer: '夏', choices: ['夏', '百', '秋'] },
+          { id: 'zh_07', emoji: '☀️', clue: '知了叫，炎热的', parts: ['夏', '天', '到'], blankIdx: 0, answer: '夏', choices: ['夏', '百', '秋'] },
+          { id: 'zh_08', emoji: '🎡', clue: '在游乐场里来回', parts: ['荡', '秋', '千'], blankIdx: 1, answer: '秋', choices: ['秋', '禾', '春'] },
+          { id: 'zh_08', emoji: '🍁', clue: '树叶黄了，凉爽的', parts: ['秋', '天', '到'], blankIdx: 0, answer: '秋', choices: ['秋', '禾', '春'] },
+          { id: 'zh_09', emoji: '❄️', clue: '小熊要冬眠，寒冷的', parts: ['冬', '天', '到'], blankIdx: 0, answer: '冬', choices: ['冬', '东', '夏'] },
+          { id: 'zh_09', emoji: '❄️', clue: '穿上厚棉袄，暖暖地', parts: ['过', '冬', '天'], blankIdx: 1, answer: '冬', choices: ['冬', '东', '夏'] },
+          { id: 'zh_10', emoji: '🏔️', clue: '穿上雪地靴，一起', parts: ['爬', '雪', '山'], blankIdx: 2, answer: '山', choices: ['山', '出', '田'] },
+          { id: 'zh_10', emoji: '🐐', clue: '草地上有一只咩咩叫的', parts: ['小', '山', '羊'], blankIdx: 1, answer: '山', choices: ['山', '出', '田'] },
+          { id: 'zh_11', emoji: '🍃', clue: '树枝摇啊摇，外面在', parts: ['吹', '大', '风'], blankIdx: 2, answer: '风', choices: ['风', '几', '云'] },
+          { id: 'zh_11', emoji: '🎡', clue: '手里拿着会转的', parts: ['小', '风', '车'], blankIdx: 1, answer: '风', choices: ['风', '几', '云'] },
+          { id: 'zh_12', emoji: '☁️', clue: '躺在草地上抬头', parts: ['看', '白', '云'], blankIdx: 2, answer: '云', choices: ['云', '去', '天'] },
+          { id: 'zh_12', emoji: '⛈️', clue: '下雨前飘来一片', parts: ['大', '乌', '云'], blankIdx: 2, answer: '云', choices: ['云', '去', '天'] },
+          { id: 'zh_13', emoji: '🌟', clue: '夜里指北方的是', parts: ['北', '极', '星'], blankIdx: 2, answer: '星', choices: ['星', '早', '月'] },
+          { id: 'zh_13', emoji: '🌌', clue: '夜里等着亮光划过，一起', parts: ['看', '流', '星'], blankIdx: 2, answer: '星', choices: ['星', '早', '月'] },
+          { id: 'zh_14', emoji: '🌉', clue: '小溪上架着一座', parts: ['小', '木', '桥'], blankIdx: 2, answer: '桥', choices: ['桥', '木', '石'] },
+          { id: 'zh_14', emoji: '🌉', clue: '沿着石头铺的桥面慢慢', parts: ['过', '石', '桥'], blankIdx: 2, answer: '桥', choices: ['桥', '木', '石'] },
+          { id: 'zh_15', emoji: '👏', clue: '听到音乐，一起', parts: ['拍', '拍', '手'], blankIdx: 2, answer: '手', choices: ['手', '毛', '足'] },
+          { id: 'zh_15', emoji: '👏', clue: '老师提问，快快', parts: ['举', '小', '手'], blankIdx: 2, answer: '手', choices: ['手', '毛', '足'] },
+          { id: 'zh_16', emoji: '🌧️', clue: '落在窗户上的是', parts: ['小', '雨', '滴'], blankIdx: 1, answer: '雨', choices: ['雨', '两', '雪'] },
+          { id: 'zh_16', emoji: '☂️', clue: '外面下雨，出门记得', parts: ['带', '雨', '伞'], blankIdx: 1, answer: '雨', choices: ['雨', '两', '雪'] },
+          { id: 'zh_17', emoji: '🌸', clue: '老师送我一朵', parts: ['小', '红', '花'], blankIdx: 2, answer: '花', choices: ['花', '草', '叶'] },
+          { id: 'zh_17', emoji: '❄️', clue: '冬天飘下来的是', parts: ['小', '雪', '花'], blankIdx: 2, answer: '花', choices: ['花', '草', '叶'] },
+          { id: 'zh_18', emoji: '🐦', clue: '扇动翅膀，天上的', parts: ['小', '鸟', '飞'], blankIdx: 1, answer: '鸟', choices: ['鸟', '乌', '马'] },
+          { id: 'zh_18', emoji: '🐦', clue: '去树林里，抬头', parts: ['看', '小', '鸟'], blankIdx: 2, answer: '鸟', choices: ['鸟', '乌', '马'] },
+          { id: 'zh_19', emoji: '🧱', clue: '一块一块拼起来的', parts: ['小', '积', '木'], blankIdx: 2, answer: '木', choices: ['木', '本', '禾'] },
+          { id: 'zh_19', emoji: '🎡', clue: '游乐场里转圈圈，一起', parts: ['骑', '木', '马'], blankIdx: 1, answer: '木', choices: ['木', '本', '禾'] },
+
           { id: 'zh_01', emoji: '🪨', clue: '河边捡起', parts: ['小', '石', '头'], blankIdx: 1, answer: '石', choices: ['石', '右', '土'] },
           { id: 'zh_02', emoji: '💧', clue: '口渴了快', parts: ['喝', '白', '水'], blankIdx: 2, answer: '水', choices: ['水', '冰', '木'] },
           { id: 'zh_03', emoji: '🚪', clue: '回家轻轻', parts: ['开', '木', '门'], blankIdx: 2, answer: '门', choices: ['门', '问', '日'] },
@@ -3500,12 +3564,15 @@
             id: 'zh_01', char: '石', group: '01-05', emoji: '🪨',
             learned: false, mastered: false, confusables: ['右', '后', '古'],
             words: [
+              { text: '石块', emoji: '🪨' },
               { text: '石头', emoji: '🪨' },
               { text: '矿石', emoji: '⛏️' },
               { text: '石桥', emoji: '🌉' },
               { text: '宝石', emoji: '💎' }
             ],
             fill: [
+              { emoji: '⛏️', clue: '矿工从山里挖出的', before: '矿', after: '', answer: '石' },
+              { emoji: '🪨', clue: '河边硬硬的小石头，叫', before: '', after: '块', answer: '石' },
               { emoji: '🪨', clue: '河边硬硬圆圆的小', before: '', after: '头', answer: '石' },
               { emoji: '💎', clue: '山洞里亮闪闪的', before: '宝', after: '', answer: '石' }
             ]
@@ -3520,6 +3587,8 @@
               { text: '水桶', emoji: '🪣' }
             ],
             fill: [
+              { emoji: '💧', clue: '口渴了要', before: '喝', after: '', answer: '水' },
+              { emoji: '🪣', clue: '提着去打水的', before: '', after: '桶', answer: '水' },
               { emoji: '🍎', clue: '甜滋滋的新鲜', before: '', after: '果', answer: '水' },
               { emoji: '🌊', clue: '蓝蓝的大海里满是', before: '海', after: '', answer: '水' }
             ]
@@ -3534,6 +3603,8 @@
               { text: '门口', emoji: '🏠' }
             ],
             fill: [
+              { emoji: '🚪', clue: '出屋前记得轻轻', before: '关', after: '', answer: '门' },
+              { emoji: '🏠', clue: '小狗蹲在家里的', before: '', after: '口', answer: '门' },
               { emoji: '🔑', clue: '咚咚咚，快打', before: '开', after: '', answer: '门' },
               { emoji: '🚪', clue: '用木头做成的', before: '木', after: '', answer: '门' }
             ]
@@ -3548,6 +3619,8 @@
               { text: '大火', emoji: '🔥' }
             ],
             fill: [
+              { emoji: '✨', clue: '生火煮饭时，灶里亮起的', before: '', after: '光', answer: '火' },
+              { emoji: '🔥', clue: '消防员扑灭了', before: '大', after: '', answer: '火' },
               { emoji: '🌋', clue: '会喷出滚烫岩浆的', before: '', after: '山', answer: '火' },
               { emoji: '🚂', clue: '呜呜呜在铁轨上跑的', before: '', after: '车', answer: '火' }
             ]
@@ -3561,6 +3634,8 @@
               { text: '风车', emoji: '🎡' }
             ],
             fill: [
+              { emoji: '🎡', clue: '风一吹就会转，是', before: '风', after: '', answer: '车' },
+              { emoji: '🛒', clue: '矿洞里运石头的小车，叫', before: '矿', after: '', answer: '车' },
               { emoji: '🚗', clue: '在马路上嘟嘟跑的', before: '汽', after: '', answer: '车' },
               { emoji: '🚒', clue: '勇敢去救火的', before: '消防', after: '', answer: '车' }
             ]
@@ -3571,11 +3646,14 @@
             id: 'zh_06', char: '春', group: '06-09', emoji: '🌱',
             learned: false, mastered: false, confusables: ['看', '香', '吞'],
             words: [
+              { text: '新春', emoji: '🌱' },
               { text: '春风', emoji: '🍃' },
               { text: '春天', emoji: '🌱' },
               { text: '春雨', emoji: '🌦️' }
             ],
             fill: [
+              { emoji: '🌦️', clue: '春天从天上落下的', before: '', after: '雨', answer: '春' },
+              { emoji: '🌱', clue: '过年时我们一起迎接', before: '新', after: '', answer: '春' },
               { emoji: '🍃', clue: '暖洋洋吹过小脸的', before: '', after: '风', answer: '春' },
               { emoji: '🌱', clue: '小草发芽花儿开的', before: '', after: '天', answer: '春' }
             ]
@@ -3584,11 +3662,14 @@
             id: 'zh_07', char: '夏', group: '06-09', emoji: '☀️',
             learned: false, mastered: false, confusables: ['复', '百', '面'],
             words: [
+              { text: '盛夏', emoji: '☀️' },
               { text: '夏天', emoji: '🍉' },
               { text: '夏日', emoji: '🏖️' },
               { text: '初夏', emoji: '☀️' }
             ],
             fill: [
+              { emoji: '☀️', clue: '夏天刚开始的时候，叫', before: '初', after: '', answer: '夏' },
+              { emoji: '☀️', clue: '夏天最热的时候，叫', before: '盛', after: '', answer: '夏' },
               { emoji: '🍉', clue: '吃冰甜西瓜的', before: '', after: '天', answer: '夏' },
               { emoji: '🏖️', clue: '去海边玩沙子的', before: '', after: '日', answer: '夏' }
             ]
@@ -3597,11 +3678,14 @@
             id: 'zh_08', char: '秋', group: '06-09', emoji: '🍁',
             learned: false, mastered: false, confusables: ['禾', '秒', '种'],
             words: [
+              { text: '金秋', emoji: '🍁' },
               { text: '秋天', emoji: '🍁' },
               { text: '秋风', emoji: '🍂' },
               { text: '秋千', emoji: '🎠' }
             ],
             fill: [
+              { emoji: '🎡', clue: '坐上去能荡来荡去的', before: '', after: '千', answer: '秋' },
+              { emoji: '🍁', clue: '稻田黄了，走进美丽的', before: '金', after: '', answer: '秋' },
               { emoji: '🍁', clue: '树叶变黄飘落的', before: '', after: '天', answer: '秋' },
               { emoji: '🍂', clue: '凉爽爽吹起来的', before: '', after: '风', answer: '秋' }
             ]
@@ -3610,11 +3694,14 @@
             id: 'zh_09', char: '冬', group: '06-09', emoji: '⛄',
             learned: false, mastered: false, confusables: ['东', '条', '各'],
             words: [
+              { text: '过冬', emoji: '❄️' },
               { text: '冬天', emoji: '⛄' },
               { text: '冬雪', emoji: '❄️' },
               { text: '冬瓜', emoji: '🍈' }
             ],
             fill: [
+              { emoji: '🍉', clue: '能煮汤的大绿瓜，叫', before: '', after: '瓜', answer: '冬' },
+              { emoji: '❄️', clue: '小松鼠藏好松果准备', before: '过', after: '', answer: '冬' },
               { emoji: '⛄', clue: '下白雪堆雪人的', before: '', after: '天', answer: '冬' },
               { emoji: '❄️', clue: '冷飕飕飘下来的', before: '', after: '雪', answer: '冬' }
             ]
@@ -3625,11 +3712,14 @@
             id: 'zh_10', char: '山', group: '10-14', emoji: '⛰️',
             learned: false, mastered: false, confusables: ['出', '由', '画'],
             words: [
+              { text: '上山', emoji: '⛰️' },
               { text: '高山', emoji: '⛰️' },
               { text: '雪山', emoji: '🏔️' },
               { text: '山羊', emoji: '🐐' }
             ],
             fill: [
+              { emoji: '🐐', clue: '长着胡子爱爬山的羊，叫', before: '', after: '羊', answer: '山' },
+              { emoji: '⛰️', clue: '沿着小路往山顶走，叫', before: '上', after: '', answer: '山' },
               { emoji: '⛰️', clue: '高高大大可以爬的', before: '高', after: '', answer: '山' },
               { emoji: '🏔️', clue: '顶上盖满白雪的', before: '雪', after: '', answer: '山' }
             ]
@@ -3638,11 +3728,14 @@
             id: 'zh_11', char: '风', group: '10-14', emoji: '💨',
             learned: false, mastered: false, confusables: ['凤', '几', '凡'],
             words: [
+              { text: '微风', emoji: '🍃' },
               { text: '大风', emoji: '💨' },
               { text: '风车', emoji: '🎡' },
               { text: '台风', emoji: '🌪️' }
             ],
             fill: [
+              { emoji: '⛈️', clue: '海上刮起的大风暴，叫', before: '台', after: '', answer: '风' },
+              { emoji: '🍃', clue: '轻轻吹动小草的', before: '微', after: '', answer: '风' },
               { emoji: '🎡', clue: '呼呼一吹就转动的', before: '', after: '车', answer: '风' },
               { emoji: '💨', clue: '把树叶吹跑的', before: '大', after: '', answer: '风' }
             ]
@@ -3651,11 +3744,14 @@
             id: 'zh_12', char: '云', group: '10-14', emoji: '☁️',
             learned: false, mastered: false, confusables: ['去', '会', '运'],
             words: [
+              { text: '彩云', emoji: '🌌' },
               { text: '白云', emoji: '☁️' },
               { text: '乌云', emoji: '⛈️' },
               { text: '云朵', emoji: '🌥️' }
             ],
             fill: [
+              { emoji: '☁️', clue: '天上一团团像棉花的', before: '', after: '朵', answer: '云' },
+              { emoji: '🌌', clue: '夕阳下五颜六色的', before: '彩', after: '', answer: '云' },
               { emoji: '☁️', clue: '天上软绵绵飘着的', before: '白', after: '', answer: '云' },
               { emoji: '⛈️', clue: '快下雨时黑黑的', before: '乌', after: '', answer: '云' }
             ]
@@ -3664,11 +3760,15 @@
             id: 'zh_13', char: '星', group: '10-14', emoji: '⭐',
             learned: false, mastered: false, confusables: ['早', '是', '里'],
             words: [
+              { text: '行星', emoji: '🪐' },
+              { text: '流星', emoji: '🌌' },
               { text: '星空', emoji: '🌌' },
               { text: '海星', emoji: '🌟' },
               { text: '星星', emoji: '⭐' }
             ],
             fill: [
+              { emoji: '🪐', clue: '绕着太阳转的地球是一颗', before: '行', after: '', answer: '星' },
+              { emoji: '🌌', clue: '拖着亮尾巴划过夜空的', before: '流', after: '', answer: '星' },
               { emoji: '🌌', clue: '晚上亮晶晶的', before: '', after: '空', answer: '星' },
               { emoji: '🌟', clue: '大海里五只角的', before: '海', after: '', answer: '星' }
             ]
@@ -3677,11 +3777,14 @@
             id: 'zh_14', char: '桥', group: '10-14', emoji: '🌉',
             learned: false, mastered: false, confusables: ['校', '高', '轿'],
             words: [
+              { text: '过桥', emoji: '🌉' },
               { text: '石桥', emoji: '🌉' },
               { text: '木桥', emoji: '🪵' },
               { text: '大桥', emoji: '🌁' }
             ],
             fill: [
+              { emoji: '🌉', clue: '横跨宽宽江面的大建筑，叫', before: '大', after: '', answer: '桥' },
+              { emoji: '🌉', clue: '从桥这边走到那边，叫', before: '过', after: '', answer: '桥' },
               { emoji: '🌉', clue: '跨过小河走过去的', before: '石', after: '', answer: '桥' },
               { emoji: '🪵', clue: '用木板架起来的', before: '木', after: '', answer: '桥' }
             ]
@@ -3692,11 +3795,14 @@
             id: 'zh_15', char: '手', group: '15-19', emoji: '🖐️',
             learned: false, mastered: false, confusables: ['毛', '牛', '千'],
             words: [
+              { text: '举手', emoji: '👏' },
               { text: '小手', emoji: '🖐️' },
               { text: '拍手', emoji: '👏' },
               { text: '手套', emoji: '🧤' }
             ],
             fill: [
+              { emoji: '👏', clue: '宝宝用来拍球的一双', before: '小', after: '', answer: '手' },
+              { emoji: '👏', clue: '想回答问题请先', before: '举', after: '', answer: '手' },
               { emoji: '👏', clue: '开心鼓掌一起', before: '拍', after: '', answer: '手' },
               { emoji: '🧤', clue: '冷天戴着保暖的', before: '', after: '套', answer: '手' }
             ]
@@ -3705,11 +3811,14 @@
             id: 'zh_16', char: '雨', group: '15-19', emoji: '🌧️',
             learned: false, mastered: false, confusables: ['两', '雪', '雷'],
             words: [
+              { text: '雨天', emoji: '🌧️' },
               { text: '雨伞', emoji: '☂️' },
               { text: '下雨', emoji: '🌧️' },
               { text: '雨鞋', emoji: '🥾' }
             ],
             fill: [
+              { emoji: '🌧️', clue: '天上落下小水滴，开始', before: '下', after: '', answer: '雨' },
+              { emoji: '🌧️', clue: '出门要带伞的天气，叫', before: '', after: '天', answer: '雨' },
               { emoji: '☂️', clue: '天上滴水时撑开的', before: '', after: '伞', answer: '雨' },
               { emoji: '🥾', clue: '出去踩水坑穿的', before: '', after: '鞋', answer: '雨' }
             ]
@@ -3718,11 +3827,14 @@
             id: 'zh_17', char: '花', group: '15-19', emoji: '🌸',
             learned: false, mastered: false, confusables: ['草', '化', '叶'],
             words: [
+              { text: '开花', emoji: '🌸' },
               { text: '花朵', emoji: '🌸' },
               { text: '鲜花', emoji: '💐' },
               { text: '雪花', emoji: '❄️' }
             ],
             fill: [
+              { emoji: '🌸', clue: '妈妈收到一束', before: '鲜', after: '', answer: '花' },
+              { emoji: '🌸', clue: '花苞张开了，叫', before: '开', after: '', answer: '花' },
               { emoji: '🌸', clue: '公园里香香美美的', before: '', after: '朵', answer: '花' },
               { emoji: '❄️', clue: '从冷天空飘下来的', before: '雪', after: '', answer: '花' }
             ]
@@ -3731,11 +3843,14 @@
             id: 'zh_18', char: '鸟', group: '15-19', emoji: '🐦',
             learned: false, mastered: false, confusables: ['乌', '马', '岛'],
             words: [
+              { text: '鸟群', emoji: '🐦' },
               { text: '小鸟', emoji: '🐦' },
               { text: '飞鸟', emoji: '🕊️' },
               { text: '海鸟', emoji: '🦅' }
             ],
             fill: [
+              { emoji: '🐦', clue: '天空里成群飞行的鸟，叫', before: '', after: '群', answer: '鸟' },
+              { emoji: '🕊️', clue: '常在海边飞，爱吃小鱼的，叫', before: '海', after: '', answer: '鸟' },
               { emoji: '🐦', clue: '树枝上叽叽喳喳的', before: '小', after: '', answer: '鸟' },
               { emoji: '🕊️', clue: '展开翅膀往天上飞的', before: '飞', after: '', answer: '鸟' }
             ]
@@ -3744,11 +3859,14 @@
             id: 'zh_19', char: '木', group: '15-19', emoji: '🪵',
             learned: false, mastered: false, confusables: ['本', '禾', '术'],
             words: [
+              { text: '木板', emoji: '🪵' },
               { text: '积木', emoji: '🧱' },
               { text: '木头', emoji: '🪵' },
               { text: '木马', emoji: '🎠' }
             ],
             fill: [
+              { emoji: '🪵', clue: '小熊扛来一根', before: '', after: '头', answer: '木' },
+              { emoji: '🪵', clue: '木匠把木头锯成一块块', before: '', after: '板', answer: '木' },
               { emoji: '🧱', clue: '拼搭城堡用的彩色', before: '积', after: '', answer: '木' },
               { emoji: '🎠', clue: '游乐场里转圈圈的', before: '', after: '马', answer: '木' }
             ]
@@ -3807,48 +3925,56 @@
           {
             id: 'en_01', word: 'snow', zh: '雪', emoji: '❄️', group: 'vol1',
             learned: false, themeKey: 'snowy-treehouse',
+            moreStories: ['Cold white ____ covers my hat!', 'We make a ball of ____!'],
             story: 'Brr! Soft white ____ falls on the treehouse!',
             letter: { mask: 'sn_w', missing: 'o', choices: ['o', 'a', 'u'] }
           },
           {
             id: 'en_02', word: 'train', zh: '火车', emoji: '🚂', group: 'vol1',
             learned: false, themeKey: 'steam-train',
+            moreStories: ['All aboard the red ____!', 'A long ____ runs on tracks!'],
             story: 'Choo-choo! The steam ____ goes fast!',
             letter: { mask: 'tr_in', missing: 'a', choices: ['a', 'e', 'o'] }
           },
           {
             id: 'en_03', word: 'cloud', zh: '云朵', emoji: '☁️', group: 'vol1',
             learned: false, themeKey: 'sky-island',
+            moreStories: ['A gray ____ brings rain!', 'I see a fluffy ____ in the sky!'],
             story: 'Look up! A fluffy white ____ floats high!',
             letter: { mask: '_loud', missing: 'c', choices: ['c', 'b', 'p'] }
           },
           {
             id: 'en_04', word: 'island', zh: '岛屿', emoji: '🏝️', group: 'vol1',
             learned: false, themeKey: 'sky-island',
+            moreStories: ['The boat stops at a tiny ____!', 'Water surrounds the green ____!'],
             story: 'A floating ____ flies above the blue sea!',
             letter: null
           },
           {
             id: 'en_05', word: 'mango', zh: '芒果', emoji: '🥭', group: 'vol1',
             learned: false, themeKey: 'thailand-trip',
+            moreStories: ['Peel the sweet yellow ____!', 'A juicy ____ grows on a tree!'],
             story: 'Yum! Sweet yellow ____ sticky rice!',
             letter: { mask: '_ango', missing: 'm', choices: ['m', 'n', 't'] }
           },
           {
             id: 'en_06', word: 'bridge', zh: '桥', emoji: '🌉', group: 'vol1',
             learned: false, themeKey: 'steam-train',
+            moreStories: ['The ____ goes over the river!', 'We cross the wooden ____ together!'],
             story: 'Walk across the big ____ over the river!',
             letter: null
           },
           {
             id: 'en_07', word: 'knock', zh: '敲门', emoji: '✊', group: 'vol1',
             learned: false, themeKey: 'snowy-treehouse',
+            moreStories: ['Please ____ before you come in!', 'I can ____ on the door!'],
             story: 'Tap, tap! ____ on the wooden door!',
             letter: { mask: 'kn_ck', missing: 'o', choices: ['o', 'i', 'u'] }
           },
           {
             id: 'en_08', word: 'door', zh: '门', emoji: '🚪', group: 'vol1',
             learned: false, themeKey: 'snowy-treehouse',
+            moreStories: ['Turn the key and open the ____!', 'Please close the ____ behind you!'],
             story: 'Open the magic ____ to start our trip!',
             letter: { mask: 'd_or', missing: 'o', choices: ['o', 'a', 'e'] }
           },
@@ -3857,48 +3983,56 @@
           {
             id: 'en_09', word: 'rocket', zh: '火箭', emoji: '🚀', group: 'vol2',
             learned: false, themeKey: 'space-station',
+            moreStories: ['Our ____ flies to the moon!', 'The ____ blasts off into space!'],
             story: '3, 2, 1, blast off! The ____ flies to space!',
             letter: null
           },
           {
             id: 'en_10', word: 'star', zh: '星星', emoji: '⭐', group: 'vol2',
             learned: false, themeKey: 'space-station',
+            moreStories: ['A bright ____ shines at night!', 'I see a twinkling ____!'],
             story: 'Twinkle, twinkle, little ____ in the night sky!',
             letter: { mask: 'st_r', missing: 'a', choices: ['a', 'o', 'u'] }
           },
           {
             id: 'en_11', word: 'shark', zh: '鲨鱼', emoji: '🦈', group: 'vol2',
             learned: false, themeKey: 'deep-sea',
+            moreStories: ['A gray ____ has sharp teeth!', 'Look at that big ____ in the sea!'],
             story: 'Swim fast! A big gray ____ is under the sea!',
             letter: { mask: 'sh_rk', missing: 'a', choices: ['a', 'e', 'i'] }
           },
           {
             id: 'en_12', word: 'dino', zh: '恐龙', emoji: '🦖', group: 'vol2',
             learned: false, themeKey: 'dino-fossil',
+            moreStories: ['The green ____ has a long tail!', 'A baby ____ hatches from the egg!'],
             story: 'Roar! We found a giant ____ bone!',
             letter: { mask: 'd_no', missing: 'i', choices: ['i', 'a', 'u'] }
           },
           {
             id: 'en_13', word: 'robot', zh: '机器人', emoji: '🤖', group: 'vol2',
             learned: false, themeKey: 'robot-workshop',
+            moreStories: ['My toy ____ has metal arms!', 'Beep! The little ____ can dance!'],
             story: 'Beep boop! The friendly ____ helps us build!',
             letter: { mask: '_obot', missing: 'r', choices: ['r', 'l', 'b'] }
           },
           {
             id: 'en_14', word: 'gear', zh: '齿轮', emoji: '⚙️', group: 'vol2',
             learned: false, themeKey: 'robot-workshop',
+            moreStories: ['This ____ has little teeth!', 'Turn the ____ to move the wheels!'],
             story: 'Turn the shiny ____ on the time machine!',
             letter: { mask: '_ear', missing: 'g', choices: ['g', 'p', 'd'] }
           },
           {
             id: 'en_15', word: 'clock', zh: '时钟', emoji: '⏰', group: 'vol2',
             learned: false, themeKey: 'time-machine',
+            moreStories: ['The ____ says it is bedtime!', 'A ____ tells us the time!'],
             story: 'Tick-tock! The ____ spins back in time!',
             letter: { mask: 'cl_ck', missing: 'o', choices: ['o', 'a', 'i'] }
           },
           {
             id: 'en_16', word: 'music', zh: '音乐', emoji: '🎵', group: 'vol2',
             learned: false, themeKey: 'concert-night',
+            moreStories: ['We dance to the ____!', 'Listen to the soft ____!'],
             story: 'Clap your hands and dance to the happy ____!',
             letter: { mask: '_usic', missing: 'm', choices: ['m', 's', 'p'] }
           },
@@ -3907,48 +4041,56 @@
           {
             id: 'en_17', word: 'lava', zh: '岩浆', emoji: '🌋', group: 'vol3',
             learned: false, themeKey: 'volcano-lava',
+            moreStories: ['Red ____ flows down the mountain!', 'The volcano is full of hot ____!'],
             story: 'Watch out! Hot orange ____ comes out of the volcano!',
             letter: { mask: '_ava', missing: 'l', choices: ['l', 't', 'b'] }
           },
           {
             id: 'en_18', word: 'pirate', zh: '海盗', emoji: '🏴‍☠️', group: 'vol3',
             learned: false, themeKey: 'pirate-island',
+            moreStories: ['The ____ has a treasure map!', 'A ____ sails the seven seas!'],
             story: 'Ahoy! The ____ sails a big wooden ship!',
             letter: null
           },
           {
             id: 'en_19', word: 'gold', zh: '黄金', emoji: '🪙', group: 'vol3',
             learned: false, themeKey: 'pirate-island',
+            moreStories: ['I found a shiny piece of ____!', 'The crown is made of ____!'],
             story: 'Hooray! We found shiny ____ in the chest!',
             letter: { mask: 'g_ld', missing: 'o', choices: ['o', 'a', 'e'] }
           },
           {
             id: 'en_20', word: 'penguin', zh: '企鹅', emoji: '🐧', group: 'vol3',
             learned: false, themeKey: 'arctic-polar',
+            moreStories: ['The ____ waddles on the ice!', 'A baby ____ swims in cold water!'],
             story: 'Waddle, waddle! The cute ____ slides on ice!',
             letter: null
           },
           {
             id: 'en_21', word: 'forest', zh: '森林', emoji: '🌲', group: 'vol3',
             learned: false, themeKey: 'treehouse-jungle',
+            moreStories: ['Tall trees fill the ____!', 'We walk through a green ____!'],
             story: 'Tall green trees grow in the quiet ____!',
             letter: null
           },
           {
             id: 'en_22', word: 'cake', zh: '蛋糕', emoji: '🎂', group: 'vol3',
             learned: false, themeKey: 'candy-factory',
+            moreStories: ['Put candles on the birthday ____!', 'Cut a slice of chocolate ____!'],
             story: 'Blow out the candles on the birthday ____!',
             letter: { mask: 'c_ke', missing: 'a', choices: ['a', 'o', 'u'] }
           },
           {
             id: 'en_23', word: 'candy', zh: '糖果', emoji: '🍬', group: 'vol3',
             learned: false, themeKey: 'candy-factory',
+            moreStories: ['Unwrap a piece of ____!', 'This sweet ____ is sticky!'],
             story: 'Sweet colorful ____ pops out of the factory!',
             letter: { mask: '_andy', missing: 'c', choices: ['c', 'm', 'h'] }
           },
           {
             id: 'en_24', word: 'magic', zh: '魔法', emoji: '✨', group: 'vol3',
             learned: false, themeKey: 'candy-factory',
+            moreStories: ['The ____ wand makes stars!', 'The rabbit appears by ____!'],
             story: 'Abracadabra! Wave the sparkling ____ wand!',
             letter: { mask: 'm_gic', missing: 'a', choices: ['a', 'i', 'o'] }
           },
@@ -3957,60 +4099,70 @@
           {
             id: 'en_25', word: 'apple', zh: '苹果', emoji: '🍎', group: 'vol4',
             learned: false, themeKey: 'market-trip',
+            moreStories: ['Take a bite of the red ____!', 'A crunchy ____ grows on the tree!'],
             story: 'Crunch! Put a sweet red ____ in the basket!',
             letter: { mask: '_pple', missing: 'a', choices: ['a', 'o', 'u'] }
           },
           {
             id: 'en_26', word: 'cart', zh: '购物车', emoji: '🛒', group: 'vol4',
             learned: false, themeKey: 'market-trip',
+            moreStories: ['Push the ____ down the aisle!', 'The shopping ____ has wheels!'],
             story: 'Push the shopping ____ around the store!',
             letter: { mask: 'c_rt', missing: 'a', choices: ['a', 'o', 'i'] }
           },
           {
             id: 'en_27', word: 'spoon', zh: '勺子', emoji: '🥄', group: 'vol4',
             learned: false, themeKey: 'kitchen-chef',
+            moreStories: ['Stir the soup with a ____!', 'I eat yogurt with my ____!'],
             story: 'Scoop up warm soup with a silver ____!',
             letter: { mask: 'sp_on', missing: 'o', choices: ['o', 'a', 'e'] }
           },
           {
             id: 'en_28', word: 'cow', zh: '奶牛', emoji: '🐄', group: 'vol4',
             learned: false, themeKey: 'farm-day',
+            moreStories: ['The ____ says moo!', 'A ____ gives us milk!'],
             story: 'Moo, moo! The spotted ____ eats green grass!',
             letter: { mask: 'c_w', missing: 'o', choices: ['o', 'a', 'u'] }
           },
           {
             id: 'en_29', word: 'duck', zh: '鸭子', emoji: '🦆', group: 'vol4',
             learned: false, themeKey: 'farm-day',
+            moreStories: ['The ____ says quack!', 'A yellow ____ swims in the pond!'],
             story: 'Quack, quack! The yellow ____ swims in the pond!',
             letter: { mask: 'd_ck', missing: 'u', choices: ['u', 'a', 'o'] }
           },
           {
             id: 'en_30', word: 'fire', zh: '火', emoji: '🔥', group: 'vol4',
             learned: false, themeKey: 'fire-truck',
+            moreStories: ['The ____ keeps us warm!', 'Look at the orange ____ burning!'],
             story: 'Spray water to put out the hot ____!',
             letter: { mask: 'f_re', missing: 'i', choices: ['i', 'a', 'o'] }
           },
           {
             id: 'en_31', word: 'truck', zh: '卡车', emoji: '🚒', group: 'vol4',
             learned: false, themeKey: 'fire-truck',
+            moreStories: ['The big ____ carries heavy rocks!', 'A red ____ has six wheels!'],
             story: 'Wee-woo! The big red rescue ____ races fast!',
             letter: { mask: 'tr_ck', missing: 'u', choices: ['u', 'a', 'e'] }
           },
           {
             id: 'en_32', word: 'rain', zh: '雨', emoji: '🌧️', group: 'vol4',
             learned: false, themeKey: 'rainy-day',
+            moreStories: ['I hear the ____ on my roof!', 'Open your umbrella in the ____!'],
             story: 'Drip-drop! Open your umbrella in the ____!',
             letter: { mask: 'r_in', missing: 'a', choices: ['a', 'o', 'e'] }
           },
           {
             id: 'en_33', word: 'boot', zh: '雨靴', emoji: '🥾', group: 'vol4',
             learned: false, themeKey: 'rainy-day',
+            moreStories: ['Put one ____ on each foot!', 'My rubber ____ keeps me dry!'],
             story: 'Put on your yellow ____ before going outside!',
             letter: { mask: 'b_ot', missing: 'o', choices: ['o', 'a', 'i'] }
           },
           {
             id: 'en_34', word: 'splash', zh: '溅水花', emoji: '💦', group: 'vol4',
             learned: false, themeKey: 'rainy-day',
+            moreStories: ['The stone makes a loud ____!', 'Jump in the water with a ____!'],
             story: 'Jump in the puddle and make a big ____!',
             letter: null
           }
@@ -4033,6 +4185,8 @@
       resetEpoch: CLEAR_TEST_EPOCH,
       stars: 0,
       stamps: stampState(),
+      voyage: voyageState(),
+      recentDraws: [],
       coins: 0,
       mistakes: {},
       weakItems: {},          // 跨天薄弱池：{ [itemId]: { count, wrongDates, lastWrongDay, cleanStreak } }
@@ -4124,6 +4278,8 @@
         return {
           resetEpoch: CLEAR_TEST_EPOCH,
           stamps: stampState(parsed.stamps),
+          voyage: voyageState(parsed.voyage),
+          recentDraws: recentDraws(parsed.recentDraws),
           stars: typeof parsed.stars === 'number' && parsed.stars >= 0 ? Math.floor(parsed.stars) : 0,
           coins: typeof parsed.coins === 'number' && parsed.coins >= 0 ? Math.floor(parsed.coins) : 0,
           // Preserve old saves without displaying or adding any redemption history.
@@ -4177,15 +4333,11 @@
       resetLanguageRounds();
       family.reset();
       session.buildId=pickNextBuildId();
-      session.battle.monsterId=pickNextMonsterId();
+      resetBattleWithNewMonster();
       session.mine.gemId=pickNextGemId();
       /* Keep current active game tab & language smoothly synced on switch */
       session.roundIndex = 0;
       session.lives = getMaxMistakes();
-      session.battle.monsterHp = BATTLE_CONFIG.monsterMaxHp;
-      session.battle.heroHp = BATTLE_CONFIG.heroMaxHp;
-      session.battle.combo = 0;
-      session.battle.qCount = 0;
       session.race.heroPos = 0;
       session.race.rivalPos = 0;
       session.race.streak = 0;
@@ -4259,9 +4411,9 @@
         monsterId: 'creeper__mc',
         monsterHp: BATTLE_CONFIG.monsterMaxHp,
         heroHp: BATTLE_CONFIG.heroMaxHp,
-        combo: 0,               // 0..2 charge; 3rd hit triggers random Ult (-3) & resets combo to 0
+        combo: 0,               // 0..2 charge; learn on hit 3, cast again on hit 6
         qCount: 0,
-        lastUltId: null
+        stage: 0, skill: null, storm: false, transform: false
       },
       race: {
         carId: 'f1-red',        // active driving car (equipped if chosen, else random)
@@ -5615,10 +5767,12 @@
           })
           .sort((a, b) => (store.weakItems[b.id].count || 0) - (store.weakItems[a.id].count || 0));
         if (dueWeak.length) {
+          session.reviewId = dueWeak[0].id;
           session.usedIds.add(dueWeak[0].id);
           return dueWeak[0];
         }
       }
+      candidates = rotateTargets(candidates);
       /* Prioritize recently missed items softly (weight 1 + mistakeCount * 2.5) */
       const weights = candidates.map(item => 1 + (store.mistakes[item.id] || 0) * 2.5);
       const total = weights.reduce((s, w) => s + w, 0);
@@ -5648,6 +5802,8 @@
         if (!Array.isArray(cur.wrongDates)) cur.wrongDates = [];
         cur.wrongDates.push(today);
         if (cur.wrongDates.length > 20) cur.wrongDates = cur.wrongDates.slice(-20);
+        if (isBattleGame()) cur.opponent = opponentId();
+        cur.context = questionContext(session.currentQ);
         store.weakItems[itemId] = cur;
       }
       saveStore();
@@ -5744,7 +5900,7 @@
       if (subMode === 'listen') {
         /* 2×2 听音拍：支持单字模式 / 词语迁移 */
         if (store.prefs.zhWordMode) {
-          const targetWord = target.words[Math.floor(Math.random() * target.words.length)];
+          const targetWord = freshContext(target.id, target.words, w => w.text);
           const otherItems = shuffle(allChars.filter(c => c.char !== target.char));
           const choices = [{
             text: targetWord.text,
@@ -5754,7 +5910,7 @@
           }];
           const seenTexts = new Set([targetWord.text]);
           for (const item of otherItems) {
-            const candidate = item.words.find(w => !seenTexts.has(w.text) && !w.text.includes(target.char))
+            const candidate = shuffle(item.words).find(w => !seenTexts.has(w.text) && !w.text.includes(target.char))
               || item.words.find(w => !seenTexts.has(w.text));
             if (candidate) {
               seenTexts.add(candidate.text);
@@ -5806,7 +5962,8 @@
         const allP3 = Array.isArray(GAME_DATA.zh.phrases3) ? GAME_DATA.zh.phrases3 : [];
         let pPool = allP3.filter(p => activeIds.has(p.id));
         if (!pPool.length) pPool = allP3;
-        const pItem = pickWeightedItem(pPool) || allP3[0];
+        const targetId = pickWeightedItem([...new Map(pPool.map(p => [p.id,p])).values()]).id;
+        const pItem = freshContext(targetId, pPool.filter(p => p.id === targetId), p => p.parts.join(''));
         const choices = shuffle(pItem.choices).map(ch => ({
           char: ch,
           isAnswer: ch === pItem.answer
@@ -5830,7 +5987,7 @@
       }
 
       /* subMode === 'build': 拼词语（跨语境填空；进阶模式混入 1 个形近易混字） */
-      const puzzle = target.fill[Math.floor(Math.random() * target.fill.length)];
+      const puzzle = freshContext(target.id, target.fill, fillText);
       const hard = isHardMode();
       const confusableOne = hard && Array.isArray(target.confusables)
         ? shuffle(target.confusables.filter(ch => ch && ch !== puzzle.answer)).slice(0, 1)
@@ -5867,7 +6024,7 @@
       /* 胶水词 · 其他出现在同一句里的小词也能听见，不能用作干扰项。 */
       if (subMode === 'glue') {
         const target = pickWeightedItem(GAME_DATA.en.glueWords);
-        const sentence = shuffle(target.sentences)[0];
+        const sentence = freshContext(target.id, target.sentences);
         const heard = new Set(sentence.toLowerCase().match(/[a-z]+/g));
         const pool = GAME_DATA.en.glueWords.filter(item => !heard.has(item.word.toLowerCase()));
         const others = preferredOthers(pool, pool, target, 2);
@@ -5907,15 +6064,16 @@
           ...w,
           isAnswer: w.id === target.id
         }));
-        const spokenSentence = target.story.replace('____', ', hmm? ');
-        const fullSentence = target.story.replace('____', target.word);
+        const story = freshContext(target.id, [target.story, ...(target.moreStories || [])]);
+        const spokenSentence = story.replace('____', ', hmm? ');
+        const fullSentence = story.replace('____', target.word);
         return {
           lang: 'en',
           kind: 'en_story',
           itemId: target.id,
           emoji: target.emoji,
           zh: target.zh,
-          storyTemplate: target.story,
+          storyTemplate: story,
           answerWord: target.word,
           fullSentence,
           solved: false,
@@ -6004,6 +6162,14 @@
     }
 
     function speakQuestion(q) {
+      if (q.intro && !store.prefs.muted) {
+        const intro = q.intro;
+        delete q.intro;
+        cue(intro, () => {
+          if (session.currentQ === q && session.started && !session.locked) speakQuestion(q);
+        });
+        return;
+      }
       if (q.kind === 'en_glue' && !store.prefs.muted && !challenge().glueIntro) {
         challenge().glueIntro = true;
         cue('glueGuide', () => {
@@ -6013,6 +6179,22 @@
       } else {
         SpeechFX.speak(q.speakText, q.lang);
       }
+    }
+
+    /* Vol.9 · 隐藏的首屏预排不占用本局名额或跨天记录。 */
+    function drawQuestion(lang, mode) {
+      if (session.started) refreshDeck();
+      session.drawMode = lang + ':' + (lang === 'zh' && mode === 'listen' && store.prefs.zhWordMode ? 'words' : mode);
+      session.reviewId = null;
+      const usedBefore = session.usedIds;
+      if (!session.started) session.usedIds = new Set();
+      const q=mode==='order'||mode==='pair'?bonusQuestion(mode):
+        lang==='zh'?generateZhQuestion(mode):generateEnQuestion(mode);
+      if (session.started) {
+        rememberDraw(q);
+        if (isBattleGame()) prepareDuel(q);
+      } else session.usedIds = usedBefore;
+      return q;
     }
 
     function nextQuestion(autoSpeak = true) {
@@ -6026,8 +6208,7 @@
       const format=store.prefs[lang+'Mode'];
       const mode = format !== 'mix' ? format :
         lang === 'en' ? englishMixMode(stepNum) : Object.keys(formats[lang]).slice(1)[stepNum % 6];
-      session.currentQ=mode==='order'||mode==='pair'?bonusQuestion(mode):
-        lang==='zh'?generateZhQuestion(mode):generateEnQuestion(mode);
+      session.currentQ = drawQuestion(lang, mode);
       showChallenge();
 
       renderProgressAndTower();
@@ -6226,12 +6407,6 @@
 
     function renderBattleArena() {
       const b = session.battle;
-      const monster = getMonsterById(b.monsterId);
-
-      document.getElementById('battleMonsterName').textContent = monster.zhName;
-      const stEl = document.getElementById('battleMonsterStyle');
-      stEl.textContent = getStyleLabel(monster.style);
-      stEl.className = `style-tag ${monster.style}`;
       document.getElementById('monsterHpText').textContent = `${b.monsterHp}/${BATTLE_CONFIG.monsterMaxHp}`;
 
       const hpTrack = document.getElementById('monsterHpTrack');
@@ -6252,7 +6427,8 @@
       }
       const monBox = document.getElementById('monsterSvgWrap');
       if (b.monsterHp > 0) monBox.classList.remove('ko-poof');
-      monBox.innerHTML = renderMonsterSvg(monster.id, true);
+      if (!b.storm) monBox.innerHTML = renderMonsterSvg(b.monsterId, true);
+      paintDuel(b);
 
       /* Pure-Visual 3-Crystal Energy Charge Meter (Zero text!) */
       const p1 = document.getElementById('comboPip1');
@@ -6299,15 +6475,6 @@
         out += `<rect class="fx-spark" x="${cx - sz / 2}" y="${cy - sz / 2}" width="${sz}" height="${sz}" rx="1.5" fill="${c}" style="--tx:${tx}px;--ty:${ty}px;"/>`;
       }
       return out;
-    }
-
-    const BATTLE_ULT_POOL = ['beam', 'meteor', 'thunder', 'dragon', 'tornado', 'hammer'];
-
-    function pickRandomUltType() {
-      const candidates = BATTLE_ULT_POOL.filter(id => id !== session.battle.lastUltId);
-      const chosen = candidates[Math.floor(Math.random() * candidates.length)] || 'beam';
-      session.battle.lastUltId = chosen;
-      return chosen;
     }
 
     function buildUltSvgMarkup(ultType) {
@@ -6410,6 +6577,7 @@
       const monEl = document.getElementById('monsterSvgWrap');
       const layer = document.getElementById('battleFxLayer');
       const arenaEl = document.getElementById('battleArenaCard');
+      layer.classList.remove('frozen');
 
       [heroEl, monEl, arenaEl].forEach(el => {
         if (!el) return;
@@ -7111,9 +7279,8 @@
         SpeechFX.speak(session.currentQ.speakText,session.currentQ.lang);
         return;
       }
-      /* --- Monster Battle Mode: Monster counterattacks (-1 HP) & resets combo --- */
+      /* --- Monster Battle Mode: Monster counterattacks (-1 HP) --- */
       if (isBattleGame()) {
-        session.battle.combo = 0;
         session.battle.heroHp = Math.max(0, session.battle.heroHp - 1);
         renderBattleArena();
         SoundFX.monsterHit();
@@ -7173,7 +7340,7 @@
 
       if (isBattleGame()) {
         const dealt = BATTLE_CONFIG.monsterMaxHp - session.battle.monsterHp;
-        const m = getMonsterById(session.battle.monsterId);
+        const m = opponent();
         document.getElementById('failTitle').textContent = '哎呀，勇者能量用完啦！';
         document.getElementById('failSub').textContent = dealt > 0
           ? `刚才已经打掉了${m.zhName} ${dealt} 滴血，真勇敢！休息一下深呼吸，我们满血重新挑战它吧！`
@@ -7221,6 +7388,8 @@
       delete session.budgets[getGameType()];
       if(isRescue())session.rescue={step:0,buddy:null,route:null};
       if (isBattleGame()) {
+        session.battle.skill = null;
+        session.battle.transform = false;
         session.battle.monsterHp = BATTLE_CONFIG.monsterMaxHp;
         session.battle.heroHp = BATTLE_CONFIG.heroMaxHp;
         session.battle.combo = 0;
@@ -7268,50 +7437,13 @@
       }
 
       if(isRescue()){advanceRescue(sourceEl,celebrationSpeech);return;}
-      /* --- Monster Battle Mode: 1 -> 2 -> 3 (Ult & Reset) Attack Loop --- */
       if (isBattleGame()) {
-        const b = session.battle;
-        const hitTier = b.combo + 1; // 1 = 普攻(-1), 2 = 小招(-2), 3 = 大招(-3)
-        const dmg = b.qCount===5 ? b.monsterHp : hitTier;
-        b.monsterHp = Math.max(0, b.monsterHp - dmg);
-        b.combo = hitTier >= 3 ? 0 : hitTier;
-        b.qCount += 1;
-
-        const isVictory = b.qCount>=6;
-        let rewardStars = 0;
-        if (isVictory) {
-          const flawless = b.heroHp >= BATTLE_CONFIG.heroMaxHp;
-          rewardStars = BATTLE_CONFIG.winStars + (flawless ? BATTLE_CONFIG.flawlessBonus : 0);
-          stampWin();
-          store.stars += rewardStars;
-          saveStore();
-          animateStarToChest(sourceEl);
-        }
-
-        if (hitTier === 1) {
-          SoundFX.atkNormal();
-          triggerBattleFx('atk1', isVictory);
-        } else if (hitTier === 2) {
-          SoundFX.atkSkill();
-          triggerBattleFx('atk2', isVictory);
-        } else {
-          const ultType = HEROES[heroIndex()].effect;
-          SoundFX.atkUlt(ultType);
-          triggerBattleFx('atk3', isVictory, ultType);
-          Confetti.launch(false, 48);
-        }
-
-        renderShellChrome();
-        renderBattleArena();
-
-        const delayMs = isVictory ? (hitTier === 3 ? 1400 : 1120) : (hitTier === 3 ? 1320 : (hitTier === 2 ? 980 : 820));
-        afterAnswer(celebrationSpeech, Math.max(1300,delayMs), () => {
-          if (isVictory) {
-            openBattleWinModal(rewardStars);
-          } else {
-            nextQuestion(true);
-          }
-        });
+        const hit = session.battle.qCount + 1;
+        if (hit === 3 || hit === 6) {
+          afterAnswer(celebrationSpeech, 300, () => {
+            offerSkill(hit, skill => resolveBattleAttack(sourceEl, null, skill));
+          });
+        } else resolveBattleAttack(sourceEl, celebrationSpeech);
         return;
       }
 
@@ -7655,28 +7787,28 @@
 
     function openBattleWinModal(rewardStars) {
       const b = session.battle;
-      const monster = getMonsterById(b.monsterId);
+      const monster = opponent();
       const flawless = b.heroHp >= BATTLE_CONFIG.heroMaxHp;
 
-      if (!store.defeatedMonsters.includes(monster.id)) {
+      if (!b.storm && !store.defeatedMonsters.includes(monster.id)) {
         store.defeatedMonsters.push(monster.id);
         if (!store.defeatedDates || typeof store.defeatedDates !== 'object') store.defeatedDates = {};
         store.defeatedDates[monster.id] = formatTimestamp(new Date()).slice(0, 5);
         saveStore();
       }
-      const styleLabel = getStyleLabel(monster.style);
+      const styleLabel = b.storm ? "星空守卫" : getStyleLabel(monster.style);
 
-      document.getElementById('celebrateBuildBox').innerHTML = renderMonsterSvg(monster.id, true);
+      document.getElementById('celebrateBuildBox').innerHTML = b.storm ? tempestArt(true) : renderMonsterSvg(monster.id, true);
       document.getElementById('celebrateStarsRow').textContent = flawless
         ? `🏆 ★ × ${rewardStars} 🏆`
         : `⚔️ ★ × ${rewardStars} ⚔️`;
 
-      document.getElementById('celebrateTitle').textContent = `打败了 ${monster.zhName}（${styleLabel}）！`;
+      document.getElementById('celebrateTitle').textContent = b.storm ? "打败了凋零风暴王！" : `打败了 ${monster.zhName}（${styleLabel}）！`;
       const bonusNote = flawless ? `满血无伤额外 +${BATTLE_CONFIG.flawlessBonus} ★，` : '';
       document.getElementById('celebrateSub').textContent = `${bonusNote}赢得 ${rewardStars} 颗星星！`;
       document.getElementById('btnCelebrateChest').textContent = '🎁 打开宝箱';
       document.getElementById('btnNextRound').textContent = '打下一只怪兽 ▶';
-      document.getElementById('btnCelebrateMuseum').textContent = `👾 去怪兽墙看看战利品（${store.defeatedMonsters.length}/${VOXEL_MONSTERS.length}）`;
+      document.getElementById('btnCelebrateMuseum').textContent = b.storm ? "回基地看风暴王" : `👾 去怪兽墙看看战利品（${store.defeatedMonsters.length}/${VOXEL_MONSTERS.length}）`;
 
       SoundFX.fanfare();
       Confetti.launch(false, 130);
@@ -7749,6 +7881,7 @@
     }
 
     function resetBattleWithNewMonster() {
+      Object.assign(session.battle,{stage:0,skill:null,storm:false,transform:false});
       session.battle.monsterId = pickNextMonsterId(session.battle.monsterId);
       session.battle.monsterHp = BATTLE_CONFIG.monsterMaxHp;
       session.battle.heroHp = BATTLE_CONFIG.heroMaxHp;
@@ -7849,6 +7982,8 @@
         </div>
       `;
 
+      const testQuest = isTestProfile()
+        ? '<button id="tryFinal" class="seg-opt" type="button">试玩第 25 关 · 凋零风暴王 ›</button>' : '';
       const clearDataRow = `
         <div class="setting-row">
           <div class="setting-info">
@@ -7923,7 +8058,7 @@
         `;
 
       if (lang === 'zh') {
-        body.innerHTML = profileRow + qModeRow + difficultyRow + `
+        body.innerHTML = profileRow + testQuest + qModeRow + difficultyRow + `
           <div class="setting-row">
             <div class="setting-info">
               <div class="setting-label">红字提示 / 纯黑挑战</div>
@@ -7954,7 +8089,7 @@
           </div>
         ` + clearDataRow;
       } else {
-        body.innerHTML = profileRow + qModeRow + difficultyRow + `
+        body.innerHTML = profileRow + testQuest + qModeRow + difficultyRow + `
           <div class="setting-row">
             <div class="setting-info">
               <div class="setting-label">中文释义开关</div>
@@ -8256,7 +8391,7 @@
        14. OPTIONAL ASYNC EXTERNAL flashcards.json & notion-learned.json LOADER
        -------------------------------------------------------------------------
        支持两种免改 HTML 的自动更新方式（并自动写入 localStorage 供离线回退）：
-       1) 同目录放完整 flashcards.json -> 整体替换词库（适合扩充 #20+ 汉字 / #22+ 英文）
+       1) 同目录放完整 flashcards.json -> 整体替换词库（适合扩充 #20+ 汉字 / #35+ 英文）
        2) 同目录放轻量 notion-learned.json（由 GitHub Actions 定时从 Notion 导出）：
           {
             "updatedAt": "2026-12-27 20:00",
@@ -8432,6 +8567,11 @@
           switchProfile(profileBtn.getAttribute('data-profile'));
           return;
         }
+        if (isTestProfile() && e.target.closest('#tryFinal')) {
+          hidePanel('settingsOverlay');
+          openVoyage(false, FINAL_GATE);
+          return;
+        }
         const resetBtn = e.target.closest('#btnResetAllData');
         if (resetBtn) {
           SoundFX.click();
@@ -8504,6 +8644,7 @@
         openMuseumModal(null, 'builds');
       });
       document.getElementById('monsterSvgWrap').addEventListener('click', () => {
+        if(session.battle.storm){openVoyage(false,FINAL_GATE);return}
         SoundFX.click();
         openMuseumModal(null, 'monsters');
       });
@@ -8531,6 +8672,7 @@
         SoundFX.click();
         const g = getGameType();
         const wing = g === 'battle' ? 'monsters' : (g === 'race' ? 'cars' : (g === 'mine' ? 'gems' : 'builds'));
+        if (isBattleGame() && session.battle.storm) {baseTab='monsters';openVoyage(true);return;}
         const focusId = g === 'rescue' ? null : g === 'battle' ? session.battle.monsterId
           : (g === 'race' ? (session.race.rewardCarId || session.race.carId)
           : (g === 'mine' ? session.mine.gemId : session.buildId));

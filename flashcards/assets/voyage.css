@@ -1,0 +1,161 @@
+/* Vol.9 · 岛屿地图和基地 */
+.world-land{display:block;background-image:var(--worlds);background-repeat:no-repeat;background-size:202% 304%}
+.w0{background-position:0 0}.w1{background-position:100% 0}.w2{background-position:0 50%}
+.w3{background-position:100% 50%}.w4{background-position:0 100%}.w5{background-position:100% 100%}
+.voyage-strip{position:absolute;left:3%;right:3%;bottom:6%;display:flex;gap:3%;justify-content:center}
+.voyage-strip button,#testFinal{background:linear-gradient(#fffdf3,#fff2c5);color:#673f16;border:2px solid #fff;box-shadow:0 4px #cc7c28,0 7px 16px #04363b45;min-height:43px;border-radius:17px;padding:5px 9px;font-weight:900;display:flex;align-items:center;justify-content:center;gap:5px;font-size:clamp(13px,3.7vw,18px)}
+.voyage-strip button{flex:1;max-width:210px}
+.voyage-strip .world-land,.voyage-strip .tile-img{width:clamp(28px,7vw,38px);aspect-ratio:1;border-radius:10px}
+.voyage-strip em{font-style:normal;border-radius:10px;background:#248046;color:#fff;padding:2px 6px;font-size:12px}
+#testFinal{background:#6745c7;box-shadow:0 4px #442289;color:white;border:0;font-size:14px;margin-top:-5px}
+#voyageOverlay,#skillOverlay{z-index:142;padding:max(10px,var(--sat)) max(10px,var(--sar)) max(13px,var(--sab)) max(10px,var(--sal));background:radial-gradient(ellipse at 40% 10%,#3a8cccdb,#092d62f5);overflow:auto}
+#voyageSheet,.skill-sheet{width:min(100%,520px);margin:auto;background:#fffcf1;border:4px solid white;border-radius:27px;padding:clamp(8px,2.5vmin,15px);box-shadow:0 6px #569cce,0 12px 28px #031a4f59;color:#193454}
+#voyageSheet header{display:flex;gap:6px;margin-bottom:12px;align-items:center}
+#voyageSheet button,.move{font-weight:900;transition:transform .12s}
+#voyageSheet button:active,.move:active,.voyage-strip button:active{transform:scale(.96)}
+#voyageSheet header button,.quest-tabs button,#btnRecruit{flex:1;border-radius:13px;background:white;border:2px solid #d8e4ef;box-shadow:0 3px #c5d4e6;min-height:42px;font-size:clamp(14px,3.8vw,18px)}
+#voyageSheet header button:last-child{flex:0 0 42px;margin-left:auto;font-size:19px}
+#voyageSheet header [aria-pressed=true],.quest-tabs [aria-pressed=true]{background:#2478ee;color:white;box-shadow:0 3px #154ba5;border-color:#1f68d5}
+.voyage-body{display:grid;gap:12px;align-items:center;grid-template-columns:100%}
+.voyage-scene{position:relative;isolation:isolate;overflow:hidden;border-radius:18px;aspect-ratio:1.35;box-shadow:inset 0 0 0 2px #0d25562e;background:#1b6588;container-type:inline-size}
+.voyage-scene>.world-land,.voyage-scene>svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.voyage-scene>svg{fill:none;stroke:#835024;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.voyage-scene polyline+polyline{stroke:#fff1a6;stroke-width:2.6;stroke-dasharray:.7 3.6}
+.voyage-scene strong,.boss-caption{position:absolute;color:white;padding:6px 12px;font-weight:900;text-shadow:0 2px 3px #09204880;pointer-events:none}
+.voyage-scene strong{font-size:clamp(16px,5.5cqw,24px);left:0;top:0;background:linear-gradient(112deg,#072552e6,#003e71ae);border-radius:0 0 18px}
+.boss-caption{right:0;bottom:0;font-size:clamp(12px,4cqw,17px);background:#142e60dc;border-radius:15px 0 0;color:#ffefa1}
+.map-boss,.traveler,.base-hero,.base-piece{position:absolute;display:block;filter:drop-shadow(0 4px 3px #16315d60)}
+.map-boss{right:1%;bottom:47%;width:23%;pointer-events:none;animation:moor 2.6s ease-in-out infinite}
+.map-boss.awaken{width:26%;bottom:60%;filter:drop-shadow(0 0 6px #fff3a5) drop-shadow(0 4px 5px #1b084a)}
+.storm-art{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;display:block;pointer-events:none}
+.gate{position:absolute;display:grid;place-items:center;translate:-50% -50%;height:auto;width:clamp(35px,11.8cqw,57px);aspect-ratio:1;border-radius:50%;font-size:clamp(15px,5.1cqw,23px);border:3px solid #fffdf3;box-shadow:0 4px #834308,0 7px 10px #1b344394;background:linear-gradient(#ffed86,#ff9f18);color:#64390b}
+.gate.done{background:#1ca55f;color:#fff;box-shadow:0 4px #19633a}
+.gate.done:before{content:"★";position:absolute;top:-40%;right:-33%;color:#ffe449;text-shadow:0 1px 2px #655015}
+.gate[aria-pressed=true]:enabled{outline:3px solid #ffdc3d;outline-offset:3px}
+.gate:disabled{background:#4172a1;color:#deefff;border-color:#a6c2e3;box-shadow:0 4px #193a63;opacity:1}
+.traveler{bottom:114%;width:158%;animation:moor 1.65s ease-in-out infinite;pointer-events:none}
+@keyframes moor{50%{transform:translateY(-6%) rotate(4deg)}}
+.voyage-controls{display:grid;gap:clamp(9px,1.8dvh,16px);align-content:center;text-align:center;min-width:0;grid-template-columns:100%}
+.quest-tabs,.quest-actions,.quest-count{display:flex;gap:6px;align-items:center}
+.quest-tabs button{font-size:clamp(12px,3.4vw,16px);padding:3px 0;min-width:0;font-weight:900}
+.quest-tabs .world-land{width:90%;margin:0 auto 4px;aspect-ratio:1.45;border-radius:8px}
+.quest-count{justify-content:space-between;font-size:clamp(11px,3.5vw,15px);font-weight:800}
+.quest-count b{color:#88450d;border-radius:10px;background:#ffedb2;white-space:nowrap;padding:6px 8px}
+.quest-actions button{flex:1;background:linear-gradient(#50c571,#139b54);border:2px solid #0e8445;color:white;text-shadow:0 2px #0939523b;min-height:55px;border-radius:17px;box-shadow:0 4px #0b703f,inset 0 2px #fff6;font-size:clamp(18px,5vw,24px);line-height:1.2}
+.quest-actions button+button,.quest-actions .to-today{background:linear-gradient(#55b2ff,#286dea);box-shadow:0 4px #2249af,inset 0 2px #fff6;border-color:#1765d1}
+.quest-actions small{display:block;font-size:12px}
+.voyage-controls>small{color:#45617c;font-size:12px;font-weight:700}
+.base-hero{left:29%;bottom:10%;width:24%;animation:moor 2.2s ease-in-out infinite}
+.base-piece.builds{width:35%;bottom:32%;right:7%;z-index:-1}
+.base-piece.cars{bottom:1%;right:1%;width:32%}
+.base-piece.pets{bottom:8%;left:7%;width:21%}
+.base-piece.monsters{left:50%;bottom:13%;width:19%;animation:moor 2.3s ease-in-out infinite}
+.base-piece.gems{bottom:43%;left:37%;width:14%;animation:moor 1.7s ease-in-out infinite;filter:drop-shadow(0 0 7px #fff)}
+.shelf{display:flex;overflow-x:auto;gap:7px;padding:4px 3px 8px;align-items:stretch;min-height:109px;scroll-snap-type:x proximity}
+.shelf button{flex:0 0 90px;padding:6px;background:white;border-radius:15px;border:2px solid #d3e1ed;box-shadow:0 3px #c5d4e6;scroll-snap-align:start;font-size:13px}
+.shelf .tile-img,.shelf img{width:66px;height:66px;margin:auto}
+.shelf small{display:block;font-size:12px;line-height:1.35}
+.shelf button[aria-pressed=true]{background:#ffefac;border-color:#f7bc38;box-shadow:0 3px #e19a0c}
+.shelf p{margin:auto;background:#f2ead7;font-size:15px;border-radius:16px;padding:18px;font-weight:800}
+@media(min-width:600px) and (min-aspect-ratio:11/10){
+ #voyageSheet{width:min(100%,1020px)}
+ #voyageSheet header button{flex:0 0 24%}
+ .voyage-body{grid-template-columns:1.25fr 1fr;gap:15px}
+ .voyage-scene{aspect-ratio:1.32}
+ .quest-tabs button{font-size:14px}
+ .quest-count{font-size:clamp(11px,1.65vw,16px)}
+ .voyage-strip button{font-size:clamp(13px,2vw,19px)}
+ #testFinal{margin:-6px 0}
+}
+@media(max-height:590px){
+ .voyage-controls{gap:9px}
+ .depart{gap:11px;padding-top:11px;padding-bottom:12px}
+ #voyageSheet header{margin-bottom:9px}
+ .voyage-controls>small{font-size:11px}
+}
+@media(max-width:359px){
+ .quest-count{font-size:11px}.quest-count b{padding:5px}
+ .voyage-strip button{padding-inline:3px;font-size:12px}
+ .voyage-strip .tile-img,.voyage-strip .world-land{width:24px}
+}
+
+/* Vol.9 · 出战、伙伴和绝招 */
+#skillOverlay{background:radial-gradient(ellipse,#17114580,#110537c9);backdrop-filter:blur(2px)}
+.skill-sheet{text-align:center;background:radial-gradient(ellipse at 50% 100%,#364fba,#1c1b62);border-color:#9dd8ff;color:white;padding:22px 12px;box-shadow:0 7px #2a2b82,0 0 40px #53ebff88}
+#skillHint{font-size:15px;font-weight:800;color:#d0f5ff}
+#skillTitle{font-size:clamp(20px,5.6vw,30px);color:#fff5b4;margin:5px 0 18px;text-shadow:0 3px #68235c}
+#skillList,.prize-row{display:flex;justify-content:center;gap:9px}
+.move.fire{--bright:#ffb231;--dark:#df2c0e;--light:#fff2a6}
+.move.frost{--bright:#4be1fc;--dark:#005ada;--light:#fff}
+.move.spark{--bright:#dc9fff;--dark:#7321d9;--light:#fff586}
+#skillList button,#knownSkill.move{background:linear-gradient(var(--bright),var(--dark));border:2px solid var(--light);display:grid;justify-items:center;align-content:center;border-radius:18px;box-shadow:0 5px var(--dark),inset 0 3px #fff7;color:white}
+#skillList button{padding:12px 2px;min-width:0;flex:1;font-size:clamp(13px,3.8vw,21px);text-shadow:0 2px #17234866}
+#skillList button:only-child{flex:0 0 65%;font-size:22px}
+#skillList span{width:min(100%,80px);padding:5px;animation:moor 1.85s ease-in-out infinite}
+.move svg{max-width:100%;fill:var(--light);filter:drop-shadow(0 3px 2px var(--dark))}
+#knownSkill:empty{display:none}
+#knownSkill.move{width:clamp(22px,3.8dvh,42px);box-shadow:0 2px var(--dark);padding:2px;aspect-ratio:1;border-radius:10px}
+#battleSky{position:absolute;z-index:-1;inset:0;border-radius:inherit;box-shadow:inset 0 -15px 25px #1b11496b}
+.battle-stage .fighter-wrap{z-index:1}
+.battle-stage .battle-center-hud{z-index:2}
+.battle-stage .crystal-meter{background:#072857a6;border-radius:24px;padding:5px 8px}
+.battle-stage .monster-svg-box,.battle-stage .hero-svg-box{position:relative}
+#battleArenaCard .voyage-tag{background:#ede5ff;color:#5826a4;border:1px solid #d0c0fd;font-size:11px;white-space:nowrap}
+#btnBuddy,#btnRecruit{background:#e6f9ea;color:#145831;border-color:#98d7a8}
+#btnBuddy{min-width:54px;white-space:nowrap}
+#btnBuddy .tile-img,#btnBuddy .storm-art{height:19px;width:19px;display:inline-block;vertical-align:middle}
+#btnRecruit{flex:none;min-height:30px;padding:3px 11px;box-shadow:0 2px #78bd8d;font-size:13px}
+#questMsg{font-size:13px;color:#405797;font-weight:900}
+#battleBuddy,#battleGuest{position:absolute;bottom:4%;width:clamp(27px,6dvh,72px);height:auto;z-index:3;pointer-events:none;filter:drop-shadow(0 2px 1px #35154e66);animation:moor 1.5s ease-in-out infinite}
+#battleBuddy{left:27%}#battleGuest{right:27%}
+#battleFxLayer>svg{position:absolute;inset:0}
+.burst,.assist-star{position:absolute;top:20%;left:19%;animation:cast .95s ease-in-out both;line-height:1}
+.burst{height:65%;aspect-ratio:1;filter:drop-shadow(0 0 12px var(--bright))}
+.burst.frost{background:radial-gradient(ellipse,#e6fcff99,transparent 70%)}
+.assist-star{color:#ffea60;filter:drop-shadow(0 0 2px #ed5a13);font-size:36px;top:40%;animation-duration:.72s}
+@keyframes cast{0%{transform:scale(.15) rotate(-20deg)}55%{left:70%;transform:scale(.8) rotate(8deg)}100%{left:70%;transform:scale(2);opacity:0}}
+.cyclone{display:grid;position:relative;place-items:center;width:126%;flex-shrink:0;aspect-ratio:1;animation:moor 2s ease-in-out infinite;isolation:isolate}
+.cyclone.charged{width:135%;filter:drop-shadow(0 0 5px #fa98ff)}
+.cyclone i{position:absolute;width:114%;height:32%;top:49%;border-radius:50%;border-top:3px solid #bb7dff;box-shadow:0 -2px 6px #efd3ff;transform:rotate(-14deg);z-index:-1}
+.cyclone i+i{transform:rotate(12deg);top:55%}
+.cyclone i:after{content:"";position:absolute;left:0%;width:7%;aspect-ratio:1;background:#6b428a;border-radius:25%;border:1px solid #ead3ff;animation:orbit 2.4s linear infinite}
+.cyclone i+i:after{animation-delay:-1.3s}
+.cyclone.charged b{position:absolute;inset:6% -9%;background:white;clip-path:polygon(20% 0,8% 38%,17% 35%,0 86%,10% 44%,2% 49%,18% 0,90% 0,79% 35%,88% 31%,80% 70%,97% 22%,85% 26%,94% 0);animation:arc-glow 2s infinite}
+@keyframes orbit{0%{top:18%;left:0}25%{top:-19%;left:48%}50%{top:25%;left:96%}75%{top:87%;left:48%}100%{top:18%;left:0;transform:rotate(310deg)}}
+@keyframes arc-glow{0%,71%,100%{opacity:.05}80%,87%{opacity:.95}}
+#monsterSvgWrap .figure-inner{animation:threat var(--tempo,2s) ease-in-out infinite;transform-origin:50% 87%;will-change:transform}
+[data-species=creeper]{--tactic:scale(1.12);--tempo:1.4s}
+[data-species=slime]{--tactic:translateY(-16%) scale(.88,1.15);--tempo:1s}
+[data-species=dragon]{--tactic:translateX(-6%) rotate(-12deg);--tempo:1.25s}
+[data-species=enderman]{--tactic:translate(8%,-12%) rotate(4deg)}
+[data-species=skeleton]{--tactic:rotate(9deg) skew(-5deg);--tempo:.91s}
+[data-species=octopus]{--tactic:scale(1.13,.91) skew(6deg)}
+[data-species=mech]{--tactic:translate(-7%,-3%) rotate(-4deg);--tempo:1.5s}
+[data-species=spider]{--tactic:translateX(-12%) skewX(-7deg);--tempo:.88s}
+[data-species=yeti]{--tactic:translateY(-5%) rotate(7deg) scale(1.07)}
+[data-species=ghost]{--tactic:translate(-5%,-15%) scale(.94);--tempo:2.6s}
+[data-species=golem]{--tactic:scale(1.08,.89);--tempo:1.75s}
+[data-species=croc]{--tactic:translate(-14%,4%) rotate(-4deg);--tempo:2.3s}
+[data-species=bat]{--tactic:translate(2%,-13%) scale(.82,1);--tempo:.75s}
+[data-species=boss]{--tactic:scale(1.12) rotate(-6deg);--tempo:2.8s}
+@keyframes threat{50%{transform:var(--tactic)}}
+@media(max-width:360px),(min-width:600px) and (max-width:760px) and (min-aspect-ratio:11/10){
+ .battle-footer-row,.battle-footer-row>div{gap:3px!important}
+ #heroHeartsRow{gap:0;font-size:12px}
+ #btnBuddy,#btnHero,#btnEquipGem{font-size:11px;padding:5px 4px;min-width:0}
+}
+@media(prefers-reduced-motion:reduce){
+ #monsterSvgWrap .figure-inner,.cyclone,.cyclone i:after,.cyclone.charged b,.base-hero,.base-piece,.map-boss,.traveler,#battleBuddy,#battleGuest,#skillList span,.assist-star,.burst{animation:none}
+}
+
+#tryFinal{min-height:42px;background:#f1ebff;color:#672aaa;border-color:#b999fa}
+@media(max-width:359px) and (max-height:600px){
+ .landing:has(#testHome:not([hidden])) .poster{min-height:35dvh}
+}
+@media(min-aspect-ratio:11/10) and (min-width:600px){
+ .battle-stage .battle-center-hud{align-self:flex-start;margin-top:min(3dvh,14px)}
+ .battle-stage.storm-stage .cyclone{width:112%}
+ #battleBuddy,#battleGuest{width:clamp(32px,8.8dvh,69px)}
+}
+.battle-stage .move.frost svg{filter:drop-shadow(0 2px 1px #0064d7)}
+#battleFxLayer.frozen>svg:first-of-type{filter:hue-rotate(155deg) saturate(1.7)}
