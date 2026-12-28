@@ -85,6 +85,13 @@ const family = (() => {
     }
     return result;
   }
+  // Glue words have no Notion lesson IDs. Keep this review local to this profile.
+  function pendingGlue(){
+    return GAME_DATA.en.glueWords.filter(item=>{
+      const st=store.masteryStats[item.id];
+      return st?.policy===2 && st.streak===5 && st.parentStatus==='confirmed' && !st.glueApproved;
+    });
+  }
   function panel(){
     if(isTestProfile())return '';
     return `<div class="setting-row-col family">
@@ -115,6 +122,8 @@ const family = (() => {
     if(!client)return;
     const actions=[];
     if(!signedIn)actions.push(['login','家长登录']);
+    const glueCount=owner && pendingGlue().length;
+    if(glueCount)actions.push(['glue','审核胶水词 · '+glueCount]);
     if(owner&&cloud){
       if(approved){
         actions.push(['localReview','审核本机收藏 · '+candidates(snapshot(),approved).length]);
@@ -123,7 +132,7 @@ const family = (() => {
       actions.push(['refresh','取回主账号收藏']);
     }
     if(signedIn)actions.push(['signout','退出登录']);
-    const tip=cloud?'批准的藏品同步到主账号和 Notion「毛裤的收藏册」。达标字词需单独审批，写回「学习资源」。':
+    const tip=cloud?'批准的藏品同步到主账号和 Notion「毛裤的收藏册」。课内字词单独审批后写回「学习资源」。胶水词仅在本机确认。':
       '云端审核服务待更新。家长验证后只能导入本机，不会上传或写回 Notion。';
     box.insertAdjacentHTML('beforeend',`<div class="family-buttons">${actions.map(([key,title])=>
       `<button data-family="${key}" ${!ready?'disabled':''}>${title}</button>`).join('')}</div><div class="setting-hint">${tip}</div>`);
@@ -138,22 +147,25 @@ const family = (() => {
     if(!review)return;
     const n=el('reviewItems').querySelectorAll('input:checked').length;
     const btn=el('approveSelection');
-    btn.disabled=!n||!owner||review.busy||(cloud&&!approved);
-    btn.textContent=review.busy?'正在验证并保存…':!owner?'请先登录家长账号':cloud&&!approved?'请先取回收藏':
-      (review.kind==='local'?'验证并导入本机':review.kind==='mastery'?'批准写入 Notion':'批准收录')+` · ${n}`;
+    const waiting=review.kind!=='glue'&&cloud&&!approved;
+    btn.disabled=!n||!owner||review.busy||waiting;
+    const labels={glue:'本机确认掌握',local:'验证并导入本机',mastery:'批准写入 Notion',album:'批准收录'};
+    btn.textContent=review.busy?'正在验证并保存…':!owner?'请先登录家长账号':waiting?'请先取回收藏':
+      labels[review.kind]+` · ${n}`;
     el('reviewAll').textContent=n===review.items.length?'清空选择':'全选';
     el('reviewAll').disabled=review.busy;
     for(const input of el('reviewItems').querySelectorAll('input'))input.disabled=review.busy;
   }
   function openReview(action,data){
-    const mastery=action==='mastery';
-    const kind=mastery?'mastery':cloud?'album':'local';
-    const items=mastery?pending():candidates(data,cloud?approved:snapshot());
+    const glue=action==='glue';
+    const mastery=action==='mastery'||glue;
+    const kind=glue?'glue':mastery?'mastery':cloud?'album':'local';
+    const items=glue?pendingGlue():mastery?pending():candidates(data,cloud?approved:snapshot());
     if(!items.length){note(mastery?'没有需要写回的达标字词。':'没有新增藏品。');return}
-    ++epoch; // Ignore album reads that began before this selection.
+    if(!glue)++epoch; // Ignore album reads that began before an album selection.
     review={kind,items,busy:false};
-    el('reviewHeading').textContent=mastery?'审核已掌握':action==='paste'?'审核收藏码':'审核本机收藏';
-    el('reviewHint').textContent=mastery?
+    el('reviewHeading').textContent=glue?'审核胶水词':mastery?'审核已掌握':action==='paste'?'审核收藏码':'审核本机收藏';
+    el('reviewHint').textContent=glue?'这些词已连续 5 轮进阶独立答对。家长确认后只记在本机，不写入 Notion。':mastery?
       '只勾选同意写回的字词。每项需通过 5 轮进阶，英文主题和多字卡需整组勾选。':
       cloud?'选中的藏品会加入主账号和 Notion「毛裤的收藏册」。请核对后用家长账号验证。':'当前仅可导入本机。不会上传主账号或写入 Notion。';
     const list=el('reviewItems');
@@ -163,7 +175,7 @@ const family = (() => {
       const toggle=document.createElement('input');
       toggle.type='checkbox';toggle.value=i;
       const title=document.createElement('span');
-      title.textContent=mastery?item.value:item.name;
+      title.textContent=glue?item.word+' · '+item.zh:mastery?item.value:item.name;
       if(!mastery){
         const icon=document.createElement('span');
         icon.className='review-icon';
@@ -181,11 +193,14 @@ const family = (() => {
   }
   async function approve(){
     const r=review;
-    if(!r||r.busy||!owner||isTestProfile()||(cloud&&!approved))return;
+    if(!r||r.busy||!owner||isTestProfile()||(r.kind!=='glue'&&cloud&&!approved))return;
     const chosen=[...el('reviewItems').querySelectorAll('input:checked')].map(x=>r.items[Number(x.value)]);
     if(!chosen.length)return;
     const body={kind:r.kind,profile:'kid',review:1};
-    if(r.kind==='mastery'){
+    if(r.kind==='glue'){
+      // Reauthenticate the owner using the existing local-only action. No words leave the device.
+      body.kind='local';
+    }else if(r.kind==='mastery'){
       body.policy=2;
       body.results=chosen;
     }else{
@@ -200,7 +215,12 @@ const family = (() => {
       if(!valid())return;
       if(!result?.ok)throw Error();
       let message;
-      if(r.kind==='mastery'){
+      if(r.kind==='glue'){
+        if(!result.local || !chosen.every(item=>pendingGlue().includes(item)))throw Error();
+        for(const item of chosen)store.masteryStats[item.id].glueApproved=true;
+        saveStore();
+        message='已在本机确认 '+chosen.length+' 个胶水词。';
+      }else if(r.kind==='mastery'){
         if(!Array.isArray(result.done))throw Error();
         for(const item of [...GAME_DATA.zh.chars,...GAME_DATA.en.words]){
           if(result.done.includes(item.char||item.word))item.mastered=true;
@@ -215,7 +235,7 @@ const family = (() => {
         message='所选藏品已加入主账号和 Notion 收藏册。';
       }
       closeReview();
-      if(r.kind==='mastery')renderParentSettings();
+      if(r.kind==='mastery'||r.kind==='glue')renderParentSettings();
       note(message);
       paint();
     }catch{
@@ -292,6 +312,7 @@ const family = (() => {
     }else if(action==='login'&&ready)await client.signIn();
     else if(action==='signout')await client.signOut();
     else if(action==='refresh')sync();
+    else if(action==='glue'&&owner&&pendingGlue().length)openReview('glue');
     else if(cloud&&owner&&approved){
       if(action==='localReview')openReview(action,snapshot());
       if(action==='mastery')openReview(action);
