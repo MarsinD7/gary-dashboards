@@ -1,4 +1,5 @@
 import {verifyStudioRequest} from "./studio-bridge.mjs";
+import { ownerAccess } from "./owner-access.mjs";
 import {studioRoutes, studioService} from "./studio.mjs";
 import http from "node:http";
 import { readFile } from "node:fs/promises";
@@ -35,6 +36,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8080);
 const FIREBASE_PROJECT_ID = (process.env.FIREBASE_PROJECT_ID || "bright-insight-0skhn").trim();
 const ALLOWED_EMAIL = (process.env.ALLOWED_EMAIL || "").trim().toLowerCase();
+const ownerPolicy = ownerAccess(ALLOWED_EMAIL, process.env.BACKUP_OWNER_HASHES);
 const ALBUM_SOURCE = (process.env.NOTION_DS_FLASHCARD_ALBUM || "").trim();
 const ALLOWED_ORIGINS = new Set(
   (process.env.ALLOWED_ORIGINS || "https://marsind7.github.io,http://localhost:8080,http://localhost:4173,http://localhost:3000,http://localhost:5173")
@@ -322,7 +324,7 @@ async function authenticateRequest(req) {
     throw err;
   }
   const email = String(decoded.email || "").toLowerCase();
-  if (!decoded.email_verified || email !== ALLOWED_EMAIL) {
+  if (!ownerPolicy.accepts(decoded)) {
     const err = new Error("Account is not authorized for this dashboard");
     err.status = 403;
     throw err;
@@ -479,6 +481,7 @@ const server = http.createServer(async (req, res) => {
         dashboards: VALID_DASHBOARDS,
         studio: studioRoutes,
         studioSync: process.env.STUDIO_VERIFY_KEY ? 2 : 1,
+        ownerAccess: ownerPolicy.configured ? 2 : 1,
         trainingSync: true,
         trainingNotionLog: true,
         flashcardReview: ALBUM_SOURCE ? 1 : 0,
