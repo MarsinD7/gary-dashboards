@@ -6,6 +6,7 @@ import {
   chunkRichText,
   detectFieldConflicts,
   extractLiveRecordByPageId,
+  normalizeKey,
   transformDashboard,
   resolveTrack,
 } from "./notion-codec.mjs";
@@ -83,6 +84,24 @@ test("business-english validates mastery options", () => {
   const props = buildNotionPatch("business-english", { mastery: "已掌握" });
   assert.equal(props["掌握状态"].select.name, "已掌握");
   assert.throws(() => buildNotionPatch("business-english", { mastery: "随便" }));
+});
+
+test("existing negotiation cards support progress sync by title and by Notion page ID", () => {
+  const dashboard="business-english";
+  const page={id:"33333333-3333-3333-3333-333333333333",properties:{
+    "英文词汇／短语":{title:[{plain_text:"payment terms"}]},
+    "词集":{select:{name:"商务谈判"}},
+    "主题分类":{select:{name:"账期与回款"}},
+    "掌握状态":{select:{name:"复习中"}}
+  }};
+  const {pageIndex,payload}=transformDashboard(dashboard,[page],{},"2026-12-29");
+  assert.equal(pageIndex.get("商务谈判:"+normalizeKey("payment terms")).pageId,page.id);
+  const entry=extractLiveRecordByPageId(dashboard,payload,page.id);
+  assert.equal(entry.mastery,"复习中");
+  assert.equal(entry.group,"账期与回款");
+  const patch={mastery:"已掌握"};
+  assert.equal(detectFieldConflicts(dashboard,patch,{mastery:"待学"},entry).length,1);
+  assert.deepEqual(buildNotionPatch(dashboard,patch),{"掌握状态":{select:{name:"已掌握"}}});
 });
 
 test("books create payload sets title, partition, tags, and external rating", () => {
