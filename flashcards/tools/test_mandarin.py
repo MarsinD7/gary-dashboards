@@ -76,6 +76,10 @@ class MandarinTest(unittest.TestCase):
     def test_english_readings_keep_keys_and_gaps(self):
         script = m.plan()
         spoken = {**script["en"], **script["stories"]}
+        extra, _ = m.recording_plan()
+        spoken.update(extra["en"])
+        spoken.update(extra["stories"])
+        self.assertEqual(spoken["sun"]["text"], "(sʌn).")
         for key in m.EN_READINGS:
             line = spoken[key]["text"]
             self.assertNotIn("…", line)
