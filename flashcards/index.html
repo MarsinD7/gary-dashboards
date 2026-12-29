@@ -9,6 +9,17 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="format-detection" content="telephone=no" />
   <meta name="theme-color" content="#22a447" />
+  <script type="text/javascript">
+    // 旧书签跟随新地址。主屏幕应用和离线启动留在原有的服务工作线程作用域内。
+    if (/\/gary-dashboards\/flashcards\/(?:index\.html)?$/.test(location.pathname) &&
+        navigator.onLine && !navigator.standalone && !matchMedia('(display-mode: standalone)').matches &&
+        !matchMedia('(display-mode: fullscreen)').matches) {
+      const game = new URL('../game-for-sheeran-koo/', location.href);
+      game.search = location.search;
+      game.hash = location.hash;
+      location.replace(game.href);
+    }
+  </script>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
@@ -3396,7 +3407,7 @@
   <script src="./assets/island/narration.js?v=11"></script>
   <script src="./assets/math.js?v=11"></script>
   <script src="./assets/voyage.js?v=11"></script>
-  <script src="./assets/island.js?v=11"></script>
+  <script src="./assets/island.js?v=12"></script>
   <script src="./assets/family.js?v=4"></script>
   <script>
     /* =========================================================================
