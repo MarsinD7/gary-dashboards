@@ -32,9 +32,11 @@ test("a failed catalog source keeps its own last successful timestamp", () => {
 });
 
 // Run the browser's real queue, request and auth handlers without accessing Firebase.
-function client(storage = new Map()) {
+function client(storage = new Map(), dashboard = "books", handlers = {}) {
+  const listeners = {};
   const context = {
-    crypto, console, Response, setTimeout:()=>1, clearTimeout:()=>{}, addEventListener:()=>{},
+    crypto, console, Response, setTimeout:()=>1, clearTimeout:()=>{}, listeners, navigator:{onLine:true},
+    addEventListener:(name,fn)=>{listeners[name]=fn;},
     location:{protocol:"https:", reload(){}}, document:{readyState:"complete", addEventListener(){}},
     localStorage:{
       getItem:k=>storage.get(k) ?? null, setItem:(k,v)=>storage.set(k,v), removeItem:k=>storage.delete(k),
@@ -51,7 +53,7 @@ function client(storage = new Map()) {
   const js = read("shared/notion-sync.js").replace(/import\(\x60https:\/\/www\.gstatic\.com\/firebasejs\/.*?\/firebase-(app|auth)\.js\x60\)/g,"window.$1");
   vm.runInNewContext(js, context);
   context.api = context.GaryNotionSync;
-  context.api.register("books", {hideWidget:true});
+  context.api.register(dashboard, {hideWidget:true,...handlers});
   return context;
 }
 async function signedIn(storage) {
@@ -250,11 +252,12 @@ function englishDesk() {
   ].join("\n"), context);
 }
 
-test("English study cards preserve existing catalog IDs and keep additions local until matched", () => {
+test("English study cards preserve existing IDs and only a live catalog can confirm a missing row", () => {
   const {seed, lessons, talks, combine} = englishDesk();
   const catalog = seed.map((e, i) => ({...e, pageId: String(i), mastery:"复习中"}));
   const rows = combine(catalog);
   assert.equal(rows.length, lessons.length + talks.length + 86);
+  assert.equal(combine(catalog,false).filter(e=>e.localOnly).length,0);
   assert.equal(rows.filter(e=>e.localOnly).length, lessons.length - 100 + talks.length);
   for (const old of catalog) {
     const now = rows.find(e=>e.pageId === old.pageId);
@@ -269,6 +272,86 @@ test("English study cards preserve existing catalog IDs and keep additions local
   const attached = combine([...catalog, {...talks[0], pageId:"new"}]);
   assert.equal(attached.length, rows.length);
   assert.ok(!attached.find(e=>e.pageId==="new").localOnly);
+  const additions = rows.filter(e=>e.localOnly).map(({term,collection,examples,example},i)=>({
+    term,collection,example:examples?.[0].en || example,pageId:"new"+i,mastery:"已掌握"
+  }));
+  const linked=combine([...catalog,...additions]);
+  assert.equal(linked.length,291);
+  assert.equal(linked.filter(e=>e.mastery==="已掌握").length,105);
+  assert.ok(linked.every(e=>e.pageId && !e.localOnly && !e.userExample));
+});
+
+function englishGrades(sync,localMastery) {
+  const file="business-english/app.js";
+  const {lessons,talks,seed}=englishDesk();
+  const extensions=[...lessons,...talks].filter(e=>!seed.some(s=>s.term===e.term && s.collection===e.collection));
+  return vm.runInNewContext([
+    excerpt(file,"const MASTERY_CYCLE =", "const COLLECTION_GROUPS"),
+    excerpt(file,"function entryKey(", "function combine("),
+    excerpt(file,"function gradeQueue(", "function setMastery("),
+    "let pendingGrades=gradeQueue();",
+    "({extensions,entryKey,reconcileMastery,effectiveMastery,refresh(){pendingGrades=gradeQueue()}})"
+  ].join("\n"), {sync,localMastery,extensions,dashboard:"business-english", saveLocalMastery(){}});
+}
+
+test("English import keeps guest grades separate, requires confirmation and runs once", async () => {
+  const storage=new Map();
+  const local={"商务谈判::payment terms":{mastery:"复习中",updated:"2026-12-01"}};
+  const guest=client(storage,"business-english");
+  const grades=englishGrades(guest.api,local);
+  grades.reconcileMastery(grades.extensions,true);
+  assert.equal(guest.api.pendingCount(),1);
+  const owner=client(storage,"business-english");
+  await new Promise(resolve=>setImmediate(resolve));
+  await owner.login({uid:"owner",getIdToken:async()=>"test"});
+  assert.equal(owner.api.pendingCount(),0);
+  assert.equal(owner.api.pendingImports(),1);
+  owner.confirm=()=>false;
+  owner.api.importPending();
+  assert.equal(owner.api.pendingCount(),0);
+  owner.confirm=()=>true;
+  owner.api.importPending();
+  assert.equal(owner.api.getQueue()[0].patch.mastery,"复习中");
+  assert.equal(owner.api.pendingImports(),0);
+  grades.reconcileMastery(grades.extensions,true);
+  assert.equal(guest.api.pendingCount(),0);
+});
+
+test("New Notion page timestamps cannot mask older local grades or replay them after a remote reset", () => {
+  const sync=client(new Map(),"business-english").api;
+  const local={
+    "MD&A::attributable to":{mastery:"已掌握",updated:"2026-11-01"},
+    "商务谈判::payment terms":{mastery:"复习中",updated:"2026-11-02"}
+  };
+  const grades=englishGrades(sync,local);
+  const rows=grades.extensions.map(({term,collection},i)=>({
+    term,collection,pageId:"page"+i,mastery:term==="payment terms"?"已掌握":"待学",updated:"2026-12-29"
+  }));
+  const financial=rows.find(e=>e.term==="attributable to");
+  const negotiation=rows.find(e=>e.term==="payment terms");
+  grades.reconcileMastery(rows);
+  grades.refresh();
+  assert.equal(sync.pendingCount(),1);
+  assert.equal(sync.getQueue()[0].before.mastery,"待学");
+  assert.equal(sync.getQueue()[0].pageId,financial.pageId);
+  assert.equal(grades.effectiveMastery(financial),"已掌握");
+  assert.equal(grades.effectiveMastery(negotiation),"已掌握");
+  sync.removeQueueItems("business-english",()=>true);
+  grades.refresh();
+  grades.reconcileMastery(rows);
+  assert.equal(grades.effectiveMastery(financial),"待学");
+  assert.equal(sync.pendingCount(),0);
+});
+
+test("English fetches fresh progress on sign-in and return to the tab", async () => {
+  const calls=[];
+  const ctx=client(new Map(),"business-english",{refreshOnResume:true});
+  ctx.fetch=async url=>{calls.push(url); return Response.json({ok:true,entries:[]});};
+  await new Promise(resolve=>setImmediate(resolve));
+  await ctx.login({uid:"owner",getIdToken:async()=>"test"});
+  ctx.listeners.focus();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(calls.filter(url=>url.endsWith("/api/state/business-english?fresh=1")).length,2);
 });
 
 test("Every MD&A lesson links to a verified issuer excerpt and works as a cloze card", () => {
