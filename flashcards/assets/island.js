@@ -5,6 +5,45 @@ const hidePanel = id => el(id).classList.remove('open');
 const chinese = () => store.prefs.lang === 'zh';
 const isRescue = () => getGameType() === 'rescue';
 const islandUrl = file => window.islandFiles?.[file] || new URL('./assets/island/' + file,document.baseURI).href;
+const voiceCache = 'maoku-island-media-v1';
+const voiceKey = file => islandUrl(file).replace(/\/flashcards\/assets\/island\//,'/game-for-sheeran-koo/assets/island/');
+
+// 首次安装尚未接管页面，先读已核对过的分包。前台请求优先于后台离线下载。
+async function voiceBytes(file, wanted) {
+  const url=islandUrl(file);
+  for(let attempt=0;attempt<2;attempt++){
+    let local;
+    try{
+      if(!navigator.serviceWorker?.controller && window.caches){
+        local=await caches.open(voiceCache);
+        const saved=await local.match(voiceKey(file));
+        if(saved?.ok)return await saved.arrayBuffer();
+      }
+    }catch{} // 无痕窗口或空间不足时仍可在线听
+    const controller=typeof AbortController==='function'?new AbortController():null;
+    const timeout=controller && setTimeout(()=>controller.abort(),12000);
+    try{
+      const res=await fetch(url,{priority:'high',signal:controller?.signal});
+      if(!res.ok) {
+        const err=new Error(file);
+        err.permanent=!(res.status>=500 || res.status===408);
+        throw err;
+      }
+      const bytes=await res.arrayBuffer();
+      if(local){
+        const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+        const tag=Array.from(hash.slice(0,5),n=>n.toString(16).padStart(2,'0')).join('');
+        if(!file.endsWith('-'+tag+'.mp3'))throw new Error(file);
+        local.put(voiceKey(file),new Response(bytes,{headers:{'Content-Type':'audio/mpeg'}})).catch(()=>{});
+      }
+      return bytes;
+    }catch(err){
+      if(attempt || err.permanent || window.navigator?.onLine===false)throw err;
+    }finally{clearTimeout(timeout)}
+    await new Promise(resolve=>setTimeout(resolve,550));
+    if(!wanted())throw new Error('已切换录音');
+  }
+}
 const artWords = 'snow train cloud island mango bridge knock door rocket star shark dino robot gear clock music lava pirate gold penguin forest cake candy magic apple cart spoon cow duck fire truck rain boot splash stone droplet car sprout summer autumn winter mountain windmill clap flower bird bricks diamond wave volcano leaves beach peak storm night starfish gloves umbrella horse coin'.split(' ');
 const zhArt = Object.fromEntries('🪨stone 💎diamond 🍎apple 🌊wave 🔑knock 🚪door 🌋volcano 🚂train 🚗car 🚒truck 🍃leaves 🌱sprout 🍉summer 🏖️beach 🍁autumn 🍂leaves ⛄winter ❄️snow ⛰️mountain 🏔️peak 🎡windmill 💨leaves ☁️cloud ⛈️storm 🌌night 🌟starfish 🌉bridge 🪵bridge 👏clap 🧤gloves ☂️umbrella 🥾boot 🌸flower 🐦bird 🕊️bird 🧱bricks 🎠horse 💧droplet 🔥train 🌧️rain'.split(' ').map(s=>s.split(/(?=[a-z]+$)/u)).map(a=>[a[0],a.slice(1).join('')]));
 function tileFrame(sheet, i) {
@@ -165,7 +204,12 @@ function speechLine(text,lang){
 function voicePanel(){
   return `<div class="setting-row-col voice-panel">
     <div class="setting-label">朗读声音</div>
-    <div class="setting-hint" id="voiceOffline" role="status">首次联网时自动保存录音，保存后可离线听。</div>
+    <div class="voice-save">
+      <div><div class="setting-hint" id="voiceOffline" role="status">正在检查离线录音…</div>
+        <progress id="voiceProgress" max="100" value="0" aria-label="录音下载进度" hidden></progress>
+      </div>
+      <button type="button" class="parent-link-btn" id="retryVoice" hidden>继续下载</button>
+    </div>
     ${[['zh','中文','普通话 · 男声 A'],['en','英文','美式英语 · 女声 2']].map(([lang,title,voice])=>`<div class="voice-row">
       <span>${title}</span><span class="voice-name">${voice}</span>
       <button type="button" class="parent-link-btn" data-preview="${lang}" aria-label="试听${title}">试听</button>
@@ -176,33 +220,115 @@ function voicePanel(){
     <div id="voiceNotice" class="setting-hint" role="status"></div>
   </div>`;
 }
+let voiceTimer, retryTimer, downloadTask, retryCount=0, downloadIssue=false;
+const watchedInstallers=new WeakSet();
+
+async function savedVoices(){
+  const files=await caches.has(voiceCache)?await (await caches.open(voiceCache)).keys():[];
+  const urls=new Set(files.map(req=>req.url));
+  let total=0, left=0;
+  NARRATION_FILES.forEach((file,i)=>{
+    total+=NARRATION_BYTES[i];
+    if(!urls.has(voiceKey(file)))left+=NARRATION_BYTES[i];
+  });
+  return {left,percent:Math.floor(100*(total-left)/total)};
+}
+
 async function showVoiceStatus(){
   const label=el('voiceOffline');
   if(!label?.isConnected)return;
-  const wait='录音尚未存齐，请保持联网，稍后重新打开游戏。';
+  clearTimeout(voiceTimer);
+  const bar=el('voiceProgress'), retry=el('retryVoice');
   try{
     if(!window.caches||!navigator.serviceWorker){
       label.textContent='当前浏览器无法离线保存录音，请联网使用。';
       return;
     }
-    const cacheName='maoku-island-media-v1';
-    const cached=await caches.has(cacheName);
-    const files=cached?await (await caches.open(cacheName)).keys():[];
-    const urls=new Set(files.map(req=>req.url));
-    const root=new URL('./',document.baseURI).href.replace(/\/flashcards\/$/,'/game-for-sheeran-koo/');
-    const count=NARRATION_FILES.filter(file=>urls.has(root+'assets/island/'+file)).length;
-    const registration=await navigator.serviceWorker.getRegistration();
-    if(count===NARRATION_FILES.length&&registration?.active?.state==='activated'&&!registration.installing&&!registration.waiting){
-      label.textContent='中英文录音已保存，可以离线听。';
-    }else if(navigator.onLine && (!registration || registration.installing || registration.waiting || registration.active?.state==='activating')){
-      label.textContent='正在保存中英文录音（'+count+' / '+NARRATION_FILES.length+'），请保持联网。';
-      setTimeout(()=>{if(label.isConnected&&el('settingsOverlay').classList.contains('open'))showVoiceStatus()},1100);
-    }else label.textContent=wait;
-  }catch{label.textContent=wait}
+    const [{left,percent},reg]=await Promise.all([savedVoices(),navigator.serviceWorker.getRegistration()]);
+    if(!label.isConnected)return;
+    const installing=reg?.installing||reg?.waiting||reg?.active?.state==='activating';
+    const ready=!left && !installing && reg?.active?.state==='activated';
+    const busy=navigator.onLine && (installing||downloadTask);
+    const progress=percent+'% · 剩余 '+(left/1e6).toFixed(1)+' MB';
+    bar.hidden=ready;
+    bar.value=percent;
+    retry.hidden=ready||!!busy;
+    retry.disabled=!navigator.onLine;
+    if(ready)label.textContent='中英文录音已保存，可以离线听。';
+    else if(!navigator.onLine)label.textContent='等待联网 · '+progress+'，连网后自动继续。';
+    else if(!busy)label.textContent='下载暂停 · '+progress+'。请检查网络或可用空间。';
+    else if(!left)label.textContent='录音 100% · 正在准备离线游戏…';
+    else label.textContent='录音 '+progress+'，可以边下边玩。';
+    if(!ready && el('settingsOverlay').classList.contains('open')){
+      clearTimeout(voiceTimer);
+      voiceTimer=setTimeout(showVoiceStatus,1200);
+    }
+  }catch{
+    label.textContent='无法检查离线录音，请联网使用。';
+    bar.hidden=true;
+    retry.hidden=false;
+  }
+}
+
+// 首装失败要重新注册。已安装但缺少文件时，唤醒原来的工作线程即可。
+function downloadPaused(){
+  downloadIssue=true;
+  clearTimeout(retryTimer);
+  if(navigator.onLine && retryCount<2)retryTimer=setTimeout(resumeVoices,[3500,15000][retryCount++]);
+  showVoiceStatus();
+}
+function watchInstall(sw){
+  if(!sw||watchedInstallers.has(sw))return;
+  watchedInstallers.add(sw);
+  sw.addEventListener('statechange',()=>{
+    if(sw.state==='redundant')downloadPaused();
+    if(sw.state==='activated'){
+      downloadIssue=false;
+      clearTimeout(retryTimer);
+      retryCount=0;
+      showVoiceStatus();
+    }
+  });
+}
+async function prepareVoices(){
+  const reg=await navigator.serviceWorker.register('./sw.js');
+  watchInstall(reg.installing||reg.waiting);
+  if(reg.installing||reg.waiting)return;
+  if(!reg.active)throw Error('尚未安装');
+  if(downloadIssue){
+    await reg.update();
+    if(reg.installing){watchInstall(reg.installing);return}
+  }
+  if(!window.caches||!(await savedVoices()).left)return;
+  await new Promise((resolve,reject)=>{
+    const channel=new MessageChannel();
+    const timer=setTimeout(()=>finish(false),90000);
+    function finish(ok){
+      clearTimeout(timer);
+      channel.port1.close();
+      if(ok)resolve();else reject(Error('下载中断'));
+    }
+    channel.port1.onmessage=e=>finish(e.data==='ready');
+    reg.active.postMessage({type:'repair-voices'},[channel.port2]);
+  });
+}
+function resumeVoices(){
+  if(downloadTask||!navigator.onLine||!navigator.serviceWorker)return;
+  clearTimeout(retryTimer);
+  downloadTask=prepareVoices().then(()=>{downloadIssue=false},downloadPaused).finally(()=>{
+    downloadTask=null;
+    showVoiceStatus();
+  });
+  showVoiceStatus();
 }
 function bindVoicePanel(){
   const panel=el('settingsBody');
   panel.addEventListener('click',e=>{
+    if(e.target.id==='retryVoice'){
+      retryCount=0;
+      resumeVoices();
+      return;
+    }
     const btn=e.target.closest('[data-preview],[data-pace]');
     if(!btn)return;
     if(btn.dataset.pace){
