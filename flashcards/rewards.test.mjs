@@ -9,7 +9,7 @@ function start(raw, day='2026-12-01') {
   const saved=JSON.parse(JSON.stringify(raw||{}));
   const store={prefs:{}};
   const app={
-    store,session:{budgets:{}},getTodayKey:()=>day,
+    store,session:{budgets:{}},getTodayKey:()=>day,isTestProfile:()=>false,
     isHardMode:()=>store.prefs.difficulty==='hard',
     getGameType:()=>store.prefs.lang==='math'?'guard':'build',isBattleGame:()=>false,
     finishMasteryRound(){},saveStore(){},
@@ -99,19 +99,22 @@ test('all three Pro wins unlock one coin, with no repeats after redemption',()=>
   assert.equal(g.store.voyage.cleared,2);
 });
 
-test('mixed days count once, upgrading the last missing Pro subject pays once without another gate',()=>{
+test('the first win locks difficulty and repeats cannot upgrade a mixed day even after reload',()=>{
   const g=start();
   g.win('zh','hard');g.win('zh');g.win('math');g.win('en','hard');
   assert.equal(g.progress().count,1);
   assert.equal(g.stamps.pending,0);
   assert.equal(g.stamps.subjects.zh,'hard');
   g.win('math','hard');
-  assert.equal(g.stamps.pending,1);
-  assert.equal(g.session.newCoin,true);
+  assert.equal(g.stamps.subjects.math,'normal');
+  assert.equal(g.stamps.pending,0);
+  assert.equal(g.session.newCoin,false);
   assert.equal(g.session.newStamp,false);
   assert.equal(g.store.voyage.cleared,1);
-  g.win('math','hard');
-  assert.equal(g.stamps.pending,1);
+  const fresh=start(g.store);
+  fresh.win('math','hard');
+  assert.equal(fresh.stamps.pending,0);
+  assert.equal(fresh.progress().count,1);
 });
 
 test('previous releases retain complete days and pending coins without turning yesterday into today',()=>{
