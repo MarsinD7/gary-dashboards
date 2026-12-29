@@ -27,6 +27,19 @@ class MandarinTest(unittest.TestCase):
         self.assertIn("闪电风暴！", spoken)
         self.assertIn("星空", spoken)
 
+    def test_expansion_preserves_published_packs(self):
+        script, append = m.recording_plan()
+        self.assertTrue(append)
+        self.assertEqual([len(script[g]) for g in m.EN_GROUPS], [93, 279])
+        _, cues = m.read_index(m.audio.ASSETS / m.INDEX)
+        for group, lines in script.items():
+            for text, body in lines.items():
+                self.assertNotIn(text, cues)
+                self.assertEqual(body["voice_setting"]["voice_id"], m.EN_VOICE)
+                self.assertEqual(text.count("…"), int(group == "stories"))
+                self.assertNotIn("…", body["text"])
+                self.assertEqual(body["text"].count("<#0.62#>"), text.count(" … "))
+
     def test_reading(self):
         script = m.plan()
         for group, lines in script.items():
