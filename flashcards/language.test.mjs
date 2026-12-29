@@ -16,7 +16,7 @@ function lesson() {
     }
   };
   const context = createContext({
-    document, family: { panel: () => '', paint() {} },
+    document, URL, atob, family: { panel: () => '', paint() {} },
     window: { addEventListener() {} },
     fetch: async () => ({ ok: false })
   });
@@ -265,7 +265,10 @@ function recordedLesson() {
   game.run(`
     const timers=new Map(), played=[], fetched=[];
     let handle=0, advances=0, fetchOK=true;
-    const setTimeout=fn=>{timers.set(++handle,fn);return handle};
+    const setTimeout=(fn,ms)=>{fn.at=ms;timers.set(++handle,fn);return handle};
+    const tick=ms=>{
+      for(const [id,fn] of [...timers]) if(fn.at<=ms&&timers.delete(id))fn();
+    };
     const clearTimeout=id=>timers.delete(id);
     el('btnSpeak').classList={toggle(){}};
     window.islandFiles=new Proxy({},{get:(_,file)=>file});
@@ -670,4 +673,153 @@ test('online bookmarks move to the new game URL, while standalone and offline la
   assert.equal(open('flashcards/',true,true),undefined);
   assert.equal(open('flashcards/',true,false,'standalone'),undefined);
   assert.equal(open('flashcards/',true,false,'fullscreen'),undefined);
+});
+
+test('a five-second first question still plays once, without giving away the answer', async () => {
+  const {run}=recordedLesson();
+  run(`
+    let release, hints=0;
+    const savedFetch=fetch;
+    fetch=(...args)=>new Promise(ok=>{release=()=>ok(savedFetch(...args))});
+    audibleHint=()=>hints++;
+    const q=session.currentQ=generateEnQuestion('listen');
+    const pending=SpeechFX.speak(q.speakText,'en');
+  `);
+  await new Promise(resolve=>setImmediate(resolve));
+  run('tick(5300);release()');
+  await run('pending');
+  assert.equal(run('played.length'),1);
+  assert.equal(run('hints'),0);
+  assert.equal(run('played[0].start===NARRATION[q.speakText][1]'),true);
+  run('played[0].source.onended()');
+  assert.equal(run('timers.size'),0);
+});
+
+test('a pending voice must not start after a silent question change',async()=>{
+  const {run}=recordedLesson();
+  await run(`
+    const q=session.currentQ=generateEnQuestion('listen');
+    const old=SpeechFX.speak(q.speakText,'en');
+    session.currentQ=generateEnQuestion('letter');
+    old
+  `);
+  assert.equal(run('played.length'),0);
+  assert.equal(run('timers.size'),0);
+});
+
+test('a fresh tab can read a saved pack before a service worker controls it',async()=>{
+  const {run}=recordedLesson();
+  run(`
+    const file=NARRATION_FILES[NARRATION.clock[0]];
+    const cache=new Map([['https://island.test/game-for-sheeran-koo/assets/island/'+file,{ok:true,arrayBuffer:async()=>file}]]);
+    document.baseURI='https://island.test/flashcards/';
+    window.islandFiles=null;
+    const navigator={serviceWorker:{controller:null}};
+    const caches=window.caches={match:async url=>cache.get(String(url)),open:async()=>({match:async url=>cache.get(String(url))})};
+    fetchOK=false;
+  `);
+  await run("SpeechFX.speak('clock','en')");
+  assert.equal(run('played.length'),1);
+  assert.equal(run('fetched.length'),0);
+});
+
+test('a transient voice server error is retried with foreground priority',async()=>{
+  const {run}=recordedLesson();
+  run(`
+    const tries=[];
+    const onlineFetch=fetch;
+    fetch=async (file,options)=>{tries.push(options?.priority);return tries.length===1?{ok:false,status:503}:onlineFetch(file)};
+    const pending=SpeechFX.speak('clock','en');
+  `);
+  await new Promise(resolve=>setImmediate(resolve));
+  run('tick(1500)');
+  await run('pending');
+  assert.equal(run('played.length'),1);
+  assert.deepEqual([...run('tries')],['high','high']);
+});
+
+test('recording progress uses the actual byte sizes, including a reused effect pack',()=>{
+  const {run}=lesson();
+  const names=run('NARRATION_FILES');
+  const sizes=Array.from(names,n=>readFileSync(new URL('./assets/island/'+n,import.meta.url)).length);
+  assert.deepEqual(run("typeof NARRATION_BYTES==='undefined'?[]:NARRATION_BYTES").slice().join(','),sizes.join(','));
+});
+
+
+test('the saved progress counts current voice bytes only and distinguishes activation from full playback',async()=>{
+  const {run}=recordedLesson();
+  run(`
+    document.baseURI='https://island.test/game-for-sheeran-koo/';
+    window.islandFiles=null;
+    el('settingsOverlay').classList={contains:()=>true};
+    el('voiceOffline').isConnected=true;
+    const reg={installing:{},active:null};
+    const navigator=window.navigator={onLine:true,serviceWorker:{getRegistration:async()=>reg}};
+    const stored=new Set(['old-pack.mp3','art.webp',...NARRATION_FILES.slice(0,3)]);
+    const caches=window.caches={has:async()=>true,open:async()=>({keys:async()=>[...stored].map(f=>({url:islandUrl(f)}))})};
+  `);
+  await run('showVoiceStatus()');
+  const progress=run("el('voiceOffline').textContent");
+  assert.match(progress,/3%/);
+  assert.match(progress,/26\.9 MB/);
+  await run('NARRATION_FILES.forEach(f=>stored.add(f));showVoiceStatus()');
+  assert.doesNotMatch(run("el('voiceOffline').textContent"),/可以离线/);
+  await run("reg.installing=null;reg.active={state:'activated'};showVoiceStatus()");
+  assert.match(run("el('voiceOffline').textContent"),/可以离线/);
+});
+
+test('recovery after a dropped network replays the same unsolved question at most once',async()=>{
+  const {run}=recordedLesson();
+  await run(`
+    const q=session.currentQ=generateEnQuestion('listen');
+    session.started=true;
+    audibleHint=()=>{q.audioFallback=true};
+    fetchOK=false;
+    SpeechFX.speak(q.speakText,'en')
+  `);
+  run('fetchOK=true;SpeechFX.reconnect();SpeechFX.reconnect()');
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(run('played.length'),1);
+  assert.equal(run('q.audioFallback'),true);
+  assert.equal(run('session.currentQ===q'),true);
+});
+
+test('fresh visitors can preview both voices even if every MP3 URL is blocked',async()=>{
+  const {run}=recordedLesson();
+  run(`
+    let tap;
+    window.islandFiles=null;
+    window.navigator={serviceWorker:{controller:null}};
+    document.baseURI='https://island.test/game-for-sheeran-koo/';
+    el('settingsBody').addEventListener = (name, fn) => { tap=fn; };
+    SoundFX.unlock=()=>{};
+    fetchOK=false;
+    bindVoicePanel();
+  `);
+  for(const pace of ['normal','slow']){
+    for(const lang of ['zh','en']){
+      run(`store.prefs.readingPace='${pace}';tap({target:{closest:()=>({dataset:{preview:'${lang}'}})}})`);
+      await new Promise(resolve=>setImmediate(resolve));
+      const last=run('played.at(-1)');
+      assert.ok(last && last.length>1);
+      assert.ok(last.file.byteLength>10000);
+      last.source.onended();
+    }
+  }
+  assert.equal(run('fetched.length'),0);
+  assert.equal(run('played.length'),4);
+  assert.equal(run('new Set(played.map(p=>p.start)).size'),4);
+});
+
+test('stopping speech while a retry is waiting releases the network for the new question', async()=>{
+  const {run}=recordedLesson();
+  run(`
+    fetch=async file=>{fetched.push(file);return {ok:false,status:503}};
+    const pending=SpeechFX.speak('clock','en');
+  `);
+  await new Promise(resolve=>setImmediate(resolve));
+  run('SpeechFX.stop();tick(1500)');
+  await run('pending');
+  assert.equal(run('fetched.length'),1);
+  assert.equal(run('played.length'),0);
 });

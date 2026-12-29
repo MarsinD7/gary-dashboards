@@ -4,6 +4,8 @@ Run manually, with local model files. No synthesis is performed by Pages.
 """
 
 import argparse
+import base64
+import tempfile
 import hashlib
 import json
 from functools import lru_cache
@@ -181,6 +183,25 @@ def encode(out, group, frames, cues):
     return name
 
 
+def preview(packs, manifest):
+    # The two auditions travel with the cue sheet, even before the offline install.
+    frames, cues = [silence(.13)], {}
+    size = len(frames[0])
+    for text in ("毛裤，今天你来带路！", "I feel so happy!"):
+        index, *bounds = manifest[text]
+        audio = decode(packs[index])
+        entry = cues[text] = [0]
+        for start, duration in (bounds[:2], bounds[2:]):
+            clip = audio[samples(start):samples(start) + samples(duration)]
+            entry.extend([round(size / RATE, 5), duration])
+            frames.extend([clip, silence(.135)])
+            size += len(clip) + len(frames[-1])
+    with tempfile.TemporaryDirectory() as tmp:
+        name = encode(Path(tmp), "preview", frames, cues)
+        encoded = base64.b64encode((Path(tmp) / name).read_bytes()).decode()
+    return json.dumps({"cues": cues, "mp3": encoded}, ensure_ascii=False, separators=(",", ":"))
+
+
 def pack(groups, out, *, reuse=None):
     packs, manifest = reuse if reuse is not None else ([], {})
     for group, entries in groups.items():
@@ -206,7 +227,11 @@ def pack(groups, out, *, reuse=None):
     files = ",\n  ".join(json.dumps(name) for name in packs)
     rows = ",\n".join("  " + json.dumps(key, ensure_ascii=False) + ":" +
                        json.dumps(cue, separators=(",", ":")) for key, cue in manifest.items())
+    paths = [out / name if (out / name).exists() else ASSETS / name for name in packs]
+    sizes = [path.stat().st_size for path in paths]
     (out / "narration.js").write_text(
+        f"const NARRATION_BYTES = {json.dumps(sizes)};\n"
+        f"const NARRATION_PREVIEW = {preview(paths, manifest)};\n"
         "// Each cue is [pack, start, seconds, slowStart, slowSeconds].\n"
         f"const NARRATION_FILES = [{files}];\nconst NARRATION = {{\n{rows}\n}};\n"
     )
