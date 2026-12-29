@@ -161,25 +161,50 @@ self.addEventListener('install', event => {
   })());
 });
 
-async function cleanMedia() {
+// 旧标签页还拿着之前的配音索引。仅在这些页面都离开后回收旧录音。
+const pendingKey = './retired-voices';
+async function cleanMedia(activating = false) {
   const keep = new Set([...media.values()].map(entry => entry.key));
   const retired = new Set();
+  const shell = await caches.open(CACHE_NAME);
+  const pending = await shell.match(pendingKey);
+  if (!activating && !pending) return;
+  if (pending) {
+    const { clients, voices } = await pending.json();
+    const live = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    if (live.some(c => clients.includes(c.id))) return;
+    for (const key of voices) retired.add(key);
+  }
   for (const { name, root } of await legacyCaches()) {
     const list = await caches.match(new URL('./media-keys', root).href, { cacheName: name });
     if (!list) continue;
-    const target = name.startsWith(CACHE_PREFIX) ? retired : keep;
+    const target = activating && name.startsWith(CACHE_PREFIX) ? retired : keep;
     for (const key of await list.json()) target.add(key);
+    const prior = await caches.match(new URL(pendingKey, root).href, { cacheName: name });
+    if (prior) for (const key of (await prior.json()).voices) target.add(key);
+  }
+  if (!pending) {
+    const voices = [...retired].filter(k => !keep.has(k) && k.endsWith('.mp3'));
+    if (voices.length) {
+      const live = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      const clients = live.filter(c => c.url.startsWith(SCOPE)).map(c => c.id);
+      if (clients.length) {
+        await shell.put(pendingKey, new Response(JSON.stringify({ clients, voices })));
+        for (const key of voices) keep.add(key);
+      }
+    }
   }
   // 仅回收已经退役的清单中的文件，保留下载中断后可以续用的部分。
   const files = await caches.open(MEDIA_CACHE);
   for (const key of retired) {
     if (!keep.has(key)) await files.delete(key);
   }
+  if (pending) await shell.delete(pendingKey);
 }
 
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
-    await cleanMedia().catch(() => {});
+    await cleanMedia(true).catch(() => {});
     const keys = await caches.keys();
     const retired = keys.filter(k => k.startsWith(CACHE_PREFIX) && k !== CACHE_NAME);
     await Promise.all(retired.map(k => caches.delete(k)));
@@ -195,7 +220,15 @@ self.addEventListener('fetch', event => {
 
   const swUrl = new URL('sw.js', self.registration.scope);
   if (url.pathname === swUrl.pathname) return;
-  const entry = media.get(req.url);
+  if (url.pathname === new URL('./assets/island/narration.js', SCOPE).pathname) {
+    event.waitUntil(cleanMedia().catch(() => {}));
+  }
+  let entry = media.get(req.url);
+  if (!entry && req.url.startsWith(SCOPE)) {
+    const path = req.url.slice(SCOPE.length);
+    const match = path.match(/^assets\/island\/voice-[a-z]+-([0-9a-f]{10})\.mp3$/);
+    if (match) entry = { key: MEDIA_ROOT + path, hash: match[1] };
+  }
   if (entry) {
     event.respondWith((async () => {
       const cache = await caches.open(MEDIA_CACHE);
