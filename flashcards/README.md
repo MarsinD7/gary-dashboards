@@ -68,7 +68,16 @@ Pages 工作流会发布游戏、资源及静态学习进度。改动后更新 `
 4. 藏品按编号去重并按家长账号加锁。先在 Notion 收录，再合并至主账号。两处存储不共用事务，网络中断可能已写入部分 Notion 行。重试同一批时会先核对编号。收藏和字词是两次独立审批。
 5. 扩充图鉴或词库时同时更新 `assets/family.js` 的收藏码映射、`cloud-sync/flashcards.mjs` 的编号和 `cloud-sync/flashcard-album.mjs` 的名称。
 
-## 更新配音（维护者）
+## 制作 MiniMax 普通话录音
+
+在仓库的 Settings → Secrets and variables → Actions → Repository secrets 保存 `MINIMAX_API_KEY`。密钥仅交给生成步骤，不写入页面和资源。国内站与国际站分别选择 `cn` 与 `global`，按账号所属站点使用对应的官方接口。使用 `speech-2.8-hd` 的系统音色「温润男声」。费用按服务商实际用量结算。
+
+- 在 Actions 手动运行 Prepare island Mandarin recordings，或在主分支单独更新 `flashcards/tools/mandarin-order.json`，其中只写地区和批次，例如 `{"region":"cn","batch":1}`。两种方式选其一。定时 Pages 更新和手机播放都不会触发合成。
+- 生成范围为开场、冒险、汉字、拓展练习、数学与收藏。填空处保留停顿，单字和易读错的词标注读音。慢速版用 FFmpeg 本地变速。英语、英文故事和音效沿用原音频与播放位置。
+- GitHub Actions 按合成请求缓存单句 WAV。中断后可重跑失败任务，命中缓存的句子不再请求。缓存过期、清理或强制终止可能导致重新计费。没有密钥时可用 `python3 -B flashcards/tools/mandarin.py --cache /tmp/maoku-takes --out /tmp/maoku-out` 估算待合成量。脚本只在显式加入 `--generate` 后调用接口。
+- 成功后在独立的 `mandarin-运行编号` 分支检查两档语速、单字、多音字与填空停顿，再合并到主分支发布。生成失败不会覆盖正在使用的录音。
+
+## 维护 Kokoro 原始配音
 
 当前有 724 条独立台词，另有 6 条声音侦探音效。工具和模型只在构建机器上使用。GitHub Pages 发布静态音频和索引，日常的学习进度同步无需合成语音。
 
