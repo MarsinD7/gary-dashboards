@@ -236,7 +236,10 @@ function drawMath(mode){
     const last=b.previous??=state.recent.slice(-6);
     const candidates=MATH_TOPICS.filter(k=>!topics.includes(k));
     const fresh=candidates.filter(k=>!last.includes(k));
-    topic=mathPick(fresh.length?fresh:shuffle(candidates).sort((a,b)=>state.recent.lastIndexOf(a)-state.recent.lastIndexOf(b)).slice(0,3));
+    const eligible=fresh.length?fresh:shuffle(candidates).sort((a,b)=>state.recent.lastIndexOf(a)-state.recent.lastIndexOf(b)).slice(0,3);
+    const due=dueReview(eligible.map(topic=>({topic,id:'math_'+topic})));
+    if(due)b.spaced=(b.spaced||0)+1;
+    topic=due?.topic||mathPick(eligible);
   }
   let q,signature;
   for(let i=0;i<15;i++){

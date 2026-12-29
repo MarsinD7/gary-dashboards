@@ -74,7 +74,7 @@ test('offline manifest covers every shipped WebP and exactly the current MP3 ind
     assert.equal(w.ART_HASHES[path], hash, 'run node flashcards/tools/media.mjs');
   }
   const required = [...w.media.values()].filter(item => item.required).map(item => item.path);
-  assert.deepEqual(required.sort(), [...voices, ...['storm','worlds','tempest'].map(file => './assets/island/' + file + '.webp')].sort());
+  assert.deepEqual(required.sort(), [...voices, ...['storm','worlds','tempest','horizons','awakening'].map(file => './assets/island/' + file + '.webp')].sort());
 });
 
 test('migrate old install, reject stale art, share media without deleting another entry point', async () => {
@@ -172,4 +172,21 @@ test('the active worker repairs only missing audio and coalesces simultaneous re
   await Promise.all([1,2].map(()=>w.send('message',null,{type:'repair-voices'})));
   assert.deepEqual(w.downloads.sort(),repair.sort());
   for (const file of repair) assert.deepEqual(Buffer.from(await (await cache.match(new URL(file,newRoot).href)).arrayBuffer()),read(file));
+});
+
+test('new world and guardian artwork must be ready before the offline game can replace an older one',async()=>{
+  const w=worker(newRoot);
+  const old=await w.caches.open('brick-island-old');
+  for(const path of [...voices,...art])if(!path.endsWith('awakening.webp'))await old.put(path,new Response(read(path)));
+  const missing='./assets/island/awakening.webp';
+  w.failures.add(missing);
+  await assert.rejects(w.send('install'));
+  assert.equal(w.ready,false);
+  assert.ok(w.stores.has('brick-island-old'));
+  w.failures.clear();
+  await w.send('install');
+  await w.send('activate');
+  assert.ok(w.ready);
+  assert.ok(w.downloads.every(path=>path===missing));
+  assert.deepEqual(Buffer.from(await (await w.send('fetch',missing)).arrayBuffer()),read(missing));
 });
