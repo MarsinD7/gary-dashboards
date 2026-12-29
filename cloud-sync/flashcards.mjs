@@ -11,26 +11,36 @@ export const albums = {
 };
 const characters = new Set("石水门火车春夏秋冬山风云星桥手雨花鸟木");
 export const lessons = {
-  "snowy-treehouse": {"page": "43954584e153817884faddea46032d96", "words": ["snow", "knock", "door"]},
-  "steam-train": {"page": "43954584e15381a19316e2f1652de909", "words": ["train", "bridge"]},
-  "sky-island": {"page": "43954584e153810587cedd5a70b9ef3f", "words": ["cloud", "island"]},
+  "snowy-treehouse": {"page": "43954584e153817884faddea46032d96", "words": ["snow", "knock", "door", "fox", "scarf", "sled"]},
+  "steam-train": {"page": "43954584e15381a19316e2f1652de909", "words": ["train", "bridge", "ticket", "tunnel", "panda", "box"]},
+  "sky-island": {"page": "43954584e153810587cedd5a70b9ef3f", "words": ["cloud", "island", "owl", "nest", "swing", "feather"]},
   "thailand-trip": {"page": "43954584e1538115b036c28d5976a84c", "words": ["mango"]},
   "space-station": {"page": "43a54584e1538114b413f6ce19a5bf16", "words": ["rocket", "star"]},
-  "deep-sea": {"page": "43a54584e15381749747f4a6217fcda9", "words": ["shark"]},
-  "dino-fossil": {"page": "43a54584e15381429abdc7cec42cd505", "words": ["dino"]},
-  "robot-workshop": {"page": "43a54584e15381ae88a7ceda18388949", "words": ["robot", "gear"]},
+  "deep-sea": {"page": "43a54584e15381749747f4a6217fcda9", "words": ["shark", "whale", "turtle", "coral", "ship", "pearl"]},
+  "dino-fossil": {"page": "43a54584e15381429abdc7cec42cd505", "words": ["dino", "egg", "dig", "fossil", "camp", "fern"]},
+  "robot-workshop": {"page": "43a54584e15381ae88a7ceda18388949", "words": ["robot", "gear", "screw", "drone", "switch", "oil"]},
   "time-machine": {"page": "43a54584e1538161bc43cd716e9a4207", "words": ["clock"]},
-  "concert-night": {"page": "43a54584e1538148816ac86818296096", "words": ["music"]},
-  "volcano-lava": {"page": "43c54584e15381e3bc71d29bcea52ea3", "words": ["lava"]},
+  "concert-night": {"page": "43a54584e1538148816ac86818296096", "words": ["music", "guitar", "drum", "ball", "band", "toy"]},
+  "volcano-lava": {"page": "43c54584e15381e3bc71d29bcea52ea3", "words": ["lava", "bug", "crystal", "stone", "trophy"]},
   "pirate-island": {"page": "43c54584e15381feb9ddfeac3cd91737", "words": ["pirate", "gold"]},
   "arctic-polar": {"page": "43c54584e1538127ac8ff8a7547f0d18", "words": ["penguin"]},
-  "treehouse-jungle": {"page": "43c54584e15381bcbfcefa51bcbf602b", "words": ["forest"]},
+  "treehouse-jungle": {"page": "43c54584e15381bcbfcefa51bcbf602b", "words": ["forest", "rope", "ladder", "monkey", "slide", "basket"]},
   "candy-factory": {"page": "43c54584e15381a7942ecacf264b6f81", "words": ["cake", "candy", "magic"]},
   "market-trip": {"page": "43f54584e15381bcae3ad41b9c90b157", "words": ["apple", "cart"]},
   "kitchen-chef": {"page": "43f54584e1538116b6fff8db214ecf41", "words": ["spoon"]},
   "farm-day": {"page": "43f54584e15381438701e559dd7970ac", "words": ["cow", "duck"]},
   "fire-truck": {"page": "43f54584e15381e9aefcff561921b184", "words": ["fire", "truck"]},
   "rainy-day": {"page": "43f54584e1538103bbbfc4271566207c", "words": ["rain", "boot", "splash"]},
+  "bunker-adventure": {"page": "43754584e15381f6b790ccef106e611b", "words": ["stairs", "bed", "tank", "exit", "garden"]},
+  "water-lab": {"page": "43454584e153815c8698e4dd70e837e7", "words": ["water", "bubble", "pour", "drop", "mix", "full"]},
+  "racing-team": {"page": "43454584e153819495f2ecb3f72e5db4", "words": ["car", "driver", "helmet", "tire", "wheel", "engine"]},
+  "secret-mine": {"page": "43454584e15381c4b3b0cbd99620d1bd", "words": ["cave", "map", "coal", "diamond", "compass"]},
+  "jobs-az": {"page": "43354584e1538169820bcd7dfbb48867", "words": ["artist", "baker", "chef", "doctor", "teacher"]},
+  "space-mission": {"page": "43354584e153816b9eccd54ec8ef1944", "words": ["rover", "crater", "suit", "Earth", "Mars"]},
+  "alphabet-friends": {"page": "43354584e153816dae37e5323f566e61", "words": ["cat", "dog", "fish", "book", "sun", "moon"]},
+  "treasure-hunt": {"page": "43354584e153817bb5a7f1b33a7a34e5", "words": ["up", "down", "left", "right", "near", "far"]},
+  "airplane-zeppelin": {"page": "43354584e15381a7a472e1a005482446", "words": ["frog", "lion", "kite", "dolphin", "airplane"]},
+  "building-workshop": {"page": "43354584e15381b9830cf8c18d985922", "words": ["brick", "window", "torch", "chest", "ice"]},
 };
 
 export const flashcardDb = {
@@ -102,8 +112,9 @@ export async function syncAlbum(db, uid, incoming) {
 // Accept only the local v2 five-round results. No answer history, test
 // accounts, client-supplied page IDs or other Notion fields are required.
 export async function syncMastery(payload, query, patch) {
-  requireValid(payload?.profile === "kid" && payload.policy === 2 && Array.isArray(payload.results) && payload.results.length <= 53);
   const english = new Set(Object.values(lessons).flatMap(l => l.words));
+  requireValid(payload?.profile === "kid" && payload.policy === 2 && Array.isArray(payload.results)
+    && payload.results.length <= characters.size + english.size);
   const achieved = new Set();
   for (const entry of payload.results) {
     requireValid(entry?.rounds === 5 && (characters.has(entry.value) || english.has(entry.value)));

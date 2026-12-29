@@ -97,6 +97,15 @@ body[data-game=rescue] #rescueField{display:block}
 .scene-big-emoji{height:min(32cqh,30cqw,135px);min-height:0;display:flex;align-items:center;justify-content:center}
 .story-pick-emoji{width:min(18cqw,15cqh,76px)}
 .phonics-badge .tile-img{width:1.1em}
+.distance-scene{position:relative;overflow:hidden;border-radius:20%;background:linear-gradient(#d5f3ff 0 36%,#ace76e 36% 65%,#7ed24a 65%)}
+.distance-scene .tile-img{position:absolute;left:0;bottom:4%;width:51%;height:auto}
+.distance-scene.near .tile-img:last-child{left:49%;bottom:4%}
+.distance-scene.far .tile-img:last-child{left:67%;bottom:53%;width:31%}
+.distance-scene.far:before{content:"";position:absolute;left:44%;width:43%;bottom:40%;border-top:4px dotted #965b27;transform:rotate(-40deg)}
+.lesson-filter{color:var(--ink-main);font:inherit;font-size:16px;font-weight:800;width:100%;min-height:44px;border:2px solid #b6d5f9;border-radius:12px;background:#eff7ff;padding:6px 8px}
+.lesson-filter:focus{outline:3px solid #77bdff;outline-offset:1px}
+.lesson-words{display:flex;gap:5px;flex-wrap:wrap}
+.lesson-words span{color:#1555a6;background:#e3f0ff;border-radius:9px;padding:5px 9px;font-weight:800;font-size:15px}
 .puzzle-layout{justify-content:center;gap:clamp(12px,5cqh,28px)}
 .scene-box{min-height:0;flex:1;max-height:66%;gap:clamp(4px,2cqh,13px);padding:clamp(5px,2cqh,15px) 10px}
 .scene-clue{font-size:clamp(15px,5cqw,21px)}
