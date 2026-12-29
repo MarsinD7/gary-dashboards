@@ -1,0 +1,175 @@
+
+/* Vol.14 · 冒险手册 */
+.side-trips{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.side-trips .side-trip{gap:2px;font-size:clamp(12px,3.35vw,16px);height:clamp(55px,8.8dvh,73px);flex-direction:column;border-radius:15px}
+.side-trips .tile-img,#homeStories i{width:clamp(25px,4.1dvh,39px)}
+#homeStories{color:#734013;background:#fff1bf;border-color:#efc774;box-shadow:0 4px #d39744}
+#homeStories i{border-radius:7px;aspect-ratio:1.24}
+.world-land.fable{background-image:var(--fable)}
+.world-land.seaside{background:var(--speedway) center/cover}
+#storyOverlay{z-index:155;overflow:auto;overscroll-behavior:contain;padding:max(11px,var(--sat)) max(10px,var(--sar)) max(16px,var(--sab)) max(10px,var(--sal));background:radial-gradient(ellipse at 30% 5%,#3b96dfe8,#112c68f7)}
+#storySheet{width:min(100%,525px);margin:auto;background:#fffaf0;display:grid;gap:clamp(10px,2.2vmin,18px);padding:clamp(9px,2.6vmin,16px);border:4px solid white;border-radius:27px;box-shadow:0 6px #6aa6d8,0 12px 28px #031a4f59;font-weight:800;text-align:center;color:#193454;grid-template-columns:100%}
+#storySheet header{display:flex;align-items:center;gap:6px;grid-column:1/-1}
+#storySheet h2{flex:1;font-weight:900;font-size:clamp(17px,4.9vw,25px);line-height:1.45;margin:0}
+#storySheet button{font-weight:900}
+#storySheet button:active:not(:disabled){scale:.96}
+#storySheet header button{width:44px;height:42px;flex-shrink:0;border-radius:14px;background:#fff;box-shadow:0 3px #cbd9e5;border:2px solid #dde5ef;font-size:20px;color:#244261;line-height:1}
+#storySheet header button:first-child{font-size:32px}
+.story-frame{aspect-ratio:1.46;border-radius:18px;position:relative;isolation:isolate;overflow:hidden;container-type:inline-size;background:#8ec6f5}
+.story-frame>.world-land{position:absolute;inset:0;z-index:-1}
+.story-body{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(10px,2.1dvh,16px);align-self:center}
+.story-body>small{font-size:clamp(12px,3.1vw,15px);color:#485974;line-height:1.5}
+.story-body p{margin:0;font-size:clamp(16px,4.6vw,21px);line-height:1.5}
+.story-actions,.spells{display:flex;gap:8px;align-items:center;justify-content:center}
+.story-actions button,.finish-cup{flex:1;min-height:49px;padding:6px 3px;background:linear-gradient(#4dacf9,#196ceb);border:2px solid #1863e0;border-radius:16px;box-shadow:inset 0 2px #fff6,0 4px #1644a7;color:white;font-size:clamp(16px,4vw,20px)}
+.story-actions button.secondary{background:#eaf1fb;color:#264e82;border-color:#c4d9ec;box-shadow:0 4px #aec5dd}
+.story-actions button[data-path="0"],.story-actions button[data-film="friend"]{background:linear-gradient(#34bf7d,#079653);box-shadow:0 4px #137148;border-color:#14945f}
+.story-actions button[data-film="friend"]{flex-grow:1.5}
+#paceToggle{min-width:72px;min-height:44px;border-radius:12px;background:#e7eef6;color:#254567}
+#paceToggle.active{background:#286ce0;color:white}
+.contents .story-body{grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,2.5vmin,15px);padding:2px 0 6px}
+.contents .story-body button{background:white;border:2px solid #cddfec;box-shadow:0 4px #b4cadd;border-radius:18px;overflow:hidden;padding:4px 4px 9px;display:grid;gap:3px}
+.contents button>i{position:relative;width:100%;border-radius:13px;aspect-ratio:1.18;overflow:hidden;margin-bottom:5px}
+.contents .cover-figure{position:absolute;left:23%;bottom:4%;width:54%;filter:drop-shadow(0 4px 3px #0005)}
+.contents button[data-story=cup] .cover-figure{width:67%;left:17%}
+.contents button:disabled i{filter:saturate(.58)}
+.contents button:disabled i>span{left:31%;width:38%;bottom:25%;filter:drop-shadow(0 0 8px #fff7a4)}
+.contents b{font-size:clamp(16px,4.5vw,22px);font-weight:900}
+.contents small{font-size:clamp(11px,3.2vw,15px)}
+/* 翻页、路标与录音按钮 */
+.book .story-frame{animation:page-turn .4s both;transform-origin:left}
+@keyframes page-turn{from{transform:perspective(600px) rotateY(17deg);opacity:.25}}
+.reader,.reading-pal,.book-glow,.cup-car{position:absolute;filter:drop-shadow(0 4px 3px #25164c77);display:block}
+.reader{left:12%;bottom:9%;width:29%}
+.reading-pal{right:14%;bottom:10%;width:24%}
+.book-glow{width:27%;aspect-ratio:1;left:36%;top:11%;background:radial-gradient(#fff,#fff9dca1 40%,#ffdb5200 73%);border-radius:50%;filter:drop-shadow(0 0 9px #fff69a);animation:moor 2.7s infinite;font-size:14cqw;line-height:1.7}
+.book-lines,.subtitles{font-size:clamp(16px,4.75vw,24px);line-height:1.65;font-weight:850;text-wrap:balance}
+.line{font-size:clamp(21px,5.4vw,28px)}
+.line mark{background:#ffe05f;padding:0 3px;border-radius:6px;color:#5c3310}
+.spells:empty{display:none}
+.spell{background:#ffecac;border:2px solid #f5b73b;color:#633a0b;box-shadow:0 4px #dc8d25;border-radius:17px;padding:8px 15px;font-size:clamp(21px,6vw,30px);overflow-wrap:anywhere}
+.spell span{font-size:.65em;color:#a44a08}
+.spell:not(:only-child){font-size:clamp(15px,4vw,19px);min-height:44px;padding:5px 7px}
+/* 三站锦标赛与车库配置 */
+.cup-trophy{position:absolute;right:4%;bottom:6%;width:23%;filter:drop-shadow(0 0 8px #ffe888);animation:moor 2s infinite}
+.cup-car{width:56%;left:24%;bottom:-2%}
+.scene-title,.specimen{position:absolute;left:50%;transform:translateX(-50%);color:#fff5b8;background:#19204ddd;font-weight:900;font-size:clamp(15px,5.2cqw,24px);border-radius:18px;white-space:nowrap;padding:5px 12px;top:6%}
+.route-steps,.cup-start{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.route-steps>div{font-size:clamp(12px,3.4vw,16px);border-radius:12px;background:#f1f4fa;color:#556a88;border:2px solid #cbdae7;padding:3px 3px 5px}
+.route-steps i{aspect-ratio:2;border-radius:8px;margin-bottom:4px}
+.route-steps .next{background:#fff1ad;color:#734310;border-color:#ffb71e}
+.route-steps .won{background:#bdffdb;color:#105038;border-color:#2ccd7e}
+.cup-start .launch{font-size:clamp(18px,4.3vw,24px);min-height:61px;gap:1px}
+.finish-cup{font-size:15px;min-height:39px;display:block;width:100%;margin:6px auto;font-weight:900}
+#raceArenaCard[data-track="1"] .race-showcase,#raceArenaCard[data-track="2"] .race-showcase{background-image:var(--fable);background-size:202% 304%;background-position:0 50%}
+#raceArenaCard[data-track="2"] .race-showcase{background-position:100% 50%}
+#raceArenaCard[data-track="1"] .race-track-box{background:linear-gradient(155deg,#441521a6,#d44b22b3),var(--fable) 0 50%/202% 304%;border-color:#ff9a32}
+#raceArenaCard[data-track="2"] .race-track-box{background:linear-gradient(155deg,#105e9ea6,#04abceb0),var(--fable) 100% 50%/202% 304%;border-color:#abf6ff}
+#raceArenaCard[data-track]{--wake:#ffefbc}
+#raceArenaCard[data-track="1"]{--wake:#ffab24}
+#raceArenaCard[data-track="2"]{--wake:#9ffaff}
+#raceArenaCard[data-wake=flame]{--wake:#ff7533}
+#raceArenaCard[data-wake=star]{--wake:#ffeb39}
+#raceArenaCard[data-wake=spark]{--wake:#c59aff}
+#raceArenaCard[data-wake=hover]{--wake:#3dfffd}
+#raceArenaCard[data-track] #raceHeroToken::before{content:"";position:absolute;right:76%;top:57%;height:18%;width:90%;background:linear-gradient(90deg,transparent,var(--wake),white);filter:drop-shadow(0 0 3px var(--wake));clip-path:polygon(0 25%,95% 0,100% 67%,28% 100%,61% 57%);animation:exhaust .4s alternate infinite}
+#raceArenaCard[data-wake=wind] #raceHeroToken::before{height:32%;width:120%}
+/* 发掘和骨架拼图 */
+.dig-pits{position:absolute;inset:39% 5% 5%;display:grid;grid-template-columns:repeat(3,1fr);gap:9% 8%}
+.dig-pits button{color:#fffade;position:relative;background:radial-gradient(ellipse at 45% 25%,#ffdf76,#ca701b);border-radius:70% 70% 40% 40%;font-size:clamp(20px,7cqw,36px);border:2px solid #ffda83;box-shadow:inset 0 -5px #a64c16aa,0 4px #994511;text-shadow:0 0 6px #fc7000}
+.dig-pits button:disabled{background:#73351288;color:#ffdf91;box-shadow:inset 0 5px #813915aa;border:0;border-radius:50%}
+.skeleton{position:absolute;bottom:24%;left:4%;width:92%;aspect-ratio:2;filter:drop-shadow(0 4px 2px #5b361c55)}
+.fossil-svg{display:block;width:100%;height:100%;fill:currentColor;color:#fff4c6;stroke:#9d5a25;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;overflow:visible;filter:drop-shadow(1px 2px 0 #80401a)}
+.fossil-svg .far-bone{color:#eab971}
+.ghost-bone{opacity:.42;filter:brightness(.36)}
+.pick-bone{color:#4ffeff;filter:drop-shadow(0 0 5px #03b7ee);animation:find-bone 1.15s alternate infinite}
+@keyframes find-bone{to{filter:drop-shadow(0 0 6px #0568fe) brightness(1.15)}}
+.skeleton button{position:absolute;width:18%;aspect-ratio:1.03;min-height:40px;transform:translate(-50%,-50%);border-radius:50%}
+.skeleton button:disabled{pointer-events:none}
+#fitHint{color:#1a5688}
+.bone-tray{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.bone-tray button,.flying-bone{width:29%;touch-action:none;color:#715139;background:#fff0cd;border:2px solid #e9cc92;border-radius:14px;font-weight:800;font-size:13px;padding:3px}
+.bone-tray button[aria-pressed=true],.flying-bone{background:#adf9ff;border-color:#088acc;color:#155282}
+.bone-tray .fossil-svg,.flying-bone .fossil-svg{height:clamp(35px,6.5dvh,57px);pointer-events:none}
+.flying-bone{position:fixed;z-index:4;width:87px;transform:translate(-50%,-75%);pointer-events:none;box-shadow:0 3px 15px #10385950;opacity:.88}
+.specimen{bottom:5%;top:auto;background:#53341be8;border:2px solid #ecc66a;font-size:4.6cqw}
+
+
+/* 星空影院。角色、星核与镜头各自运动，文字始终停在画面之外。 */
+#storySheet.film{background:radial-gradient(ellipse at 40% -60%,#4851b5,#151744 69%);color:#fff;border-color:#88a7ff;box-shadow:0 4px #403c8d,0 0 31px #76bcff77}
+.film h2{color:#ffea97}
+#storySheet.film header button{color:#e1f2ff;background:#252c78;border-color:#7376c9;box-shadow:0 3px #151037}
+.film-bars{display:flex;gap:4px}
+.film-bars i{height:5px;border-radius:4px;flex:1;background:#5962aa}
+.film-bars .on{background:#ffdf70}
+.film .story-frame>.world-land{animation:pan-stars 5s ease-out forwards}
+@keyframes pan-stars{from{transform:scale(1.16) translateX(-2%)}to{transform:scale(1.03) translateX(1%)}}
+@keyframes film-walk{from{translate:-100% 0}to{translate:0 0}}
+@keyframes film-hop{to{transform:translateY(-9%)}}
+.parade,.power-badges{position:absolute;left:2%;right:2%;display:flex;justify-content:center;bottom:6%}
+.parade{animation:film-walk 1.8s ease-out both}
+.parade span:not(.tile-img){width:27%;filter:drop-shadow(0 5px 3px #38233b88);animation:film-hop .44s calc(-.21s * var(--i)) infinite alternate ease-in-out}
+.power-badges{top:14%;bottom:auto;gap:4%}
+.power-badges i{width:16%;border-radius:50%;border:3px solid var(--light);background:linear-gradient(var(--bright),var(--dark));box-shadow:0 3px 15px var(--light);padding:2%;animation:emerge 1s ease-out both}
+.power-badges svg{display:block;width:100%}
+.power-badges i:nth-child(2){animation-delay:.5s}
+.power-badges i:nth-child(3){animation-delay:1s}
+@keyframes emerge{from{translate:0 110%;scale:.2;opacity:.2}to{translate:0;scale:1;opacity:1}}
+.film-king,.film-boss,.film-hero,.heart-star,.bolt{width:40%;position:absolute;bottom:10%;right:9%;filter:drop-shadow(0 6px 5px #33206580)}
+.film-boss{right:7%;bottom:14%;width:48%;animation:catch-bolt 3.6s both}
+.film-hero{left:11%;width:33%;animation:emerge .9s ease-out}
+.bolt{left:22%;top:44%;width:20%;height:27%;animation:stellar-shot 2.2s both}
+.bolt:after{content:'';position:absolute;left:-155%;right:55%;top:35%;height:30%;background:linear-gradient(90deg,transparent,var(--bright),white);border-radius:80%;z-index:-1}
+.bolt svg{height:100%}
+@keyframes stellar-shot{0%{opacity:0;scale:.1}35%{opacity:1;scale:1.35;translate:0 0}65%{opacity:1;translate:200% -40%;scale:1.05}95%,100%{opacity:0;scale:3;translate:220% -40%}}
+@keyframes catch-bolt{0%,41%{translate:0;rotate:0deg}53%{translate:8% -6%;rotate:10deg;filter:brightness(1.7)}78%,100%{translate:0 9%;rotate:-9deg;filter:brightness(.7)}}
+.film-king{animation:king-bow 2.8s ease-in-out both;transform-origin:bottom center}
+.scene-3 .film-king,.scene-4 .film-king{width:53%;right:23%;bottom:14%}
+@keyframes king-bow{0%{rotate:0deg}40%{rotate:-9deg;translate:0 8%}100%{rotate:-3deg;translate:0}}
+.heart-star{width:18%;left:42%;bottom:26%;animation:star-light 2.7s ease-in-out infinite alternate}
+.scene-3 .heart-star{animation:reveal-core 2.9s ease-out both}
+@keyframes reveal-core{from{scale:.05;translate:30% -30%;opacity:0}to{scale:1.4;translate:-20% 6%;filter:drop-shadow(0 0 14px #fe0);opacity:1}}
+@keyframes star-light{from{translate:0 7%;filter:drop-shadow(0 0 8px #fcbf34)}to{translate:0 -12%;filter:drop-shadow(0 0 12px #fff);scale:1.17}}
+.stardust{position:absolute;inset:0;pointer-events:none}
+.stardust i{position:absolute;width:1.25%;aspect-ratio:1;left:var(--x);top:var(--y);background:#fffed3;clip-path:polygon(50% 0,62% 37%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 37%);animation:star-drift 2.7s var(--delay) infinite}
+@keyframes star-drift{0%{opacity:0}35%{opacity:1;scale:1.5}100%{translate:24px -55px;opacity:0;scale:.4}}
+.scene-7 .heart-star{width:23%;left:39%;bottom:58%}
+.scene-7 .film-hero,.scene-7 .film-king{animation:film-hop .85s infinite alternate ease-in-out}
+.scene-7 .film-king{animation-delay:-.4s}
+.film.paused *{animation-play-state:paused!important}
+.film.still .story-frame *{animation:none!important}
+.cup-start .launch small{color:white;text-shadow:0 1px 2px #07335380}
+.cup-start .launch.math small{color:#fff}
+.assembly .skeleton:before{content:"";position:absolute;inset:-3%;border-radius:50%;background:radial-gradient(#fffbdbbd,#fff7df88 45%,transparent 75%);z-index:-1}
+.subtitles{font-size:clamp(16px,4.3vw,23px);min-height:3.3em}
+.subtitles em{color:#ffe06d;font-weight:900;font-style:normal}
+@media(min-width:600px) and (min-aspect-ratio:4/5){
+  #storySheet{width:min(100%,1010px);grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:center}
+  #storySheet.contents{display:block}
+  .contents .story-body{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:14px}
+  .contents small{font-size:clamp(12px,1.8vw,17px)}
+  .contents b{font-size:clamp(16px,2.65vw,23px)}
+  .story-body{gap:clamp(10px,2.4dvh,18px)}
+  .story-body p,.book-lines,.subtitles{font-size:clamp(16px,2.45vw,23px)}
+  .story-actions button{font-size:clamp(15px,2.25vw,21px)}
+  .route-steps>div{font-size:clamp(11px,1.7vw,16px)}
+  .cup-start .launch{font-size:clamp(18px,2.7vw,26px)}
+}
+@media(max-width:365px),(max-height:580px){
+  #storySheet{gap:9px;padding:8px}
+  .story-body{gap:10px}
+  .story-body>small{font-size:12px}
+  .story-actions button{min-height:44px}
+  .spell{font-size:20px}
+}
+@media(prefers-reduced-motion:reduce){
+  #storySheet *,#raceArenaCard[data-track] #raceHeroToken:before{animation:none!important;transition:none!important}
+}
+
+@media(min-width:600px) and (max-height:415px){
+  #storySheet .story-frame{width:min(100%,101dvh);justify-self:center}
+  #storySheet .story-body{gap:8px}
+  #storySheet .cup-start .launch{min-height:49px}
+  #storySheet header button{height:38px}
+  #storySheet .route-steps i{aspect-ratio:2.7}
+}

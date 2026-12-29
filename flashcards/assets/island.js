@@ -483,6 +483,7 @@ function stampWin(){
   const finished=s.finished;
   session.newStamp=completeDay(s,day);
   session.newCoin=s.finished!==finished;
+  recordAdventure(first);
   growTeam(day,first);
   voyageWon(day);
   saveStore();
@@ -536,10 +537,12 @@ function endRound(){
   else if(isRescue())cue('guide7');
   else if(isBattleGame())cue('adopt');
   openPanel('celebrateOverlay');
+  adventureWin();
 }
 const languageRounds={};
 const roundKeys=['roundIndex','lives','buildId','battle','mine','race','rescue','usedIds','budgets'];
 function resetLanguageRounds(){
+  leaveCup();
   session.visit=null;
   session.budgets={};
   delete languageRounds.zh;delete languageRounds.en;delete languageRounds.math;
@@ -565,6 +568,7 @@ function changeLanguage(lang) {
   saveStore();
 }
 function goHome(){
+  leaveCup();
   session.visit=null;
   SpeechFX.stop();
   session.started=false;
@@ -572,6 +576,7 @@ function goHome(){
   openPanel('startOverlay');
 }
 function begin(lang){
+  if(session.cup&&session.cup.lang!==lang)leaveCup();
   SoundFX.unlock();
   SpeechFX.stop();
   hidePanel('startOverlay');
@@ -772,6 +777,7 @@ function browseCard(by){
 }
 function bindIsland(){
   bindVoyage();
+  bindStory();
   const sheets=Array.from({length:Math.ceil(artWords.length/12)},(_,i)=>'words'+(i+1));
   for(const sheet of [...sheets,'welcome','valley','heroes','friends','rescue','foes','build0','build1','build2','build3','cars','gems','cars2','gems2','speedway','cavern','battleground']){
     document.documentElement.style.setProperty('--'+sheet,'url("'+islandUrl(sheet+'.webp')+'")');
@@ -887,7 +893,7 @@ function formatControls(lang){
   <div class="seg-grid-5">${Object.entries(formats[lang]).map(([mode,name])=>`<button class="seg-opt ${mode===store.prefs[lang+'Mode']?'active':''}" data-pref="${lang}Mode" data-val="${mode}">${name}</button>`).join('')}</div></div>`;
 }
 function preferredOthers(pool,all,target,n){
-  const others=shuffle(pool.filter(x=>x.id!==target.id));
+  const others=gradedOthers(shuffle(pool.filter(x=>x.id!==target.id)),target);
   if(others.length<n)others.push(...shuffle(all.filter(x=>x.id!==target.id&&!pool.includes(x))));
   return others.slice(0,n);
 }
@@ -990,6 +996,7 @@ function showChallenge(){
 function useHint(){
   const q=session.currentQ,b=challenge();
   if(!isHardMode()||!q||session.locked||q.hinted||!b.hints)return;
+  notePractice(q,'hint');
   noteReview(q,true);
   if(isMath()){b.hints--;mathTip(q);showChallenge();return}
   b.hints--;q.hinted=true;recordMasteryResult(q,false);renderQuestion();showChallenge();

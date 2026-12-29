@@ -107,7 +107,7 @@ function storyReward(){
   const n=store.voyage.cleared;
   let line=complete?'今天的冒险已完成':STORY_TASK[store.prefs.lang]+'成功！';
   if(session.newStamp)line='三科通关，第 '+n+' 关已点亮！';
-  if(n===FINAL_GATE&&complete)line=store.voyage.storm?'八个世界都亮啦！毛裤守护了积木岛！':'八个世界都亮啦！去地图挑战风暴王吧！';
+  if(n===FINAL_GATE&&complete)line=hasMovie()?'八个世界都亮啦！毛裤守护了积木岛！':'八个世界都亮啦！去地图挑战风暴王吧！';
   return line+(session.growth?' '+session.growth:'');
 }
 function worldClass(i){

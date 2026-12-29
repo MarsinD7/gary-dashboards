@@ -16,7 +16,9 @@ function start(raw, day='2026-12-01') {
     window:{islandFiles:{'island.mp3':'test'}},
     fetch:async()=>({ok:false})
   };
-  runInNewContext(readFileSync(new URL('./assets/awake.js',import.meta.url),'utf8')+'\n'+readFileSync(new URL('./assets/math.js',import.meta.url),'utf8')+'\n'+readFileSync(new URL('./assets/voyage.js',import.meta.url),'utf8')+'\n'+game,app);
+  const modules=['awake','math','voyage','story'].map(name=>readFileSync(new URL('./assets/'+name+'.js',import.meta.url),'utf8'));
+  runInNewContext([...modules,game].join('\n'),app);
+  store.story=app.storyState(saved.story);
   store.awake=app.awakeState(saved.awake);
   store.voyage=app.voyageState(saved.voyage);
   store.math=app.mathState(saved.math);
