@@ -39,13 +39,23 @@ SINGLE = dict(zip("石水门火车春夏秋冬山风云星桥手雨花鸟木",
 # Only slow down the lines that need more separation. Keep previous takes for
 # the same word elsewhere, especially in the short answer and in the clue.
 RETAKES = {
+    "火": ("火", "huo3"),
+    "爬高山": ("爬高山", "pa2 gao1 shan1"),
+    "带雨伞": ("带雨伞", "dai4 yu3 san3"),
+    "山洞里住着一只，小……龙。中间少了哪个字呢？": ("小", "xiao3"),
+    "手里拿着会转的，小……车。中间少了哪个字呢？": ("小", "xiao3"),
+    "妈妈收到一束鲜什么呢？": ("收到", "shou1 dao4"),
+    "出屋前记得轻轻关什么呢？": ("出屋前", "chu1 wu1 qian2"),
+    "像素版，极地企鹅": ("极地企鹅", "ji2 di4 qi3 e2"),
+    "切第一块蛋糕，你会分给谁？": ("切第一块", "qie1 di4 yi1 kuai4"),
+    "倒数三声，火箭要飞往哪颗星球？": ("三声", "san1 sheng1"),
     "雨": ("雨", "yu3"),
     "春雨": ("春雨", "chun1 yu3"),
     "冬天到": ("冬天到", "dong1 tian1 dao4"),
     "找一找，哪三个是“山”？": ("山", "shan1"),
     "找一找，哪三个是“星”？": ("星", "xing1"),
     "去树林里，抬头，看小……最后少了哪个字呢？": ("看小", "kan4 xiao3"),
-    "老师提问，快快，举小……最后少了哪个字呢？": ("举小", "ju3 xiao3"),
+    "老师提问，快快，举小……最后少了哪个字呢？": ("小", "xiao3"),
     "开心鼓掌，拍小……最后少了哪个字呢？": ("拍小", "pai1 xiao3"),
     "河边硬硬圆圆的小什么头呢？": ("硬硬", "ying4 ying4"),
     "去海边玩沙子的，是什么日呢？": ("日呢", "ri4 ne5"),
@@ -56,7 +66,7 @@ RETAKES = {
     "稻田黄了，走进美丽的，是金什么呢？": ("是金", "shi4 jin1"),
     "海上刮起的大风暴，叫台什么呢？": ("叫台", "jiao4 tai2"),
     "绕着太阳转的地球是一颗行什么呢？": ("转的", "zhuan4 de5"),
-    "看刻度，这支铅笔长几格？": ("长几格", "chang2 ji3 ge2"),
+    "看刻度，这支铅笔长几格？": ("铅笔", "qian1 bi3"),
     "拼装版，蒸汽火车": ("蒸汽", "zheng1 qi4"),
     "像素版，河豚小炸弹": ("炸弹", "zha4 dan4"),
     "琥珀恐龙蛋": ("恐龙蛋", "kong3 long2 dan4"),
@@ -69,6 +79,16 @@ RETAKES = {
 }
 
 
+# Phonetic cues affect only synthesis. The keys, captions and answer choices
+# keep the spelling used in the lesson.
+EN_READINGS = {
+    "dino": "(daɪnoʊ).",
+    "Put one … on each foot!": "(pʊt) one … on each foot!",
+    "I eat yogurt with my …!": "I (iːt) yogurt with my …!",
+    "Knock and open!": "Knock (ænd) open!",
+}
+
+
 def english_request(text, kind):
     if (kind not in {"word", "lead", "sentence", "blank"}
             or not re.fullmatch(r"[A-Za-z0-9 ,.!?…'-]+", text)
@@ -76,8 +96,10 @@ def english_request(text, kind):
         raise ValueError("Unexpected entry in English script")
     word = kind == "word"
     settings = {"voice_id": EN_VOICE, "vol": 1, "pitch": 0, "speed": .88 if word else .93}
+    text = EN_READINGS.get(text, text)
     if word:
-        text = text.capitalize() + "."
+        if not text.endswith("."):
+            text = text.capitalize() + "."
         settings["emotion"] = "neutral"
     elif kind == "blank":
         # A terminal blank has no following speech. Add that silence after trimming.
