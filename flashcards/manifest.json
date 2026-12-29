@@ -2,6 +2,7 @@
   "name": "毛裤的积木岛",
   "short_name": "积木闪卡",
   "description": "面向儿童的离线中英文双模闪卡积木游乐场，含搭积木、打怪兽、极速赛车、矿洞寻宝、恐龙救援与声音侦探。",
+  "id": "/gary-dashboards/flashcards/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
