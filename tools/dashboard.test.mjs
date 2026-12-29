@@ -301,3 +301,33 @@ test("Every MD&A lesson links to a verified issuer excerpt and works as a cloze 
   assert.equal(comps.count,75);
   assert.equal(frequency(comps),"中频");
 });
+
+test("reference and downloadable practice bank match for all 200 stable keys", async () => {
+  const {execFileSync} = await import("node:child_process");
+  const {fileURLToPath} = await import("node:url");
+  const {isPythonTopic} = await import("../cloud-sync/notion-codec.mjs");
+  const path = fileURLToPath(new URL("../python-handbook/offline-training.zip",import.meta.url));
+  const training = execFileSync("unzip",["-p",path,"offline-training.html"],{encoding:"utf8",maxBuffer:12_000_000});
+  const reference = read("python-handbook/index.html").replace(/\r\n/g,"\n");
+  const moduleCode = html=>html.split('<script type="module">')[1].split("</script>")[0];
+  const data = code=>code.split("function workbench(")[0];
+  assert.equal(data(moduleCode(reference)),data(moduleCode(training)));
+  new vm.Script(moduleCode(training));
+  new vm.Script(moduleCode(reference));
+  // The shared navigation must not insert a third item into the two-column grid.
+  assert.match(reference, /<a [^>]*href="\.\.\/"/);
+  const {groups,slug} = vm.runInNewContext(data(moduleCode(reference))+"\n;({groups:P,slug:se})",{window:{}});
+  const bank=JSON.parse(training.split('<script id="training-data" type="application/json">')[1].split("</script>")[0]);
+  const keys=new Set(), ids=new Set();
+  for (const group of groups) group.items.forEach((item,i)=>{
+    const key=group.id+":"+(i+1);
+    assert.ok(isPythonTopic(key),key);
+    assert.equal(item.t,bank.topics[key].title);
+    assert.equal(bank.topics[key].steps.length,3);
+    keys.add(key);
+    ids.add(group.id+"-"+(i+1)+"-"+slug(item.t));
+  });
+  assert.equal(keys.size,200);
+  assert.equal(ids.size,200);
+  assert.equal(Object.keys(bank.topics).length,200);
+});
