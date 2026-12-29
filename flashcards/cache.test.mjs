@@ -1,0 +1,120 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash, webcrypto } from 'node:crypto';
+import { readFileSync, readdirSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+
+const read = path => readFileSync(new URL(path, import.meta.url));
+const oldRoot = 'https://game.test/gary-dashboards/flashcards/';
+const newRoot = 'https://game.test/gary-dashboards/game-for-sheeran-koo/';
+const code = read('./sw.js').toString();
+const narration = read('./assets/island/narration.js').toString();
+const voices = runInNewContext(narration + '; NARRATION_FILES').map(name => './assets/island/' + name);
+const art = ['island', 'sprites'].flatMap(dir => {
+  const root = './assets/' + dir + '/';
+  return readdirSync(new URL(root, import.meta.url)).filter(s => s.endsWith('.webp')).map(s => root + s);
+});
+
+// Use actual media bytes with an in-memory CacheStorage and controlled network.
+function worker(scope, stores = new Map()) {
+  const events = {}, downloads = [], failures = new Set();
+  const state = { stores, downloads, failures, ready: false };
+  const key = req => new URL(req.url || req, scope).href;
+  const caches = {
+    keys: async () => [...stores.keys()],
+    delete: async name => stores.delete(name),
+    match: async (req, options) => stores.get(options.cacheName)?.match(req),
+    async open(name) {
+      if (!stores.has(name)) {
+        const files = new Map();
+        stores.set(name, {
+          put: async (req, res) => files.set(key(req), res),
+          add: async req => files.set(key(req), await fetch(req)),
+          match: async req => files.get(key(req))?.clone(),
+          keys: async () => [...files.keys()].map(url => ({ url })),
+          delete: async req => files.delete(key(req))
+        });
+      }
+      return stores.get(name);
+    }
+  };
+  const fetch = async req => {
+    const path = './' + key(req).slice(scope.length);
+    if (!art.includes(path) && !voices.includes(path)) return new Response('shell');
+    downloads.push(path);
+    return new Response(failures.has(path) ? 'corrupt' : read(path));
+  };
+  const self = {
+    registration: { scope }, location: new URL(scope), clients: { claim() {} },
+    skipWaiting() { state.ready = true; },
+    addEventListener(type, listener) { events[type] = listener; }
+  };
+  const ctx = { self, URL, Response, caches, fetch, crypto: webcrypto, importScripts() {},
+    Request: class { constructor(url) { this.url = key(url); } } };
+  const config = runInNewContext(narration + '\n' + code + '\n;({MEDIA_CACHE,CACHE_NAME,ART_HASHES,media})', ctx);
+  function send(type, path) {
+    let result;
+    const accept = value => { result = value; };
+    events[type]({ waitUntil: accept, respondWith: accept, request: { method: 'GET', url: key(path || './') } });
+    return result;
+  }
+  return Object.assign(state, config, { caches, send });
+}
+
+test('offline manifest covers every shipped WebP and exactly the current MP3 index', () => {
+  const w = worker(newRoot);
+  assert.deepEqual(Object.keys(w.ART_HASHES).sort(), [...art].sort());
+  for (const path of art) {
+    const hash = createHash('sha256').update(read(path)).digest('hex').slice(0, 16);
+    assert.equal(w.ART_HASHES[path], hash, 'run node flashcards/tools/media.mjs');
+  }
+  const required = [...w.media.values()].filter(item => item.required).map(item => item.path);
+  assert.deepEqual(required.sort(), [...voices, ...['storm','worlds','tempest'].map(file => './assets/island/' + file + '.webp')].sort());
+});
+
+test('migrate old install, reject stale art, share media without deleting another entry point', async () => {
+  const old = worker(oldRoot);
+  const legacy = await old.caches.open('voxel-arcade-daily-v11');
+  for (const path of [...voices, ...art]) await legacy.put(path, new Response(read(path)));
+  await legacy.put(art[0], new Response('old art'));
+  await old.caches.open('unrelated');
+  await old.send('install');
+  assert.deepEqual(old.downloads, [art[0]]);
+  assert.equal(old.ready, true);
+  assert.ok(old.stores.has('voxel-arcade-daily-v11'));
+  await old.send('activate');
+  assert.ok(!old.stores.has('voxel-arcade-daily-v11'));
+  const fresh = worker(newRoot, old.stores);
+  await fresh.send('install');
+  await fresh.send('activate');
+  assert.deepEqual(fresh.downloads, []);
+  assert.ok(fresh.stores.has(old.CACHE_NAME) && fresh.stores.has('unrelated'));
+  assert.equal((await fresh.stores.get(fresh.MEDIA_CACHE).keys()).length, voices.length + art.length);
+  assert.deepEqual(Buffer.from(await (await fresh.send('fetch', voices[0])).arrayBuffer()), read(voices[0]));
+  assert.deepEqual(old.downloads, [art[0]]);
+  assert.deepEqual(fresh.downloads, []);
+});
+
+test('bad new recording keeps old game installed and retry only fills missing files', async () => {
+  const w = worker(newRoot);
+  const current = await w.caches.open('brick-island-address-v12');
+  const last = voices.at(-1);
+  for (const path of [...voices, ...art]) {
+    if (path !== last) await current.put(path, new Response(read(path)));
+  }
+  w.failures.add(last);
+  await assert.rejects(w.send('install'), /离线资源/);
+  assert.equal(w.ready, false);
+  assert.ok(w.stores.has('brick-island-address-v12'));
+  w.failures.clear();
+  await w.send('install');
+  assert.deepEqual(w.downloads, [last, last]);
+  await w.send('activate');
+  assert.equal(w.ready, true);
+  assert.ok(!w.stores.has('brick-island-address-v12'));
+  const files = w.stores.get(w.MEDIA_CACHE);
+  await files.delete(last);
+  await w.send('fetch', last);
+  await w.send('fetch', last);
+  assert.deepEqual(w.downloads, [last, last, last]);
+});
