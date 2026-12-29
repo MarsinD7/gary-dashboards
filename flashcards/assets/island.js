@@ -166,7 +166,7 @@ function voicePanel(){
   return `<div class="setting-row-col voice-panel">
     <div class="setting-label">朗读声音</div>
     <div class="setting-hint" id="voiceOffline" role="status">首次联网时自动保存录音，保存后可离线听。</div>
-    ${[['zh','中文','普通话 · 男老师'],['en','英文','美式英语 · 女老师']].map(([lang,title,voice])=>`<div class="voice-row">
+    ${[['zh','中文','普通话 · 男声 A'],['en','英文','美式英语 · 女声 2']].map(([lang,title,voice])=>`<div class="voice-row">
       <span>${title}</span><span class="voice-name">${voice}</span>
       <button type="button" class="parent-link-btn" data-preview="${lang}" aria-label="试听${title}">试听</button>
     </div>`).join('')}
@@ -218,8 +218,8 @@ function bindVoicePanel(){
     SoundFX.unlock();
     notice.textContent=lang==='zh'?'正在试听普通话…':'正在试听美式英语…';
     const end=()=>{if(notice.textContent.startsWith('正在试听'))notice.textContent=''};
-    if(lang==='zh')cue('guide3',end);
-    else SpeechFX.speak('Look at my rocket!','en',end);
+    if(lang==='zh')cue('guide0',end);
+    else SpeechFX.speak('I feel so happy!','en',end);
   });
 }
 

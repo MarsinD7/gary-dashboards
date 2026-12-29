@@ -189,6 +189,8 @@ test('both settings panels offer Chinese and English previews and pace', () => {
     run(`store.prefs.lang='${lang}';renderParentSettings()`);
     const panel=nodes.settingsBody.innerHTML;
     assert.ok(panel.includes('id="voiceOffline"'));
+    assert.ok(panel.includes('普通话 · 男声 A'));
+    assert.ok(panel.includes('美式英语 · 女声 2'));
     for (const choice of ['zh','en']) {
       assert.ok(panel.includes(`data-preview="${choice}"`));
     }
@@ -278,6 +280,33 @@ function recordedLesson() {
   `);
   return game;
 }
+
+test('A and 2 preview the audition lines at both playback speeds', async () => {
+  const {run}=recordedLesson();
+  run(`
+    let preview;
+    el('settingsBody').addEventListener = (name, fn) => { if (name === 'click') preview = fn; };
+    SoundFX.unlock = () => {};
+    bindVoicePanel();
+    function tapVoice(lang) {
+      preview({target:{closest:()=>({dataset:{preview:lang}})}});
+    }
+  `);
+  for (const [pace,pos] of [['normal',1], ['slow',3]]) {
+    for (const [lang,text] of [['zh','毛裤，今天你来带路！'], ['en','I feel so happy!']]) {
+      run(`store.prefs.readingPace='${pace}'; tapVoice('${lang}')`);
+      await new Promise(resolve=>setImmediate(resolve));
+      const [i,...cue] = run(`NARRATION['${text}']`);
+      const last = run('played.at(-1)');
+      assert.equal(last.file,run(`NARRATION_FILES[${i}]`));
+      assert.equal(last.start,cue[pos-1]);
+      assert.equal(last.length,cue[pos]);
+      last.source.onended();
+      assert.equal(run("el('voiceNotice').textContent"),'');
+    }
+  }
+  assert.equal(run('played.length'),4);
+});
 
 test('replay cancels late loads and completes the current spoken answer only once', async () => {
   const {run}=recordedLesson();
