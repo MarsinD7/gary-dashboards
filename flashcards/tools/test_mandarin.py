@@ -39,6 +39,25 @@ class MandarinTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             m.request_for("en", "clock", "word")
 
+    def test_retakes(self):
+        script = {k: v for lines in m.plan().values() for k, v in lines.items()}
+        for key, (phrase, py) in m.RETAKES.items():
+            self.assertIn(phrase, key)
+            self.assertEqual(len(phrase), len(py.split()))
+            self.assertLessEqual(script[key]["voice_setting"]["speed"], .90)
+            if "……" in key:
+                self.assertIn("。<#0.48#>", script[key]["text"])
+        self.assertEqual(script["星空"]["voice_setting"]["speed"], .90)
+
+    def test_limit_before_generation(self):
+        with patch.dict(os.environ, {"GITHUB_EVENT_NAME": "push"}), \
+                patch.object(Path, "read_text", return_value='{"max_new": 27}'):
+            m.check_order(27, 642)
+            with self.assertRaisesRegex(RuntimeError, "Too many uncached"):
+                m.check_order(552, 10923)
+        with self.assertRaisesRegex(RuntimeError, "increased size"):
+            m.check_order(10, 12001)
+
     def test_resume_without_resynthesizing(self):
         lines = {s: m.request_for("zh", s, "word") for s in ("星空", "火车")}
         with tempfile.TemporaryDirectory() as d, patch.dict(os.environ, {"MINIMAX_API_KEY": "test"}):
