@@ -185,16 +185,16 @@ async function showVoiceStatus(){
       label.textContent='当前浏览器无法离线保存录音，请联网使用。';
       return;
     }
-    const prefix=location.pathname.includes('/game-for-sheeran-koo/')?'brick-island-':'voxel-arcade-';
-    const cacheName=prefix+'address-v12';
+    const cacheName='maoku-island-media-v1';
     const cached=await caches.has(cacheName);
     const files=cached?await (await caches.open(cacheName)).keys():[];
     const urls=new Set(files.map(req=>req.url));
-    const count=NARRATION_FILES.filter(file=>urls.has(islandUrl(file))).length;
+    const root=new URL('./',document.baseURI).href.replace(/\/flashcards\/$/,'/game-for-sheeran-koo/');
+    const count=NARRATION_FILES.filter(file=>urls.has(root+'assets/island/'+file)).length;
     const registration=await navigator.serviceWorker.getRegistration();
-    if(count===NARRATION_FILES.length&&registration?.active&&!registration.installing){
+    if(count===NARRATION_FILES.length&&registration?.active?.state==='activated'&&!registration.installing&&!registration.waiting){
       label.textContent='中英文录音已保存，可以离线听。';
-    }else if(navigator.onLine && (!registration || registration.installing || registration.waiting)){
+    }else if(navigator.onLine && (!registration || registration.installing || registration.waiting || registration.active?.state==='activating')){
       label.textContent='正在保存中英文录音（'+count+' / '+NARRATION_FILES.length+'），请保持联网。';
       setTimeout(()=>{if(label.isConnected&&el('settingsOverlay').classList.contains('open'))showVoiceStatus()},1100);
     }else label.textContent=wait;
