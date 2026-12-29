@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "samples": {
+    "fox": [6, 0], "whale": [6, 11], "sled": [6, 2],
+    "airplane": [12, 6], "sun": [12, 0], "chest": [12, 10]
+  },
+  "sheets": {
+    "6": "4cc02f99741acf35c0417a31fb303dab9b1bbc0d4a24b5fc9bf528d44e48ed46",
+    "12": "25fe8fd962228b382157f359ceb4c34e7884ba81b4107bcaf72873da1a9f9c22"
+  },
+  "families": {
+    "animal": ["fox", "whale", "sled"],
+    "object": ["sled", "airplane", "chest"],
+    "nature": ["sun", "whale", "chest"],
+    "action": ["fox", "sled", "airplane"]
+  },
+  "prompt": "Render ONE original collectible vocabulary icon. The three pictures are style references only. Draw only the requested subject, never a collage or a copy of the reference subjects. Match their chunky interlocking toy shapes, rounded bevels, satin plastic, tiny edge glints, bright primary colours, soft ambient occlusion, warm softbox from upper left and gently elevated three-quarter view. Big simple silhouette, immediately clear at 48 pixels. Friendly shiny eyes on animals only. For actions, show one clear gesture with a simple relevant prop. Use a square canvas, center the complete subject with 8–12% pure white margin on each side of its longest dimension. Uniform pure white #ffffff background, no floor or external shadow. No letters, labels, logos, watermarks, frames, borders, scenery, brand designs, existing characters or photographs."
+}
