@@ -271,3 +271,29 @@ button.ruby{color:#bf4c25;padding:0 .05em;border-bottom:3px dotted currentColor;
 .cast .reader-space:fullscreen{background:#111}
 @media(max-width:740px){.hero .scene{max-width:68%;height:auto;width:68%;right:-3%}}
 @media(max-width:510px){.hero .scene{width:79%;max-width:79%;right:-7%}}
+
+/* Compact shelf for marking books without opening a document. */
+.room .switch-view{border-radius:22px;padding:0 14px;font-size:14px;min-height:42px;background:#e2ecdf;white-space:nowrap;flex-shrink:0}
+#mark-note{font-size:13px;line-height:1.55;color:#536e61;margin:0 0 12px}
+#shelf.list{display:block}
+.list .book{border-top:1px solid var(--line);display:flex;gap:24px;align-items:center;padding:12px 0}
+.list .book:last-child{border-bottom:1px solid var(--line)}
+.room .read-row{gap:16px;flex:1;min-width:0;text-align:left;justify-content:flex-start;padding:0}
+.read-row .cover{width:43px;flex:none;border-radius:2px 6px 6px 2px;box-shadow:0 2px 0 #b7ac91,0 5px 6px #573e231c;text-align:center}
+.read-row .cover span{display:block;margin-top:6px;font-size:12px}
+.read-row i{color:#768d83;font-size:13px;margin-left:auto}
+.row-name{font-size:16px;min-width:0;overflow-wrap:anywhere;line-height:1.45}
+.row-name small{display:block;color:#597266;font-size:13px;font-weight:500;margin-top:4px}
+.marks{display:flex;align-items:center;gap:14px;flex-shrink:0}
+.marks label{display:flex;min-height:44px;align-items:center;gap:7px;font-size:14px;color:#516c60;cursor:pointer}
+.marks input{width:18px;height:18px;margin:0}
+.marks label:has(:checked){color:#175342;font-weight:700}
+.marks label:last-child input{accent-color:#bb4e38}
+@media(max-width:740px){
+ .room .switch-view{font-size:13px;padding:0 11px;gap:5px}
+ .list .book{flex-direction:column;align-items:stretch;gap:5px;padding:12px 0 3px}
+ .marks{justify-content:space-between;gap:6px;padding-left:59px}
+ .room .title-row{flex-wrap:wrap}
+}
+@media(min-width:511px) and (max-width:600px){.room .utils{margin-left:auto}.search input{width:95px}}
+@media(max-width:370px){.marks{padding-left:0}.marks label{font-size:13px}}

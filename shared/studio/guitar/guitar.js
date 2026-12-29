@@ -38,11 +38,12 @@ function focus(s){
   try{localStorage.setItem(Studio.localKey('guitar.last'),s.id);}catch{}
 }
 const songById=k=>catalog.find(s=>s.id===k);
-const status=s=>progress[s.id]||s.progress||'收藏';
+const fingerStages=statuses.filter(t=>t!=='能弹唱'),singStages=statuses.filter(t=>t!=='已攻克');
+const stages=s=>s.kind==='指弹'?fingerStages:singStages;
+const status=s=>stages(s).includes(progress[s.id])?progress[s.id]:s.progress||'收藏';
 const family=s=>favorites[s.id]?.family??s.family;
-const memory=s=>favorites[s.id]?.memory;
+const memory=s=>favorites[s.id]?.memory??(progress[s.id]==='已脱谱'||s.progress==='已脱谱');
 const retained=s=>memory(s)||['已攻克','能弹唱'].includes(status(s));
-const flag=s=>memory(s)?'已脱谱':status(s);
 const num=(s)=>Number(s)||0;
 const hint=s=>[s.kind,s.bpm?s.bpm+' BPM':'',s.pages?s.pages+' 页':'',s.capo?'夹 '+s.capo+' 品':''].filter(Boolean).join('　·　');
 const active=()=>songById(focusId)||songById(logs[0]?.songId)||catalog.find(s=>status(s)==='练习中')||catalog[0];
@@ -60,17 +61,78 @@ function keep(key,data,s){
   const entries=Object.entries(data).filter(([k])=>k.startsWith('local-')===!!s.local);
   return saveGroup(key,Object.fromEntries(entries),s.local);
 }
-async function openRoom(){
-  const store=await Studio.open('guitar',{items:demo,logs:[],positions:{},favorites:{},progress:{}});
-  const local=await device('scores').catch(()=>[]);
-  const state=Object.fromEntries((await device('local').catch(()=>[])).map(k=>[k.id,k.data]));
-  catalog=[...(store.items||[]),...local.map(({blob,...s})=>s)].map(s=>({...s,
+async function saveStage(s,value){
+  if(!stages(s).includes(value))return false;
+  // Older records sometimes kept this tag in the stage slot.
+  if(memory(s)&&favorites[s.id]?.memory==null){
+    favorites[s.id]={...favorites[s.id],memory:true};
+    if(!await keep('favorites',favorites,s))return false;
+  }
+  progress[s.id]=value;
+  return keep('progress',progress,s);
+}
+function normalize(s){
+  return {...s,
     id:String(s.id),title:s.title||'未命名乐谱',artist:s.artist||s.arranger||'个人乐谱',
     techniques:Array.isArray(s.techniques)?s.techniques:[],pages:num(s.pages),bpm:num(s.bpm),capo:num(s.capo)
-  }));
-  logs=[...(store.logs||[]),...(state.logs||[])].sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
-  progress={...store.progress,...state.progress}; favorites={...store.favorites,...state.favorites};
-  positions={...store.positions,...state.positions};
+  };
+}
+const localKey=k=>String(k).startsWith('local-');
+const changed=(a,b)=>JSON.stringify(a)!==JSON.stringify(b);
+function withLocal(remote,current){
+  // A snapshot replaces all cloud keys, including deleted ones. Device-only keys stay private.
+  return Object.fromEntries([...Object.entries(remote||{}).filter(([k])=>!localKey(k)),
+    ...Object.entries(current).filter(([k])=>localKey(k))]);
+}
+function syncRoom(data){
+  const songs=(data.items||[]).filter(s=>!s.local&&!localKey(s.id)).map(normalize);
+  const newItems=changed(songs,catalog.filter(s=>!s.local));
+  if(newItems){
+    // Newly imported scores sit before the catalogue, previously saved PDFs after it.
+    const start=catalog.findIndex(s=>!s.local);
+    const split=start<0?(ready?catalog.length:0):start;
+    catalog=[...catalog.slice(0,split),...songs,...catalog.slice(split).filter(s=>s.local)];
+  }
+  const nextLogs=[...(data.logs||[]).filter(l=>!localKey(l.songId)),...logs.filter(l=>localKey(l.songId))]
+    .sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+  const nextProgress=withLocal(data.progress,progress);
+  const nextFavorites=withLocal(data.favorites,favorites);
+  const nextPositions=withLocal(data.positions,positions);
+  const newLogs=changed(logs,nextLogs),newProgress=changed(progress,nextProgress),
+    newFavorites=changed(favorites,nextFavorites),newPositions=changed(positions,nextPositions);
+  logs=nextLogs;progress=nextProgress;favorites=nextFavorites;positions=nextPositions;
+  if(!ready)return;
+  // Never replace an open reader, audio tool or draft form.
+  if(newItems||newLogs||newProgress||newPositions)feature();
+  if(newItems||newProgress||newFavorites)drawList();
+  if(newLogs)journal();
+  if(sheet.open&&$('#mode')&&(newItems||newProgress||newFavorites)){
+    const s=songById($('[data-act="read"]',sheet).dataset.key);
+    if(!s)return closeSheet();
+    if($('#mode').dataset.kind!==s.kind){
+      $('#mode').innerHTML=progressOptions(s);
+      $('#mode').dataset.kind=s.kind;
+    }
+    $('#mode').value=status(s);
+    $('#memory').checked=memory(s);
+    $('#family').checked=!!family(s);
+  }
+}
+async function openRoom(){
+  let store=await Studio.open('guitar',{items:demo,logs:[],positions:{},favorites:{},progress:{}});
+  const update=({detail})=>{
+    if(detail?.room!=='guitar'||!detail.data)return;
+    if(ready)syncRoom(detail.data);
+    else store=detail.data;
+  };
+  window.addEventListener('studio-update',update);
+  window.addEventListener('studio-lock',()=>window.removeEventListener('studio-update',update));
+  const local=await device('scores').catch(()=>[]);
+  const state=Object.fromEntries((await device('local').catch(()=>[])).map(k=>[k.id,k.data]));
+  catalog=local.map(({blob,...s})=>normalize(s));
+  logs=state.logs||[];progress=state.progress||{};favorites=state.favorites||{};positions=state.positions||{};
+  syncRoom(store);
+  store=null;
   try{focusId=localStorage.getItem(Studio.localKey('guitar.last'))||'';}catch{}
   useHandoff();
   ready=true;
@@ -121,7 +183,7 @@ function feature(){
 function fits(s){
   if(tab==='指弹'||tab==='弹唱'){if(s.kind!==tab)return false;}
   if(tab==='练习中'&&status(s)!=='练习中'||tab==='保留曲'&&!retained(s)||tab==='亲子'&&!family(s)||tab==='本机'&&!s.local)return false;
-  if(filters.mode&&filters.mode!==flag(s)||filters.tech&&!s.techniques.includes(filters.tech))return false;
+  if(filters.mode&&(filters.mode==='已脱谱'?!memory(s):filters.mode!==status(s))||filters.tech&&!s.techniques.includes(filters.tech))return false;
   if(filters.time==='short'&&!(s.pages>0&&s.pages<=3)||filters.time==='long'&&!(s.pages>3))return false;
   if(filters.capo!==undefined&&filters.capo!==''&&num(filters.capo)!==s.capo)return false;
   return [s.title,s.artist,s.arranger,s.tuning,s.key,...s.techniques].join(' ').toLowerCase().includes(search.toLowerCase().trim());
@@ -143,10 +205,10 @@ function drawList(){
   $('#filters').classList.toggle('chosen',filtered);
   $('#filter-tags').innerHTML=(filtered||search)?`<button class="caption" type="button" data-act="clear">找到 ${found.length} 份　清除筛选 ${icon('close',14)}</button>`:'';
   $('#list').innerHTML=shown.map(s=>{
-    const badge=flag(s), index=catalog.indexOf(s);
+    const badge=status(s), index=catalog.indexOf(s);
     return `<article class="song-row">
       <button type="button" class="song" data-act="details" data-key="${esc(s.id)}">${art(index)}
-        <span class="info"><strong>${esc(s.title)}</strong><small>${esc(s.artist)} · ${esc(s.kind)}<span class="long-meta">${s.pages?' · '+s.pages+' 页':''}</span></small></span>
+        <span class="info"><strong>${esc(s.title)}</strong><small>${memory(s)&&badge!=='已脱谱'?'已脱谱 · ':''}${esc(s.artist)} · ${esc(s.kind)}<span class="long-meta">${s.pages?' · '+s.pages+' 页':''}</span></small></span>
         <span class="row-tempo">${s.bpm||'–'} <small>BPM</small></span>
         <span class="badge ${badge==='练习中'?'now':retained(s)?'done':''}">${esc(badge)}</span>
       </button>
@@ -197,7 +259,7 @@ function openFilters(){
   $('#g-filter').onsubmit=e=>{e.preventDefault();filters=Object.fromEntries(new FormData(e.target));limit=10;closeSheet();drawList();};
 }
 function progressOptions(s){
-  return statuses.filter(t=>t!==(s.kind==='指弹'?'能弹唱':'已攻克')||status(s)===t).map(t=>'<option '+(status(s)===t?'selected':'')+'>'+t+'</option>').join('');
+  return stages(s).map(t=>'<option '+(status(s)===t?'selected':'')+'>'+t+'</option>').join('');
 }
 function details(s){
   const key=esc(s.id),related=logs.filter(l=>l.songId===s.id);
@@ -214,12 +276,19 @@ function details(s){
     <button type="button" data-act="newlog" data-key="${key}">记一次练习</button>
     ${s.local?'<button class="danger" data-act="remove" data-key="'+key+'">移除本机谱</button>':''}</div>
     ${related.length?'<h3 class="border-top">练习记录</h3>'+logRows(related):''}`);
-  $('#mode').onchange=e=>{progress[s.id]=e.target.value;keep('progress',progress,s);render();};
+  $('#mode').dataset.kind=s.kind;
+  $('#mode').value=status(s);
+  $('#mode').onchange=async e=>{
+    const current=songById(s.id);
+    if(current)await saveStage(current,e.target.value);
+    render();
+  };
   const toggle=()=>{favorites[s.id]={memory:$('#memory').checked,family:$('#family').checked};keep('favorites',favorites,s);render();};
   $('#memory').onchange=$('#family').onchange=toggle;
 }
 function logForm(s,day,seconds=0,bpm=0,onSave){
   if(!s){notify('先导入一份乐谱');return;}
+  s=songById(s.id)||s;
   show('记一次练习',`<form id="g-log">
     <label>练习曲目<select name="song" ${onSave?'disabled':''}>${catalog.map(x=>'<option value="'+esc(x.id)+'" '+(x.id===s.id?'selected':'')+'>'+esc(x.title)+' · '+esc(x.kind)+'</option>').join('')}</select></label>
     <div class="pair"><label>日期<input type="date" name="date" value="${esc(day||dateKey())}" max="${dateKey()}" required></label>
@@ -232,11 +301,19 @@ function logForm(s,day,seconds=0,bpm=0,onSave){
     <button class="solid full">保存这次练习</button>
   </form>`);
   const form=$('#g-log');
-  if(['待练习','收藏'].includes(status(s)))form.elements.mode.value='练习中';
+  let originalMode,modeEdited;
+  function selectStage(){
+    originalMode=status(s);modeEdited=false;
+    form.elements.mode.value=!memory(s)&&['待练习','收藏'].includes(originalMode)?'练习中':originalMode;
+  }
+  selectStage();
+  form.elements.mode.onchange=()=>{modeEdited=true;};
   form.elements.song.onchange=e=>{
-    s=songById(e.target.value);form.elements.bpm.value=s.bpm||'';
+    const next=songById(e.target.value);
+    if(!next){e.target.value=s.id;notify('这份谱已从曲库移除');return;}
+    s=next;form.elements.bpm.value=s.bpm||'';
     form.elements.mode.innerHTML=progressOptions(s);
-    if(['待练习','收藏'].includes(status(s)))form.elements.mode.value='练习中';
+    selectStage();
   };
   form.onsubmit=async e=>{
     e.preventDefault();const data=Object.fromEntries(new FormData(form));
@@ -250,8 +327,13 @@ function logForm(s,day,seconds=0,bpm=0,onSave){
     const saved=await saveGroup('logs',[log,...logs.filter(l=>!!l.songId?.startsWith('local-')===!!s.local)],s.local);
     if(!saved){saveButton.disabled=false;return;}
     logs.unshift(log);
-    progress[s.id]=data.mode;
-    const progressSaved=await keep('progress',progress,s);
+    // Saving a note must not write a stale default over a newer or legacy stage.
+    const current=songById(s.id);
+    let progressSaved=true;
+    if(current&&stages(current).includes(data.mode)&&data.mode!==status(current)&&
+       (modeEdited||originalMode===status(current)&&!memory(current))){
+      progressSaved=await saveStage(current,data.mode);
+    }
     focus(s);
     if(form.isConnected){closeSheet();onSave?.();}
     render();notify(progressSaved?'已记下这次练习':'练习已保存，未能保存练习阶段');
@@ -305,7 +387,8 @@ function bind(){
   document.addEventListener('click',e=>{
     const btn=e.target.closest('#room [data-act], #sheet [data-act], #reader [data-act]');
     if(!btn||!ready)return;
-    const {act,key,day}=btn.dataset,s=songById(key)||active();
+    const {act,key,day}=btn.dataset,s=key?songById(key):active();
+    if(key&&!s){closeSheet();notify('这份谱已从曲库移除');return;}
     switch(act){
       case 'dismiss':closeSheet();break;
       case 'tab':tab=btn.dataset.tab;limit=10;drawList();break;

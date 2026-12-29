@@ -19,14 +19,15 @@
   <section id="feature" aria-label="今天共读" aria-busy="true"><div class="empty">正在打开书架…</div></section>
   <section class="library" aria-labelledby="shelf-title">
     <div class="title-row"><h2 id="shelf-title">我的书架 <span id="count"></span></h2>
-      <div class="utils"><button class="shuffle" data-action="shuffle"><i data-icon="shuffle"></i>随机复习</button><label class="search"><i data-icon="search"></i><input type="search" autocomplete="off" id="query" placeholder="找绘本、字词" aria-label="搜索绘本、字词"/></label></div>
+      <div class="utils"><button class="shuffle" data-action="shuffle"><i data-icon="shuffle"></i>随机复习</button><button class="switch-view" id="view" aria-pressed="false" aria-controls="shelf">列表标记</button><label class="search"><i data-icon="search"></i><input type="search" autocomplete="off" id="query" placeholder="找绘本、字词" aria-label="搜索绘本、字词"/></label></div>
     </div>
     <div class="controls">
       <div id="langs" aria-label="语言">
         <button data-lang="all" aria-pressed="true">全部</button><button data-lang="en" aria-pressed="false">英文学习</button><button data-lang="zh" aria-pressed="false">中文识字</button>
       </div>
-      <label class="filter"><select id="scope" aria-label="筛选书架"><option value="all">所有状态</option><option value="recent">最近读过</option><option value="favorite">喜欢的书</option><option value="fresh">未学习</option><option value="review">待巩固</option><option value="mastered">已掌握</option><option value="local">本机 PDF</option><option value="sample">原创样书</option></select><i data-icon="down"></i></label>
+      <label class="filter"><select id="scope" aria-label="筛选书架"><option value="all">所有状态</option><option value="recent">最近读过</option><option value="favorite" id="favorite-filter">喜欢的书</option><option value="fresh">未学习</option><option value="learned">已学习</option><option value="review">待巩固</option><option value="mastered">已精通</option><option value="local">本机 PDF</option><option value="sample">原创样书</option></select><i data-icon="down"></i></label>
     </div>
+    <p id="mark-note" hidden>各项单独勾选。「已精通」对应 Notion 原库的「已掌握」。</p>
     <div id="shelf"></div>
   </section>
   <p class="foot" id="source"></p>
