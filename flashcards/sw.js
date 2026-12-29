@@ -3,17 +3,19 @@ importScripts('./assets/island/narration.js?v=98b0f7d95647');
 // 新入口与已安装的旧入口共用站点存储，只清理各自旧版本的离线缓存。
 const CACHE_PREFIX = new URL(self.registration.scope).pathname.endsWith('/game-for-sheeran-koo/')
   ? 'brick-island-' : 'voxel-arcade-';
-const CACHE_NAME = CACHE_PREFIX + 'story-v2';
+const CACHE_NAME = CACHE_PREFIX + 'family-v1';
 const CORE_ASSETS = [
-  "./assets/family.js?v=4",
-  "./assets/island.css?v=13",
-  "./assets/island.js?v=18",
-  "./assets/awake.js?v=2",
-  "./assets/story.js?v=1",
+  "./assets/family.js?v=5",
+  "./assets/cloud.js?v=1",
+  "./assets/cloud.css?v=1",
+  "./assets/island.css?v=14",
+  "./assets/island.js?v=19",
+  "./assets/awake.js?v=3",
+  "./assets/story.js?v=2",
   "./assets/story.css?v=1",
   "./assets/awake.css?v=1",
-  "./assets/voyage.js?v=13",
-  "./assets/math.js?v=13",
+  "./assets/voyage.js?v=14",
+  "./assets/math.js?v=14",
   "./assets/math.css?v=11",
   "./assets/voyage.css?v=9",
   "./assets/island/narration.js?v=98b0f7d95647",

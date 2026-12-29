@@ -500,7 +500,7 @@ test('one three-subject day lights one gate, preview and companions stay local',
   assert.equal(run("store.voyage.cleared"),40);
   assert.equal(run('todaysQuest().stage'),40);
   assert.ok(run('canVisit(40)&&!canVisit(41)'));
-  run(`store.prefs.gameType='battle';session.started=true;
+  run(`day='2027-01-01';store.prefs.gameType='battle';session.started=true;
     const finale=drawQuestion('zh','find');session.battle.qCount=6;win('zh');acceptStorm()`);
   assert.equal(run('opponentId()'),'tempest');
   assert.equal(run('currentBuddy()'),'tempest');
@@ -588,7 +588,9 @@ test('math remembers the current problem and covers all eleven topics over two f
   assert.equal(run('new Set(topics).size'),11);
   assert.equal(run('new Set(topics.slice(0,6)).size'),6);
   assert.equal(run('new Set(topics.slice(-6)).size'),6);
-  assert.equal(run('Object.values(store.math.skills).reduce((n,s)=>n+s.clean,0)'),10);
+  // The second mix still rotates topics but is now practice.
+  assert.equal(run('Object.values(store.math.skills).reduce((n,s)=>n+s.clean,0)'),5);
+  assert.equal(run('session.practiceWin'),true);
   assert.equal(run('store.math.badges.length'),1);
   assert.ok(run('store.math.worn===store.math.badges[0]'));
   assert.equal(run("dailyProgress().subjects.math"),'hard');
@@ -1195,16 +1197,18 @@ test('cup checkpoints only advance once on a real finish, three subject wins dig
     session.race.qCount=6;session.race.heroPos=6;stampWin();stampWin()`);
   assert.equal(run('store.story.cups+store.story.track'),0);
   assert.equal(run('store.story.digs'),1);
-  run(`for(let i=0;i<3;i++){
+  run(`session.cup={index:0};stampWin()`);
+  assert.equal(run('store.story.track'),0);
+  run(`date='2026-12-16';for(let i=0;i<3;i++){
     session.cup={index:i};
     store.prefs.lang=['en','zh','math'][i];
     stampWin();stampWin()
   }`);
   assert.equal(run('store.story.cups'),1);
   assert.equal(run('store.story.track'),0);
-  assert.equal(run('store.story.digs'),3);
+  assert.equal(run('store.story.digs'),4);
   assert.equal(run('store.stamps.days.length'),1);
-  run("date='2026-12-16';stampWin();store.story=storyState(JSON.parse(JSON.stringify(store.story)))");
+  run("stampWin();store.story=storyState(JSON.parse(JSON.stringify(store.story)))");
   assert.equal(run('store.story.digs'),4);
   assert.equal(run("unearth(4)&&!unearth(4)&&!fitFossil(4,0)&&fitFossil(4,4)&&!fitFossil(4,4)"),true);
   assert.equal(run('store.story.digs'),3);
@@ -1215,7 +1219,9 @@ test('movie waits for the final hit, preserves the real finishing move and makes
   run(`store.prefs.gameType='battle';session.started=true;
     Object.assign(session.battle,{stage:35,skill:'spark',rank:1,qCount:6});stampWin()`);
   assert.equal(run('hasMovie()'),false);
-  run(`Object.assign(session.battle,{stage:40,storm:true,qCount:6});stampWin();
+  run(`Object.assign(session.battle,{stage:40,storm:true,qCount:6});stampWin()`);
+  assert.equal(run('hasMovie()'),false);
+  run(`store.prefs.lang='zh';stampWin();
     store.story=storyState(JSON.parse(JSON.stringify(store.story)))`);
   assert.equal(run('hasMovie()&&awaitingFriend()'),true);
   assert.equal(run('store.story.reel.move'),'spark');
@@ -1303,4 +1309,41 @@ test('cup exits restore a suspended ordinary race with its own three-hint budget
   assert.equal(run("session.race.qCount===0&&challenge().hints===3&&session.race!==regular"),true);
   assert.equal(run("leaveCup();session.race===regular&&session.race.qCount===2&&challenge().hints===1"),true);
   assert.equal(run("store.story.cups+store.story.track"),0);
+});
+
+test('every game pays only the first subject win, including offline reloads and ability changes',()=>{
+  for(const game of ['build','battle','race','mine','rescue','guard']){
+    const {run}=recoveryLesson();
+    run(`store.prefs.lang='${game==='guard'?'math':'zh'}';store.prefs.gameType=store.prefs.mathGame='${game}';
+      session.started=true;session.rescue.buddy=1;session.battle.skill='spark';
+      session.race.rewardCarId='phoenix';session.battle.qCount=6;challenge().topics=['add'];
+      stampWin(6);reopen()`);
+    assert.equal(run('store.stars'),6);
+    assert.equal(run('getTotalMuseumUnlocked()'),['rescue','guard'].includes(game)?0:1);
+    run(`const snapshot=JSON.stringify(store);
+      session.race.rewardCarId='jade-dragon';session.rescue.buddy=0;session.battle.skill='fire';
+      session.battle.monsterId='dragon__lego';session.buildId='cake__mc';session.mine.gemId='moon-sapphire';
+      stampWin(8);reopen()`);
+    assert.equal(run('JSON.stringify(store)===snapshot && session.practiceWin'),true);
+    run("day='2026-12-31';stampWin(6)");
+    assert.equal(run('store.stars'),12);
+  }
+});
+
+test('old gates and replay answers are practice, including hints, mistakes, mastery, badges and trophies',()=>{
+  const {run}=recoveryLesson();
+  run(`store.voyage.cleared=1;
+    session.started=true;session.visit=1;store.prefs.lang='zh';
+    store.prefs.difficulty='hard';store.masteryStats.zh_01={policy:2,streak:4};
+    const before=JSON.stringify(store), q={lang:'zh',itemId:'zh_01'};
+    recordMistake('zh_01');recordMasteryResult(q,true);noteReview(q,true);notePractice(q,'miss');rememberDraw(q);
+    stampWin(8)`);
+  assert.ok(run('JSON.stringify(store)===before && session.practiceWin'));
+  run(`session.visit=2;stampWin(8);store.prefs.gameType='race';session.visit=null;
+    session.cup={index:0};session.race.heroPos=6;session.race.qCount=6;stampWin(8)`);
+  assert.equal(run('store.story.track'),0);
+  assert.equal(run('store.stars'),8);
+  assert.equal(run('store.stamps.subjects.zh'),'hard');
+  assert.equal(run('store.voyage.cleared'),1);
+  assert.ok(run("activeProfile='test';!practiceOnly()"));
 });

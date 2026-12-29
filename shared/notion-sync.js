@@ -1917,6 +1917,12 @@
       state.handlers = { onAuthChange };
       return initFirebase();
     },
+    async islandParent(action) {
+      const owner = state.user;
+      if (state.dashboard !== "flashcards" || !owner || state.authorized !== true)
+        throw Object.assign(new Error("请先登录家长账号"), {status:401});
+      return apiRequest("POST", "/api/island/parent", {...action,profile:"kid"});
+    },
     readFlashcardAlbum() {
       if (state.dashboard !== "flashcards" || !state.user || state.authorized !== true)
         throw Error("请先登录家长账号");

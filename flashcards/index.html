@@ -3036,11 +3036,12 @@
     }
     .seg-grid-5 [data-pref="enMode"][data-val="order"] { grid-column: 1 / -1; }
   </style>
-  <link rel="stylesheet" href="./assets/island.css?v=13">
+  <link rel="stylesheet" href="./assets/island.css?v=14">
   <link rel="stylesheet" href="./assets/voyage.css?v=9">
   <link rel="stylesheet" href="./assets/math.css?v=11">
   <link rel="stylesheet" href="./assets/awake.css?v=1">
   <link rel="stylesheet" href="./assets/story.css?v=1">
+  <link rel="stylesheet" href="./assets/cloud.css?v=1">
 </head>
 <body data-lang="zh" data-game="build">
   <canvas id="confettiCanvas" aria-hidden="true"></canvas>
@@ -3234,7 +3235,7 @@
         <button id="testFinal" hidden>试玩第 40 关 · 凋零风暴王 ›</button>
         <div class="passport">
           <button id="homeStamps" aria-label="我的印章"></button>
-          <button id="homeNote"></button>
+          <div class="cloud-line"><button id="homeNote"></button><button type="button" id="homeCloud">云存档</button></div>
         </div>
         <div class="depart-row subjects">
           <button class="launch zh" id="btnStartPlay" data-begin="zh"><b>中文</b><small></small></button>
@@ -3248,6 +3249,14 @@
         </div>
       </div>
     </div>
+  </div>
+  <div id="cloudOverlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="cloudTitle">
+    <section class="modal-card">
+      <div class="modal-head"><h2 id="cloudTitle" class="modal-title">毛裤的云存档</h2>
+        <button id="cloudClose" class="brick-btn modal-close" type="button" aria-label="关闭">✕</button></div>
+      <div class="cloud-summary"><strong id="cloudProgress"></strong><div id="cloudStatus" role="status"></div></div>
+      <div id="cloudActions"></div>
+    </section>
   </div>
   <div id="storyOverlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="storyTitle">
     <section id="storySheet"></section>
@@ -3321,6 +3330,7 @@
         <div class="coin-tally">累计已兑换<strong><span id="chestCoinsNum">0</span> 枚</strong></div>
       </div>
       <button id="btnOpenRedeemConfirm" class="brick-btn brick-gold redeem-action-btn" type="button" hidden>领 1 枚金币</button>
+      <p hidden id="cloudRedeem">请爸爸在自己的手机上回到首页，登录云存档后确认发放实体金币。</p>
       <button id="recoverGate" class="parent-link-btn" type="button" hidden>家长补档 · 补回第一关</button>
     </div>
   </div>
@@ -3431,12 +3441,13 @@
     </section>
   </div>
   <script src="./assets/island/narration.js?v=98b0f7d95647"></script>
-  <script src="./assets/math.js?v=13"></script>
-  <script src="./assets/awake.js?v=2"></script>
-  <script src="./assets/voyage.js?v=13"></script>
-  <script src="./assets/story.js?v=1"></script>
-  <script src="./assets/island.js?v=18"></script>
-  <script src="./assets/family.js?v=4"></script>
+  <script src="./assets/math.js?v=14"></script>
+  <script src="./assets/awake.js?v=3"></script>
+  <script src="./assets/voyage.js?v=14"></script>
+  <script src="./assets/story.js?v=2"></script>
+  <script src="./assets/island.js?v=19"></script>
+  <script src="./assets/family.js?v=5"></script>
+  <script src="./assets/cloud.js?v=1"></script>
   <script>
     /* =========================================================================
        1. EXTENSIBLE CONFIGURATION & DATA LAYER
@@ -4982,7 +4993,7 @@
     const FIRST_GATE_DAY = '2026-12-29';
     function canRestoreFirstGate(data,profile) {
       const v=data.voyage,s=data.stamps;
-      return profile==='kid' && !v.cleared && getTodayKey()>FIRST_GATE_DAY &&
+      return profile==='kid' && !data.cloudLink && !v.cleared && getTodayKey()>FIRST_GATE_DAY &&
         v.clearedOn<=FIRST_GATE_DAY && s.finished<=FIRST_GATE_DAY && s.days.every(d=>d<=FIRST_GATE_DAY);
     }
 
@@ -5012,7 +5023,7 @@
     /* Vol.11 · 原来补记的双语首日保留为一个整日章，不虚构数学学习记录。 */
     function restoreFirstDay(data,profile,applied) {
       const day='2026-12-28',s=data.stamps;
-      if(profile==='kid'&&!applied&&!data.coins&&!s.pending&&!s.finished&&!s.days.length){
+      if(profile==='kid'&&!data.cloudLink&&!applied&&!data.coins&&!s.pending&&!s.finished&&!s.days.length){
         s.days.push(day);
       }
       if(canRestoreFirstGate(data,profile) &&
@@ -5068,6 +5079,7 @@
         return restoreFirstDay({
           resetEpoch: CLEAR_TEST_EPOCH,
           dayOneApplied: true,
+          ...(profile==='kid'&&parsed.cloudLink?{cloudLink:cloudGame.readLink(parsed.cloudLink)}:{}),
           math: mathState(parsed.math),
           stamps: stampState(parsed.stamps,parsed.voyage,parsed.math),
           voyage: voyageState(parsed.voyage),
@@ -5124,6 +5136,7 @@
         }
         lastSave.set(key,raw);
         saveWarning('');
+        if(data===store&&typeof cloudGame!=='undefined')cloudGame.saved();
         return true;
       } catch (e) {
         saveWarning('进度未保存，请检查手机剩余空间和浏览器的存储权限。');
@@ -5143,6 +5156,7 @@
       const loaded = loadStore(next);
       Object.keys(store).forEach(k => delete store[k]);
       Object.assign(store, loaded);
+      cloudGame.profile();
       resetLanguageRounds();
       family.reset();
       session.buildId=pickNextBuildId();
@@ -5175,6 +5189,7 @@
     }
 
     function resetActiveProfileData() {
+      if(cloudGame.linked())return window.alert('请先在首页云存档里断开本机。云端进度不会被清空。');
       const preservedPrefs = structuredCloneFallback(store.prefs);
       const preservedNotion = store.cachedNotionProgress || null;
       const clean = structuredCloneFallback(DEFAULT_STORE);
@@ -6101,8 +6116,7 @@
       const fresh=source.filter(b=>b.themeId!==excludeTheme && now-(store.buildHistory[b.id]||0)>=BUILD_NO_REPEAT_MS);
       const pool = fresh.length ? fresh : source;
       const chosen = pool[Math.floor(Math.random() * pool.length)] || VOXEL_BUILDS[0];
-      store.buildHistory[chosen.id] = now;
-      saveStore();
+      if(!practiceOnly()){store.buildHistory[chosen.id]=now;saveStore()}
       return chosen.id;
     }
 
@@ -6365,7 +6379,8 @@
       if(locked.length){
         const alt=locked.filter(m=>m.speciesId!==excludeSpecies);
         const chosen=shuffle(alt.length?alt:locked)[0];
-        store.monsterHistory[chosen.id]=now;saveStore();return chosen.id;
+        if(!practiceOnly()){store.monsterHistory[chosen.id]=now;saveStore()}
+        return chosen.id;
       }
       let pool = VOXEL_MONSTERS.filter(m =>
         m.id !== excludeId &&
@@ -6384,8 +6399,7 @@
         pool = sorted.slice(0, Math.min(5, sorted.length));
       }
       const chosen = pool[Math.floor(Math.random() * pool.length)] || VOXEL_MONSTERS[0];
-      store.monsterHistory[chosen.id] = now;
-      saveStore();
+      if(!practiceOnly()){store.monsterHistory[chosen.id]=now;saveStore()}
       return chosen.id;
     }
 
@@ -6435,8 +6449,7 @@
         pool = sorted.slice(0, Math.min(3, sorted.length));
       }
       const chosen = pool[Math.floor(Math.random() * pool.length)] || VOXEL_CARS[0];
-      store.carHistory[chosen.id] = now;
-      saveStore();
+      if(!practiceOnly()){store.carHistory[chosen.id]=now;saveStore()}
       return chosen.id;
     }
 
@@ -6522,8 +6535,7 @@
       const fresh=candidates.filter(g=>g.id!==excludeId&&now-(store.gemHistory[g.id]||0)>=BUILD_NO_REPEAT_MS);
       const pool=fresh.length?fresh:candidates;
       const chosen = pool[Math.floor(Math.random() * pool.length)] || VOXEL_GEMS[0];
-      store.gemHistory[chosen.id] = now;
-      saveStore();
+      if(!practiceOnly()){store.gemHistory[chosen.id]=now;saveStore()}
       return chosen.id;
     }
 
@@ -6555,6 +6567,8 @@
     }
 
     function getTodayKey(date = new Date()) {
+      // 绑定后与云端统一按新加坡日期结算，上海同为 UTC+8。
+      if(typeof cloudGame!=='undefined' && cloudGame.active())return new Date(date.getTime()+28800000).toISOString().slice(0,10);
       const pad = n => String(n).padStart(2, '0');
       return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
     }
@@ -6647,6 +6661,7 @@
     }
 
     function recordMistake(itemId) {
+      if (practiceOnly()) return;
       if (!itemId) return;
       store.mistakes[itemId] = Math.min(5, (store.mistakes[itemId] || 0) + 1);
       if (!isTestProfile()) {
@@ -6667,6 +6682,7 @@
     }
 
     function reduceMistake(itemId) {
+      if (practiceOnly()) return;
       if (!itemId) return;
       if (store.mistakes[itemId]) {
         store.mistakes[itemId] = Math.max(0, store.mistakes[itemId] - 1);
@@ -6676,6 +6692,7 @@
     }
 
     function recordWeakCleanHit(itemId, hadMistake) {
+      if (practiceOnly()) return;
       if (isTestProfile() || !itemId || hadMistake) return;
       if (store.weakItems && store.weakItems[itemId]) {
         const cur = store.weakItems[itemId];
@@ -7046,7 +7063,7 @@
         budget.englishMix = ['listen', 'glue', 'story', 'letter', 'phonics', extra];
       }
       const mode = budget.englishMix[step % 6];
-      if (step === 5 && !budget.extraShown) {
+      if (step === 5 && !budget.extraShown && !practiceOnly()) {
         budget.extraShown = true;
         store.prefs.nextEnExtra = mode === 'pair' ? 'order' : 'pair';
         saveStore();
@@ -7077,7 +7094,7 @@
     /* Vol.9 · 隐藏的首屏预排不占用本局名额或跨天记录。 */
     function drawQuestion(lang, mode) {
       if (lang==='math')return drawMath(mode);
-      if (session.started) refreshDeck();
+      if (session.started && !practiceOnly()) refreshDeck();
       session.drawMode = lang + ':' + (lang === 'zh' && mode === 'listen' && store.prefs.zhWordMode ? 'words' : mode);
       session.reviewId = null;
       const usedBefore = session.usedIds;
@@ -7351,7 +7368,7 @@
         return `<span class="heart-pip ${alive ? '' : 'lost'}">${alive ? '❤️' : '🤍'}</span>`;
       }).join('');
 
-      document.getElementById('battleRewardTag').textContent = `胜 +${BATTLE_CONFIG.winStars}★ · 满血 +${BATTLE_CONFIG.winStars + BATTLE_CONFIG.flawlessBonus}★`;
+      document.getElementById('battleRewardTag').textContent = practiceOnly()?'练习 · 不存档':`胜 +${BATTLE_CONFIG.winStars}★ · 满血 +${BATTLE_CONFIG.winStars + BATTLE_CONFIG.flawlessBonus}★`;
 
       const gemBtn = document.getElementById('btnEquipGem');
       if (gemBtn) {
@@ -7603,7 +7620,7 @@
       rivalToken.innerHTML = renderCarSvg('rival-blue', true);
 
       document.getElementById('raceRivalStatus').textContent = `🔵 蓝车对手：${r.rivalPos}/${RACE_CONFIG.trackSteps}`;
-      document.getElementById('raceRewardTag').textContent = `冠 +${RACE_CONFIG.winStars}★ · 零失误 +${RACE_CONFIG.winStars + RACE_CONFIG.flawlessBonus}★`;
+      document.getElementById('raceRewardTag').textContent = practiceOnly()?'练习 · 不存档':`冠 +${RACE_CONFIG.winStars}★ · 零失误 +${RACE_CONFIG.winStars + RACE_CONFIG.flawlessBonus}★`;
       paintCup(car);
     }
 
@@ -7704,7 +7721,7 @@
         return `<span class="pickaxe-pip ${ok ? '' : 'broken'}">⛏️</span>`;
       }).join('');
 
-      document.getElementById('mineRewardTag').textContent = `宝 +${MINE_CONFIG.winStars}★ · 满镐 +${MINE_CONFIG.winStars + MINE_CONFIG.flawlessBonus}★`;
+      document.getElementById('mineRewardTag').textContent = practiceOnly()?'练习 · 不存档':`宝 +${MINE_CONFIG.winStars}★ · 满镐 +${MINE_CONFIG.winStars + MINE_CONFIG.flawlessBonus}★`;
     }
 
     const MINE_CHIP_COLORS = [
@@ -8118,6 +8135,7 @@
     // remain valid, but pre-v2 streaks could include beginner answers.
     const MASTERY_GOAL = 5;
     function recordMasteryResult(q, hadMistake) {
+      if (practiceOnly()) return;
       if (isTestProfile() || !isHardMode() || !q?.itemId) return;
       const id=q.itemId;
       if (store.masteryStats[id]?.parentStatus==='confirmed') return;
@@ -8387,10 +8405,7 @@
         if (isVictory) {
           const flawless = r.rivalPos === 0 && (!isMath() || !challenge().miss);
           rewardStars = RACE_CONFIG.winStars + (flawless ? RACE_CONFIG.flawlessBonus : 0);
-          stampWin();
-          store.stars += rewardStars;
-          saveStore();
-          animateStarToChest(sourceEl);
+          if(stampWin(rewardStars))animateStarToChest(sourceEl);
         }
 
         if (isNitro) {
@@ -8424,10 +8439,7 @@
         if (isVictory) {
           const flawless = m.pickaxe >= MINE_CONFIG.maxPickaxe && (!isMath() || !challenge().miss);
           rewardStars = MINE_CONFIG.winStars + (flawless ? MINE_CONFIG.flawlessBonus : 0);
-          stampWin();
-          store.stars += rewardStars;
-          saveStore();
-          animateStarToChest(sourceEl);
+          if(stampWin(rewardStars))animateStarToChest(sourceEl);
           SoundFX.mineGem();
           triggerMineFx('gem', dugLayerIdx);
         } else {
@@ -8445,22 +8457,11 @@
         return;
       }
 
-      const hard = isHardMode();
       const totalBlocks = getTargetBlocks();
       session.roundIndex += 1;
       const isSetFinished = session.roundIndex >= totalBlocks;
-      if(isSetFinished) stampWin();
-
-      /* Pro mode grants the six stars on completion. */
-      if (!hard) {
-        store.stars += 1;
-        saveStore();
-        animateStarToChest(sourceEl);
-      } else if (isSetFinished) {
-        store.stars += totalBlocks;
-        saveStore();
-        animateStarToChest(sourceEl);
-      }
+      // 半途换玩法或退出都不会攒星星。首胜时统一结算。
+      if(isSetFinished&&stampWin(totalBlocks))animateStarToChest(sourceEl);
 
       SoundFX.success();
       setTimeout(() => SoundFX.brickSnap(), 240);
@@ -8685,13 +8686,6 @@
       const hard = isHardMode();
       const totalBlocks = getTargetBlocks();
       const build = getBuildById(session.buildId);
-      if (!store.unlockedBuilds.includes(build.id)) {
-        store.unlockedBuilds.push(build.id);
-        if (!store.unlockedDates || typeof store.unlockedDates !== 'object') store.unlockedDates = {};
-        store.unlockedDates[build.id] = formatTimestamp(new Date()).slice(0, 5);
-        saveStore();
-      }
-
       document.getElementById('celebrateBuildBox').innerHTML = renderVoxelBuildSvg(session.buildId, totalBlocks, totalBlocks);
       document.getElementById('celebrateStarsRow').textContent = hard ? '🏆 ★ × 6 🏆' : '★★★★★★';
 
@@ -8717,12 +8711,6 @@
       const monster = opponent();
       const flawless = b.heroHp >= BATTLE_CONFIG.heroMaxHp && (!isMath() || !challenge().miss);
 
-      if (!b.storm && !b.elite && !store.defeatedMonsters.includes(monster.id)) {
-        store.defeatedMonsters.push(monster.id);
-        if (!store.defeatedDates || typeof store.defeatedDates !== 'object') store.defeatedDates = {};
-        store.defeatedDates[monster.id] = formatTimestamp(new Date()).slice(0, 5);
-        saveStore();
-      }
       const styleLabel = b.storm || b.elite ? "世界守卫" : getStyleLabel(monster.style);
 
       document.getElementById('celebrateBuildBox').innerHTML = b.storm ? tempestArt(true) : b.elite ? tile("awakening",monster.art+1) : renderMonsterSvg(monster.id, true);
@@ -8748,21 +8736,12 @@
       const rewardCarId = r.rewardCarId || r.carId;
       const car = getCarById(rewardCarId);
       const flawless = r.rivalPos === 0 && (!isMath() || !challenge().miss);
-      const isNewUnlock = !store.unlockedCars.includes(car.id);
-
-      if (isNewUnlock) {
-        store.unlockedCars.push(car.id);
-        if (!store.carDates || typeof store.carDates !== 'object') store.carDates = {};
-        store.carDates[car.id] = formatTimestamp(new Date()).slice(0, 5);
-        saveStore();
-      }
-
       document.getElementById('celebrateBuildBox').innerHTML = carFigure(car.id);
       document.getElementById('celebrateStarsRow').textContent = flawless
         ? `🏆 ★ × ${rewardStars} 🏆`
         : `🏁 ★ × ${rewardStars} 🏁`;
 
-      document.getElementById('celebrateTitle').textContent = isNewUnlock
+      document.getElementById('celebrateTitle').textContent = session.newCard
         ? `冲线夺冠！解锁 ${car.zhName}！`
         : `冲线夺冠！冠军赛车 ${car.zhName}！`;
       const bonusNote = flawless ? `零失误大满贯额外 +${RACE_CONFIG.flawlessBonus} ★，` : '';
@@ -8781,13 +8760,6 @@
       const m = session.mine;
       const gem = getGemById(m.gemId);
       const flawless = m.pickaxe >= MINE_CONFIG.maxPickaxe && (!isMath() || !challenge().miss);
-
-      if (!store.unlockedGems.includes(gem.id)) {
-        store.unlockedGems.push(gem.id);
-        if (!store.gemDates || typeof store.gemDates !== 'object') store.gemDates = {};
-        store.gemDates[gem.id] = formatTimestamp(new Date()).slice(0, 5);
-        saveStore();
-      }
 
       document.getElementById('celebrateBuildBox').innerHTML = renderGemSvg(gem.id, true);
       document.getElementById('celebrateStarsRow').textContent = flawless
@@ -8916,7 +8888,7 @@
         <div class="setting-row">
           <div class="setting-info">
             <div class="setting-label">实体金币</div>
-            <div class="setting-hint">同一天中文、英语、数学各通关一局才盖 1 枚印章，点亮 1 关。初级或混合难度累计 ${store.stamps.goal} 枚印章领 1 枚金币。三科都用进阶通关，当天可领。每天最多 1 枚，收到后再确认。累计数只保存在本机。</div>
+            <div class="setting-hint">每天中文、英语、数学各通关一局，盖 1 枚印章、点亮 1 关。每科只记首次通关，换玩法或难度再练都不存档。三科首次通关都是进阶，当天可领 1 枚金币。其余情况攒满 ${store.stamps.goal} 枚印章可领 1 枚。收到实体金币后再确认。</div>
           </div>
           <a class="parent-link-btn" href="../legobank/" target="_blank" rel="noopener noreferrer">乐高银行 ↗</a>
         </div>
@@ -8976,7 +8948,7 @@
             </div>
             <div style="font-size:12px;line-height:1.6;color:#166534;">
               每个字词只算它出现的进阶局。连续 5 局独立答对后本机达标，家长另行批准才会写入 Notion。每局最多一次，答错重计。提示局和未通关的正确记录不累计。<br>
-              连续轮数保存在本机。Notion 已掌握 ${radar.syncedMastered} 项。
+              再练不增加轮数。Notion 已掌握 ${radar.syncedMastered} 项。
             </div>
             ${radar.confirmed.length ? `<strong>本机已达标 · 点按可设为再练</strong>
               <div class="radar-chips">${radar.confirmed.map(x=>`<button type="button" class="radar-chip" data-mdefer="${x.id}">✓ ${x.label}${store.masteryStats[x.id]?.glueApproved?' · 家长已确认':''} ↩</button>`).join('')}</div>` : ''}
@@ -9077,7 +9049,7 @@
       const totalGot = buildSet.size + monSet.size + carSet.size + gemSet.size;
       const totalAll = getTotalMuseumItems();
 
-      document.getElementById('museumTitle').textContent = `🏛️ 本机收藏博物馆（${totalGot}/${totalAll}）`;
+      document.getElementById('museumTitle').textContent = `收藏博物馆 · 已点亮 ${totalGot} / ${totalAll}`;
 
       const tabs = [
         { id: 'builds', label: `🧱 积木 ${buildSet.size}/42` },
@@ -9165,6 +9137,7 @@
           const styleTag = getStyleLabel(b.style);
           return `
             <button class="museum-cell ${unlocked ? '' : 'locked'}" type="button" data-mbuild="${b.id}">
+              <span class="card-light">${unlocked?'★<span>已点亮</span>':'☆<span>未点亮</span>'}</span>
               <div class="museum-cell-svg">${renderVoxelBuildSvg(b.id, unlocked ? 5 : 0, 5)}</div>
               <div class="museum-cell-name">${unlocked ? name : '？？？'}</div>
               <span class="style-tag ${b.style}" style="font-size:9px;padding:1px 5px;">${styleTag}</span>
@@ -9178,6 +9151,7 @@
           const styleTag = getStyleLabel(m.style);
           return `
             <button class="museum-cell ${unlocked ? '' : 'locked'}" type="button" data-mmonster="${m.id}">
+              <span class="card-light">${unlocked?'★<span>已点亮</span>':'☆<span>未点亮</span>'}</span>
               <div class="museum-cell-svg">${renderMonsterSvg(m.id, unlocked)}</div>
               <div class="museum-cell-name">${unlocked ? name : '？？？'}</div>
               <span class="style-tag ${m.style}" style="font-size:9px;padding:1px 5px;">${styleTag}</span>
@@ -9190,6 +9164,7 @@
           const name = c.zhName;
           return `
             <button class="museum-cell ${unlocked ? '' : 'locked'}" type="button" data-mcar="${c.id}">
+              <span class="card-light">${unlocked?'★<span>已点亮</span>':'☆<span>未点亮</span>'}</span>
               <div class="museum-cell-svg">${renderCarSvg(c.id, unlocked)}</div>
               <div class="museum-cell-name">${unlocked ? name : '？？？'}</div>
               <span class="style-tag lego" style="font-size:9px;padding:1px 5px;">🏎️ 赛车</span>
@@ -9202,6 +9177,7 @@
           const name = gItem.zhName;
           return `
             <button class="museum-cell ${unlocked ? '' : 'locked'}" type="button" data-mgem="${gItem.id}">
+              <span class="card-light">${unlocked?'★<span>已点亮</span>':'☆<span>未点亮</span>'}</span>
               <div class="museum-cell-svg">${renderGemSvg(gItem.id, unlocked)}</div>
               <div class="museum-cell-name">${unlocked ? name : '？？？'}</div>
               <span class="style-tag mc" style="font-size:9px;padding:1px 5px;">💎 宝藏</span>
@@ -9231,7 +9207,7 @@
         const unlocked = new Set(store.unlockedCars || []);
         const currentEquipped = store.equippedCarId;
         titleEl.textContent = '🏎️ 选择出战赛车';
-        hintEl.textContent = '点选已解锁的赛车即可出战（获胜仍会继续解锁还没集齐的盲盒赛车！）';
+        hintEl.textContent = '已点亮的赛车可以出战。每天每科首次通关才有机会解锁新车。';
         const autoHtml = `
           <button type="button" class="loadout-cell ${!currentEquipped ? 'equipped' : ''}" data-equip-car="">
             <div style="font-size:32px;line-height:1.4;">🎲</div>
@@ -9285,6 +9261,8 @@
       el('chestCoinsNum').textContent=store.coins;
       el('coinTotal').classList.toggle('received',received);
       el('btnOpenRedeemConfirm').hidden=!store.stamps.pending;
+      el('cloudRedeem').hidden=!(store.stamps.pending&&cloudGame.linked()&&!cloudGame.canClaim());
+      if(!el('cloudRedeem').hidden)el('btnOpenRedeemConfirm').hidden=true;
       el('recoverGate').hidden=!el('startOverlay').classList.contains('open') ||
         !canRestoreFirstGate(store,activeProfile) || !lastSave.has(STORAGE_KEY);
     }
@@ -9292,6 +9270,7 @@
     function executeRedeemCoin() {
       if(!store.stamps.pending||!el('redeemConfirmOverlay').classList.contains('open'))return;
       hidePanel('redeemConfirmOverlay');
+      if(cloudGame.linked())return cloudGame.redeem();
       store.stamps.pending--;
       store.coins++;
       saveStore();
@@ -9643,8 +9622,8 @@
         const g = getGameType();
         const wing = g === 'battle' ? 'monsters' : (g === 'race' ? 'cars' : (g === 'mine' ? 'gems' : 'builds'));
         if(isMath()){baseTab='badges';openVoyage(true);return}
-        if (isBattleGame() && (session.battle.storm || session.battle.elite)) {openPalBook(opponentId());return;}
-        const focusId = g === 'rescue' ? null : g === 'battle' ? session.battle.monsterId
+        if (!session.practiceWin && isBattleGame() && (session.battle.storm || session.battle.elite)) {openPalBook(opponentId());return;}
+        const focusId = g === 'rescue' || session.practiceWin || (session.prize&&!albums()[wing][1].includes(session.prize.id)) ? null : g === 'battle' ? session.battle.monsterId
           : (g === 'race' ? (session.race.rewardCarId || session.race.carId)
           : (g === 'mine' ? session.mine.gemId : session.buildId));
         openMuseumModal(focusId, wing);
@@ -9904,6 +9883,7 @@
     bindEvents();
     renderShellChrome();
     nextQuestion(false);
+    cloudGame.bind();
     family.bind();
     tryLoadExternalData();
     registerOfflineSw();
