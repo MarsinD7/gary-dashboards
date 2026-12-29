@@ -44,7 +44,16 @@ async function voiceBytes(file, wanted) {
     if(!wanted())throw new Error('已切换录音');
   }
 }
-const artWords = 'snow train cloud island mango bridge knock door rocket star shark dino robot gear clock music lava pirate gold penguin forest cake candy magic apple cart spoon cow duck fire truck rain boot splash stone droplet car sprout summer autumn winter mountain windmill clap flower bird bricks diamond wave volcano leaves beach peak storm night starfish gloves umbrella horse coin'.split(' ');
+const artWords = [
+  'snow train cloud island mango bridge knock door rocket star shark dino robot gear clock music lava pirate gold penguin forest cake candy magic apple cart spoon cow duck fire truck rain boot splash stone droplet car sprout summer autumn winter mountain windmill clap flower bird bricks diamond wave volcano leaves beach peak storm night starfish gloves umbrella horse coin',
+  'fox scarf sled ticket tunnel panda box owl nest swing feather whale',
+  'turtle coral ship pearl egg dig fossil camp fern screw drone switch',
+  'oil guitar drum ball band toy bug crystal trophy rope ladder monkey',
+  'slide basket stairs bed tank exit garden water bubble pour drop mix',
+  'full driver helmet tire wheel engine cave map coal compass artist baker',
+  'chef doctor teacher rover crater suit Earth Mars cat dog fish book',
+  'sun moon frog lion kite dolphin airplane brick window torch chest ice'
+].join(' ').split(' ');
 const zhArt = Object.fromEntries('🪨stone 💎diamond 🍎apple 🌊wave 🔑knock 🚪door 🌋volcano 🚂train 🚗car 🚒truck 🍃leaves 🌱sprout 🍉summer 🏖️beach 🍁autumn 🍂leaves ⛄winter ❄️snow ⛰️mountain 🏔️peak 🎡windmill 💨leaves ☁️cloud ⛈️storm 🌌night 🌟starfish 🌉bridge 🪵bridge 👏clap 🧤gloves ☂️umbrella 🥾boot 🌸flower 🐦bird 🕊️bird 🧱bricks 🎠horse 💧droplet 🔥train 🌧️rain'.split(' ').map(s=>s.split(/(?=[a-z]+$)/u)).map(a=>[a[0],a.slice(1).join('')]));
 function tileFrame(sheet, i) {
   const cols = /^(cars|gems)/.test(sheet) ? 3 : 4;
@@ -92,7 +101,22 @@ function tile(sheet,i,cls=''){
   const {cols,posX,posY,clip}=tileFrame(sheet,i);
   return `<span aria-hidden="true" class="tile-img ${cls}" style="background-image:var(--${sheet});background-size:${cols*100}% 300%;background-position:${posX}% ${posY}%;${clip}"></span>`;
 }
+/* Vol.12 · 方向保持正视图，远近共用狐狸和宝箱。 */
+function directionArt(word){
+  if(word==='near'||word==='far'){
+    return `<span aria-hidden="true" class="tile-img distance-scene ${word}">${picture('fox')}${picture('chest')}</span>`;
+  }
+  const angle=['up','right','down','left'].indexOf(word)*90;
+  return `<svg class="tile-img" aria-hidden="true" viewBox="0 0 100 100">
+    <circle cx="50" cy="51" r="46" fill="#acc7fc"/><circle cx="50" cy="48" r="45" fill="#e0f3ff"/>
+    <g transform="rotate(${angle} 50 49)" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M50 13 87 49H65V82H35V49H13Z" fill="#094db4" stroke="#094db4" stroke-width="6"/>
+      <path d="M50 11 86 46H63V77H37V46H14Z" fill="#1a96fc" stroke="#177ae0" stroke-width="4"/>
+      <path d="M50 14 82 44H18Z" fill="#3ecbff"/><path d="M29 38 50 19 58 26M42 50V70" fill="none" stroke="white" stroke-width="5"/>
+    </g></svg>`;
+}
 function picture(word, fallback='') {
+  if(['up','down','left','right','near','far'].includes(word))return directionArt(word);
   const index = artWords.indexOf(word);
   return index<0 ? fallback : tile('words'+(1+Math.floor(index/12)), index%12);
 }
@@ -745,7 +769,8 @@ function browseCard(by){
 }
 function bindIsland(){
   bindVoyage();
-  for(const sheet of ['words1','words2','words3','words4','words5','welcome','valley','heroes','friends','rescue','foes','build0','build1','build2','build3','cars','gems','cars2','gems2','speedway','cavern','battleground']){
+  const sheets=Array.from({length:Math.ceil(artWords.length/12)},(_,i)=>'words'+(i+1));
+  for(const sheet of [...sheets,'welcome','valley','heroes','friends','rescue','foes','build0','build1','build2','build3','cars','gems','cars2','gems2','speedway','cavern','battleground']){
     document.documentElement.style.setProperty('--'+sheet,'url("'+islandUrl(sheet+'.webp')+'")');
   }
   el('homeDetect').innerHTML=tile('friends',11)+'声音侦探';
@@ -862,6 +887,28 @@ function preferredOthers(pool,all,target,n){
   const others=shuffle(pool.filter(x=>x.id!==target.id));
   if(others.length<n)others.push(...shuffle(all.filter(x=>x.id!==target.id&&!pool.includes(x))));
   return others.slice(0,n);
+}
+// 进阶没有图片。避开题干里念过的词，以及这个空格也说得通的近义选项。
+const overlappingAnswers = [
+  'shark whale turtle fish dolphin ship duck penguin', 'coral pearl crystal diamond gold',
+  'lion dino fox cat dog panda monkey', 'dino turtle frog egg owl bug', 'fern forest garden',
+  'ship pirate', 'music band guitar drum', 'ball toy box egg', 'box chest basket nest',
+  'rope scarf ladder stairs', 'switch screw gear wheel', 'robot drone rover', 'slide swing sled',
+  'tire wheel', 'cave tunnel', 'bed camp', 'oil water drop bubble', 'pour mix',
+  'car truck train cart rover', 'airplane drone rocket', 'moon star sun',
+  'baker chef', 'torch fire', 'coal stone brick fossil', 'door window chest', 'snow ice rain'
+].map(line=>line.split(' '));
+function storyOthers(pool,all,target,story){
+  const skip = new Set(story.toLowerCase().match(/[a-z]+/g));
+  for(const group of overlappingAnswers) {
+    if(group.includes(target.word))for(const word of group)skip.add(word);
+  }
+  const fits = w => w.id!==target.id && !skip.has(w.word.toLowerCase());
+  const selected = pool.filter(fits);
+  if(selected.length>=2)return preferredOthers(selected,selected,target,2);
+  const backup = all.filter(fits);
+  const learned = backup.filter(w=>w.learned);
+  return preferredOthers(selected,learned.length>=2?learned:backup,target,2);
 }
 const pairWords=['train rain','gear door','shark star','snow splash','robot rocket','clock knock','cow cloud','cake candy','gold gear','dino door','island forest','mango magic','boot bridge','lava island','duck truck','spoon splash','cart cake','penguin pirate','fire forest'];
 function bonusQuestion(mode){

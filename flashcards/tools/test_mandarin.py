@@ -28,9 +28,17 @@ class MandarinTest(unittest.TestCase):
         self.assertIn("星空", spoken)
 
     def test_expansion_preserves_published_packs(self):
-        script, append = m.recording_plan()
+        with tempfile.TemporaryDirectory() as d:
+            pending = Path(d) / "english-next.json"
+            pending.write_text('{"en": {}, "stories": {}}')
+            self.assertEqual(m.recording_plan(pending), (m.plan(), False))
+            pending.write_text('{"en": {"clock": ["word", ""]}, "stories": {}}')
+            with self.assertRaisesRegex(ValueError, "Duplicate"):
+                m.recording_plan(pending)
+            pending.write_text('{"en":{"honey":["word",""]},"stories":{"The bee makes …!":["blank",""]}}')
+            script, append = m.recording_plan(pending)
         self.assertTrue(append)
-        self.assertEqual([len(script[g]) for g in m.EN_GROUPS], [93, 279])
+        self.assertEqual([len(script[g]) for g in m.EN_GROUPS], [1, 1])
         _, cues = m.read_index(m.audio.ASSETS / m.INDEX)
         for group, lines in script.items():
             for text, body in lines.items():
