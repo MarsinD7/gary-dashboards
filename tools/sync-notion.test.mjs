@@ -596,4 +596,17 @@ test("transformFlashcardsProgress extracts learned/mastered Hanzi and desensitiz
   assert.ok(!serialized.includes("notion.so"), "Must not leak Notion URLs");
 });
 
-
+test("exact flashcard page IDs take precedence over a different title and agree with family review",async()=>{
+  const {lessons}=await import("../cloud-sync/flashcards.mjs");
+  const entries=Object.entries(lessons).filter(([,v])=>v.words.length>=5);
+  assert.equal(entries.length,19);
+  const pages=entries.map(([k,v])=>({id:v.page,properties:{
+    材料:makeTitle("机器人维修工坊｜Robot Gadget Workshop"),学习模块:makeSelect("英文学习"),
+    已学习:{checkbox:true},已掌握:{checkbox:k==="jobs-az"}
+  }}));
+  const {payload}=transformFlashcardsProgress(pages,"2026-12-29T12:40:00Z");
+  assert.equal(payload.version,2);
+  assert.deepEqual(payload.learnedEnThemes,entries.map(([key])=>key));
+  assert.deepEqual(payload.masteredEnThemes,["jobs-az"]);
+  assert.ok(!pages.some(p=>JSON.stringify(payload).includes(p.id)));
+});

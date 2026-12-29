@@ -178,14 +178,13 @@ def plan():
     return script
 
 
-def recording_plan():
+def recording_plan(pending=audio.HERE / "english-next.json"):
     # Add new lessons without charging for or re-encoding the published audio.
-    pending = audio.HERE / "english-next.json"
-    if not pending.exists():
-        return plan(), False
     book = json.loads(pending.read_text())
     if set(book) != set(EN_GROUPS):
         raise ValueError("Expected only English additions")
+    if not any(book.values()):
+        return plan(), False
     _, cues = read_index(audio.ASSETS / INDEX)
     seen = set(cues)
     additions = {group: {} for group in EN_GROUPS}

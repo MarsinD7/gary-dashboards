@@ -930,6 +930,16 @@ const FLASHCARD_EN_THEME_MATCHERS = [
   { key: "farm-day", pageId: "43f54584e15381438701e559dd7970ac", pattern: /farm\s*day|小农场/i },
   { key: "fire-truck", pageId: "43f54584e15381e9aefcff561921b184", pattern: /fire\s*truck|消防车/i },
   { key: "rainy-day", pageId: "43f54584e1538103bbbfc4271566207c", pattern: /rainy\s*day|踩水坑/i },
+  { key: "bunker-adventure", pageId: "43754584e15381f6b790ccef106e611b", pattern: /bunker\s*adventure|地堡探险/i },
+  { key: "water-lab", pageId: "43454584e153815c8698e4dd70e837e7", pattern: /water\s*lab|水的魔法实验室/i },
+  { key: "racing-team", pageId: "43454584e153819495f2ecb3f72e5db4", pattern: /racing\s*team|极速赛车队/i },
+  { key: "secret-mine", pageId: "43454584e15381c4b3b0cbd99620d1bd", pattern: /secret\s*mine|秘密矿洞探险/i },
+  { key: "jobs-az", pageId: "43354584e1538169820bcd7dfbb48867", pattern: /jobs\s*from\s*a\s*to\s*z|长大做什么/i },
+  { key: "space-mission", pageId: "43354584e153816b9eccd54ec8ef1944", pattern: /space\s*mission|太空任务/i },
+  { key: "alphabet-friends", pageId: "43354584e153816dae37e5323f566e61", pattern: /alphabet\s*adventures|字母王国与英雄伙伴/i },
+  { key: "treasure-hunt", pageId: "43354584e153817bb5a7f1b33a7a34e5", pattern: /treasure\s*hunt|方块寻宝/i },
+  { key: "airplane-zeppelin", pageId: "43354584e15381a7a472e1a005482446", pattern: /from\s*airplane\s*to\s*zeppelin|从飞机到飞艇/i },
+  { key: "building-workshop", pageId: "43354584e15381b9830cf8c18d985922", pattern: /building\s*workshop|建造工坊/i },
 ];
 
 function formatShanghaiMinute(isoStr) {
@@ -984,9 +994,9 @@ export function transformFlashcardsProgress(pages, syncedAt) {
     if (moduleName === "英文学习") {
       const cleanId = String(page?.id || "").replace(/-/g, "").toLowerCase();
       const titleText = `${getText(props["材料"])} ${getText(props["主题"])}`;
-      const matched = FLASHCARD_EN_THEME_MATCHERS.find(
-        (m) => (cleanId && m.pageId === cleanId) || m.pattern.test(titleText)
-      );
+      // 同一批次可能有相近的主题名。先用稳定的页面 ID，再兼容复制或重命名的标题。
+      const matched = FLASHCARD_EN_THEME_MATCHERS.find(m => m.pageId === cleanId)
+        || FLASHCARD_EN_THEME_MATCHERS.find(m => m.pattern.test(titleText));
       if (matched) {
         if ((isLearned || isMastered) && !seenEnL.has(matched.key)) {
           seenEnL.add(matched.key);
@@ -1002,7 +1012,7 @@ export function transformFlashcardsProgress(pages, syncedAt) {
 
   return {
     payload: {
-      version: 1,
+      version: 2,
       updatedAt: formatShanghaiMinute(syncedAt),
       syncedAt,
       learnedZhChars: learnedZh,
