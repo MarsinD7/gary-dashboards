@@ -1,0 +1,204 @@
+"""Build the Mandarin voice packs. No API calls unless --generate is supplied."""
+import argparse
+import hashlib
+import http.client
+import json
+import os
+from pathlib import Path
+import re
+import time
+
+import numpy as np
+
+import narrate as audio
+
+HOSTS = {"cn": "api.minimax.cn", "global": "api.minimax.io"}
+MODEL = "speech-2.8-hd"
+VOICE = "Chinese (Mandarin)_Gentleman"
+GROUPS = ("quest", "intro", "math", "zh", "practice", "album")
+INDEX = "narration.js"
+# Keep lesson text and keys identical. The pause replaces only the printed blank.
+TONES = {
+    "毛裤": "mao2 ku4", "星空": "xing1 kong1", "行星": "xing2 xing1",
+    "盛夏": "sheng4 xia4", "风车": "feng1 che1", "长着": "zhang3 zhe5",
+    "长出": "zhang3 chu1", "长在": "zhang3 zai4", "长几格": "chang2 ji3 ge2",
+    "量一量": "liang2 yi5 liang2", "数一数": "shu3 yi5 shu3",
+    "数数": "shu3 shu3", "背面": "bei4 mian4", "翅膀": "chi4 bang3",
+    "倒数": "dao4 shu3", "弹跳": "tan2 tiao4", "炸弹": "zha4 dan4",
+    "藏宝图": "cang2 bao3 tu2", "转动": "zhuan4 dong4", "空格": "kong4 ge2",
+    "数学": "shu4 xue2", "重的": "zhong4 de5", "更重": "geng4 zhong4",
+}
+SINGLE = dict(zip("石水门火车春夏秋冬山风云星桥手雨花鸟木",
+                  "shi2 shui3 men2 huo3 che1 chun1 xia4 qiu1 dong1 shan1 feng1 yun2 xing1 qiao2 shou3 yu3 hua1 niao3 mu4".split()))
+
+
+def request_for(group, text, kind):
+    if group not in GROUPS or not re.fullmatch(r'[\u4e00-\u9fff“”。，…！？]+', text):
+        raise ValueError("Unexpected entry in Mandarin script")
+    word = kind == "word"
+    line = text.replace("……", "<#0.48#>")
+    if line[-1] not in "。！？":
+        line += "。"
+    settings = {"voice_id": VOICE, "vol": 1, "pitch": 0, "speed": .90 if word else .98}
+    if word:
+        settings["emotion"] = "neutral"
+    elif group in ("quest", "intro") or text.startswith("六道数学题"):
+        settings["speed"] = 1.03
+        if not text.startswith(("哎呀", "休息", "当心", "小耳朵")) and text.endswith("！"):
+            settings["emotion"] = "happy"
+    body = {"model": MODEL, "text": line, "stream": False, "language_boost": "Chinese",
+            "voice_setting": settings,
+            "audio_setting": {"format": "wav", "sample_rate": audio.RATE, "channel": 1}}
+    tones = dict(TONES)
+    if text in SINGLE:
+        tones[text] = SINGLE[text]
+    for char, phoneme in SINGLE.items():
+        if f"“{char}”" in text:
+            tones[char] = phoneme
+    rules = [k + "/" + "".join("(" + s + ")" for s in py.split())
+             for k, py in tones.items() if k in text]
+    if rules:
+        body["pronunciation_dict"] = {"tone": rules}
+    return body
+
+
+def fingerprint(body):
+    return hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()
+
+
+def plan():
+    book = json.loads((audio.HERE / "pronunciations.json").read_text())
+    if set(book) != set(GROUPS) | {"en", "stories"}:
+        raise ValueError("Unexpected lesson group")
+    return {group: {key: request_for(group, key, recipe[0]) for key, recipe in book[group].items()}
+            for group in GROUPS}
+
+
+def synthesize(host, key, body):
+    # No redirects, no arbitrary endpoints and no response bodies in logs.
+    for attempt in range(4):
+        conn = http.client.HTTPSConnection(HOSTS[host], timeout=80)
+        try:
+            conn.request("POST", "/v1/t2a_v2", json.dumps(body, ensure_ascii=False).encode(),
+                         {"Authorization": "Bearer " + key, "Content-Type": "application/json"})
+            res = conn.getresponse()
+            payload = res.read(4_000_000)
+        finally:
+            conn.close()
+        if res.status not in (200, 429):
+            raise RuntimeError(f"MiniMax HTTP {res.status}")
+        data = json.loads(payload) if res.status == 200 else {}
+        status = data.get("base_resp", {}).get("status_code")
+        if res.status == 429 or status in (1002, 1039):
+            if attempt < 3:
+                time.sleep(65)
+                continue
+        if status != 0:
+            raise RuntimeError(f"MiniMax HTTP {res.status}, code {int(status or -1)}")
+        clip = bytes.fromhex(data["data"]["audio"])
+        if clip[:4] != b"RIFF" or clip[8:12] != b"WAVE":
+            raise ValueError("Expected uncompressed WAV")
+        return clip
+
+
+def render(script, cache, region):
+    cache.mkdir(exist_ok=True, parents=True)
+    key = os.environ.pop("MINIMAX_API_KEY", "").strip()
+    next_request = 0
+    for group, lines in script.items():
+        for i, body in enumerate(lines.values()):
+            path = cache / (fingerprint(body) + ".wav")
+            if path.exists():
+                continue
+            if not key or not key.isascii() or any(c.isspace() for c in key):
+                raise RuntimeError("Set a valid MINIMAX_API_KEY repository secret before generating")
+            # A paid account allows 20 requests per minute. Retry only explicit rate limits.
+            time.sleep(max(0, next_request - time.monotonic()))
+            next_request = time.monotonic() + 3.2
+            clip = synthesize(region, key, body)
+            tmp = path.with_suffix(".tmp")
+            tmp.write_bytes(clip)
+            tmp.replace(path)
+            if i % 10 == 0 or i + 1 == len(lines):
+                print(f"{group} {i+1}/{len(lines)}", flush=True)
+
+
+def read_index(path):
+    src = path.read_text()
+    packs = json.loads(src.split("const NARRATION_FILES = ")[1].split(";")[0])
+    cues = json.loads(src.split("const NARRATION = ")[1].rstrip().rstrip(";"))
+    return packs, cues
+
+
+def preserve():
+    # Keep every English recording and sound effect byte-for-byte, including its cue bounds.
+    files, cues = read_index(audio.ASSETS / INDEX)
+    remap, retained = {}, []
+    for index, name in enumerate(files):
+        if name.startswith(("voice-en-", "voice-stories-", "voice-fx-")):
+            remap[index] = len(retained)
+            retained.append(name)
+    return retained, {k: [remap[i], *bounds] for k, (i, *bounds) in cues.items() if i in remap}
+
+
+def takes(cache, lines):
+    for text, body in lines.items():
+        path = cache / (fingerprint(body) + ".wav")
+        raw = audio.decode(path)
+        if not np.isfinite(raw).all() or len(raw) < audio.samples(.18) or np.max(np.abs(raw)) < .018:
+            raise ValueError(f"Invalid clip for {text}")
+        x = audio.trim(raw)
+        if not audio.samples(.18) < len(x) < audio.samples(9.5):
+            raise ValueError(f"Review duration for {text}")
+        if len(x) > audio.samples(7.25):
+            encoded = audio.ffmpeg("-f", "f32le", "-ar", str(audio.RATE), "-ac", "1", "-i", "pipe:0",
+                                   "-af", f"atempo={len(x)/audio.samples(7.2)}", "-f", "f32le", "-",
+                                   data=x.astype("<f4").tobytes())
+            x = np.frombuffer(encoded, "<f4")
+        yield text, audio.speed_pair(x)
+
+
+def build(script, cache, out):
+    out.mkdir(exist_ok=False, parents=True)
+    files, cues = preserve()
+    target = set(cues) | {key for lines in script.values() for key in lines}
+    audio.pack({g: takes(cache, lines) for g, lines in script.items()}, out, reuse=(files, cues))
+    packs, result = read_index(out / INDEX)
+    if set(result) != target or len(packs) != len(set(packs)):
+        raise ValueError("Incomplete index")
+    for name in packs:
+        path = (out / name) if (out / name).exists() else audio.ASSETS / name
+        if not name.endswith("-" + hashlib.sha256(path.read_bytes()).hexdigest()[:10] + ".mp3"):
+            raise ValueError("Pack hash mismatch")
+    # A changed index gets its own cache key so failed upgrades cannot break the installed version.
+    tag = hashlib.sha256((out / INDEX).read_bytes()).hexdigest()[:12]
+    for filename in ("index.html", "sw.js"):
+        src = (audio.HERE.parent / filename).read_text()
+        src, count = re.subn(r'narration\.js\?v=[\w-]+', f'narration.js?v={tag}', src)
+        if count != (2 if filename == "sw.js" else 1):
+            raise ValueError("Unexpected index references")
+        if filename == "sw.js":
+            src, count = re.subn(r"const CACHE_NAME = CACHE_PREFIX \+ '[^']+';",
+                                 f"const CACHE_NAME = CACHE_PREFIX + 'voice-{tag}';", src)
+            if count != 1:
+                raise ValueError("Unexpected shell version")
+        (out / filename).write_text(src)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--region", choices=HOSTS, default="cn")
+    parser.add_argument("--cache", type=Path, required=True)
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--generate", action="store_true")
+    args = parser.parse_args()
+    script = plan()
+    pending = [body for lines in script.values() for body in lines.values()
+               if not (args.cache / (fingerprint(body) + ".wav")).exists()]
+    chars = sum(len(s) + len(re.findall(r"[\u4e00-\u9fff]", s)) for s in (body["text"] for body in pending))
+    print(f"{len(pending)} missing clips, {chars} estimated input units, {args.region} / {MODEL}", flush=True)
+    if args.generate:
+        if chars > 12000:
+            raise RuntimeError("Review the increased size of the lesson script before ordering")
+        render(script, args.cache, args.region)
+        build(script, args.cache, args.out)

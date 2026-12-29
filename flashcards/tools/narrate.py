@@ -11,7 +11,6 @@ from pathlib import Path
 import subprocess
 
 import numpy as np
-import onnxruntime as ort
 from scipy import signal
 
 HERE = Path(__file__).resolve().parent
@@ -61,6 +60,8 @@ def trim(x):
 
 @lru_cache
 def engine(directory, language):
+    import onnxruntime as ort
+
     version, name = VOICES[language]
     root = directory / version
     vocab = json.loads((root / "tokenizer.json").read_text())["model"]["vocab"]
@@ -145,12 +146,16 @@ def recordings(models, cache, language, lines):
             x = render(models, language, *recipe)
             path.write_bytes(pcm16(x).tobytes())
         x = np.fromfile(path, "<i2").astype(np.float32) / 32768
-        # Change tempo without lowering pitch. Both versions are fully baked into the pack.
-        slow = ffmpeg("-f", "f32le", "-ar", str(RATE), "-ac", "1", "-i", "pipe:0",
-                      "-af", "atempo=0.865", "-f", "f32le", "-",
-                      data=np.concatenate((x, silence(.09))).astype("<f4").tobytes())
-        y = fade(np.frombuffer(slow, "<f4")[:round(len(x)/.865 + .03*RATE)])
-        yield key, (x, pcm16(y).astype(np.float32)/32768)
+        yield key, speed_pair(x)
+
+
+def speed_pair(x):
+    # Change tempo without lowering pitch. Both versions are fully baked into the pack.
+    slow = ffmpeg("-f", "f32le", "-ar", str(RATE), "-ac", "1", "-i", "pipe:0",
+                  "-af", "atempo=0.865", "-f", "f32le", "-",
+                  data=np.concatenate((x, silence(.09))).astype("<f4").tobytes())
+    y = fade(np.frombuffer(slow, "<f4")[:round(len(x)/.865 + .03*RATE)])
+    return x, pcm16(y).astype(np.float32)/32768
 
 
 def encode(out, group, frames, cues):
@@ -176,8 +181,8 @@ def encode(out, group, frames, cues):
     return name
 
 
-def pack(groups, out):
-    packs, manifest = [], {}
+def pack(groups, out, *, reuse=None):
+    packs, manifest = reuse if reuse is not None else ([], {})
     for group, entries in groups.items():
         parts, cues = [silence(.13)], {}
         size = len(parts[0])
