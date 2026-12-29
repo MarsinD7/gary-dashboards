@@ -24,6 +24,7 @@
   let works=[], visible=[], stars=new Set(), mode='grid', author='', reverse=false;
   let selected=0, page=0, pair=[0,1], pairPages=[0,0], tourControl=null, locked=false, toastTimer;
   const urls=new Set(), files=new Map();
+  let pendingItems=null;
   let fileQueue=Promise.resolve();
   const star = id => stars.has(id);
   const toggleAttr = b => 'aria-pressed="'+Boolean(b)+'"';
@@ -50,16 +51,17 @@
     if(locked || !w) return null;
     if(w.example)return ExhibitArt.get(w.example);
     if(!w.count || !window.Studio || !/^[a-z0-9_-]+$/i.test(w.id))return null;
-    const key=w.n+'_'+p;
+    // Wall order can change while a thumbnail request is in flight.
+    const key=w.id+':'+p;
     if(refresh)files.delete(key);
     if(!files.has(key)){
       // A private file can require several Notion reads. Queue thumbnails
       // instead of firing a full wall of requests as soon as it is visible.
       const job=fileQueue.then(async()=>{
-        if(locked)return null;
+        if(locked || files.get(key)!==job)return null;
         try {
           const raw=await Studio.file(w.id,p);
-          if(locked || !(raw instanceof Blob) || !/^image\/(png|webp|jpeg|gif|avif|bmp)$/i.test(raw.type))return null;
+          if(locked || files.get(key)!==job || !(raw instanceof Blob) || !/^image\/(png|webp|jpeg|gif|avif|bmp)$/i.test(raw.type))return null;
           const url=URL.createObjectURL(raw);
           urls.add(url);
           return url;
@@ -80,6 +82,7 @@
     root.querySelectorAll('.picture[data-work]').forEach(el=>observer && root!==sheet ? observer.observe(el) : hydrate(el));
   }
   async function hydrate(el){
+    if(locked || !el.isConnected)return;
     const w=works[+el.dataset.work], p=+el.dataset.img;
     const uri=await source(w,p);
     if(locked || !el.isConnected)return;
@@ -91,6 +94,7 @@
   }
   function cleanup(){
     locked=true;observer?.disconnect();
+    pendingItems=null;deck=[];window.removeEventListener('studio-update',update);
     tourControl?.close();if(sheet.open)sheet.close();if(tour.open)tour.close();
     files.clear();urls.forEach(url=>URL.revokeObjectURL(url));urls.clear();
     works=[];visible=[];stars.clear();sheet.replaceChildren();tour.replaceChildren();
@@ -112,6 +116,7 @@
     const q=$('#find').value.toLocaleLowerCase().trim();
     const chosen=works.filter(w=>(mode!=='star'||star(w.id)) && (!q||[w.title,w.theme,w.author,w.quote,w.story].join(' ').toLocaleLowerCase().includes(q)));
     const groupNames=['','独创','双人共创','全家共创','其他'].filter(a=>!a||works.some(w=>w.kind===a));
+    if(!groupNames.includes(author))author='';
     $('#authors').innerHTML=groupNames.map(a=>'<button data-author="'+a+'" '+toggleAttr(a===author)+'>'+(a||'全部')+'<small>'+chosen.filter(w=>!a||w.kind===a).length+'</small></button>').join('');
     const list=chosen.filter(w=>!author||w.kind===author).sort((a,b)=>(reverse?-1:1)*(b.date.localeCompare(a.date)||a.n-b.n));
     visible=list;
@@ -335,13 +340,62 @@
       return;
     }
     if(locked)return;
-    works=(Array.isArray(data.items)?data.items:[]).map(normalize);
     stars=new Set(Array.isArray(data.stars)?data.stars.map(String):[]);
+    setCollection(Array.isArray(data.items)?data.items:[]);
+    window.addEventListener('studio-update',update);
+  }
+  function setCollection(items){
+    const previous=new Map(works.map(w=>[w.id,w]));
+    const changed=new Set(previous.keys());
+    works=items.map((item,n)=>{
+      const old=previous.get(String(item.id));
+      const stamp=JSON.stringify(item);
+      if(old?.stamp!==stamp)return {...normalize(item,n),stamp};
+      changed.delete(old.id);
+      return {...old,n}; // Keep locally discovered image counts.
+    });
+    for(const [key,job] of files){
+      if(!changed.has(key.split(':')[0]))continue;
+      files.delete(key);
+      job.then(uri=>{if(urls.delete(uri))URL.revokeObjectURL(uri)});
+    }
+    deck=[];
     const years=new Set(works.map(w=>w.date.slice(0,4)).filter(Boolean));
     const groups=new Set(works.map(w=>w.kind));
     const sep='<b>·</b>';
     $('#summary').innerHTML=(works.some(w=>w.example)?'示例展'+sep:'')+'<span>'+works.length+'</span> 件作品'+sep+'<span>'+groups.size+'</span> 种创作方式'+(years.size?sep+'<span>'+years.size+'</span> 个年份':'');
     render();
   }
+  function applyPending(){
+    if(locked||!pendingItems||sheet.open||tour.open)return;
+    setCollection(pendingItems);
+    pendingItems=null;
+  }
+  function update({detail}){
+    if(locked||detail?.room!=='museum'||!detail.data)return;
+    const data=detail.data;
+    if(Array.isArray(data.items)){
+      // Details, comparisons and the 3D camera refer to the current work indices.
+      const same=data.items.length===works.length&&data.items.every((item,n)=>JSON.stringify(item)===works[n].stamp);
+      pendingItems=same?null:data.items;
+    }
+    if(Array.isArray(data.stars)){
+      const next=new Set(data.stars.map(String));
+      if(next.size!==stars.size||[...next].some(id=>!star(id))){
+        stars=next;
+        if(pendingItems&&!sheet.open&&!tour.open)return applyPending();
+        if(mode==='star')render();
+        else document.querySelectorAll('[data-fav]').forEach(b=>b.setAttribute('aria-pressed',star(works[+b.dataset.fav].id)));
+        const b=sheet.querySelector('[data-cmd="favorite"]');
+        if(b){
+          const flag=star(works[selected].id);
+          b.setAttribute('aria-pressed',flag);b.innerHTML=icon('heart')+(flag?'已收藏':'收藏');
+        }
+      }
+    }
+    applyPending();
+  }
+  sheet.addEventListener('close',applyPending);
+  tour.addEventListener('close',applyPending);
   start();
 })();

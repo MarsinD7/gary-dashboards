@@ -4,6 +4,8 @@ const $ = s => document.querySelector(s);
 const all = s => [...document.querySelectorAll(s)];
 const esc = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const iconPath = {
+  rows:'M8 5h13M8 12h13M8 19h13M3 5h.1M3 12h.1M3 19h.1',
+  grid:'M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z',
   plus:'M5 12h14M12 5v14', minus:'M5 12h14', search:'M20 20l-4.5-4.5M18 10.5a7.5 7.5 0 1 1-15 0a7.5 7.5 0 1 1 15 0Z',
   book:'M3 5q4-2 9 1q5-3 9-1v14q-5-2-9 1q-4-3-9-1ZM12 6v14',
   cards:'M9 4h11v15H9ZM6 6 2 7l4 14 7-1M12 9h5M12 13h3',
@@ -21,6 +23,8 @@ const flash = new URL('game-for-sheeran-koo/', Studio.site).href;
 $('[data-flash]').href=flash;
 let books=[], progress={}, lang='all', current=null, page=1, count=1, zoom=1, panel='', task=null, pdf=null;
 let activeRender=null, pageSource='', loading=false, generation=0, drawToken=0, locked=false, ready=false;
+let listMode=false, pendingSnapshot;
+const marks=[['mastered','已精通'],['learned','已学习'],['favorite','喜欢这本']];
 let castTimer, toastTimer, resizeTimer, voiceSeq=0;
 const reader=$('#reader'), sheet=$('#sheet'), pageBox=$('.reader-space'), drawer=$('#drawer');
 const importer=$('#importer'), feature=$('#feature'), shelf=$('#shelf');
@@ -65,6 +69,7 @@ async function local(method, value){
   });
 }
 function patch(book,values){
+  if(locked||!book||!live(book.id))return;
   const state={...data(book),...values};
   if(book.local){
     book.state=state;
@@ -107,16 +112,36 @@ function filtered(){
     const st=data(b);
     if(lang!=='all'&&b.lang!==lang)return false;
     if(q&&![b.title,subtitle(b),b.theme,b.word,b.lines?.flat().join(' ')].some(t=>String(t||'').toLowerCase().includes(q)))return false;
-    return scope==='all'||({recent:!!stamp(b),favorite:st.favorite,fresh:!st.learned,review:isReview(b),mastered:st.mastered,local:b.local,sample:b.sample})[scope];
+    return scope==='all'||({recent:!!stamp(b),favorite:st.favorite,fresh:!st.learned,learned:st.learned,review:isReview(b),mastered:st.mastered,local:b.local,sample:b.sample})[scope];
   });
   return scope==='recent'?list.sort((a,b)=>stamp(b)-stamp(a)):list;
 }
+function markControls(book,compact=false){
+  const st=data(book);
+  return marks.map(([field,label])=>`<label class="check"><input type="checkbox" ${compact?'data-mark':'data-field'}="${field}" data-id="${esc(book.id)}" ${st[field]?'checked':''} ${!compact&&!live(book.id)?'disabled':''}>${label}</label>`).join('');
+}
 function drawShelf(){
+  $('#view').innerHTML=listMode?icon('grid')+'封面书架':icon('rows')+'列表标记';
+  $('#view').setAttribute('aria-pressed',String(listMode));
+  $('#mark-note').hidden=!listMode;
+  shelf.classList.toggle('list',listMode);
+  const active=document.activeElement;
+  const restore=active?.dataset.mark;
   const list=filtered();
   $('#count').textContent=list.length+' 本';
   all('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===lang)));
   shelf.innerHTML=list.map(b=>{
-    const s=data(b), id=esc(b.id), status=s.mastered?'已掌握':s.learned?'待巩固':stamp(b)?'第 '+pageOf(b)+' 页':'';
+    const s=data(b), id=esc(b.id), status=s.mastered?'已精通':s.learned?'待巩固':stamp(b)?'第 '+pageOf(b)+' 页':'';
+    if(listMode){
+      const meta=[language(b),b.local?'本机 PDF':b.theme,stamp(b)?'第 '+pageOf(b)+' 页':b.pages?'共 '+b.pages+' 页':''].filter(Boolean).join(' · ');
+      return `<article class="book">
+        <button class="read-row" data-action="read" data-id="${id}" aria-label="阅读 ${esc(b.title)}">
+          <span class="cover palette" style="${colors(b)}">${scene(art(b))}<span>${b.lang==='en'?'EN':'中'}</span></span>
+          <span class="row-name">${esc(b.title)}<small>${esc(meta)}</small></span>${icon('right')}
+        </button>
+        <div class="marks" role="group" aria-label="${esc(b.title)}">${markControls(b,true)}</div>
+      </article>`;
+    }
     return `<article class="book">
       <button class="jacket" data-action="read" data-id="${id}" aria-label="阅读 ${esc(b.title)}" title="${esc(b.title)}">
         <span class="cover palette" style="${colors(b)}">
@@ -126,14 +151,15 @@ function drawShelf(){
         </span>
       </button>
       <div class="book-info"><span><b>${b.lang==='en'?'EN':'中'}</b>${b.local?'本机 PDF':b.pages?esc(b.pages)+' 页':language(b)}</span>
-        <button data-action="favorite" aria-label="喜欢 ${esc(title(b))}" aria-pressed="${!!s.favorite}" data-id="${id}">${icon('heart')}</button>
+        <button data-action="favorite" aria-label="${marks[2][1]} · ${esc(title(b))}" aria-pressed="${!!s.favorite}" data-id="${id}">${icon('heart')}</button>
       </div>
     </article>`;
   }).join('')||'<div class="empty">没有符合条件的书。<button class="btn ghost" data-action="reset">查看全部绘本</button></div>';
+  if(restore)all('#shelf [data-mark]').find(el=>el.dataset.mark===restore&&el.dataset.id===active.dataset.id)?.focus({preventScroll:true});
 }
 function drawHome(){
   drawShelf(); drawHero();
-  $('#source').textContent=(books.some(b=>b.sample)?'当前为原创样书，个人书架请在上方登录。':'书架中的插画为主题封面。')+' 翻页会记住位置，学习和掌握请在家长提示中分别勾选。';
+  $('#source').textContent=(books.some(b=>b.sample)?'当前为原创样书，个人书架请在上方登录。':'书架中的插画为主题封面。')+' 翻页会记住位置。可在列表或家长提示中单独勾选各项。';
 }
 function reset(){lang='all';$('#query').value='';$('#scope').value='all';drawShelf()}
 function shuffle(){
@@ -143,13 +169,45 @@ function shuffle(){
   const pool=review.length?review:read.length?read:list;
   openBook(pool[Math.floor(Math.random()*pool.length)]);
 }
+function applySnapshot(result){
+  const incoming=(result.items||[]).filter(b=>typeof b?.id==='string'&&typeof b.title==='string')
+    .map(b=>({...b,pages:Math.max(0,parseInt(b.pages,10)||0)}));
+  books=books.filter(b=>b.local).concat(incoming);
+  // Use the complete Studio snapshot for future edits, including changes on other books.
+  progress=result.progress||{};
+  if(current&&!current.local){
+    const next=live(current.id);
+    if(next){
+      current=next;
+      if(pdf)current.pages=count;
+      $('#name').textContent=current.title;
+      $('[data-action="speak"]').hidden=current.lang!=='en';
+    }
+    // Keep the open document, scroll position, typed phrases, zoom and visible page intact.
+    if(panel==='tips'){
+      const scroll=drawer.scrollTop;
+      if($('#tip'))$('#tip').textContent=next?tipText(current):'这本书已从书架移除。仍可阅读，进度将不会保存。';
+      all('#drawer [data-field]').forEach(el=>{
+        el.disabled=!next;
+        el.checked=!!data(current)[el.dataset.field];
+      });
+      drawer.scrollTop=scroll;
+    }
+  }
+  drawHome();
+}
+window.addEventListener('studio-update',e=>{
+  if(locked||e.detail?.room!=='reading'||!Array.isArray(e.detail.data?.items))return;
+  if(!ready)pendingSnapshot=e.detail.data;
+  else applySnapshot(e.detail.data);
+});
 async function init(){
   const result=await Studio.open('reading',{items:stories,progress:{}});
-  books=(result.items||[]).filter(b=>typeof b.id==='string'&&typeof b.title==='string').map(b=>({...b,pages:Math.max(0,parseInt(b.pages,10)||0)}));
-  progress=result.progress||{};
-  try{books.unshift(...await local('getAll'))}catch{}
+  listMode=!!Studio.isOwner?.();
+  if(listMode)marks[2][1]=$('#favorite-filter').textContent='喜欢这本';
+  try{books=await local('getAll')}catch{}
   if(locked)return;
-  ready=true;drawHome();
+  ready=true;applySnapshot(pendingSnapshot||result);pendingSnapshot=null;
 }
 // Reading a file or navigating must never certify that a child learned or mastered it.
 function updatePage(){
@@ -290,10 +348,11 @@ function say(text){
 function wordList(value){
   return [...new Set(value.match(/[A-Za-z]+(?:['-][A-Za-z]+)*/g)||[])].slice(0,60).map(t=>`<button data-action="say" data-say="${esc(t)}" lang="en">${esc(t)}</button>`).join('');
 }
+const tipText=b=>b.lines?.[page-1]?.[3]||b.prompt||'找找这一页最喜欢的细节。猜一猜，下一页会发生什么？';
 function drawPanel(){
   nav();drawer.hidden=!panel;
   if(!panel){drawer.replaceChildren();return}
-  const b=current, st=data(b);
+  const b=current;
   const title=panel==='tips'?'一起聊一聊':'听一听';
   const start=`<div class="mini-head"><h2>${title}</h2><button class="icon" data-action="hide" aria-label="关闭侧栏">${icon('close')}</button></div>`;
   if(panel==='speak'){
@@ -305,17 +364,13 @@ function drawPanel(){
       ${!b.sample?'<p class="subdued">仅用本机英语语音。图片版 PDF 请手动输入。</p>':''}`;
     $('#sentence').oninput=e=>$('.words').innerHTML=wordList(e.target.value);
   }else{
-    const tip=b.lines?.[page-1]?.[3]||b.prompt||'找找这一页最喜欢的细节。猜一猜，下一页会发生什么？';
-    drawer.innerHTML=start+`<p>${esc(tip)}</p>
-      ${[['learned','已学习'],['mastered','已掌握'],['favorite','喜欢这本']].map(([key,name])=>`<label class="check"><input type="checkbox" data-field="${key}" ${st[key]?'checked':''}>${name}</label>`).join('')}
-      <p class="subdued">读完后勾选「已学习」。换个场景也能自己认出或用出来，再勾选「已掌握」。</p>
+    drawer.innerHTML=start+`<p id="tip">${esc(tipText(b))}</p>
+      ${markControls(b)}
+      <p class="subdued">读完后可勾选「已学习」。换个场景也能认出或用出来，再勾选「已精通」。它对应 Notion 原库的「已掌握」。</p>
       <a class="text-link" href="${esc(flash)}" rel="noopener noreferrer" target="_blank">${icon('cards')}去闪卡游戏练习 ↗</a><br>
       ${notion(b)}
       ${b.local?'<button class="remove" data-action="remove">移除这本 PDF</button>':''}`;
-    all('[data-field]').forEach(e=>e.onchange=()=>{
-      const key=e.dataset.field, checked=e.checked;
-      patch(b,{[key]:checked});
-    });
+
   }
   drawer.scrollTop=0;
 }
@@ -377,6 +432,17 @@ document.addEventListener('click',e=>{
   if(!locked&&button&&Object.hasOwn(actions,button.dataset.action))actions[button.dataset.action](button);
 });
 all('[data-lang]').forEach(b=>b.onclick=()=>{lang=b.dataset.lang;drawShelf()});
+$('#view').onclick=()=>{listMode=!listMode;drawShelf()};
+shelf.onchange=e=>{
+  const el=e.target;
+  if(!el.dataset.mark)return;
+  patch(live(el.dataset.id),{[el.dataset.mark]:el.checked});
+  if(['favorite','fresh','learned','review','mastered'].includes($('#scope').value))drawShelf();
+};
+drawer.onchange=e=>{
+  const el=e.target;
+  if(el.dataset.field)patch(live(el.dataset.id),{[el.dataset.field]:el.checked});
+};
 $('#scope').onchange=drawShelf;
 $('#query').oninput=drawShelf;
 $('#seek').onchange=$('#go').onchange=e=>turn(e.target.value);
@@ -427,7 +493,7 @@ $('#add').onsubmit=async e=>{
   }finally{if(id===importSeq)$('#confirm').disabled=false}
 };
 window.addEventListener('studio-lock',()=>{
-  locked=true;closeReader();books=[];progress={};
+  locked=true;closeReader();books=[];progress={};pendingSnapshot=null;
   shelf.replaceChildren();feature.replaceChildren();$('#name').textContent='';
 });
 window.speechSynthesis?.getVoices();

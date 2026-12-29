@@ -1,7 +1,7 @@
 (async()=>{
   const demoShoes=['Daily Glide 02','Tempo Aero','Cloud Ease'].map((title,i)=>({title,id:'eg'+i,km:[61,36,20][i],kind:'跑步',state:i===2?'待复测':'主力',purpose:['日常 · 慢跑','提速 · 节奏','恢复 · 轻松跑'][i]}));
   const sample=[8,4.5,10,7.2,5,9,6,8,5.5].map((km,i)=>({id:uid(),km,seconds:Math.round(km*[340,352,330,341,316,346,310,342,345][i]),shoe:'eg'+(i%2),date:today(new Date(Date.now()-86400000*(i*3+1))),feel:[4,5,4,5,3,4,4,3,5][i],note:'',sample:true}));
-  const state=await Studio.open('running',{items:demoShoes,shoes:[],runs:sample,preferences:{}});
+  const state={...await Studio.open('running',{items:demoShoes,shoes:[],runs:sample,preferences:{}})};
   const getShoes=()=>[...new Map([...state.items,...state.shoes].map(s=>[s.id,s])).values()];
   const shoe=id=>getShoes().find(x=>x.id===id);
   const num=n=>Math.round(n*100)/100;
@@ -38,7 +38,9 @@
       '<polygon points="'+coord[0][0]+',158 '+line+' '+coord.at(-1)[0]+',158" fill="url(#shade)"/><polyline points="'+line+'" fill="none" stroke="#17251f" stroke-width="3.6" stroke-linejoin="round"/>'+
       coord.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="5" stroke="#17251f" stroke-width="2" fill="#c4ff67"><title>'+esc(points[i].date)+'　'+pace(ps[i],1)+'</title></circle>'+((i===0||i===coord.length-1||i%Math.max(2,Math.ceil(coord.length/5))===0&&i<coord.length-2)?'<text x="'+x+'" y="186" text-anchor="middle">'+esc(points[i].date.slice(5))+'</text>':'')).join('')+'</svg>';
   }
+  let refreshPending=false;
   function render(i=view){
+    refreshPending=false;
     view=i;selectTab(i);
     if(i===0){
       const rec=recommendation(),rows=inDays(range),km=distance(rows),secs=rows.reduce((s,r)=>s+r.seconds,0);
@@ -83,6 +85,16 @@
     if(at>=queue.length){filter='';render(2);toast('核对完毕');return}
     edit({...queue[at],imported:true})
   }
+  // A form can remain open across a sync. Keep changes to untouched fields from the other device.
+  function edited(list,original,values){
+    const latest=original.id&&list.find(item=>item.id===original.id);
+    if(!latest||original===latest)return values;
+    const next={...latest};
+    for(const [key,value] of Object.entries(values)){
+      if(value!==(original[key]??(typeof value==='number'?0:'')))next[key]=value;
+    }
+    return next;
+  }
   function edit(row={}){
     const shoes=getShoes().filter(s=>s.kind!=='力量训练');
     const take=row.imported;
@@ -102,8 +114,8 @@
         if(!/^\d{1,3}:[0-5]\d(?::[0-5]\d)?$/.test(d.duration))throw Error('请填写分:秒或时:分:秒，例如 28:45 或 01:06:23');
         const seconds=Imports.clock(d.duration),km=Number(d.km);
         if(seconds<=0)throw Error('请检查用时');
-        if(state.runs.some(x=>x.id!==row.id&&!x.sample&&x.date===d.date&&x.km===km&&x.seconds===seconds))throw Error('已有相同日期、距离和用时的记录，请勿重复导入。');
-        const entry={date:d.date,shoe:d.shoe,feel:Number(d.feel),note:d.note,seconds,km,id:row.id||uid()};
+        const entry=edited(state.runs,row,{date:d.date,shoe:d.shoe,feel:Number(d.feel),note:d.note,seconds,km,id:row.id||uid()});
+        if(state.runs.some(x=>x.id!==row.id&&!x.sample&&x.date===entry.date&&x.km===entry.km&&x.seconds===entry.seconds))throw Error('已有相同日期、距离和用时的记录，请勿重复导入。');
         const runs=[entry,...state.runs.filter(x=>!x.sample&&x.id!==row.id)];
         commit('runs',runs);state.runs=runs;
         if(take){at++;setTimeout(review,30)}else{filter='';render(view);toast('本次跑步已记录')}
@@ -117,7 +129,8 @@
       '<div class="pair">'+choose('kind','场景',options(['跑步','力量训练'],s.kind))+choose('state','状态',options(['主力','在库','待对比','待复测','停用'],s.state))+'</div>'+
       field('km','已有里程 · km',s.km||0,'type="number" step=".01" min="0" required')+field('purpose','适用场景',s.purpose||'','placeholder="日常慢跑 / 提速 / 恢复" maxlength="140"')+memo('下次复测重点',s.todo||''),d=>{
         if(!d.title.trim())throw Error('请输入鞋款');
-        const shoes=[{...d,id:s.id||uid(),km:+d.km,todo:d.note},...state.shoes.filter(x=>x.id!==s.id)];
+        const entry=edited(state.shoes,s,{...d,id:s.id||uid(),km:+d.km,todo:d.note});
+        const shoes=[entry,...state.shoes.filter(x=>x.id!==s.id)];
         commit('shoes',shoes);state.shoes=shoes;render(1)
       })
   }
@@ -133,5 +146,26 @@
     if(Object.hasOwn(d,'add'))equip();
     if(d.shoe)equip(shoe(d.shoe));
   });
+  function update({detail}){
+    if(detail?.room!=='running'||!detail.data)return;
+    let changed=false;
+    for(const key of ['items','shoes','runs','preferences']){
+      const next=detail.data[key];
+      if(next==null||JSON.stringify(next)===JSON.stringify(state[key]))continue;
+      if(key!=='preferences'){
+        if(!Array.isArray(next))continue;
+        changed=true;
+      }
+      state[key]=next;
+    }
+    // The import pane owns the live OCR progress and review queue.
+    if(!changed||view===3)return;
+    if(filter&&!shoe(filter))filter='';
+    if(modal.open)refreshPending=true;
+    else render();
+  }
+  modal.addEventListener('close',()=>{if(refreshPending&&!modal.open)render()});
+  window.addEventListener('studio-update',update);
+  window.addEventListener('studio-lock',()=>{refreshPending=false;window.removeEventListener('studio-update',update)});
   render()
 })();
