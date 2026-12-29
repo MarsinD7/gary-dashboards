@@ -21,6 +21,7 @@
     "cosmic",
     "series",
     "business-english",
+    "python-handbook",
     "music",
     "maoku",
   ]);
@@ -30,6 +31,7 @@
     "series",
     "steam",
     "business-english",
+    "python-handbook",
     "music",
     "training",
   ]);
@@ -76,7 +78,7 @@
   }
 
   // Never let the pre-auth UI or a different visitor read personal records.
-  const scoped = new Set(["steam","books","music","series","business-english","cosmic"]);
+  const scoped = new Set(["steam","books","music","series","business-english","cosmic","python-handbook"]);
   let activeOwner = "";
   const volatile = new Map();
   function storageKey(key) {

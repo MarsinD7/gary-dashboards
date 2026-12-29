@@ -20,8 +20,8 @@
     },
     {
       "id": "python-handbook",
-      "title": "财务 Python 代码手册",
-      "desc": "财务 Reporting、数据清洗与自动化场景代码速查及离线演练",
+      "title": "财务 Python 工作台",
+      "desc": "200 个代码主题与配套练习，含月结、预算、科目映射和管理报表实战",
       "url": "./python-handbook/",
       "category": "study",
       "badge": "离线可用",

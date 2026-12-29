@@ -35,6 +35,14 @@ export const DASHBOARD_TO_DB = {
   music: "music",
 };
 
+// Only a configured, dedicated private data source can opt in. Never use the
+// financial English collection or the static catalog export as a fallback.
+const pythonSource = (process.env.NOTION_DS_PYTHON || "").trim();
+if (/^[0-9a-f]{8}(?:-?[0-9a-f]{4}){3}-?[0-9a-f]{12}$/i.test(pythonSource)) {
+  NOTION_DATABASES["python-handbook"] = {label: "财务 Python｜学习进度", dataSourceId: pythonSource};
+  DASHBOARD_TO_DB["python-handbook"] = "python-handbook";
+}
+
 export const VALID_DASHBOARDS = Object.keys(DASHBOARD_TO_DB);
 
 // ---------- Property Readers ----------
@@ -362,8 +370,40 @@ function joinUniqueNotes(parts, maxLen = 10000) {
 
 // ---------- Read Transformers (Notion pages -> Frontend payload + pageIndex) ----------
 
+const pythonStages = ["未学习", "已阅读", "已练习", "已掌握"];
+const pythonSections = {
+  pandas:40, numpy:28, stdlib:15, excel:13, "data-access":8, columnar:7,
+  visualization:10, "report-output":8, "office-pdf":8, "web-config":7,
+  statistics:10, quality:8, logging:6, performance:7, "market-data":4, capstone:3, engineering:18,
+};
+
+export function isPythonTopic(id) {
+  const match = typeof id === "string" && /^([a-z-]+):([1-9][0-9]?)$/.exec(id);
+  return !!match && Object.hasOwn(pythonSections, match[1]) && Number(match[2]) <= pythonSections[match[1]];
+}
+
+function transformPython(pages, syncedAt) {
+  const records = {};
+  const pageIndex = new Map();
+  for (const page of pages || []) {
+    const p = page.properties || {};
+    const id = getText(p["主题编号"]);
+    if (!isPythonTopic(id) || !page.id) continue;
+    if (pageIndex.has(id)) {
+      throw Object.assign(new Error("Python 主题编号重复，请先在进度库中核对"), {status:409});
+    }
+    const stage = pythonStages.indexOf(getSelect(p["学习状态"]) || "未学习");
+    if (stage < 0) throw Object.assign(new Error("Python 学习状态不在四个预设值中"), {status:409});
+    pageIndex.set(id, {pageId:page.id, updatedAt:getUpdated(page)});
+    records[id] = {pageId:page.id, stage, favorite:getCheckbox(p["收藏"])};
+  }
+  return {payload:{records, syncedAt}, pageIndex, pageByTitle:new Map()};
+}
+
 export function transformDashboard(dashboard, pages, catalogIndex, syncedAt) {
   switch (dashboard) {
+    case "python-handbook":
+      return transformPython(pages, syncedAt);
     case "books":
       return transformBooksLibrary(pages, catalogIndex.books || [], syncedAt);
     case "music":
@@ -1128,6 +1168,20 @@ export function buildNotionPatch(dashboard, patch, existingMeta = {}) {
   }
   const properties = {};
 
+  if (dashboard === "python-handbook") {
+    if (Object.hasOwn(patch, "favorite")) {
+      if (typeof patch.favorite !== "boolean") throw Object.assign(new Error("Invalid favorite"), {status:400});
+      properties["收藏"] = checkboxProp(patch.favorite);
+    }
+    if (Object.hasOwn(patch, "stage")) {
+      if (!Number.isInteger(patch.stage) || !pythonStages[patch.stage]) {
+        throw Object.assign(new Error("Invalid Python stage"), {status:400});
+      }
+      properties["学习状态"] = selectProp(pythonStages[patch.stage]);
+    }
+    return properties;
+  }
+
   if (dashboard === "books") {
     if (Object.hasOwn(patch, "status") && Object.hasOwn(BOOK_STATUS_TO_NOTION, patch.status)) {
       properties["阅读状态"] = selectProp(BOOK_STATUS_TO_NOTION[patch.status]);
@@ -1383,6 +1437,17 @@ export function buildNotionPatch(dashboard, patch, existingMeta = {}) {
 export function buildNotionCreateProperties(dashboard, item) {
   if (!item || typeof item !== "object") {
     throw new Error("item is required");
+  }
+
+  if (dashboard === "python-handbook") {
+    if (!isPythonTopic(item.id) || typeof item.title !== "string" || !item.title.trim() || item.title.length > 180) {
+      throw Object.assign(new Error("Invalid handbook topic"), {status:400});
+    }
+    return {
+      "主题名称": titleProp(item.title.trim()),
+      "主题编号": richTextProp(item.id),
+      ...buildNotionPatch(dashboard, {stage:0, favorite:false, ...item}),
+    };
   }
 
   if (dashboard === "books" || dashboard === "cosmic") {
