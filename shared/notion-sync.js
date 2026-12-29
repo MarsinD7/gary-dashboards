@@ -168,7 +168,9 @@
       return true;
     });
     if (!allowed.length) return setFlash("请先处理当前账号队列的同名记录");
-    const names=allowed.map(({op})=>entryDisplayTitle(op)+" · "+Object.keys(op.patch||op.item).join("、"));
+    const names=allowed.map(({op})=>entryDisplayTitle(op)+" · "+(
+      state.dashboard==="business-english" && op.patch?.mastery
+        ? op.patch.mastery : Object.keys(op.patch||op.item).join("、")));
     if(!confirm("将以下本机修改加入当前账号同步队列？未选中的同名项会保留。\n"+names.join("\n")))return;
     if (!writeQueue(state.dashboard,current.concat(allowed.map(({op})=>({...op,force:false,revision:crypto.randomUUID()}))))) return;
     for (const key of new Set(allowed.map(x=>x.source))) {
@@ -939,7 +941,7 @@
             await flushQueue({ interactive:false });
           } else if (state.dashboard !== "maoku" && state.dashboard !== "flashcards") {
             await flushQueue({ interactive: false });
-            await pullLive({ fresh: false, showFeedback: false });
+            await pullLive({ fresh: Boolean(state.handlers?.refreshOnResume), showFeedback: false });
           }
         } catch (err) {
           if (user !== state.user) return;
@@ -1069,7 +1071,7 @@
     if (!state.dashboard || state.dashboard === "maoku" || !state.user) return null;
     if (scoped.has(state.dashboard) && !activeOwner) return null;
     if (state.authorized === false) return null;
-    if (state.pulling) return null;
+    if (state.pulling || (state.handlers?.refreshOnResume && state.syncing)) return null;
 
     const isTraining = state.dashboard === "training";
     state.pulling = true;
@@ -1610,6 +1612,12 @@
     }
     if (state.syncing) return;
 
+    // A write started while refreshing could be acknowledged before the older
+    // read finishes. Keep it queued until the snapshot has been reconciled.
+    if (state.handlers?.refreshOnResume && state.pulling) {
+      scheduleFlush(500);
+      return;
+    }
     state.syncing = true;
     state.lastError = "";
     renderWidget();
@@ -1742,6 +1750,17 @@
 
   function triggerResumeSync() {
     if (!state.user || state.authorized !== true || navigator.onLine === false) return;
+    if (state.handlers?.refreshOnResume) {
+      // Focus and visibilitychange often fire together. Finish local writes
+      // before reading a fresh snapshot from the other device.
+      if (state.syncing || state.pulling || document.hidden) return;
+      const owner=state.user;
+      flushQueue().then(()=>{
+        if (owner === state.user && !state.syncing && !state.pulling)
+          return pullLive({fresh:true});
+      });
+      return;
+    }
     const now = Date.now();
     if (now - state.lastAutoPullMs < 8000) {
       flushQueue({ interactive: false });
@@ -1817,10 +1836,13 @@
       triggerResumeSync();
     });
     window.addEventListener("focus", () => {
-      if (state.dashboard === "training") triggerResumeSync();
+      if (state.dashboard === "training" || handlers.refreshOnResume) triggerResumeSync();
     });
     document.addEventListener("visibilitychange", () => {
-      if (!document.hidden && state.dashboard === "training") triggerResumeSync();
+      if (!document.hidden && (state.dashboard === "training" || handlers.refreshOnResume)) triggerResumeSync();
+    });
+    if (handlers.refreshOnResume) window.addEventListener("pageshow", event=>{
+      if(event.persisted)triggerResumeSync();
     });
   }
 
@@ -1933,6 +1955,8 @@
     lastSyncedAt: () => state.lastSyncedAt,
     lastError: () => state.lastError,
     getQueue: (dashboard) => readQueue(dashboard || state.dashboard),
+    pendingImports: () => waitingImports().length,
+    importPending,
     removeQueueItems: (dashboard, predicate) => {
       const d = dashboard || state.dashboard;
       if (!d || typeof predicate !== "function") return;

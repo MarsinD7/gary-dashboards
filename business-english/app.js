@@ -169,6 +169,7 @@
     [show]: ["SUCCESSION", "继承之战", "succession"],
   };
   const icons = {
+    cloud:"M7 18H6a4 4 0 0 1-.3-8 6.5 6.5 0 0 1 12.6-1 4.5 4.5 0 0 1-.3 9h-1M9 15l3-3 3 3m-3-3v9",
     chart: "M3 20h18M5 16v-4m6 4V8m6 8V4",
     chat: "M4 4h16v12H9l-5 4zM8 9h8m-8 3h4",
     crown: "M4 16 2 6l6 4 4-7 4 7 6-4-2 10zM5 20h14",
@@ -226,6 +227,7 @@
     return {...base,...item,collection:finance, hits, count, examples, pattern};
   }).sort((a,b)=>priority(a)-priority(b) || zone(b)-zone(a) || b.count-a.count);
   const library = [...lessons,...talks,...seed.filter(e=>e.collection===show)];
+  const extensions = library.filter(e=>!stock.has(entryKey(e)));
   const corpusSize = new Set(lessons.flatMap(e=>e.examples.map(q=>q.en))).size;
   COLLECTION_GROUPS[finance] = [...new Set(lessons.map(e=>e.group))];
   COLLECTION_GROUPS[talk] = [...new Set(talks.map(e=>e.group))];
@@ -234,6 +236,10 @@
   let customLocalEntries = readCustomTerms();
   let localMastery = readLocalMastery();
   let liveAuthenticated = false;
+  let lastSnapshot = "";
+  const sync = window.GaryNotionSync;
+  const dashboard = "business-english";
+  let pendingGrades = gradeQueue();
   let toastTimer = null;
   let visible = [];
 
@@ -248,16 +254,19 @@
     return `${entry.collection || ""}::${String(entry.term || "").trim().toLowerCase()}`;
   }
 
-  function combine(catalog) {
+  function combine(catalog, confirmed=true) {
     const byKey = new Map(catalog.filter(isTerm).map(e=>[entryKey(e),e]));
     const result = library.map(lesson=>{
       const id = entryKey(lesson), remote = byKey.get(id);
       byKey.delete(id);
-      if (!remote) return {...lesson, localOnly:true};
+      // All built-in cards have Notion rows. An old public snapshot may still
+      // have only 186 cards. Only an authenticated read can confirm a removal.
+      if (!remote) return {...lesson, localOnly:confirmed};
       // Keep the real Notion key, status and page ID even for an enriched card.
       const row = {...lesson, ...remote};
       if (lesson.examples || lesson.cue) {
-        if (remote.example && remote.example !== stock.get(id)?.example && remote.example !== lesson.example) row.userExample=remote.example;
+        if (remote.example && remote.example !== stock.get(id)?.example && remote.example !== lesson.example &&
+            !lesson.examples?.some(q=>q.en===remote.example)) row.userExample=remote.example;
         row.example = lesson.example;
         row.forms = lesson.forms;
         row.usage = remote.usage || lesson.usage;
@@ -313,27 +322,82 @@
     return out;
   }
 
+  function gradeQueue(queue=sync?.getQueue?.(dashboard) || []) {
+    return new Map(queue.filter(op=>op.term && MASTERY_CYCLE.includes(op.patch?.mastery))
+      .map(op=>[entryKey(op),op]));
+  }
+
   function effectiveMastery(entry) {
-    const remote = MASTERY_CYCLE.includes(entry.mastery) ? entry.mastery : "待学";
-    const local = localMastery[entryKey(entry)];
-    if (!local || !MASTERY_CYCLE.includes(local.mastery)) return remote;
-    if (liveAuthenticated && entry.updated && local.updated && entry.updated > local.updated) return remote;
-    return local.mastery;
+    const key=entryKey(entry);
+    const pending=pendingGrades.get(key);
+    if (pending) return pending.patch.mastery;
+    const local=localMastery[key];
+    if (MASTERY_CYCLE.includes(local?.mastery)) return local.mastery;
+    return MASTERY_CYCLE.includes(entry.mastery) ? entry.mastery : "待学";
+  }
+
+  function pushGrade(entry,mastery,initial=false) {
+    // Keep the same key when an offline edit is followed by a live edit.
+    const previous=pendingGrades.get(entryKey(entry));
+    return sync?.push(dashboard,{
+      id:previous?.id || `${entry.collection}:${entry.term}`,
+      pageId:entry.pageId || previous?.pageId || "",
+      term:entry.term,collection:entry.collection,patch:{mastery},
+      // The original local-only cards started at 待学. A different live
+      // grade must trigger normal conflict handling, never a forced write.
+      ...(initial ? {before:{mastery:"待学"}} : !liveAuthenticated ? {
+        before:{mastery:sync?.isSignedIn?.() && localMastery[entryKey(entry)]?.mastery || "待学"}
+      } : {})
+    });
+  }
+
+  function reconcileMastery(rows,guest=false) {
+    // Before sign-in this stages only legacy guest grades for review in the
+    // existing guest queue. Never submit them under a newly verified owner.
+    const remote=new Map(rows.map(e=>[entryKey(e),e]));
+    let changed=false;
+    for(const lesson of extensions) {
+      const key=entryKey(lesson), local=localMastery[key], row=remote.get(key);
+      if (!row || local?.linked || !MASTERY_CYCLE.includes(local?.mastery) || local.mastery==="待学") continue;
+      if (!pendingGrades.has(key) && local.mastery!==row.mastery && row.mastery!=="已掌握") {
+        if(!pushGrade(row,local.mastery,true)) continue;
+      }
+      local.linked=true;
+      changed=true;
+    }
+    if(!guest) {
+      // Notion timestamps include page creation and edits to unrelated fields.
+      // Once linked, the live grade wins unless this device still has a write.
+      for(const [key,row] of remote) {
+        const local=localMastery[key];
+        if(pendingGrades.has(key) || !MASTERY_CYCLE.includes(row.mastery))continue;
+        if(!local && row.mastery==="待学")continue;
+        if(local?.linked && local.mastery===row.mastery && local.updated===row.updated)continue;
+        localMastery[key]={mastery:row.mastery,updated:row.updated,linked:true};
+        changed=true;
+      }
+    }
+    if(changed)saveLocalMastery();
+  }
+
+  function acknowledgeGrade({op,result}) {
+    if(!MASTERY_CYCLE.includes(op?.patch?.mastery))return;
+    const key=entryKey(op);
+    const grade={mastery:op.patch.mastery,updated:result.updated || new Date().toISOString()};
+    const row=entries.find(e=>entryKey(e)===key);
+    if(row)Object.assign(row,grade);
+    const latest=pendingGrades.get(key);
+    if(latest && latest.revision!==op.revision)return;
+    localMastery[key]={...grade,linked:true};
+    saveLocalMastery();
   }
 
   function setMastery(entry, nextMastery, silentToast = false) {
     if (!MASTERY_CYCLE.includes(nextMastery)) return;
     const updated = new Date().toISOString();
-    localMastery[entryKey(entry)] = { mastery: nextMastery, updated };
-    entry.mastery = nextMastery;
+    if(!entry.localOnly)pushGrade(entry,nextMastery);
+    localMastery[entryKey(entry)] = { mastery: nextMastery, updated, linked:!entry.localOnly };
     saveLocalMastery();
-    if(!entry.localOnly) window.GaryNotionSync?.push("business-english", {
-      id: entry.pageId || `${entry.collection}:${entry.term}`,
-      pageId: entry.pageId || "",
-      term: entry.term,
-      collection: entry.collection,
-      patch: { mastery: nextMastery },
-    });
     if (!silentToast) showToast(`「${entry.term}」→ ${nextMastery}`);
     if(!silentToast) renderCurrentView();
   }
@@ -574,7 +638,7 @@
       ${e.userExample?`<details><summary>我的词库例句</summary><p>${esc(e.userExample)}</p></details>`:""}
       ${coverage(e)}
       <div class="reader-bottom">
-        <span>${e.localOnly?"学习进度保存在本机":liveAuthenticated?"已连接 Notion":"本机进度 · 可登录同步"}</span>
+        <span id="gradeStatus">${gradeStatus(e)}</span>
         <button class="link" data-train>${e.cue?"练习回应":e.examples?"原文填空":"练习这条"} ${icon("arrow")}</button>
       </div>`;
   }
@@ -696,6 +760,44 @@
       <div class="report-grid">${Object.entries(reports).map(([t,r])=>`<a href="${filingLink(t)}" target="_blank" rel="noopener noreferrer"><b>${t} · ${esc(r.name)} ${icon("out")}</b><small>${esc(r.sector)} · FY${r.year} · 截至 ${r.end}</small></a>`).join("")}</div>`;
     el("method").showModal();
   }
+  function gradeStatus(e){
+    if(e.localOnly)return "学习进度保存在本机";
+    if(!sync?.isSignedIn?.())return "本机进度 · 可登录同步";
+    const op=pendingGrades.get(entryKey(e));
+    if(op?.status==="conflict")return "进度冲突 · 请在页底确认";
+    if(op?.status==="failed")return "尚未同步 · 页底可重试";
+    if(op)return "已保存在本机 · 待同步";
+    if(sync.lastError?.())return "刷新失败 · 已保留本机进度";
+    return liveAuthenticated?"已连接 Notion":"正在连接 Notion";
+  }
+  function updateSyncStatus(){
+    const signedIn=sync?.isSignedIn?.(), imports=sync?.pendingImports?.() || 0;
+    const pending=pendingGrades.size, button=el("progressSync");
+    button.querySelector("span").textContent=!signedIn?"登录同步":imports?"合入本机":pending?"查看队列":"刷新进度";
+    button.classList.toggle("attention",!!imports);
+    el("syncBannerText").textContent=imports?`登录前有 ${imports} 项修改待确认，点「合入本机」核对`:
+      !signedIn?"用同一个 Google 账号登录手机和电脑，即可同步学习进度":
+      pending?`${pending} 条进度待同步`:sync.lastError?.()?"刷新失败 · 请重试":
+      liveAuthenticated?"Notion 已连接 · 返回看板自动刷新进度":"正在连接 Notion";
+    if(el("gradeStatus") && current())el("gradeStatus").textContent=gradeStatus(current());
+  }
+  async function syncProgress(){
+    const widget=()=>el("gary-notion-sync-root")?.scrollIntoView({block:"center"});
+    if(!sync)return showToast("登录组件未加载，请联网刷新");
+    if(sync.isSyncing())return showToast("正在同步，请稍候");
+    if(!sync.isSignedIn()){
+      if(sync.isEmbedded())return widget();
+      await sync.signIn();
+      if(sync.lastError())showToast(sync.lastError());
+    }else if(sync.pendingImports()){
+      sync.importPending();
+    }else if(pendingGrades.size){
+      widget();
+    }else{
+      const data=await sync.pullLive({fresh:true});
+      showToast(data?"已从 Notion 刷新学习进度":"未能刷新，已保留本机记录");
+    }
+  }
   function updateCollectionChrome(){
     const col=state.collection;
     const list=allEntries().filter(e=>e.collection===col);
@@ -710,8 +812,7 @@
     el("summary").textContent=summary;
     const done=list.filter(e=>effectiveMastery(e)==="已掌握").length;
     el("progress").innerHTML=`已掌握 <b>${done} / ${list.length}</b><progress value="${done}" max="${list.length||1}" aria-label="词集掌握度"></progress>`;
-    el("syncBannerText").textContent=col===talk&&!list.some(e=>!e.localOnly)?"谈判进度保存在本机":
-      (liveAuthenticated?"Notion 已连接":"页底可登录同步原有词库")+(list.some(e=>e.localOnly)?" · 扩展词条的进度保存在本机":"");
+    updateSyncStatus();
     for (const btn of document.querySelectorAll("[data-collection]"))btn.setAttribute("aria-pressed",String(btn.dataset.collection===col));
     for (const btn of document.querySelectorAll("button[data-mode]"))btn.hidden=btn.dataset.mode===state.mode;
   }
@@ -877,6 +978,7 @@
   }
 
   function bindEvents(){
+    el("progressSync").onclick=syncProgress;
     el("btnThemeToggle").onclick=()=>applyTheme(document.documentElement.dataset.theme==="dark"?"light":"dark");
     el("about").onclick=methods;
     el("btnAddTerm").onclick=()=>{
@@ -1008,15 +1110,22 @@
       ...item,term:cleanDollar(item.term),meaning:cleanDollar(item.meaning),usage:cleanDollar(item.usage),
       example:cleanDollar(item.example),mastery:live?item.mastery:"待学"
     }));
+    const refreshing=live && liveAuthenticated;
     if(live){
+      // Returning from a 10-K must not collapse an open comparison when the
+      // catalog and grades are unchanged.
+      const snapshot=JSON.stringify(rows);
+      if(refreshing && lastSnapshot===snapshot)return;
+      lastSnapshot=snapshot;
       liveAuthenticated=true;
+      reconcileMastery(rows);
       const keys=new Set(rows.map(entryKey));
       customLocalEntries=customLocalEntries.filter(e=>!keys.has(entryKey(e)));saveCustomTerms();
     }else publicCatalog=rows;
-    entries=combine(rows);
+    entries=combine(rows,live);
     populateGroupSelects();
     if(state.mode==="flashcard"){
-      if(state.flashDeck.length&&(state.flashIndex||state.flashRevealed||state.grades.size||state.drillQuote)){
+      if(state.flashDeck.length&&(refreshing||state.flashIndex||state.flashRevealed||state.grades.size||state.drillQuote)){
         const updated=new Map(allEntries().map(e=>[entryKey(e),e]));
         state.flashDeck=state.flashDeck.map(e=>updated.get(entryKey(e))||e);
       }else rebuildFlashDeck();
@@ -1036,7 +1145,11 @@
     }
     if(company && (!lesson || companyMatches(lesson,company)))state.company=company;
   }
-  entries=combine(seed);
+  entries=combine(seed,false);
+  if(sync && !sync.isSignedIn()) {
+    reconcileMastery(extensions,true);
+    pendingGrades=gradeQueue();
+  }
   selectLinkedLesson();
   initTheme();
   populateGroupSelects();
@@ -1053,14 +1166,28 @@
     renderCurrentView();
   });
   window.GaryNotionSync?.register("business-english",{
+    refreshOnResume:true,
     onScopeChange(){
       customLocalEntries=readCustomTerms();localMastery=readLocalMastery();
-      liveAuthenticated=false;entries=combine(publicCatalog);
+      lastSnapshot="";
+      pendingGrades=gradeQueue();
+      liveAuthenticated=false;entries=combine(publicCatalog,false);
       populateGroupSelects();
       if(state.mode==="flashcard")rebuildFlashDeck();
       renderCurrentView();
     },
-    onDiscard(op){delete localMastery[entryKey(op)];saveLocalMastery();renderCurrentView();},
+    onSynced:acknowledgeGrade,
+    onQueueChange(queue){
+      lastSnapshot="";
+      const previous=pendingGrades;
+      pendingGrades=gradeQueue(queue);
+      if([...previous.keys()].some(key=>!pendingGrades.has(key)))renderCurrentView();
+      else updateSyncStatus();
+    },
+    onDiscard(op){
+      delete localMastery[entryKey(op)];
+      saveLocalMastery();
+    },
     onLiveState:payload=>applyEntriesPayload(payload,true),
     onAuthChange:updateCollectionChrome
   });
