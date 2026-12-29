@@ -147,6 +147,82 @@
   $('#user').onclick=account;
   const offlineInfo='新同步接口尚未连接。当前修改仅存本机，联网且后端就绪后会重试。可先载入私人目录文件，从条目回到 Notion 查看原件。';
   const stale='同一份记录已在别处更新，未覆盖任何版本。请先导出本机备份，再刷新并对照云端内容。';
+  // Compare against a detached last-confirmed snapshot. Page turns are not tag edits.
+  const copy=value=>JSON.parse(JSON.stringify(value));
+  let confirmed={},initialShape={},generation=0,pulling=false,label='',lastStamp='',recheck;
+  const cleanRecord=data=>({...copy(initialShape),...copy(data)});
+  function sourceState(data) {
+    if(room==='guitar')return {...Object.fromEntries((data.items||[]).map(x=>[x.id,x.progress||'收藏'])),...data.progress};
+    return copy(data.progress||{});
+  }
+  function changesFor(value,baseline=confirmed){
+    const changes=[];
+    for(const [id,item] of Object.entries(value)){
+      if(!/^[a-f0-9]{32}$/i.test(id)||!Object.hasOwn(baseline,id))continue;
+      if(room==='guitar'){
+        if(typeof item==='string'&&baseline[id]!==item)changes.push({id,key:'stage',before:baseline[id],value:item});
+      }else if(room==='reading'){
+        for(const key of ['learned','mastered','favorite']){
+          const before=!!baseline[id]?.[key];
+          if(typeof item?.[key]==='boolean'&&before!==item[key])changes.push({id,key,before,value:item[key]});
+        }
+      }
+    }
+    return changes;
+  }
+  function displaySync(mode,reason){
+    if(locked||conflict)return;
+    label=mode||'notion';
+    if(mode==='site'){
+      let why=reason===401?'Google Cloud 尚未接通。':reason===503?'请核对 Notion 的数据库连接及权限。':'Notion 暂时不可用。';
+      status('私有站 · 待同步',why+' 正在使用私有站点记录。改动会先保存到私有站点，连通后打开对应看板即可补传。');
+    }else status('Notion · 已连接','操作后自动提交并回读。当前看板在前台每 15 秒核对一次，切回页面也会刷新。');
+  }
+  function takeQueue(res){
+    for(const [field,batch] of Object.entries(res.queued||{})){
+      if(!overlay[field])overlay[field]=batch;
+    }
+    pending=!!Object.keys(overlay).length;
+  }
+  function allowRefresh(){
+    if(!owner||locked||!room||document.hidden||conflict||syncBusy||pulling)return false;
+    if(pending){flush();return false}
+    return true;
+  }
+  async function refresh(){
+    if(!allowRefresh())return;
+    const token=generation;pulling=true;
+    try{
+      const res=await api.studioRequest(room);
+      if(!res?.ok||!res.data)throw Error('sync');
+      if(token!==generation||pending||locked||conflict)return;
+      // Do not replace a known newer Notion catalogue with the initial offline import.
+      if(label==='notion'&&res.mode==='site'){status('暂未连接','已保留最近读取的数据，恢复连接后自动核对。');return}
+      const stamp=JSON.stringify(res.data);
+      const changed=stamp!==lastStamp;
+      versions=res.versions||{};online=true;
+      confirmed=sourceState(res.data);displaySync(res.mode,res.reason);
+      takeQueue(res);
+      if(changed){
+        record=cleanRecord(res.data);
+        lastStamp=stamp;
+        dispatchEvent(new CustomEvent('studio-update',{detail:{room,data:copy(record)}}));
+      }
+      if(pending)timer=setTimeout(flush,350);
+    }catch(e){
+      if(e.status===401||e.status===403){lock();return}
+      if(!locked&&!pending)status('暂未连接','自动刷新失败。会保留当前内容，稍后重试。');
+    }finally{pulling=false}
+  }
+  function watch(data) {
+    confirmed=sourceState(data);lastStamp=JSON.stringify(data);
+    clearInterval(recheck);
+    recheck=setInterval(refresh,15000);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+    addEventListener('online',refresh);
+    addEventListener('focus',refresh);
+  }
+
   async function flush(){
     if(!owner||locked||!room||conflict||syncBusy)return;
     syncBusy=true;
@@ -158,19 +234,26 @@
         const out=await api.studioRequest(room,'',{field,...batch});
         if(locked)return;
         if(!out?.ok||out.requestId!==batch.requestId)throw Error();
+        if(field==='progress')confirmed={...confirmed,...copy(batch.value)};
         if(overlay[field]===batch)delete overlay[field];
-        else if(overlay[field])overlay[field].rev=out.rev;
+        else if(overlay[field]){
+          overlay[field].rev=out.rev;
+          if(field==='progress')overlay[field].changes=changesFor(overlay[field].value);
+        }
+        displaySync(out.mode,out.reason);lastStamp='';
+        generation++;
         versions[field]=out.rev;
         if(!put(syncName(),overlay))return;
       }
       pending=!!Object.keys(overlay).length;
       if(pending)timer=setTimeout(flush,800);
-      else if(online)status('私人 · 已同步','已登录，数据已从 Notion 回读。原始文件按需加载。');
+      else if(online&&label==='notion')timer=setTimeout(refresh,700);
     }catch(e){
       if(e.status===409){conflict=true;status('待处理',stale);return}
+      if([400,413,422].includes(e.status)){conflict=true;status('需核对','Notion 拒绝本次更改，请导出备份并核对字段与内容长度。');return}
       if(e.status===401||e.status===403){put('login',false);lock();return}
       status('本机 · 待同步',offlineInfo);
-      clearTimeout(retry);retry=setTimeout(flush,90000);
+      clearTimeout(retry);retry=setTimeout(flush,30000);
     }finally{syncBusy=false}
   }
   let versions={};
@@ -190,13 +273,14 @@
       const res=await api.studioRequest(room);
       if(!res?.ok||!res.data)throw Error();
       data=res.data;versions=res.versions||{};online=true;
-      status('私人 · 已同步','仅本人可见。登录后从 Notion 加载目录和进度，文件按需读取。');
+      displaySync(res.mode,res.reason);takeQueue(res);
     }catch(e){
       if(e.status===401||e.status===403){put('login',false);lock();return initial}
       status('私人 · 仅本机',offlineInfo)
     }
     // Never mix public examples or guest input with owner records.
     record=Object.fromEntries(Object.entries(initial).map(([k,v])=>[k,Array.isArray(v)?[]:{}]));
+    initialShape=copy(record);watch(data);
     Object.assign(record,data);
     for(const [k,v] of Object.entries(overlay))record[k]=v.value;
     if(pending)timer=setTimeout(flush,600);
@@ -206,12 +290,15 @@
     if(locked||!room||field==='items'||!/^[a-z][a-zA-Z0-9]{0,30}$/.test(field))return false;
     if(!owner){record[field]=value;return put(syncName(),record)}
     const batch={requestId:crypto.randomUUID(),value:JSON.parse(JSON.stringify(value)),rev:overlay[field]?.rev??versions[field]??''};
+    if(field==='progress')batch.changes=changesFor(batch.value);
+    generation++;
     overlay[field]=batch;
     pending=true;
     if(!put(syncName(),overlay))return false;
+    record[field]=value;
     if(conflict){status('待处理',stale);return true}
     status('本机 · 待同步',online?'网络恢复后自动重试。':offlineInfo);
-    clearTimeout(timer);timer=setTimeout(flush,850);return true
+    clearTimeout(timer);timer=setTimeout(flush,500);return true
   }
   async function file(id,index=0){
     if(!owner||locked||!online)throw Error('私人原件需登录且同步服务就绪。请从 Notion 打开或本机导入。');

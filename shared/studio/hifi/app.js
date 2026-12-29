@@ -4,7 +4,8 @@
     pairs:[{id:'a',name:'随身 · 平衡动铁',ear:'平衡动铁',source:'便携播放器',cable:'单晶铜线'},{id:'b',name:'桌面 · 开放式',ear:'开放式头戴',source:'桌面解码器'}],
     tracks:[],gear:[],chains:[],sessions:[]
   };
-  const state=await Studio.open('hifi',demo);
+  const initial=await Studio.open('hifi',demo);
+  const state=Object.fromEntries(Object.keys(demo).map(k=>[k,[...(initial[k]||[])]]));
   const axis=['氛围感','人声','低频','分离度','空间感'];
   const guide=[{id:'scene',title:'乐队合奏',note:'听每件乐器的位置，再听合奏时整体的推进感。'},{id:'voice',title:'独唱人声',note:'比较人声的距离、细节和高频的舒适度。'},{id:'strings',title:'原声吉他',note:'对比拨弦的起音、共鸣和自然衰减。'}];
   const eg={a:'随身 · 平衡动铁',b:'桌面 · 开放式',x:[8,8,7,8,6],y:[7,7,6,9,9],track:'乐队合奏',note:'示例评分，可用自己的试听记录替换。'};
@@ -60,12 +61,17 @@
     document.querySelectorAll('[data-side]').forEach(b=>b.onclick=()=>switchSide(+b.dataset.side));
   }
   deck.onerror=()=>{if(deck.src)toast('此格式无法在浏览器播放，请更换文件')};
+  function headline(){
+    $('.hero .over').textContent='LISTENING SESSION　 /　'+String(sessions.length+1).padStart(2,'0');
+    $('.hero h2').textContent=sessions.length?'再听一次 · '+focus.track:'从熟悉的声音开始';
+    $('.hero p').textContent=sessions.length?(focus.note||'同一首曲目，换一副耳机。'):'选两套搭配，用同一段声音比较人声、低频和空间感。';
+  }
   function render(index=view){
     if(view===0&&index!==0)deck.pause();
     view=index;selectTab(view);
     if(view===0){
-      frame.innerHTML='<section class="hero"><img class="art" alt="" src="./monitor.svg"><div><div class="over">LISTENING SESSION　 /　'+String(sessions.length+1).padStart(2,'0')+'</div><h2>'+(sessions.length?'再听一次 · '+esc(focus.track):'从熟悉的声音开始')+'</h2><p>'+(sessions.length?esc(focus.note||'同一首曲目，换一副耳机。'):'选两套搭配，用同一段声音比较人声、低频和空间感。')+'</p><div class="buttons"><button data-act="listen" class="primary">记录 A/B 对比 ↗</button><button data-act="set">搭配管理</button></div></div></section><div class="duo">'+mixer()+chart(focus)+'</div>';
-      bootDeck()
+      frame.innerHTML='<section class="hero"><img class="art" alt="" src="./monitor.svg"><div><div class="over"></div><h2></h2><p></p><div class="buttons"><button data-act="listen" class="primary">记录 A/B 对比 ↗</button><button data-act="set">搭配管理</button></div></div></section><div class="duo">'+mixer()+chart(focus)+'</div>';
+      headline();bootDeck()
     }else if(view===1){
       frame.innerHTML='<div class="line"><h2>我的搭配</h2><button data-act="chain">＋ 新搭配</button></div><div class="grid">'+sets().map(x=>'<article class="panel"><div class="line"><span class="fine">SIGNAL CHAIN</span>'+link(x)+'</div><h2>'+esc(x.name)+'</h2><p class="soft">'+[x.source,x.cable,x.ear].filter(Boolean).map(esc).join('　→　')+'</p><p>'+esc(x.note)+'</p><button data-use="'+esc(x.id)+'">用它试听</button></article>').join('')+'</div><div class="panel gap"><div class="line"><h2>器材档案</h2><button data-act="gear">＋ 添加器材</button></div>'+devices().map(x=>'<div class="list"><div class="line"><h3>'+esc(x.title)+' '+link(x)+'</h3><span class="tag">'+esc(x.kind)+' · '+esc(x.state)+'</span></div><p class="soft">'+esc(x.note)+'</p></div>').join('')+'</div>'
     }else if(view===2){
@@ -106,6 +112,31 @@
     if(d.track){selectedTrack=collection().find(s=>s.id===d.track)?.title;test()}
     if(d.review){const s=sessions.find(s=>s.id===d.review);test(s.a,s.b,s.track)}
   });
-  addEventListener('studio-lock',()=>{deck.pause();for(const f of files)if(f)URL.revokeObjectURL(f.url)});
+  function update({detail}){
+    if(detail?.room!=='hifi'||!detail.data)return;
+    const changed=new Set();
+    for(const key of Object.keys(demo)){
+      const incoming=detail.data[key];
+      if(!Array.isArray(incoming)||JSON.stringify(incoming)===JSON.stringify(state[key]))continue;
+      // Open forms keep references to these lists. A later save must include new records.
+      state[key].splice(0,state[key].length,...incoming);
+      changed.add(key);
+    }
+    if(changed.has('sessions')){
+      focus=sessions[0]||eg;
+      if(view===0){
+        headline();
+        // Replacing the mixer would detach the playing audio element and reset file pickers.
+        $('#content .duo > .panel:last-child').outerHTML=chart(focus);
+      }else if(view===3){
+        $('#content .line h2').textContent='试听记录 · '+sessions.length;
+        historyCards();
+      }
+    }
+    if((view===1&&['items','gear','chains','pairs'].some(k=>changed.has(k)))||
+       (view===2&&changed.has('tracks')))render();
+  }
+  window.addEventListener('studio-update',update);
+  addEventListener('studio-lock',()=>{window.removeEventListener('studio-update',update);deck.pause();for(const f of files)if(f)URL.revokeObjectURL(f.url)});
   render()
 })();
