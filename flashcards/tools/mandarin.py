@@ -1,4 +1,4 @@
-"""Build the Mandarin voice packs. No API calls unless --generate is supplied."""
+"""Build the bilingual voice packs. No API calls unless --generate is supplied."""
 import argparse
 import hashlib
 import http.client
@@ -14,8 +14,12 @@ import narrate as audio
 
 HOSTS = {"cn": "api.minimax.cn", "global": "api.minimax.io"}
 MODEL = "speech-2.8-hd"
-VOICE = "Chinese (Mandarin)_Gentleman"
-GROUPS = ("quest", "intro", "math", "zh", "practice", "album")
+# A and 2 from the voice auditions. Each language has its own delivery.
+VOICE = "Chinese (Mandarin)_Gentle_Youth"
+EN_VOICE = "Sweet_Girl"
+EN_GROUPS = ("en", "stories")
+EN_GAP = .62
+GROUPS = ("quest", "intro", "math", "zh", "practice", "album", *EN_GROUPS)
 INDEX = "narration.js"
 # Keep lesson text and keys identical. The pause replaces only the printed blank.
 TONES = {
@@ -65,14 +69,38 @@ RETAKES = {
 }
 
 
+def english_request(text, kind):
+    if (kind not in {"word", "lead", "sentence", "blank"}
+            or not re.fullmatch(r"[A-Za-z0-9 ,.!?…'-]+", text)
+            or text.count("…") != int(kind == "blank")):
+        raise ValueError("Unexpected entry in English script")
+    word = kind == "word"
+    settings = {"voice_id": EN_VOICE, "vol": 1, "pitch": 0, "speed": .88 if word else .93}
+    if word:
+        text = text.capitalize() + "."
+        settings["emotion"] = "neutral"
+    elif kind == "blank":
+        # A terminal blank has no following speech. Add that silence after trimming.
+        text = text.replace(" …!", "!").replace(" … ", f" <#{EN_GAP}#> ")
+        if "…" in text:
+            raise ValueError("Unsupported blank position")
+    elif not text.endswith("?") and "sad" not in text:
+        settings["emotion"] = "happy"
+    return {"model": MODEL, "text": text, "stream": False, "language_boost": "English",
+            "voice_setting": settings,
+            "audio_setting": {"format": "wav", "sample_rate": audio.RATE, "channel": 1}}
+
+
 def request_for(group, text, kind):
+    if group in EN_GROUPS:
+        return english_request(text, kind)
     if group not in GROUPS or not re.fullmatch(r'[\u4e00-\u9fff“”。，…！？]+', text):
         raise ValueError("Unexpected entry in Mandarin script")
     word = kind == "word"
     line = text.replace("……", "<#0.48#>")
     if line[-1] not in "。！？":
         line += "。"
-    settings = {"voice_id": VOICE, "vol": 1, "pitch": 0, "speed": .90 if word else .98}
+    settings = {"voice_id": VOICE, "vol": 1, "pitch": 1, "speed": .90 if word else .98}
     if word:
         settings["emotion"] = "neutral"
     elif group in ("quest", "intro") or text.startswith("六道数学题"):
@@ -108,10 +136,15 @@ def fingerprint(body):
 
 def plan():
     book = json.loads((audio.HERE / "pronunciations.json").read_text())
-    if set(book) != set(GROUPS) | {"en", "stories"}:
+    if set(book) != set(GROUPS):
         raise ValueError("Unexpected lesson group")
-    return {group: {key: request_for(group, key, recipe[0]) for key, recipe in book[group].items()}
-            for group in GROUPS}
+    script = {group: {key: request_for(group, key, recipe[0]) for key, recipe in book[group].items()}
+              for group in GROUPS}
+    _, cues = read_index(audio.ASSETS / INDEX)
+    existing = {k for k in cues if not k.startswith("fx-")}
+    if not existing <= {k for group in script.values() for k in group}:
+        raise ValueError("Missing lines from published game")
+    return script
 
 
 def synthesize(host, key, body):
@@ -142,7 +175,7 @@ def synthesize(host, key, body):
 
 
 def check_order(missing, chars):
-    if chars > 12000:
+    if chars > 16000:
         raise RuntimeError("Review the increased size of the lesson script before ordering")
     if os.environ.get("GITHUB_EVENT_NAME") == "push":
         order = json.loads((audio.HERE / "mandarin-order.json").read_text())
@@ -180,11 +213,11 @@ def read_index(path):
 
 
 def preserve():
-    # Keep every English recording and sound effect byte-for-byte, including its cue bounds.
+    # Keep the original six detective sound effects and their cue bounds.
     files, cues = read_index(audio.ASSETS / INDEX)
     remap, retained = {}, []
     for index, name in enumerate(files):
-        if name.startswith(("voice-en-", "voice-stories-", "voice-fx-")):
+        if name.startswith("voice-fx-"):
             remap[index] = len(retained)
             retained.append(name)
     return retained, {k: [remap[i], *bounds] for k, (i, *bounds) in cues.items() if i in remap}
@@ -197,6 +230,8 @@ def takes(cache, lines):
         if not np.isfinite(raw).all() or len(raw) < audio.samples(.18) or np.max(np.abs(raw)) < .018:
             raise ValueError(f"Invalid clip for {text}")
         x = audio.trim(raw)
+        if text.endswith(" …!"):
+            x = np.concatenate((x, audio.silence(EN_GAP)))
         if not audio.samples(.18) < len(x) < audio.samples(9.5):
             raise ValueError(f"Review duration for {text}")
         if len(x) > audio.samples(7.25):

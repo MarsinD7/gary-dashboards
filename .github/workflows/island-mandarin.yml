@@ -1,4 +1,4 @@
-name: Prepare island Mandarin recordings
+name: Prepare island bilingual recordings
 on:
   workflow_dispatch:
     inputs:
@@ -67,7 +67,7 @@ jobs:
           key: island-takes-v1-${{ steps.order.outputs.region }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             island-takes-v1-${{ steps.order.outputs.region }}-
-      - name: Prepare the Mandarin packs
+      - name: Prepare bilingual packs
         id: render
         env:
           MINIMAX_API_KEY: ${{ secrets.MINIMAX_API_KEY }}
@@ -99,7 +99,7 @@ jobs:
             echo 'The published index is already current.' >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m '更新积木岛普通话录音和两档语速'
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m '更新积木岛中英文录音和两档语速'
           gh auth setup-git
           git push origin "HEAD:refs/heads/mandarin-$GITHUB_RUN_ID"
           echo "Review branch: mandarin-$GITHUB_RUN_ID" >> "$GITHUB_STEP_SUMMARY"

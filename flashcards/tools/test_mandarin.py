@@ -16,28 +16,49 @@ class MandarinTest(unittest.TestCase):
         for key, (i, *bounds) in keep.items():
             j, *previous = old[key]
             self.assertEqual((files[i], bounds), (old_files[j], previous))
-        zh = {key for lines in script.values() for key in lines}
-        self.assertEqual(zh, set(old) - set(keep))
+        spoken = {key for lines in script.values() for key in lines}
+        self.assertEqual(spoken, set(old) - set(keep))
         self.assertEqual(set(script), set(m.GROUPS))
-        self.assertIn("clock", keep)
-        self.assertIn("Look at my rocket!", keep)
+        self.assertIn("clock", spoken)
+        self.assertIn("Look at my rocket!", spoken)
+        self.assertEqual(len(keep), 6)
+        self.assertTrue(all(k.startswith("fx-") for k in keep))
         self.assertIn("fx-duck", keep)
-        self.assertIn("闪电风暴！", zh)
-        self.assertIn("星空", zh)
+        self.assertIn("闪电风暴！", spoken)
+        self.assertIn("星空", spoken)
 
     def test_reading(self):
         script = m.plan()
-        for lines in script.values():
+        for group, lines in script.items():
             for key, body in lines.items():
                 self.assertNotIn("…", body["text"])
                 self.assertEqual(key.count("……"), body["text"].count("<#0.48#>"))
                 self.assertEqual(body["model"], "speech-2.8-hd")
-                self.assertEqual(body["voice_setting"]["voice_id"], m.VOICE)
+                en = group in m.EN_GROUPS
+                self.assertEqual(body["voice_setting"]["voice_id"], m.EN_VOICE if en else m.VOICE)
+                self.assertEqual(body["voice_setting"]["pitch"], 0 if en else 1)
+                self.assertEqual(body["language_boost"], "English" if en else "Chinese")
+                self.assertEqual(body["text"].count("<#0.62#>"), key.count(" … "))
         self.assertEqual(script["zh"]["石"]["pronunciation_dict"]["tone"], ["石/(shi2)"])
         self.assertEqual(script["zh"]["石"]["voice_setting"]["emotion"], "neutral")
         self.assertEqual(script["quest"]["闪电风暴！"]["voice_setting"]["emotion"], "happy")
         with self.assertRaises(ValueError):
-            m.request_for("en", "clock", "word")
+            m.request_for("zh", "clock", "word")
+
+    def test_selected_voices(self):
+        script = m.plan()
+        self.assertEqual(m.VOICE, "Chinese (Mandarin)_Gentle_Youth")
+        self.assertEqual(m.EN_VOICE, "Sweet_Girl")
+        self.assertEqual(script["en"]["clock"]["text"], "Clock.")
+        self.assertEqual(script["en"]["clock"]["voice_setting"]["speed"], .88)
+        self.assertEqual(script["en"]["I feel so happy!"]["voice_setting"]["emotion"], "happy")
+        self.assertEqual(script["en"]["Look at my rocket!"]["voice_setting"]["speed"], .93)
+        self.assertEqual(script["stories"]["Beep! The little … can dance!"]["text"],
+                         "Beep! The little <#0.62#> can dance!")
+        self.assertEqual(script["stories"]["All aboard the red …!"]["text"], "All aboard the red!")
+        for invalid in ("The <#1.0#> … flies!", "The … … flies!", "There is no blank!", "看这里"):
+            with self.assertRaises(ValueError):
+                m.english_request(invalid, "blank")
 
     def test_retakes(self):
         script = {k: v for lines in m.plan().values() for k, v in lines.items()}
@@ -56,7 +77,7 @@ class MandarinTest(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "Too many uncached"):
                 m.check_order(552, 10923)
         with self.assertRaisesRegex(RuntimeError, "increased size"):
-            m.check_order(10, 12001)
+            m.check_order(10, 16001)
 
     def test_resume_without_resynthesizing(self):
         lines = {s: m.request_for("zh", s, "word") for s in ("星空", "火车")}
