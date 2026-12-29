@@ -25,6 +25,7 @@ function lesson() {
   run(read('./assets/math.js'));
   run(read('./assets/awake.js'));
   run(read('./assets/voyage.js'));
+  run(read('./assets/story.js'));
   run(read('./assets/island.js'));
   // Exercise the same renderers without booting audio, networking or event handlers.
   run(html.split('<script>')[1].split('/* Initial Boot */')[0]);
@@ -500,7 +501,7 @@ test('one three-subject day lights one gate, preview and companions stay local',
   assert.equal(run('todaysQuest().stage'),40);
   assert.ok(run('canVisit(40)&&!canVisit(41)'));
   run(`store.prefs.gameType='battle';session.started=true;
-    const finale=drawQuestion('zh','find');win('zh');store.voyage.buddy='tempest'`);
+    const finale=drawQuestion('zh','find');session.battle.qCount=6;win('zh');acceptStorm()`);
   assert.equal(run('opponentId()'),'tempest');
   assert.equal(run('currentBuddy()'),'tempest');
   assert.equal(run('store.defeatedMonsters.length'),0);
@@ -1078,4 +1079,148 @@ test('review limits survive across redraws and a late return shifts the next int
   run(`session.budgets={};noteReview({topic:'add'},false);day='2027-01-07'`);
   assert.ok(run('!dueReview([{id:"math_add"}])'));
   assert.ok(run('day="2027-01-08";!!dueReview([{id:"math_add"}])'));
+});
+
+test('adaptive practice separates subjects and levels, counts each question once and can be paused',()=>{
+  const {run}=lesson();
+  run(`session.started=true;activeProfile='kid';store.prefs.difficulty='normal';
+    for(let i=0;i<6;i++)notePractice({itemId:'en_15'},'clean')`);
+  assert.equal(run('pace()'),1);
+  assert.equal(run("store.prefs.lang='zh';pace()"),0);
+  assert.equal(run("store.prefs.lang='en';store.prefs.difficulty='hard';pace()"),0);
+  run(`let q={};notePractice(q,'hint');notePractice(q,'miss');notePractice(q,'clean');
+    notePractice({},'miss');notePractice({},'hint');notePractice({},'clean')`);
+  assert.equal(run("store.story.trends.en_hard.length"),4);
+  assert.equal(run('pace()'),-1);
+  assert.equal(run('isHardMode()'),true);
+  assert.equal(run('store.story.adapt=false;pace()'),0);
+  assert.equal(run("notePractice({},'miss');store.story.trends.en_hard.length"),4);
+  assert.equal(run("activeProfile='test';store.story.adapt=true;pace()"),0);
+  assert.equal(run("Object.keys(store.masteryStats).length"),0);
+});
+
+test('storybook passwords come from recent lessons, include glue and have recorded audio',()=>{
+  const {run}=lesson();
+  run(`store.recentDraws=[{id:'zh_04',text:'火山'},{id:'en_15',text:'clock'},{id:'glue_so',text:'I feel so happy!'}];
+    const keys=bookKeys()`);
+  assert.deepEqual(Array.from(run('keys'),k=>k.text),['火山','clock','so']);
+  assert.ok(run("keys.every(k=>Object.hasOwn(NARRATION,k.audio))"));
+  assert.equal(run("keys[2].audio"),'I feel so happy!');
+  assert.ok(run("store.recentDraws=[];bookKeys().every(k=>!!NARRATION[k.audio])"));
+});
+
+test('cup checkpoints only advance once on a real finish, three subject wins dig three bones per day',()=>{
+  const {run}=lesson();
+  run(`let date='2026-12-15';getTodayKey=()=>date;store.prefs.gameType='race';
+    session.race.qCount=6;session.race.heroPos=6;stampWin();stampWin()`);
+  assert.equal(run('store.story.cups+store.story.track'),0);
+  assert.equal(run('store.story.digs'),1);
+  run(`for(let i=0;i<3;i++){
+    session.cup={index:i};
+    store.prefs.lang=['en','zh','math'][i];
+    stampWin();stampWin()
+  }`);
+  assert.equal(run('store.story.cups'),1);
+  assert.equal(run('store.story.track'),0);
+  assert.equal(run('store.story.digs'),3);
+  assert.equal(run('store.stamps.days.length'),1);
+  run("date='2026-12-16';stampWin();store.story=storyState(JSON.parse(JSON.stringify(store.story)))");
+  assert.equal(run('store.story.digs'),4);
+  assert.equal(run("unearth(4)&&!unearth(4)&&!fitFossil(4,0)&&fitFossil(4,4)&&!fitFossil(4,4)"),true);
+  assert.equal(run('store.story.digs'),3);
+});
+
+test('movie waits for the final hit, preserves the real finishing move and makes friendship optional',()=>{
+  const {run}=lesson();
+  run(`store.prefs.gameType='battle';session.started=true;
+    Object.assign(session.battle,{stage:35,skill:'spark',rank:1,qCount:6});stampWin()`);
+  assert.equal(run('hasMovie()'),false);
+  run(`Object.assign(session.battle,{stage:40,storm:true,qCount:6});stampWin();
+    store.story=storyState(JSON.parse(JSON.stringify(store.story)))`);
+  assert.equal(run('hasMovie()&&awaitingFriend()'),true);
+  assert.equal(run('store.story.reel.move'),'spark');
+  assert.equal(run('store.story.reel.rank'),1);
+  assert.equal(run('currentBuddy()'),null);
+  assert.equal(run('store.voyage.storm'),false);
+  assert.equal(run("acceptStorm();currentBuddy()"),'tempest');
+  assert.equal(run("palRank('tempest')"),2);
+  assert.equal(run("store.voyage.buddy=null;acceptStorm();currentBuddy()"),null);
+  assert.equal(run('store.coins+store.stars'),0);
+  assert.equal(run('store.story=storyState();hasMovie()'),true);
+});
+
+test('all story pages, including both branches and all 36 spoken glue sentences, render with the right cue',()=>{
+  const {run}=lesson();
+  run(`let output,spoken;storySheet=(title,scene,body)=>{output=body};SpeechFX.speak=(t,lang)=>{spoken=t};
+    for(const g of GAME_DATA.en.glueWords)for(const text of g.sentences){
+      store.recentDraws=[{id:g.id,text}];startBook();
+      for(const path of [0,1]){
+        reading.path=path;
+        for(let i=0;i<6;i++){
+          turnPage(i);
+          if(!output||output.includes('undefined'))throw Error('page '+i);
+          if(i===3&&!output.includes(path?'冰湖':'森林'))throw Error('branch');
+          if(i===4&&(spoken!==text||!output.toLowerCase().includes('<mark>'+g.word.toLowerCase()+'</mark>')))throw Error(text);
+        }
+      }
+    }
+    for(const w of [...GAME_DATA.zh.chars,...GAME_DATA.en.words]){
+      store.recentDraws=[{id:w.id}];
+      const key=bookKeys()[w.char?0:1];
+      if(!key.art||!NARRATION[key.audio])throw Error(w.id);
+    }`);
+  assert.equal(run("readingPicture({text:'大火',emoji:'🔥'})===picture('fire')"),true);
+  assert.equal(run('store.stars+store.coins+Object.keys(store.masteryStats).length'),0);
+});
+
+test('support and stretch work within the selected curriculum, including all math generators',()=>{
+  const {run}=lesson();
+  run(`activeProfile='kid';session.started=true;
+    for(const hard of [false,true])for(const mode of ['clean','hint']){
+      store.prefs.mathDifficulty=store.prefs.difficulty=hard?'hard':'normal';
+      store.prefs.lang='en';
+      store.story.trends[paceKey()]=Array(12).fill(mode);
+      const t={word:'cat'},items=[{word:'cap'},{word:'fish'}];
+      if(gradedOthers(items,t)[0].word!==(mode==='clean'?'cap':'fish'))throw Error('distractors');
+      for(let n=0;n<10;n++){
+        const q=generateEnQuestion('glue');
+        if(q.choices.filter(x=>x.isAnswer).length!==1||q.choices.length!==3)throw Error('glue');
+      }
+      store.prefs.lang='math';store.story.trends[paceKey()]=Array(12).fill(mode);
+      for(const topic of MATH_TOPICS)for(let n=0;n<10;n++){
+        session.budgets={};
+        const q=drawMath(topic);
+        if(q.hard!==hard||q.topic!==topic||!Number.isFinite(mathLoad(q))||drawMath(topic)!==q)throw Error(topic);
+      }
+    }`);
+  assert.equal(run("store.stamps.pending+store.stars+store.coins"),0);
+});
+
+test('a day of three completed subjects allows three digs, even across reloads and a second skeleton',()=>{
+  const {run}=lesson();
+  run(`activeProfile='kid';store.prefs.gameType='build';
+    for(let i=0;i<12;i++){
+      getTodayKey=()=> '2026-12-1'+Math.floor(i/3);
+      store.prefs.lang=SUBJECTS[i%3];
+      stampWin();stampWin();
+      if(store.story.digs!==1||!unearth(i%6)||unearth((i+1)%6))throw Error('dig '+i);
+      store.story=storyState(JSON.parse(JSON.stringify(store.story)));
+      if(!fitFossil(i%6,i%6))throw Error('fit '+i);
+    }`);
+  assert.equal(run('store.story.museum'),2);
+  assert.equal(run("getTodayKey=()=> '2026-12-18';stampWin();remainingDigs()"),0);
+  assert.equal(run('store.stamps.pending'),1);
+  assert.equal(run('getTotalMuseumItems()'),100);
+});
+
+test('cup exits restore a suspended ordinary race with its own three-hint budget',()=>{
+  const {run}=lesson();
+  run(`Object.assign(store.prefs,{lang:'zh',gameType:'race',difficulty:'hard'});
+    const regular=session.race;regular.qCount=2;regular.heroPos=2;challenge().hints=1;
+    closeStory=renderShellChrome=SoundFX.unlock=SpeechFX.stop=nextQuestion=()=>{};
+    el('startOverlay').classList={add(){},remove(){}};
+    startCup('zh')`);
+  assert.equal(run("session.race.qCount===0&&challenge().hints===3&&session.race!==regular"),true);
+  assert.equal(run("leaveCup();session.race===regular&&session.race.qCount===2&&challenge().hints===1"),true);
+  assert.equal(run("store.story.cups+store.story.track"),0);
 });

@@ -74,7 +74,7 @@ test('offline manifest covers every shipped WebP and exactly the current MP3 ind
     assert.equal(w.ART_HASHES[path], hash, 'run node flashcards/tools/media.mjs');
   }
   const required = [...w.media.values()].filter(item => item.required).map(item => item.path);
-  assert.deepEqual(required.sort(), [...voices, ...['storm','worlds','tempest','horizons','awakening'].map(file => './assets/island/' + file + '.webp')].sort());
+  assert.deepEqual(required.sort(), [...voices, ...['storm','worlds','tempest','horizons','awakening','fable'].map(file => './assets/island/' + file + '.webp')].sort());
 });
 
 test('migrate old install, reject stale art, share media without deleting another entry point', async () => {

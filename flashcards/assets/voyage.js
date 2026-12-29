@@ -77,7 +77,6 @@ function saveCompanions(){
     const pet=session.rescue.buddy;
     if([0,1].includes(pet)&&!v.pets.includes(pet)){v.pets.push(pet);v.pet=pet}
   }
-  if(isBattleGame()&&session.battle.storm)v.storm=true;
 }
 function questNote(){
   const {left,stage}=todaysQuest();
@@ -134,6 +133,7 @@ function currentBuddy(){
   return null;
 }
 function recruit(){
+  if(session.battle.storm&&!store.voyage.storm){startMovie(true);return}
   store.voyage.buddy=opponentId();
   saveStore();
   SoundFX.brickSnap();
@@ -281,6 +281,7 @@ function equipBase(id){
 }
 function embark(n,lang){
   if(session.locked||!canVisit(n))return;
+  leaveCup();
   session.visit=n;
   hidePanel('voyageOverlay');
   begin(lang);
@@ -310,7 +311,7 @@ function bindVoyage(){
       SpeechFX.stop();
       renderBattleArena();
       renderRaceArena();
-      if(el('celebrateOverlay').classList.contains('open')&&isBattleGame()){
+      if(el('celebrateOverlay').classList.contains('open')&&isBattleGame()&&(!session.battle.storm||store.voyage.storm)){
         el('btnRecruit').textContent=currentBuddy()===opponentId()?'已加入队伍 ✓':'带它出战 ＋';
       }
       if(session.started&&!session.locked)speakQuestion(session.currentQ);

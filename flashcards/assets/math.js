@@ -241,11 +241,16 @@ function drawMath(mode){
     if(due)b.spaced=(b.spaced||0)+1;
     topic=due?.topic||mathPick(eligible);
   }
-  let q,signature;
+  const level=pace();
+  let q,signature,count=0;
   for(let i=0;i<15;i++){
-    q=mathProblem(topic,hard);
-    signature=JSON.stringify([q.task,q.d,q.answer]);
-    if(!state.seen.includes(signature))break;
+    const option=mathProblem(topic,hard);
+    const key=JSON.stringify([option.task,option.d,option.answer]);
+    if(state.seen.includes(key)&&i<14)continue;
+    if(!count||(!state.seen.includes(key)&&level*(mathLoad(option)-mathLoad(q))>0)){
+      q=option;signature=key;
+    }
+    if(++count>=(level?3:1))break;
   }
   q.step=getCurrentRoundStepNum();
   if(isGuard()&&!q.step)q.intro='defend';
@@ -291,6 +296,7 @@ function showMathWin(){
   el('btnCelebrateMuseum').textContent=`去基地换徽章 · ${m.badges.length} / ${MATH_TOPICS.length} ›`;
 }
 function resetMathRounds(){
+  leaveCup();
   // 数学难度与语言分开。只清数学局，保留中英文打到一半的进度。
   session.budgets={};
   session.roundIndex=0;session.lives=getMaxMistakes();
