@@ -18,7 +18,7 @@ const art = ['island', 'sprites'].flatMap(dir => {
 // Use actual media bytes with an in-memory CacheStorage and controlled network.
 function worker(scope, stores = new Map()) {
   const events = {}, downloads = [], failures = new Set();
-  const state = { stores, downloads, failures, ready: false, tabs: [] };
+  const state = { stores, downloads, failures, ready: false, tabs: [], transient: new Set(), priorities: [] };
   const key = req => new URL(req.url || req, scope).href;
   const caches = {
     keys: async () => [...stores.keys()],
@@ -42,6 +42,8 @@ function worker(scope, stores = new Map()) {
     const path = './' + key(req).slice(scope.length);
     if (!art.includes(path) && !voices.includes(path)) return new Response('shell');
     downloads.push(path);
+    state.priorities.push(req.priority);
+    if (state.transient.delete(path)) return new Response('gateway unavailable',{status:503});
     return new Response(failures.has(path) ? 'corrupt' : read(path));
   };
   const self = {
@@ -50,13 +52,13 @@ function worker(scope, stores = new Map()) {
     skipWaiting() { state.ready = true; },
     addEventListener(type, listener) { events[type] = listener; }
   };
-  const ctx = { self, URL, Response, caches, fetch, crypto: webcrypto, importScripts() {},
-    Request: class { constructor(url) { this.url = key(url); } } };
+  const ctx = { self, URL, Response, caches, fetch, setTimeout, clearTimeout, AbortController, crypto: webcrypto, importScripts() {},
+    Request: class { constructor(url, opts) { this.url = key(url); this.priority = opts?.priority; } } };
   const config = runInNewContext(narration + '\n' + code + '\n;({MEDIA_CACHE,CACHE_NAME,ART_HASHES,media})', ctx);
-  async function send(type, path) {
+  async function send(type, path, data) {
     let result;
     const tasks = [];
-    events[type]({ waitUntil: task => tasks.push(task), respondWith: value => { result = value; },
+    events[type]?.({ data, waitUntil: task => tasks.push(task), respondWith: value => { result = value; },
       request: { method: 'GET', url: key(path || './') } });
     await Promise.all(tasks);
     return result;
@@ -143,4 +145,31 @@ test('a round in progress can still play the previous Mandarin packs until its l
     assert.equal(await shared.match(key), undefined);
     assert.ok(await shared.match(new URL(voices[0], newRoot).href));
   }
+});
+
+test('startup fetches frequently used speech before albums at background priority and recovers from a 503',async()=>{
+  const w=worker(newRoot);
+  const intro=voices.find(file=>file.includes('voice-intro-'));
+  const firstEN=voices.find(file=>file.includes('voice-en-'));
+  const firstMath=voices.find(file=>file.includes('voice-math-'));
+  const album=voices.find(file=>file.includes('voice-album-'));
+  w.transient.add(firstEN);
+  await w.send('install');
+  assert.equal(w.ready,true);
+  for (const file of [intro,firstEN,firstMath]) assert.ok(w.downloads.indexOf(file)<w.downloads.indexOf(album));
+  assert.equal(w.downloads.filter(path=>path===firstEN).length,2);
+  assert.ok(w.priorities.every(p=>p==='low'));
+});
+
+test('the active worker repairs only missing audio and coalesces simultaneous requests',async()=>{
+  const w=worker(oldRoot);
+  await w.send('install');
+  await w.send('activate');
+  const cache=w.stores.get(w.MEDIA_CACHE);
+  const repair=[voices[1],voices.at(-1)];
+  for (const file of repair) await cache.delete(new URL(file,newRoot).href);
+  w.downloads.length=0;
+  await Promise.all([1,2].map(()=>w.send('message',null,{type:'repair-voices'})));
+  assert.deepEqual(w.downloads.sort(),repair.sort());
+  for (const file of repair) assert.deepEqual(Buffer.from(await (await cache.match(new URL(file,newRoot).href)).arrayBuffer()),read(file));
 });

@@ -1,18 +1,18 @@
 /* 积木闪卡游乐场 · 离线全缓存 Service Worker */
-importScripts('./assets/island/narration.js?v=506fd8a607e6');
+importScripts('./assets/island/narration.js?v=f4ec507f25bc');
 // 新入口与已安装的旧入口共用站点存储，只清理各自旧版本的离线缓存。
 const CACHE_PREFIX = new URL(self.registration.scope).pathname.endsWith('/game-for-sheeran-koo/')
   ? 'brick-island-' : 'voxel-arcade-';
-const CACHE_NAME = CACHE_PREFIX + 'voice-506fd8a607e6';
+const CACHE_NAME = CACHE_PREFIX + 'voice-f4ec507f25bc';
 const CORE_ASSETS = [
   "./assets/family.js?v=4",
-  "./assets/island.css?v=11",
-  "./assets/island.js?v=14",
+  "./assets/island.css?v=12",
+  "./assets/island.js?v=15",
   "./assets/voyage.js?v=11",
   "./assets/math.js?v=11",
   "./assets/math.css?v=11",
   "./assets/voyage.css?v=9",
-  "./assets/island/narration.js?v=506fd8a607e6",
+  "./assets/island/narration.js?v=f4ec507f25bc",
   "./",
   "./index.html",
   "./manifest.json",
@@ -123,10 +123,61 @@ async function saveMedia(cache, entry, sources) {
       return;
     }
   }
-  const res = await fetch(new Request(path, { cache: 'reload' }));
-  if (!await matchesFile(res, hash)) throw Error('无法核对离线资源 ' + path);
-  await cache.put(key, res);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 25000);
+    let res;
+    try {
+      res = await fetch(new Request(path, { cache: 'reload', priority: 'low', signal: controller.signal }));
+      if (!res.ok) throw Error('下载失败 ' + path);
+      if (await matchesFile(res, hash)) {
+        await cache.put(key, res);
+        return;
+      }
+    } catch (error) {
+      if (attempt || res?.ok || (res && res.status < 500 && res.status !== 408)) throw error;
+      await new Promise(resolve => setTimeout(resolve, 650));
+      continue;
+    } finally { clearTimeout(timer); }
+    throw Error('无法核对离线资源 ' + path);
+  }
 }
+
+// 第一次进岛，三个学科和开场先于收藏。网络繁忙时为当前题的高优先级请求留出连接。
+const firstPacks = new Set(['毛裤，今天你来带路！','clock','石','加一加，一共有多少呢？',
+  'I feel so happy!','火车','选个位置，放上小炮塔吧！'].map(key => NARRATION_FILES[NARRATION[key]?.[0]]));
+function mediaOrder(entry) {
+  if (firstPacks.has(entry.path.split('/').pop())) return 0;
+  if (entry.path.includes('voice-album-')) return 2;
+  return entry.required ? 1 : 3;
+}
+
+async function saveBatch(entries, sources) {
+  const files = await caches.open(MEDIA_CACHE);
+  const queue = entries.slice().sort((a,b) => mediaOrder(a) - mediaOrder(b));
+  const parallel = self.navigator?.connection?.saveData || /2g/.test(self.navigator?.connection?.effectiveType) ? 1 : 3;
+  for (let i = 0; i < queue.length; i += parallel) {
+    await Promise.all(queue.slice(i, i + parallel).map(async entry => {
+      try { await saveMedia(files, entry, sources); }
+      catch (err) { if (entry.required) throw err; }
+    }));
+  }
+  return files;
+}
+
+// 浏览器清理了个别音频时，已激活的版本没有新的 install 事件。
+let repair;
+self.addEventListener('message', event => {
+  if (event.data?.type !== 'repair-voices') return;
+  if (!repair) repair = (async () => {
+    const files = await caches.open(MEDIA_CACHE);
+    const saved = new Set((await files.keys()).map(req => req.url));
+    const missing = [...media.values()].filter(entry => entry.path.endsWith('.mp3') && !saved.has(entry.key));
+    if (missing.length) await saveBatch(missing, []);
+  })().finally(() => { repair = null; });
+  event.waitUntil(repair.then(() => event.ports?.[0]?.postMessage('ready'),
+    () => event.ports?.[0]?.postMessage('paused')));
+});
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -137,19 +188,8 @@ self.addEventListener('install', event => {
       await cache.put(url, res);
     }));
 
-    // 手机每批只校验四个大文件。中断后保留已存好的，下次安装接着补。
-    const files = await caches.open(MEDIA_CACHE);
-    const sources = await legacyCaches();
     const entries = [...media.values()];
-    for (let i = 0; i < entries.length; i += 4) {
-      await Promise.all(entries.slice(i, i + 4).map(async entry => {
-        try {
-          await saveMedia(files, entry, sources);
-        } catch (err) {
-          if (entry.required) throw err; // 所有录音和三张关键场景图齐了才能切换。
-        }
-      }));
-    }
+    const files = await saveBatch(entries, await legacyCaches());
     await Promise.allSettled(OPTIONAL_ASSETS.map(url => cache.add(new Request(url, { cache: 'reload' }))));
     const saved = new Set((await files.keys()).map(req => req.url));
     if (entries.some(entry => entry.required && !saved.has(entry.key))) {

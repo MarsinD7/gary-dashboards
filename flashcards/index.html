@@ -3019,7 +3019,7 @@
     }
     .seg-grid-5 [data-pref="enMode"][data-val="order"] { grid-column: 1 / -1; }
   </style>
-  <link rel="stylesheet" href="./assets/island.css?v=11">
+  <link rel="stylesheet" href="./assets/island.css?v=12">
   <link rel="stylesheet" href="./assets/voyage.css?v=9">
   <link rel="stylesheet" href="./assets/math.css?v=11">
 </head>
@@ -3404,10 +3404,10 @@
       <span id="skillHint"></span><h2 id="skillTitle"></h2><div id="skillList"></div>
     </section>
   </div>
-  <script src="./assets/island/narration.js?v=506fd8a607e6"></script>
+  <script src="./assets/island/narration.js?v=f4ec507f25bc"></script>
   <script src="./assets/math.js?v=11"></script>
   <script src="./assets/voyage.js?v=11"></script>
-  <script src="./assets/island.js?v=14"></script>
+  <script src="./assets/island.js?v=15"></script>
   <script src="./assets/family.js?v=4"></script>
   <script>
     /* =========================================================================
@@ -4698,22 +4698,25 @@
        4. 中英文朗读 · 课前录好，两档语速共用同一张索引
        ========================================================================= */
     const SpeechFX = (() => {
-      let active, watchdog, sequence = 0;
+      let active, watchdog, loading, retryQuestion, wantedFile, sequence = 0;
+      const replayLabel = () => session.currentQ?.kind === 'en_glue' ? '读一读' : '🔊 读一读';
       const buffers = new Map();
 
       // Only keep the two most recent decoded packs in memory on a phone.
       async function loadPack(ctx, file) {
+        wantedFile = file;
         if (buffers.has(file)) {
           const buffer = buffers.get(file);
           buffers.delete(file);
           buffers.set(file, buffer);
           return buffer;
         }
-        const pending = fetch(islandUrl(file)).then(async res => {
-          if (!res.ok) throw new Error(file);
-          const bytes = await res.arrayBuffer();
-          return new Promise((resolve, reject) => ctx.decodeAudioData(bytes, resolve, reject));
-        });
+        const raw = typeof file !== 'string'
+          ? Promise.resolve(Uint8Array.from(atob(file.mp3), ch => ch.charCodeAt(0)).buffer)
+          : voiceBytes(file, () => wantedFile === file);
+        const pending = raw.then(bytes =>
+          new Promise((resolve, reject) => ctx.decodeAudioData(bytes, resolve, reject))
+        );
         buffers.set(file, pending);
         if (buffers.size > 2) buffers.delete(buffers.keys().next().value);
         try { return await pending; }
@@ -4726,7 +4729,14 @@
       function stop() {
         ++sequence;
         clearTimeout(watchdog);
-        el('btnSpeak')?.classList.toggle('speaking',false);
+        clearTimeout(loading);
+        retryQuestion = null;
+        wantedFile = null;
+        const btn = el('btnSpeak');
+        if (btn) {
+          btn.classList?.toggle('speaking',false);
+          btn.textContent = replayLabel();
+        }
         if (active) {
           active.onended = null;
           try { active.stop(); } catch {}
@@ -4738,15 +4748,25 @@
       async function speak(text, lang, onDone, onError) {
         stop();
         if (!text || store.prefs.muted) { onDone?.(); return; }
-        const id = sequence;
+        const id = sequence, question = session.currentQ;
+        const reading = question?.speakText === text && !session.locked;
+        const preview = el('voiceNotice')?.textContent?.startsWith('正在试听');
         const key = lang === 'fx' ? text : speechLine(text,lang);
-        const cue = typeof NARRATION !== 'undefined' && Object.hasOwn(NARRATION,key) && NARRATION[key];
+        const inline = !window.islandFiles && typeof NARRATION_PREVIEW !== 'undefined' &&
+          Object.hasOwn(NARRATION_PREVIEW.cues,key) && (preview || key === guideLines.guide0);
+        const cue = inline ? NARRATION_PREVIEW.cues[key] :
+          typeof NARRATION !== 'undefined' && Object.hasOwn(NARRATION,key) && NARRATION[key];
         const ctx = SoundFX.ensureCtx();
         const finish = failed => {
           if (id !== sequence) return;
           stop();
+          if (session.currentQ !== question) return;
           if (failed) {
-            if (session.currentQ?.speakText === text) audibleHint();
+            if (reading && !session.locked) {
+              audibleHint();
+              retryQuestion = question;
+              el('btnSpeak').textContent = '点我重试';
+            }
             const notice = el('voiceNotice');
             if (notice?.textContent?.startsWith('正在试听')) notice.textContent='录音暂时无法播放，请联网后再试。';
             if (onError) { onError(); return; }
@@ -4755,15 +4775,22 @@
         };
         if (!ctx || !cue) { finish(true); return; }
         const pos = lang !== 'fx' && store.prefs.readingPace === 'slow' ? 3 : 1;
-        el('btnSpeak')?.classList.toggle('speaking',true);
-        watchdog = setTimeout(() => finish(true),4000);
+        // 当前题和试听可以等慢网。答对反馈、开场引导仍按原时限放行。
+        if (reading) loading = setTimeout(() => {
+          if (sequence === id && session.currentQ === question) el('btnSpeak').textContent = '加载中…';
+        },800);
+        watchdog = setTimeout(() => finish(true),reading || preview ? 27000 : 4000);
         try {
           const [buffer] = await Promise.all([
-            loadPack(ctx,NARRATION_FILES[cue[0]]),
+            loadPack(ctx,inline ? NARRATION_PREVIEW : NARRATION_FILES[cue[0]]),
             ctx.state === 'running' ? null : ctx.resume()
           ]);
           if (sequence !== id) return;
+          if (session.currentQ !== question || (reading && session.locked)) { stop(); return; }
           if (ctx.state !== 'running' || store.prefs.muted) { finish(true); return; }
+          clearTimeout(loading);
+          if (reading) el('btnSpeak').textContent = replayLabel();
+          el('btnSpeak')?.classList.toggle('speaking',true);
           const source = active = ctx.createBufferSource();
           source.buffer = buffer;
           source.connect(ctx.destination);
@@ -4773,7 +4800,13 @@
           watchdog = setTimeout(() => finish(false),cue[pos+1]*1000+800);
         } catch { finish(true); }
       }
-      return { speak, stop };
+      function reconnect() {
+        if (retryQuestion && session.currentQ === retryQuestion && session.started &&
+            !session.locked && !store.prefs.muted && !document.hidden) {
+          speak(retryQuestion.speakText,retryQuestion.lang);
+        }
+      }
+      return { speak, stop, reconnect };
     })();
 
     // Keep the celebration visible until both the animation and the spoken answer finish.
@@ -8962,7 +8995,13 @@
       try {
         if ((window.location.protocol === 'http:' || window.location.protocol === 'https:') &&
             navigator.serviceWorker && typeof navigator.serviceWorker.register === 'function') {
-          navigator.serviceWorker.register('./sw.js').catch(() => {});
+          window.addEventListener('online', () => {
+            retryCount = 0;
+            SpeechFX.reconnect();
+            resumeVoices();
+          });
+          window.addEventListener('offline',showVoiceStatus);
+          resumeVoices();
         }
       } catch (e) {}
     }
