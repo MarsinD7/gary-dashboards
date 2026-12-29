@@ -1,5 +1,5 @@
 // Public shell only. Never proxy account checks, APIs, imported data or blob URLs.
-const version='life-studio-20261229-2';
+const version='life-studio-20261230-1';
 const root=self.registration.scope;
 const shell=new Set([
   'index.html','home.css','home.js','shared/studio.js','shared/lab.js','shared/lab.css',

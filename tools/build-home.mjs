@@ -141,6 +141,10 @@ ${cardsHtml}
       font-size: 0.94rem;
       text-wrap: balance;
     }
+    .account { display:flex; align-items:center; gap:10px; flex-wrap:wrap; color:var(--muted); font-size:.83rem }
+    #home-login { font:600 .86rem system-ui; border:1px solid var(--line); border-radius:12px; padding:10px 14px; background:var(--surface); color:var(--accent); cursor:pointer; min-height:44px }
+    #home-login:hover { background:var(--accent-soft) }
+    #home-login:disabled { color:var(--muted); cursor:wait }
     .freshness-pill {
       display: inline-flex;
       align-items: center;
@@ -336,6 +340,10 @@ ${cardsHtml}
         <h1>${esc(manifest.title || "个人看板导航")}</h1>
         <p class="hero-sub">${esc(manifest.subtitle || "常用看板与工具统一入口")}</p>
       </div>
+      <div class="account">
+        <span id="home-status" role="status">访客预览 · 每个看板 5 项</span>
+        <button type="button" id="home-login" disabled>Google 登录</button>
+      </div>
       <div id="catalog-freshness" class="freshness-pill" hidden>
         <span class="dot" aria-hidden="true"></span>
         <span id="catalog-freshness-text">数据时间见各看板</span>
@@ -516,6 +524,8 @@ ${sectionsHtml}
     }).catch(()=>{ document.getElementById('footer-freshness').textContent = '无法核对目录更新时间'; });
   })();
   </script>
+  <script src="./shared/notion-sync.js?v=access1"></script>
+  <script src="./shared/access.js?v=1"></script>
 </body>
 </html>
 `;

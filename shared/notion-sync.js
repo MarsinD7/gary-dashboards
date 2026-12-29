@@ -922,7 +922,8 @@
 
         try {
           const owner = user;
-          await apiRequest("GET", "/api/me");
+          const verified = await apiRequest("GET", "/api/me");
+          if (verified?.ok !== true) throw Error("无法确认登录状态");
           if (owner !== state.user) return;
           state.authorized = true;
           liveUser = owner;
@@ -933,6 +934,7 @@
           renderWidget();
           notifyAuthChange();
 
+          if (state.dashboard === "access") return;
           if (state.dashboard === "training") {
             await pullLive({ fresh: false, showFeedback: false });
             await flushQueue({ interactive: false });
@@ -1030,6 +1032,9 @@
     const doFetch = (bearer) =>
       fetch(`${API_BASE}${apiPath}`, {
         method,
+        redirect: "error",
+        cache: "no-store",
+        referrerPolicy: "no-referrer",
         headers: {
           Authorization: `Bearer ${bearer}`,
           ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
@@ -1879,11 +1884,19 @@
     clearLocalQueue,
     offerUndo,
     API_BASE,
+    // The launcher only verifies identity. No per-board reads, queue replay
+    // or interaction with a child's separate in-memory account here.
+    connectAccess(onAuthChange) {
+      state.dashboard = "access";
+      state.handlers = {onAuthChange, hideWidget:true};
+      return initFirebase();
+    },
     // Flashcards draws its own controls in the parent drawer. It needs
     // authentication only, without the generic dashboard widget or journal.
     connectStudio(onAuthChange) {
       state.dashboard = "studio";
       state.handlers = {onAuthChange, hideWidget:true};
+      if (state.authReady) notifyAuthChange();
       return initFirebase();
     },
     async studioRequest(room,path="",body) {

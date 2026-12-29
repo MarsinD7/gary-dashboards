@@ -3,3 +3,8 @@ cloud-sync/node_modules/
 .env.*
 site/
 *.log
+
+# Full family journal belongs to the owner-private site.
+maoku/data.*
+maoku/img/
+maoku/vault/

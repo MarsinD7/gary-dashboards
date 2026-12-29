@@ -204,7 +204,7 @@ window.addEventListener('studio-update',e=>{
 async function init(){
   const result=await Studio.open('reading',{items:stories,progress:{}});
   listMode=!!Studio.isOwner?.();
-  if(listMode)marks[2][1]=$('#favorite-filter').textContent='喜欢这本';
+  if(listMode)marks[2][1]=$('#favorite-filter').textContent='毛裤喜欢';
   try{books=await local('getAll')}catch{}
   if(locked)return;
   ready=true;applySnapshot(pendingSnapshot||result);pendingSnapshot=null;
