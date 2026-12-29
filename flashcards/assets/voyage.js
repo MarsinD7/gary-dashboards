@@ -39,12 +39,15 @@ function rememberDraw(q){
   saveStore();
 }
 
-/* Vol.9 · 五座岛。只记本机冒险，不写入金币、印章或家庭收藏。 */
+/* Vol.13 · 两章八座岛。只记本机冒险，不写入金币、印章或家庭收藏。 */
 const WORLDS=[
   {name:'迷雾森林',short:'森林',guard:'golem',intro:'forestKing'},
   {name:'熔岩火山',short:'火山',guard:'dragon',intro:'lavaKing'},
   {name:'深海王国',short:'深海',guard:'octopus',intro:'oceanKing'},
   {name:'冰雪大陆',short:'冰雪',guard:'yeti',intro:'iceKing'},
+  {name:'天空城',short:'天空',guard:'griffin',intro:'guide0'},
+  {name:'机械都市',short:'机械',guard:'rhino',intro:'guide0'},
+  {name:'海底遗迹',short:'遗迹',guard:'manta',intro:'guide0'},
   {name:'星空之城',short:'星空',guard:'tempest',intro:'stormKing'}
 ];
 const STORM={id:'tempest',zhName:'凋零风暴王'};
@@ -78,16 +81,16 @@ function saveCompanions(){
 }
 function questNote(){
   const {left,stage}=todaysQuest();
-  if(store.voyage.cleared===FINAL_GATE)return '五个世界全亮啦！挑一关再玩吧。';
+  if(store.voyage.cleared===FINAL_GATE)return '八个世界全亮啦！挑一关再玩吧。';
   if(!left.length)return '第 '+stage+' 关已点亮，明天到第 '+(stage+1)+' 关';
   return '第 '+stage+' 关 · 今日通关 '+(SUBJECTS.length-left.length)+' / '+SUBJECTS.length+' 科';
 }
 function guardian(index){
   const {guard}=WORLDS[index];
-  return guard==='tempest'?STORM:getMonsterById(guard+'__lego');
+  return guard==='tempest'?STORM:extraPal(guard)||getMonsterById(guard+'__lego');
 }
-function opponentId(){return session.battle.storm?STORM.id:session.battle.monsterId}
-function opponent(){return session.battle.storm?STORM:getMonsterById(session.battle.monsterId)}
+function opponentId(){return session.battle.storm?STORM.id:session.battle.elite||session.battle.monsterId}
+function opponent(){return session.battle.storm?STORM:extraPal(session.battle.elite)||getMonsterById(session.battle.monsterId)}
 function prepareDuel(q){
   const b=session.battle;
   const review=!!q.itemId&&session.reviewId===q.itemId;
@@ -98,7 +101,8 @@ function prepareDuel(q){
     b.storm=b.stage===FINAL_GATE;
     if(b.stage%5===0){
       const {guard,intro}=WORLDS[i];
-      if(!b.storm){
+      if(extraPal(guard))b.elite=guard;
+      else if(!b.storm){
         const forms=VOXEL_MONSTERS.filter(m=>m.speciesId===guard);
         b.monsterId=(forms.find(m=>!store.defeatedMonsters.includes(m.id))||shuffle(forms)[0]).id;
       }
@@ -110,7 +114,7 @@ function prepareDuel(q){
   if(review){
     q.rematch=true;
     if(!q.intro)q.intro='rematch';
-    if(rival && rival!==opponentId() && (rival===STORM.id||VOXEL_MONSTERS.some(m=>m.id===rival)))
+    if(rival && rival!==opponentId() && VOXEL_MONSTERS.some(m=>m.id===rival))
       q.visitor=rival;
   }
   if(b.transform){q.intro='stormChange';b.transform=false}
@@ -119,11 +123,13 @@ function tempestArt(armored=false){
   return `<img class="storm-art" alt="" src="${islandUrl(armored?'tempest.webp':'storm.webp')}">`;
 }
 function buddyArt(id){
-  return id===STORM.id?tempestArt():artForSprite('mon_'+id);
+  const pal=extraPal(id);
+  return id===STORM.id?tempestArt():pal?tile('awakening',pal.art):artForSprite('mon_'+id);
 }
 function currentBuddy(){
   const v=store.voyage;
   if(v.buddy===STORM.id && v.storm)return STORM.id;
+  if(extraPal(v.buddy)&&store.awake.found[v.buddy])return v.buddy;
   if(store.defeatedMonsters.includes(v.buddy))return v.buddy;
   return null;
 }
@@ -140,37 +146,40 @@ function showQuestWin(){
   const move=isBattleGame()&&MOVES[b.skill];
   el('winMove').hidden=!move;
   el('winMove').className=move?'move '+b.skill:'';
-  el('winMove').innerHTML=move?skillIcon(b.skill)+'最后一击 · '+move.name:'';
+  el('winMove').innerHTML=move?skillIcon(b.skill)+'最后一击 · '+moveName(b.skill,b.rank):'';
   el('btnRecruit').hidden=!isBattleGame();
   if(isBattleGame()){
     el('btnRecruit').textContent=currentBuddy()===opponentId()?'已加入队伍 ✓':'带它出战 ＋';
-    if(b.storm)el('winFlip').hidden=true;
+    if(b.storm||b.elite)el('winFlip').hidden=true;
   }
   const preview=isTestProfile()&&isBattleGame()&&b.stage>todaysQuest().stage;
-  el('questMsg').textContent=preview?'家长试玩 · 第 '+b.stage+' 关':questNote();
+  el('questMsg').innerHTML=preview?'家长试玩 · 第 '+b.stage+' 关':storyReward()+storyProgress();
 }
 function paintVoyage(){
   const {stage}=todaysQuest();
-  el('homeMap').innerHTML=`<i class="world-land w${worldFor(stage)}"></i>冒险地图 <em>${stage}</em>`;
-  el('homeBase').innerHTML=tile('rescue',3)+'我的基地';
+  el('homeMap').innerHTML=`<i class="${worldClass(worldFor(stage))}"></i>${stage===FINAL_GATE?'挑战风暴王':'冒险地图'} <em>${stage}</em>`;
+  el('homeBase').innerHTML=(store.awake.eggs?tile('awakening',7):tile('rescue',3))+'我的基地'+(store.awake.eggs?'<em>孵蛋</em>':'');
   el('testFinal').hidden=!isTestProfile();
 }
 
 /* 地图与基地共用一个全屏面板，回到游戏时保留题面和答题进度。 */
 let selectedGate=1,baseTab='monsters';
 const canVisit=n=>Number.isInteger(n)&&n>=1&&n<=FINAL_GATE&&(n<=todaysQuest().stage||isTestProfile());
-function openVoyage(base=false,gate=todaysQuest().stage){
+function openVoyage(base=false,gate=todaysQuest().stage,page='home'){
   SoundFX.unlock();
+  basePage=page;
   selectedGate=gate;
   openPanel('voyageOverlay');
   if(base){drawBase();cue('baseTour')}
   else{drawMap();cue('voyageStart')}
 }
 function drawVoyage(title,scene,controls,base){
+  el('voyageSheet').dataset.room=base?basePage:'map';
   el('voyageSheet').innerHTML=`<header>
       <button data-view="map" aria-pressed="${!base}" ${session.locked?'hidden':''}>冒险地图</button>
       <button data-view="base" aria-pressed="${base}">我的基地</button>
       <button data-view="close" aria-label="返回">✕</button></header>
+    ${base?atelierNav():''}
     <div class="voyage-body">
       <div class="voyage-scene ${base?'base-scene':''}">${scene}<strong>${title}</strong></div>
       <div class="voyage-controls">${controls}</div>
@@ -185,21 +194,28 @@ function drawMap(){
     const id=i*5+j+1,done=id<=v.cleared,here=id===n;
     return `<button data-gate="${id}" class="gate ${done?'done':''}" style="left:${x}%;top:${y}%"
       aria-label="第 ${id} 关${done?'已点亮':''}" aria-pressed="${here}" ${canVisit(id)?'':'disabled'}>
-      ${here&&!locked?`<span class="traveler">${car?artForSprite('car_'+car):tile('heroes',heroIndex())}</span>`:''}
+      ${here&&!locked?`<span class="traveler">${car?tunedCar(car):tile('heroes',heroIndex())}</span>`:''}
       ${id}</button>`;
   }).join('');
-  const scene=`<div class="world-land w${i}"></div>
+  const scene=`<div class="${worldClass(i)}"></div>
+    ${locked||preview?'':questLandmarks(today.subjects)}
     <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${points.join(' ')}"/><polyline points="${points.join(' ')}"/></svg>
     <span class="map-boss ${n%5===0&&!locked?'awaken':''}">${buddyArt(guard.id)}</span>${path}
     <div class="boss-caption">第 ${5*(i+1)} 关 · ${plainName(guard)}</div>`;
-  const tabs=WORLDS.map((r,j)=>`<button data-zone="${j}" aria-pressed="${i===j}">
-    <span class="world-land w${j}"></span>${r.short}</button>`).join('');
+  const chapter=Math.floor(i/4),start=chapter*4;
+  const chapters=['第一章 · 启航','第二章 · 追星'].map((title,j)=>{
+    const zone=cap(worldFor(today.stage),j*4,j*4+3);
+    return `<button data-zone="${zone}" aria-pressed="${chapter===j}">${title}</button>`;
+  }).join('');
+  const tabs=WORLDS.slice(start,start+4).map((r,j)=>`<button data-zone="${start+j}" aria-pressed="${i===start+j}">
+    <span class="${worldClass(start+j)}"></span>${r.short}</button>`).join('');
   const label=preview?'家长试玩':n<=v.cleared?'再玩一次':'第 '+n+' 关';
   const buttons=locked?`<button class="to-today" data-gate="${today.stage}">回到第 ${today.stage} 关 ›</button>`:
     SUBJECTS.map(lang=>`<button data-duel="${lang}">${SUBJECT_NAMES[lang]}${today.subjects[lang]&&!preview?' ✓':''}<small>${label} ›</small></button>`).join('');
-  drawVoyage(w.name,scene,`<div class="quest-tabs zones">${tabs}</div>
-    <div class="quest-count"><b>点亮 ${v.cleared} / 25</b><span>${preview?'家长测试 · 独立存档':locked?'先点亮前面的关卡':questNote()}</span></div>
+  drawVoyage(w.name,scene,`<div class="quest-tabs chapters">${chapters}</div><div class="quest-tabs zones">${tabs}</div>
+    <div class="quest-count"><b>点亮 ${v.cleared} / ${FINAL_GATE}</b><span>${preview?'家长测试 · 独立存档':locked?'先点亮前面的关卡':questNote()}</span></div>
     <div class="quest-actions">${buttons}</div>
+    ${preview||locked?'':storyProgress()}
     <small>同一天中文、英语、数学各通关一局，点亮一关。</small>`,false);
 }
 const plainName=x=>x.zhName.replace(/^[^一-龥]+/,'');
@@ -217,14 +233,18 @@ function shelfItems(k){
   if(k==='pets')return v.pets.map(i=>({id:String(i),name:['大牙','角角'][i],art:tile('rescue',i)}));
   const [catalog,owned]=albums()[k];
   const items=catalog.filter(item=>owned.includes(item.id));
-  if(k==='monsters'&&v.storm)items.unshift(STORM);
+  if(k==='monsters'){
+    if(v.storm)items.unshift(STORM);
+    items.unshift(...NEW_PALS.filter(p=>store.awake.found[p.id]));
+  }
   return items.map(item=>({id:item.id,name:plainName(item)+(item.style?(' · '+(item.style==='mc'?'像素':'拼装')):''),
-    art:k==='monsters'?buddyArt(item.id):artForSprite(({gems:'gem',cars:'car',builds:'build'})[k]+'_'+item.id)}));
+    art:k==='monsters'?palArt(item.id):k==='cars'?tunedCar(item.id):artForSprite(({gems:'gem',builds:'build'})[k]+'_'+item.id)}));
 }
 function drawBase(){
+  if(basePage!=='home')return drawWorkshop();
   const v=store.voyage;
   const chosen={badges:store.math.worn,monsters:currentBuddy(),builds:v.build,cars:store.equippedCarId,gems:store.equippedGemId,pets:String(v.pet)};
-  let shelf='',scene=`<div class="world-land w5"></div><span class="base-hero">${tile('heroes',heroIndex())}</span>`;
+  let shelf='',scene=`${homeGarden(false)}<span class="base-hero">${tile('heroes',heroIndex())}</span>`;
   for(const key of Object.keys(SHELVES)){
     const items=shelfItems(key),active=items.find(x=>x.id===chosen[key]);
     if(active)scene+=`<button class="base-piece ${key}" data-shelf="${key}" aria-label="更换${active.name}">${active.art}</button>`;
@@ -261,20 +281,20 @@ function equipBase(id){
 }
 function embark(n,lang){
   if(session.locked||!canVisit(n))return;
-  changeLanguage(lang);
+  session.visit=n;
+  hidePanel('voyageOverlay');
+  begin(lang);
+}
+function alignDuel(){
   const b=session.battle;
-  if(b.stage&&b.stage!==n){
+  if(session.visit&&b.stage&&b.stage!==session.visit){
     resetBattleWithNewMonster();
     session.usedIds.clear();
     delete session.budgets.battle;
   }
-  session.visit=n;
-  store.prefs[isMath()?'mathGame':'gameType']='battle';
-  saveStore();
-  hidePanel('voyageOverlay');
-  begin(lang);
 }
 function bindVoyage(){
+  bindWorkshop();
   document.documentElement.style.setProperty('--worlds','url("'+islandUrl('worlds.webp')+'")');
   el('btnRecruit').onclick=recruit;
   el('homeMap').onclick=()=>openVoyage();
@@ -283,7 +303,7 @@ function bindVoyage(){
   el('btnBuddy').onclick=()=>{baseTab='monsters';openVoyage(true)};
   el('voyageSheet').onclick=e=>{
     const btn=e.target.closest('button');
-    if(!btn||btn.disabled)return;
+    if(!btn||btn.disabled||atelierClick(btn))return;
     const {view,gate,zone,duel,shelf,equip}=btn.dataset;
     if(view==='close'){
       hidePanel('voyageOverlay');
@@ -295,7 +315,7 @@ function bindVoyage(){
       }
       if(session.started&&!session.locked)speakQuestion(session.currentQ);
     }
-    if(view==='base'){drawBase();cue('baseTour')}
+    if(view==='base'){basePage='home';drawBase();cue('baseTour')}
     if(view==='map')drawMap();
     if(shelf){baseTab=shelf;drawBase()}
     if(equip!==undefined)equipBase(equip);
@@ -321,16 +341,18 @@ function skillIcon(id){
 function offerSkill(hit,cast){
   const b=session.battle,final=hit===6;
   const choices=final&&MOVES[b.skill]?[b.skill]:Object.keys(MOVES);
+  if(final){b.castPal=currentBuddy();b.castRank=palRank(b.castPal)}
   el('skillTitle').textContent=final?'最后一击，毛裤来！':'能量满啦，学个绝招！';
-  el('skillHint').textContent=final?'打败'+plainName(opponent())+'！':'第 3 题答对啦 · 选一个试试';
+  el('skillHint').textContent=final?(b.castPal&&b.castRank===2?'伙伴合击 · '+palTale(b.castPal)[2]:'打败'+plainName(opponent())+'！'):'第 3 题答对啦 · 选一个试试';
   const wrap=el('skillList');
   wrap.innerHTML=choices.map(id=>`<button class="move ${id}" data-cast="${id}">
-    <span>${skillIcon(id)}</span>${final?'释放':''}${MOVES[id].name}</button>`).join('');
+    <span>${skillIcon(id)}</span>${final?'释放':''}${moveName(id,final?b.rank:moveRank(id))}</button>`).join('');
   wrap.onclick=e=>{
     const btn=e.target.closest('[data-cast]');
     if(!btn||session.battle!==b||!session.locked||b.qCount!==hit-1)return;
     wrap.onclick=null;
     b.skill=btn.dataset.cast;
+    if(!final)b.rank=moveRank(b.skill);
     hidePanel('skillOverlay');
     SpeechFX.stop();
     cast(b.skill);
@@ -344,23 +366,24 @@ function paintDuel(b){
   const mon=opponent();
   const changed=b.storm&&b.qCount>=3;
   stage.classList.toggle('storm-stage',!!b.storm);
-  el('battleSky').className=`world-land w${i}`;
+  el('battleSky').className=worldClass(i);
   el('battleSky').hidden=!b.stage;
   el('btnBuddy').innerHTML=id?buddyArt(id)+'伙伴':'＋伙伴';
-  el('battleBuddy').innerHTML=id?buddyArt(id):'';
+  el('battleBuddy').innerHTML=id?palArt(id):'';
   el('battleBuddy').hidden=!id;
   el('battleGuest').innerHTML=q?.visitor?buddyArt(q.visitor):'';
   el('battleGuest').hidden=!q?.visitor;
   el('battleMonsterName').textContent=plainName(mon);
   el('heroSvgWrap').insertAdjacentHTML('beforeend',store.math.worn?mathMedal(store.math.worn):'');
-  el('monsterSvgWrap').setAttribute('aria-label',b.storm?'查看星空之城':'查看怪兽图鉴');
-  el('battleMonsterStyle').textContent=q?.rematch?'复仇战':changed?'风暴觉醒':(b.stage||1)+' 关 · '+WORLDS[i].name;
+  el('monsterSvgWrap').setAttribute('aria-label',b.storm||b.elite?'查看冒险地图':'查看怪兽图鉴');
+  el('battleMonsterStyle').textContent=PHASE_TEXT[duelPhase(b)]||(q?.rematch?'复仇战':(b.stage||1)+' 关 · '+WORLDS[i].name);
   el('battleMonsterStyle').className='style-tag voyage-tag';
-  el('monsterSvgWrap').dataset.species=b.storm?'storm':mon.speciesId;
+  el('monsterSvgWrap').dataset.species=b.storm?'storm':b.elite||mon.speciesId;
   if(b.storm){
     el('monsterSvgWrap').innerHTML=`<span class="cyclone ${changed?'charged':''}">
         <i></i><i></i>${tempestArt(changed)}<b></b></span>`;
   }
+  paintGuardian(b,mon);
   el('knownSkill').innerHTML=b.skill?skillIcon(b.skill):'';
   el('knownSkill').className=b.skill?'move '+b.skill:'';
 }
@@ -374,6 +397,7 @@ function playMove(b,final){
   }
   if(b.qCount%3!==0)return;
   layer.insertAdjacentHTML('beforeend',`<span class="burst move ${id}">${skillIcon(id)}</span>`);
+  empoweredFx(b,final);
   if(!final&&b.storm)b.transform=true;
 }
 function resolveBattleAttack(sourceEl,celebrationSpeech,skill){
@@ -396,7 +420,8 @@ function resolveBattleAttack(sourceEl,celebrationSpeech,skill){
     SoundFX.atkUlt(fx);
     triggerBattleFx('atk3',victory,fx);
     Confetti.launch(false,48);
-    celebrationSpeech={text:guideLines[skill+'Move'],lang:'zh'};
+    // 进阶招式用对应的攻击音效，避免播报初阶招式名。
+    celebrationSpeech=b.rank?null:{text:guideLines[skill+'Move'],lang:'zh'};
   }else{
     if(tier===1)SoundFX.atkNormal();else SoundFX.atkSkill();
     triggerBattleFx('atk'+tier,false);

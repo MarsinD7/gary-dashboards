@@ -3022,6 +3022,7 @@
   <link rel="stylesheet" href="./assets/island.css?v=13">
   <link rel="stylesheet" href="./assets/voyage.css?v=9">
   <link rel="stylesheet" href="./assets/math.css?v=11">
+  <link rel="stylesheet" href="./assets/awake.css?v=1">
 </head>
 <body data-lang="zh" data-game="build">
   <canvas id="confettiCanvas" aria-hidden="true"></canvas>
@@ -3212,7 +3213,7 @@
       </div>
       <div class="depart">
         <button id="testHome" hidden>家长测试中 · 切回毛裤档案</button>
-        <button id="testFinal" hidden>试玩第 25 关 · 凋零风暴王 ›</button>
+        <button id="testFinal" hidden>试玩第 40 关 · 凋零风暴王 ›</button>
         <div class="passport">
           <button id="homeStamps" aria-label="我的印章"></button>
           <button id="homeNote"></button>
@@ -3405,9 +3406,10 @@
     </section>
   </div>
   <script src="./assets/island/narration.js?v=98b0f7d95647"></script>
-  <script src="./assets/math.js?v=11"></script>
-  <script src="./assets/voyage.js?v=11"></script>
-  <script src="./assets/island.js?v=16"></script>
+  <script src="./assets/math.js?v=12"></script>
+  <script src="./assets/awake.js?v=1"></script>
+  <script src="./assets/voyage.js?v=12"></script>
+  <script src="./assets/island.js?v=17"></script>
   <script src="./assets/family.js?v=4"></script>
   <script>
     /* =========================================================================
@@ -4886,6 +4888,7 @@
       dayOneApplied: true,
       math: mathState(),
       voyage: voyageState(),
+      awake: awakeState(),
       recentDraws: [],
       coins: 0,
       mistakes: {},
@@ -4995,6 +4998,7 @@
           math: mathState(parsed.math),
           stamps: stampState(parsed.stamps,parsed.voyage,parsed.math),
           voyage: voyageState(parsed.voyage),
+          awake: awakeState(parsed.awake),
           recentDraws: recentDraws(parsed.recentDraws),
           stars: typeof parsed.stars === 'number' && parsed.stars >= 0 ? Math.floor(parsed.stars) : 0,
           coins: typeof parsed.coins === 'number' && parsed.coins >= 0 ? Math.floor(parsed.coins) : 0,
@@ -5153,6 +5157,7 @@
     };
 
     function getGameType() {
+      if(session.visit)return 'battle';
       return isMath()?store.prefs.mathGame:store.prefs.gameType || 'build';
     }
     function isBuildGame() { return getGameType() === 'build'; }
@@ -6521,6 +6526,13 @@
           return dueWeak[0];
         }
       }
+      const due = dueReview(candidates);
+      if (due) {
+        const budget = challenge();
+        budget.spaced = (budget.spaced || 0) + 1;
+        session.usedIds.add(due.id);
+        return due;
+      }
       candidates = rotateTargets(candidates);
       /* Prioritize recently missed items softly (weight 1 + mistakeCount * 2.5) */
       const weights = candidates.map(item => 1 + (store.mistakes[item.id] || 0) * 2.5);
@@ -7223,7 +7235,7 @@
       }
       const monBox = document.getElementById('monsterSvgWrap');
       if (b.monsterHp > 0) monBox.classList.remove('ko-poof');
-      if (!b.storm) monBox.innerHTML = renderMonsterSvg(b.monsterId, true);
+      if (!b.storm && !b.elite) monBox.innerHTML = renderMonsterSvg(b.monsterId, true);
       paintDuel(b);
 
       /* Pure-Visual 3-Crystal Energy Charge Meter (Zero text!) */
@@ -7475,7 +7487,7 @@
         np2.classList.toggle('lit', r.streak >= 2);
       }
 
-      document.getElementById('raceShowcaseSvg').innerHTML = renderCarSvg(car.id, true);
+      document.getElementById('raceShowcaseSvg').innerHTML = carFigure(car.id);
 
       document.getElementById('raceHeroPips').innerHTML = Array.from({ length: RACE_CONFIG.trackSteps }, (_, i) =>
         `<div class="race-pip ${i < r.heroPos ? 'hero-done' : ''}"></div>`
@@ -7491,7 +7503,7 @@
       heroToken.style.left = `${heroPct.toFixed(1)}%`;
       rivalToken.style.left = `${rivalPct.toFixed(1)}%`;
       heroToken.classList.toggle('nitro-on', r.streak >= 2);
-      heroToken.innerHTML = `<span class="nitro-flame-tail">🔥</span>${renderCarSvg(car.id, true)}`;
+      heroToken.innerHTML = `<span class="nitro-flame-tail">🔥</span>${carFigure(car.id)}`;
       rivalToken.innerHTML = renderCarSvg('rival-blue', true);
 
       document.getElementById('raceRivalStatus').textContent = `🔵 蓝车对手：${r.rivalPos}/${RACE_CONFIG.trackSteps}`;
@@ -8066,6 +8078,7 @@
       setTimeout(() => btnEl.classList.remove('is-wrong'), 480);
 
       session.wrongStreak += 1;
+      noteReview(session.currentQ, true);
       if(isMath()){
         if(isHardMode())challengeMiss();
         else {
@@ -8238,6 +8251,7 @@
 
     function completeCurrentRound(sourceEl, celebrationSpeech) {
       session.locked = true;
+      noteReview(session.currentQ, session.wrongStreak > 0 || session.currentQ.hinted);
       if(isMath()){
         mathHit(session.currentQ);
         if(isGuard()){guardTurn();return}
@@ -8604,15 +8618,15 @@
       const monster = opponent();
       const flawless = b.heroHp >= BATTLE_CONFIG.heroMaxHp && (!isMath() || !challenge().miss);
 
-      if (!b.storm && !store.defeatedMonsters.includes(monster.id)) {
+      if (!b.storm && !b.elite && !store.defeatedMonsters.includes(monster.id)) {
         store.defeatedMonsters.push(monster.id);
         if (!store.defeatedDates || typeof store.defeatedDates !== 'object') store.defeatedDates = {};
         store.defeatedDates[monster.id] = formatTimestamp(new Date()).slice(0, 5);
         saveStore();
       }
-      const styleLabel = b.storm ? "星空守卫" : getStyleLabel(monster.style);
+      const styleLabel = b.storm || b.elite ? "世界守卫" : getStyleLabel(monster.style);
 
-      document.getElementById('celebrateBuildBox').innerHTML = b.storm ? tempestArt(true) : renderMonsterSvg(monster.id, true);
+      document.getElementById('celebrateBuildBox').innerHTML = b.storm ? tempestArt(true) : b.elite ? tile("awakening",monster.art+1) : renderMonsterSvg(monster.id, true);
       document.getElementById('celebrateStarsRow').textContent = flawless
         ? `🏆 ★ × ${rewardStars} 🏆`
         : `⚔️ ★ × ${rewardStars} ⚔️`;
@@ -8622,7 +8636,7 @@
       document.getElementById('celebrateSub').textContent = `${bonusNote}赢得 ${rewardStars} 颗星星！`;
       document.getElementById('btnCelebrateChest').textContent = '🎁 打开宝箱';
       document.getElementById('btnNextRound').textContent = '打下一只怪兽 ▶';
-      document.getElementById('btnCelebrateMuseum').textContent = b.storm ? "回基地看风暴王" : `👾 去怪兽墙看看战利品（${store.defeatedMonsters.length}/${VOXEL_MONSTERS.length}）`;
+      document.getElementById('btnCelebrateMuseum').textContent = b.storm || b.elite ? "回基地看守卫" : `👾 去怪兽墙看看战利品（${store.defeatedMonsters.length}/${VOXEL_MONSTERS.length}）`;
 
       SoundFX.fanfare();
       Confetti.launch(false, 130);
@@ -8644,7 +8658,7 @@
         saveStore();
       }
 
-      document.getElementById('celebrateBuildBox').innerHTML = renderCarSvg(car.id, true);
+      document.getElementById('celebrateBuildBox').innerHTML = carFigure(car.id);
       document.getElementById('celebrateStarsRow').textContent = flawless
         ? `🏆 ★ × ${rewardStars} 🏆`
         : `🏁 ★ × ${rewardStars} 🏁`;
@@ -8695,7 +8709,7 @@
     }
 
     function resetBattleWithNewMonster() {
-      Object.assign(session.battle,{stage:0,skill:null,storm:false,transform:false});
+      Object.assign(session.battle,{stage:0,skill:null,rank:0,storm:false,transform:false,elite:null,castPal:null,castRank:0});
       session.battle.monsterId = pickNextMonsterId(session.battle.monsterId);
       session.battle.monsterHp = BATTLE_CONFIG.monsterMaxHp;
       session.battle.heroHp = BATTLE_CONFIG.heroMaxHp;
@@ -8798,8 +8812,8 @@
       `;
 
       const testQuest = isTestProfile()
-        ? '<button id="tryFinal" class="seg-opt" type="button">试玩第 25 关 · 凋零风暴王 ›</button>' : '';
-      const clearDataRow = `
+        ? '<button id="tryFinal" class="seg-opt" type="button">试玩第 40 关 · 凋零风暴王 ›</button>' : '';
+      const clearDataRow = reviewInfo() + `
         <div class="setting-row">
           <div class="setting-info">
             <div class="setting-label">实体金币</div>
@@ -9130,13 +9144,13 @@
           const eq = currentEquipped === c.id;
           return `
             <button type="button" class="loadout-cell ${eq ? 'equipped' : ''} ${ok ? '' : 'locked'}" data-equip-car="${c.id}">
-              <div style="width:58px;height:52px;">${renderCarSvg(c.id, ok)}</div>
+              <div style="width:58px;height:52px;">${ok ? carFigure(c.id) : renderCarSvg(c.id, false)}</div>
               <div class="museum-cell-name">${ok ? c.zhName : '？？？'}</div>
               ${eq ? `<span class="style-tag lego" style="font-size:9px;padding:1px 5px;">出战中</span>` : ''}
             </button>
           `;
         }).join('');
-        gridEl.innerHTML = autoHtml + carsHtml;
+        gridEl.innerHTML = autoHtml + (unlocked.size ? '<button type="button" class="loadout-cell" data-garage><div style="font-size:30px">🛠️</div>改装赛车</button>' : '') + carsHtml;
       } else {
         const unlocked = new Set(store.unlockedGems || []);
         const currentEquipped = store.equippedGemId;
@@ -9327,6 +9341,7 @@
         if (getGameType() === g) return;
         SoundFX.brickSnap();
         SpeechFX.stop();
+        session.visit=null;
         store.prefs[isMath()?'mathGame':'gameType'] = g;
         saveStore();
         renderShellChrome();
@@ -9482,7 +9497,7 @@
         openMuseumModal(null, 'builds');
       });
       document.getElementById('monsterSvgWrap').addEventListener('click', () => {
-        if(session.battle.storm){openVoyage(false,FINAL_GATE);return}
+        if(session.battle.storm||session.battle.elite){openVoyage(false,session.battle.stage);return}
         SoundFX.click();
         openMuseumModal(null, 'monsters');
       });
@@ -9511,7 +9526,7 @@
         const g = getGameType();
         const wing = g === 'battle' ? 'monsters' : (g === 'race' ? 'cars' : (g === 'mine' ? 'gems' : 'builds'));
         if(isMath()){baseTab='badges';openVoyage(true);return}
-        if (isBattleGame() && session.battle.storm) {baseTab='monsters';openVoyage(true);return;}
+        if (isBattleGame() && (session.battle.storm || session.battle.elite)) {openPalBook(opponentId());return;}
         const focusId = g === 'rescue' ? null : g === 'battle' ? session.battle.monsterId
           : (g === 'race' ? (session.race.rewardCarId || session.race.carId)
           : (g === 'mine' ? session.mine.gemId : session.buildId));
@@ -9693,6 +9708,12 @@
         }
       });
       document.getElementById('loadoutGrid').addEventListener('click', (e) => {
+        if (e.target.closest('[data-garage]')) {
+          hidePanel('loadoutOverlay');
+          paintCar=store.equippedCarId;
+          openVoyage(true,undefined,'garage');
+          return;
+        }
         const carBtn = e.target.closest('[data-equip-car]');
         if (carBtn) {
           const cid = carBtn.getAttribute('data-equip-car');
