@@ -82,6 +82,15 @@ RETAKES = {
 # Phonetic cues affect only synthesis. The keys, captions and answer choices
 # keep the spelling used in the lesson.
 EN_READINGS = {
+    "sun": "(sʌn).",
+    "I step on a … rung!": "I step on (ə). … Rung!",
+    "We climb the … one step at a time!": "We climb (ðə). … One step at a time!",
+    "Walk down the … to the basement!": "Walk down (ðə). … To the basement!",
+    "Meow! My … wants milk!": "Meow! (maɪ). … Wants milk!",
+    "The pilot flies an …!": "The pilot flies (æn) …!",
+    "I open the … to let air in!": "I open (ðə). … To let air in!",
+    "We build a red … wall!": "We build a red … (wɔːl)!",
+    "The pit crew changes a worn …!": "The (pɪt) crew changes a worn …!",
     "dino": "(daɪnoʊ).",
     "Put one … on each foot!": "(pʊt) one … on each foot!",
     "I eat yogurt with my …!": "I (iːt) yogurt with my …!",
