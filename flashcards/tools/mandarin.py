@@ -32,6 +32,39 @@ SINGLE = dict(zip("石水门火车春夏秋冬山风云星桥手雨花鸟木",
                   "shi2 shui3 men2 huo3 che1 chun1 xia4 qiu1 dong1 shan1 feng1 yun2 xing1 qiao2 shou3 yu3 hua1 niao3 mu4".split()))
 
 
+# Only slow down the lines that need more separation. Keep previous takes for
+# the same word elsewhere, especially in the short answer and in the clue.
+RETAKES = {
+    "雨": ("雨", "yu3"),
+    "春雨": ("春雨", "chun1 yu3"),
+    "冬天到": ("冬天到", "dong1 tian1 dao4"),
+    "找一找，哪三个是“山”？": ("山", "shan1"),
+    "找一找，哪三个是“星”？": ("星", "xing1"),
+    "去树林里，抬头，看小……最后少了哪个字呢？": ("看小", "kan4 xiao3"),
+    "老师提问，快快，举小……最后少了哪个字呢？": ("举小", "ju3 xiao3"),
+    "开心鼓掌，拍小……最后少了哪个字呢？": ("拍小", "pai1 xiao3"),
+    "河边硬硬圆圆的小什么头呢？": ("硬硬", "ying4 ying4"),
+    "去海边玩沙子的，是什么日呢？": ("日呢", "ri4 ne5"),
+    "风一吹就会转，是风什么呢？": ("会转", "hui4 zhuan4"),
+    "春天从天上落下的，是什么雨呢？": ("雨呢", "yu3 ne5"),
+    "过年时我们一起迎接新什么呢？": ("迎接新", "ying2 jie1 xin1"),
+    "夏天最热的时候，叫盛什么呢？": ("盛", "sheng4"),
+    "稻田黄了，走进美丽的，是金什么呢？": ("是金", "shi4 jin1"),
+    "海上刮起的大风暴，叫台什么呢？": ("叫台", "jiao4 tai2"),
+    "绕着太阳转的地球是一颗行什么呢？": ("转的", "zhuan4 de5"),
+    "看刻度，这支铅笔长几格？": ("长几格", "chang2 ji3 ge2"),
+    "拼装版，蒸汽火车": ("蒸汽", "zheng1 qi4"),
+    "像素版，河豚小炸弹": ("炸弹", "zha4 dan4"),
+    "琥珀恐龙蛋": ("恐龙蛋", "kong3 long2 dan4"),
+    "金角青龙": ("金角", "jin1 jiao3"),
+    "它一跳，能跳过几个积木？": ("积木", "ji1 mu4"),
+    "青龙的金角像两道闪电，准备出发！": ("青龙", "qing1 long2"),
+    "紫水晶一根根长在一起，像什么？": ("紫水晶", "zi3 shui3 jing1"),
+    "转动金色星环，下一站是哪颗星星？": ("星环", "xing1 huan2"),
+    "举起紫晶星杖，你会念什么咒语？": ("紫晶星杖", "zi3 jing1 xing1 zhang4"),
+}
+
+
 def request_for(group, text, kind):
     if group not in GROUPS or not re.fullmatch(r'[\u4e00-\u9fff“”。，…！？]+', text):
         raise ValueError("Unexpected entry in Mandarin script")
@@ -55,6 +88,13 @@ def request_for(group, text, kind):
     for char, phoneme in SINGLE.items():
         if f"“{char}”" in text:
             tones[char] = phoneme
+    if text in RETAKES:
+        phrase, reading = RETAKES[text]
+        tones[phrase] = reading
+        settings["speed"] = .82 if word else .90
+        # End the fragment cleanly instead of guessing the missing syllable.
+        if "……" in text:
+            body["text"] = line.replace("<#", "。<#")
     rules = [k + "/" + "".join("(" + s + ")" for s in py.split())
              for k, py in tones.items() if k in text]
     if rules:
@@ -99,6 +139,15 @@ def synthesize(host, key, body):
         if clip[:4] != b"RIFF" or clip[8:12] != b"WAVE":
             raise ValueError("Expected uncompressed WAV")
         return clip
+
+
+def check_order(missing, chars):
+    if chars > 12000:
+        raise RuntimeError("Review the increased size of the lesson script before ordering")
+    if os.environ.get("GITHUB_EVENT_NAME") == "push":
+        order = json.loads((audio.HERE / "mandarin-order.json").read_text())
+        if missing > order["max_new"]:
+            raise RuntimeError("Too many uncached lines for this order. Check the audio cache first.")
 
 
 def render(script, cache, region):
@@ -198,7 +247,6 @@ if __name__ == "__main__":
     chars = sum(len(s) + len(re.findall(r"[\u4e00-\u9fff]", s)) for s in (body["text"] for body in pending))
     print(f"{len(pending)} missing clips, {chars} estimated input units, {args.region} / {MODEL}", flush=True)
     if args.generate:
-        if chars > 12000:
-            raise RuntimeError("Review the increased size of the lesson script before ordering")
+        check_order(len(pending), chars)
         render(script, args.cache, args.region)
         build(script, args.cache, args.out)
