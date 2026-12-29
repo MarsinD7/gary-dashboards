@@ -180,7 +180,9 @@ test('the offline cache includes the guide and the exact scripts used by the gam
   assert.ok(sw.includes("importScripts('"+index+"')"));
   assert.ok(sw.includes("NARRATION_FILES.map("));
   assert.ok(sw.includes("cache.addAll(audio.slice("));
-  assert.ok(read('./assets/island.js').includes(sw.match(/const CACHE_NAME = '([^']+)'/)[1]));
+  const island=read('./assets/island.js');
+  assert.ok(island.includes(sw.match(/const CACHE_NAME = CACHE_PREFIX \+ '([^']+)'/)[1]));
+  for(const prefix of ['brick-island-','voxel-arcade-'])assert.ok(island.includes(prefix)&&sw.includes(prefix));
 });
 
 test('both settings panels offer Chinese and English previews and pace', () => {
@@ -611,4 +613,34 @@ test('the learned move alone controls both casts and the finishing label for eve
     }
     store.prefs.gameType='build';showQuestWin();`);
   assert.ok(run("el('winMove').hidden"));
+});
+
+test('online bookmarks move to the new game URL, while standalone and offline launches stay local',()=>{
+  const code=html.split('<script type="text/javascript">')[1].split('</script>')[0];
+  const root='https://marsind7.github.io/gary-dashboards/';
+  const path=JSON.parse(read('../dashboards.json')).dashboards.find(d=>d.id==='flashcards');
+  assert.ok(path.hidden);
+  const game=new URL(path.url,root).href;
+  assert.equal(game,root+'game-for-sheeran-koo/');
+  const manifest=JSON.parse(read('./manifest.json'));
+  assert.equal(new URL(manifest.id,game).href,root+'flashcards/');
+  for(const route of [root+'flashcards/',game]){
+    assert.equal(new URL(manifest.start_url,route).href,route);
+    assert.equal(new URL(manifest.scope,route).href,route);
+  }
+  function open(name,onLine=true,standalone=false,mode='browser'){
+    let target;
+    const location=new URL(name,root);
+    location.replace=href=>{target=href};
+    runInContext(code,createContext({URL,location,navigator:{onLine,standalone},
+      matchMedia:query=>({matches:query==='(display-mode: '+mode+')'})}));
+    return target;
+  }
+  assert.equal(open('flashcards/'),game);
+  assert.equal(open('flashcards/index.html?v=daily-11#today'),game+'?v=daily-11#today');
+  assert.equal(open(game),undefined);
+  assert.equal(open('flashcards/',false),undefined);
+  assert.equal(open('flashcards/',true,true),undefined);
+  assert.equal(open('flashcards/',true,false,'standalone'),undefined);
+  assert.equal(open('flashcards/',true,false,'fullscreen'),undefined);
 });
