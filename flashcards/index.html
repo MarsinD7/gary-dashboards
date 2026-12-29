@@ -3019,7 +3019,7 @@
     }
     .seg-grid-5 [data-pref="enMode"][data-val="order"] { grid-column: 1 / -1; }
   </style>
-  <link rel="stylesheet" href="./assets/island.css?v=12">
+  <link rel="stylesheet" href="./assets/island.css?v=13">
   <link rel="stylesheet" href="./assets/voyage.css?v=9">
   <link rel="stylesheet" href="./assets/math.css?v=11">
 </head>
@@ -3404,10 +3404,10 @@
       <span id="skillHint"></span><h2 id="skillTitle"></h2><div id="skillList"></div>
     </section>
   </div>
-  <script src="./assets/island/narration.js?v=f4ec507f25bc"></script>
+  <script src="./assets/island/narration.js?v=98b0f7d95647"></script>
   <script src="./assets/math.js?v=11"></script>
   <script src="./assets/voyage.js?v=11"></script>
-  <script src="./assets/island.js?v=15"></script>
+  <script src="./assets/island.js?v=16"></script>
   <script src="./assets/family.js?v=4"></script>
   <script>
     /* =========================================================================
@@ -3419,12 +3419,12 @@
               { id: 'zh_20', char: '日', group: '20-24', emoji: '☀️',
                 words: [{ text: '日出', emoji: '🌅' }, { text: '红日', emoji: '☀️' }],
                 fill: [{ emoji: '🌅', clue: '早上从东边升起的', before: '', after: '出', answer: '日' }] }
-       - 新增英文 #35+ 词条：
+       - 新增英文 #128+ 词条：
            在 DEFAULT_GAME_DATA.en.words 追加词条：
-              { id: 'en_35', word: 'sun', zh: '太阳', emoji: '☀️', group: 'vol4',
-                story: 'The bright yellow ____ shines in the sky!',
-                moreStories: ['The ____ is warm!', 'Look at the morning ____!'],
-                letter: { mask: 's_n', missing: 'u', choices: ['u', 'a', 'o'] } }
+              { id: 'en_128', word: 'bee', zh: '蜜蜂', emoji: '🐝', group: 'vol4',
+                story: 'A little ____ makes honey!',
+                moreStories: ['A buzzing ____ visits a flower!', 'The ____ flies to its hive!'],
+                letter: { mask: 'b_e', missing: 'e', choices: ['e', 'a', 'o'] } }
        - 外部 JSON 托管：
            如果在同目录放置 flashcards.json（结构同 DEFAULT_GAME_DATA），
            托管在 GitHub Pages（HTTP/HTTPS）时会自动异步加载并热替换；离线 file:// 或 404 时静默回退内置数据。
@@ -3497,7 +3497,7 @@
 
       /* 最近一次同步 Notion「Learning Resources｜学习资源」的时间快照 */
       notionSyncMeta: {
-        updatedAt: '2026-12-27',
+        updatedAt: '2026-12-29 21:05',
         source: '内置学习进度快照'
       },
 
@@ -3681,7 +3681,7 @@
           },
           {
             id: 'zh_07', char: '夏', group: '06-09', emoji: '☀️',
-            learned: false, mastered: false, confusables: ['复', '百', '面'],
+            learned: true, mastered: false, confusables: ['复', '百', '面'],
             words: [
               { text: '盛夏', emoji: '☀️' },
               { text: '夏天', emoji: '🍉' },
@@ -3895,7 +3895,7 @@
         ]
       },
 
-      /* -------------------- 英文模块：方块双语闪卡（对齐 21 套主题与已学习状态） -------------------- */
+      /* -------------------- 英文模块：方块双语闪卡（按 Notion 主题同步已学习状态） -------------------- */
       en: {
         groups: [
           { id: 'learned', label: '✅ 已学习' },
@@ -3912,7 +3912,12 @@
           'time-machine':'时光机', 'concert-night':'演唱会', 'volcano-lava':'火山岩浆',
           'pirate-island':'海盗宝藏', 'arctic-polar':'极地', 'treehouse-jungle':'森林树屋',
           'candy-factory':'甜品魔法', 'market-trip':'超市小帮手', 'kitchen-chef':'小厨房',
-          'farm-day':'小农场', 'fire-truck':'消防车', 'rainy-day':'踩水坑'
+          'farm-day':'小农场', 'fire-truck':'消防车', 'rainy-day':'踩水坑',
+          'bunker-adventure':'地堡探险', 'water-lab':'水的魔法实验室',
+          'racing-team':'极速赛车队', 'secret-mine':'秘密矿洞探险',
+          'jobs-az':'长大做什么', 'space-mission':'太空任务',
+          'alphabet-friends':'字母王国与英雄伙伴', 'treasure-hunt':'方块寻宝',
+          'airplane-zeppelin':'从飞机到飞艇', 'building-workshop':'建造工坊'
         },
         /* 胶水词 · 整句听读，整词认读 */
         glueWords: [
@@ -4052,7 +4057,7 @@
           },
           {
             id: 'en_16', word: 'music', zh: '音乐', emoji: '🎵', group: 'vol2',
-            learned: false, themeKey: 'concert-night',
+            learned: true, themeKey: 'concert-night',
             moreStories: ['We dance to the ____!', 'Listen to the soft ____!'],
             story: 'Clap your hands and dance to the happy ____!',
             letter: { mask: '_usic', missing: 'm', choices: ['m', 's', 'p'] }
@@ -4089,7 +4094,7 @@
           },
           {
             id: 'en_21', word: 'forest', zh: '森林', emoji: '🌲', group: 'vol3',
-            learned: false, themeKey: 'treehouse-jungle',
+            learned: true, themeKey: 'treehouse-jungle',
             moreStories: ['Tall trees fill the ____!', 'We walk through a green ____!'],
             story: 'Tall green trees grow in the quiet ____!',
             letter: null
@@ -4186,6 +4191,678 @@
             moreStories: ['The stone makes a loud ____!', 'Jump in the water with a ____!'],
             story: 'Jump in the puddle and make a big ____!',
             letter: null
+          },
+
+          /* Vol.12 · 已学英文闪卡，保留前 34 个字词编号与历史。 */
+          /* 雪山树屋的敲门声 */
+          {
+            id: 'en_35', word: 'fox', zh: '狐狸', emoji: '🦊', group: 'vol1',
+            learned: true, themeKey: 'snowy-treehouse',
+            moreStories: ['A little ____ has pointy ears!', 'A fluffy orange ____ runs through the snow!'],
+            story: 'The red ____ has a bushy tail!',
+            letter: { mask: 'f_x', missing: 'o', choices: ['o', 'e', 'a'] }
+          },
+          {
+            id: 'en_36', word: 'scarf', zh: '围巾', emoji: '🧣', group: 'vol1',
+            learned: true, themeKey: 'snowy-treehouse',
+            moreStories: ['My red ____ keeps my neck warm!', 'Grandma knits a long woolly ____!'],
+            story: 'Wrap the ____ around your neck!',
+            letter: { mask: 'sc_rf', missing: 'a', choices: ['a', 'e', 'i'] }
+          },
+          {
+            id: 'en_37', word: 'sled', zh: '雪橇', emoji: '🛷', group: 'vol1',
+            learned: true, themeKey: 'snowy-treehouse',
+            moreStories: ['We pull the ____ over the snow!', 'My little ____ slides on two runners!'],
+            story: 'Ride a ____ down the snowy hill!',
+            letter: { mask: 'sl_d', missing: 'e', choices: ['e', 'a', 'i'] }
+          },
+          /* 方块蒸汽火车 */
+          {
+            id: 'en_38', word: 'ticket', zh: '车票', emoji: '🎫', group: 'vol1',
+            learned: true, themeKey: 'steam-train',
+            moreStories: ['Dad buys a train ____ for me!', 'The conductor checks my paper ____!'],
+            story: 'Show your ____ to board the train!',
+            letter: null
+          },
+          {
+            id: 'en_39', word: 'tunnel', zh: '隧道', emoji: '🚇', group: 'vol1',
+            learned: true, themeKey: 'steam-train',
+            moreStories: ['This ____ goes through a mountain!', 'Lights come on inside the ____!'],
+            story: 'The train enters a dark ____!',
+            letter: null
+          },
+          {
+            id: 'en_40', word: 'panda', zh: '熊猫', emoji: '🐼', group: 'vol1',
+            learned: true, themeKey: 'steam-train',
+            moreStories: ['The little ____ has black eye patches!', 'A fluffy ____ munches on bamboo!'],
+            story: 'A black and white ____ eats bamboo!',
+            letter: { mask: 'p_nda', missing: 'a', choices: ['a', 'e', 'i'] }
+          },
+          {
+            id: 'en_41', word: 'box', zh: '箱子', emoji: '📦', group: 'vol1',
+            learned: true, themeKey: 'steam-train',
+            moreStories: ['My toys fit in this square ____!', 'We pack a gift in a ____!'],
+            story: 'Open the cardboard ____!',
+            letter: { mask: 'b_x', missing: 'o', choices: ['o', 'a', 'u'] }
+          },
+          /* 云端浮空岛 */
+          {
+            id: 'en_42', word: 'owl', zh: '猫头鹰', emoji: '🦉', group: 'vol1',
+            learned: true, themeKey: 'sky-island',
+            moreStories: ['An ____ has big round eyes!', 'A wise ____ flies at night!'],
+            story: 'Hoot, hoot! A little ____ calls!',
+            letter: { mask: '_wl', missing: 'o', choices: ['o', 'a', 'e'] }
+          },
+          {
+            id: 'en_43', word: 'nest', zh: '鸟巢', emoji: '🪺', group: 'vol1',
+            learned: true, themeKey: 'sky-island',
+            moreStories: ['Three eggs lie in the ____!', 'A baby bird sleeps in its ____!'],
+            story: 'The bird builds a ____!',
+            letter: { mask: 'n_st', missing: 'e', choices: ['e', 'a', 'i'] }
+          },
+          {
+            id: 'en_44', word: 'swing', zh: '秋千', emoji: '🛝', group: 'vol1',
+            learned: true, themeKey: 'sky-island',
+            moreStories: ['The ____ goes back and forth!', 'Two ropes hold my wooden ____!'],
+            story: 'Push me on the ____!',
+            letter: { mask: 'sw_ng', missing: 'i', choices: ['i', 'a', 'e'] }
+          },
+          {
+            id: 'en_45', word: 'feather', zh: '羽毛', emoji: '🪶', group: 'vol1',
+            learned: true, themeKey: 'sky-island',
+            moreStories: ['A fluffy ____ tickles my nose!', 'A blue ____ falls from a wing!'],
+            story: 'A bird drops a soft ____!',
+            letter: null
+          },
+          /* 深海潜艇基地 */
+          {
+            id: 'en_46', word: 'whale', zh: '鲸鱼', emoji: '🐋', group: 'vol2',
+            learned: true, themeKey: 'deep-sea',
+            moreStories: ['The giant ____ sings under the sea!', 'A ____ blows water into the air!'],
+            story: 'A huge blue ____ sprays water!',
+            letter: { mask: 'wh_le', missing: 'a', choices: ['a', 'e', 'i'] }
+          },
+          {
+            id: 'en_47', word: 'turtle', zh: '海龟', emoji: '🐢', group: 'vol2',
+            learned: true, themeKey: 'deep-sea',
+            moreStories: ['The little ____ hides in its shell!', 'A green ____ swims with four flippers!'],
+            story: 'A sea ____ has a hard shell!',
+            letter: null
+          },
+          {
+            id: 'en_48', word: 'coral', zh: '珊瑚', emoji: '🪸', group: 'vol2',
+            learned: true, themeKey: 'deep-sea',
+            moreStories: ['Red ____ grows under the sea!', 'Tiny fish swim past pink ____!'],
+            story: 'Fish hide in a ____ reef!',
+            letter: { mask: 'c_ral', missing: 'o', choices: ['o', 'a', 'e'] }
+          },
+          {
+            id: 'en_49', word: 'ship', zh: '轮船', emoji: '🚢', group: 'vol2',
+            learned: true, themeKey: 'deep-sea',
+            moreStories: ['The ____ drops anchor at sea!', 'We wave from the deck of a ____!'],
+            story: 'The captain sails a big ____!',
+            letter: { mask: 'sh_p', missing: 'i', choices: ['i', 'e', 'a'] }
+          },
+          {
+            id: 'en_50', word: 'pearl', zh: '珍珠', emoji: '🦪', group: 'vol2',
+            learned: true, themeKey: 'deep-sea',
+            moreStories: ['A round white ____ sits in a shell!', 'This ____ necklace shines in the light!'],
+            story: 'An oyster hides a shiny ____!',
+            letter: { mask: 'p_arl', missing: 'e', choices: ['e', 'a', 'i'] }
+          },
+          /* 恐龙化石营地 */
+          {
+            id: 'en_51', word: 'egg', zh: '蛋', emoji: '🥚', group: 'vol2',
+            learned: true, themeKey: 'dino-fossil',
+            moreStories: ['The spotted dino ____ cracks open!', 'The hen lays an ____!'],
+            story: 'A chick hatches from an ____!',
+            letter: { mask: '_gg', missing: 'e', choices: ['e', 'a', 'i'] }
+          },
+          {
+            id: 'en_52', word: 'dig', zh: '挖', emoji: '⛏️', group: 'vol2',
+            learned: true, themeKey: 'dino-fossil',
+            moreStories: ['I can ____ for dinosaur bones!', 'Use a spade to ____ in the sand!'],
+            story: 'We ____ a hole with a shovel!',
+            letter: { mask: 'd_g', missing: 'i', choices: ['i', 'a', 'u'] }
+          },
+          {
+            id: 'en_53', word: 'fossil', zh: '化石', emoji: '🦴', group: 'vol2',
+            learned: true, themeKey: 'dino-fossil',
+            moreStories: ['We find a dinosaur ____ in stone!', 'An ancient leaf left a ____!'],
+            story: 'This ____ is an ancient shell in rock!',
+            letter: null
+          },
+          {
+            id: 'en_54', word: 'camp', zh: '营地', emoji: '⛺', group: 'vol2',
+            learned: true, themeKey: 'dino-fossil',
+            moreStories: ['The tents at our ____ glow at night!', 'We roast marshmallows at summer ____!'],
+            story: 'We set up our tent at ____!',
+            letter: { mask: 'c_mp', missing: 'a', choices: ['a', 'e', 'i'] }
+          },
+          {
+            id: 'en_55', word: 'fern', zh: '蕨类', emoji: '🌿', group: 'vol2',
+            learned: true, themeKey: 'dino-fossil',
+            moreStories: ['A baby ____ uncurls its leaves!', 'A leafy ____ grows in the shade!'],
+            story: 'A green ____ has feathery leaves!',
+            letter: { mask: 'f_rn', missing: 'e', choices: ['e', 'u', 'a'] }
+          },
+          /* 机器人维修工坊 */
+          {
+            id: 'en_56', word: 'screw', zh: '螺丝', emoji: '🔩', group: 'vol2',
+            learned: true, themeKey: 'robot-workshop',
+            moreStories: ['A tiny ____ holds the robot together!', 'Twist the metal ____ into the wood!'],
+            story: 'Turn the ____ with a screwdriver!',
+            letter: { mask: 'scr_w', missing: 'e', choices: ['e', 'a', 'i'] }
+          },
+          {
+            id: 'en_57', word: 'drone', zh: '无人机', emoji: '🚁', group: 'vol2',
+            learned: true, themeKey: 'robot-workshop',
+            moreStories: ['The flying ____ takes a photo!', 'I steer the ____ with a remote!'],
+            story: 'My little ____ flies on four propellers!',
+            letter: { mask: 'dr_ne', missing: 'o', choices: ['o', 'a', 'e'] }
+          },
+          {
+            id: 'en_58', word: 'switch', zh: '开关', emoji: '🎚️', group: 'vol2',
+            learned: true, themeKey: 'robot-workshop',
+            moreStories: ['Press the power ____!', 'One click of the ____ wakes the robot!'],
+            story: 'Flip the ____ to turn on the light!',
+            letter: null
+          },
+          {
+            id: 'en_59', word: 'oil', zh: '润滑油', emoji: '🛢️', group: 'vol2',
+            learned: true, themeKey: 'robot-workshop',
+            moreStories: ['Put some ____ on the rusty gear!', 'We use ____ to keep gears turning!'],
+            story: 'A drop of ____ stops the squeak!',
+            letter: { mask: '_il', missing: 'o', choices: ['o', 'a', 'e'] }
+          },
+          /* 五月天演唱会之夜 */
+          {
+            id: 'en_60', word: 'guitar', zh: '吉他', emoji: '🎸', group: 'vol2',
+            learned: true, themeKey: 'concert-night',
+            moreStories: ['My ____ has six strings!', 'Dad plays an electric ____!'],
+            story: 'I strum my ____!',
+            letter: null
+          },
+          {
+            id: 'en_61', word: 'drum', zh: '鼓', emoji: '🥁', group: 'vol2',
+            learned: true, themeKey: 'concert-night',
+            moreStories: ['I beat the ____ with two sticks!', 'Tap a rhythm on the ____!'],
+            story: 'Boom, boom! Hit the ____!',
+            letter: { mask: 'dr_m', missing: 'u', choices: ['u', 'a', 'o'] }
+          },
+          {
+            id: 'en_62', word: 'ball', zh: '球', emoji: '⚽', group: 'vol2',
+            learned: true, themeKey: 'concert-night',
+            moreStories: ['Kick the ____ into the goal!', 'Catch the big beach ____!'],
+            story: 'Bounce the round ____!',
+            letter: { mask: 'b_ll', missing: 'a', choices: ['a', 'u', 'e'] }
+          },
+          {
+            id: 'en_63', word: 'band', zh: '乐队', emoji: '🎶', group: 'vol2',
+            learned: true, themeKey: 'concert-night',
+            moreStories: ['Three friends start a ____!', 'A drummer joins our school ____!'],
+            story: 'The rock ____ plays on stage!',
+            letter: { mask: 'b_nd', missing: 'a', choices: ['a', 'e', 'u'] }
+          },
+          {
+            id: 'en_64', word: 'toy', zh: '玩具', emoji: '🧸', group: 'vol2',
+            learned: true, themeKey: 'concert-night',
+            moreStories: ['A little ____ train runs on my rug!', 'I hug my stuffed ____!'],
+            story: 'My teddy bear is a soft ____!',
+            letter: { mask: 't_y', missing: 'o', choices: ['o', 'i', 'a'] }
+          },
+          /* 火山岩浆基地 */
+          {
+            id: 'en_65', word: 'bug', zh: '小虫', emoji: '🐞', group: 'vol3',
+            learned: true, themeKey: 'volcano-lava',
+            moreStories: ['A tiny ____ crawls on a leaf!', 'This little ____ has six legs!'],
+            story: 'A red ____ has black spots!',
+            letter: { mask: 'b_g', missing: 'u', choices: ['u', 'a', 'e'] }
+          },
+          {
+            id: 'en_66', word: 'crystal', zh: '水晶', emoji: '🔮', group: 'vol3',
+            learned: true, themeKey: 'volcano-lava',
+            moreStories: ['Light shines through a clear ____!', 'We grow a salt ____ in a jar!'],
+            story: 'A purple ____ sparkles in the cave!',
+            letter: null
+          },
+          {
+            id: 'en_67', word: 'stone', zh: '石头', emoji: '🪨', group: 'vol3',
+            learned: true, themeKey: 'volcano-lava',
+            moreStories: ['A little ____ sinks in the river!', 'I pick up a smooth river ____!'],
+            story: 'A smooth gray ____ skips across the pond!',
+            letter: { mask: 'st_ne', missing: 'o', choices: ['o', 'a', 'e'] }
+          },
+          {
+            id: 'en_68', word: 'trophy', zh: '奖杯', emoji: '🏆', group: 'vol3',
+            learned: true, themeKey: 'volcano-lava',
+            moreStories: ['We win a shiny ____!', 'The fastest team gets a ____!'],
+            story: 'The winner lifts a gold ____!',
+            letter: null
+          },
+          /* 森林树屋探险 */
+          {
+            id: 'en_69', word: 'rope', zh: '绳子', emoji: '🪢', group: 'vol3',
+            learned: true, themeKey: 'treehouse-jungle',
+            moreStories: ['I jump over a skipping ____!', 'We climb a thick ____!'],
+            story: 'Tie a knot in the ____!',
+            letter: { mask: 'r_pe', missing: 'o', choices: ['o', 'a', 'e'] }
+          },
+          {
+            id: 'en_70', word: 'ladder', zh: '梯子', emoji: '🪜', group: 'vol3',
+            learned: true, themeKey: 'treehouse-jungle',
+            moreStories: ['I step on a ____ rung!', 'Dad leans a ____ against the wall!'],
+            story: 'Climb the ____ to the treehouse!',
+            letter: null
+          },
+          {
+            id: 'en_71', word: 'monkey', zh: '猴子', emoji: '🐒', group: 'vol3',
+            learned: true, themeKey: 'treehouse-jungle',
+            moreStories: ['That cheeky ____ swings through the trees!', 'A ____ hangs by its curly tail!'],
+            story: 'A little ____ peels a banana!',
+            letter: null
+          },
+          {
+            id: 'en_72', word: 'slide', zh: '滑梯', emoji: '🛝', group: 'vol3',
+            learned: true, themeKey: 'treehouse-jungle',
+            moreStories: ['I climb the steps to the ____!', 'Sit at the top of the ____!'],
+            story: 'We zoom down the playground ____!',
+            letter: { mask: 'sl_de', missing: 'i', choices: ['i', 'a', 'e'] }
+          },
+          {
+            id: 'en_73', word: 'basket', zh: '篮子', emoji: '🧺', group: 'vol3',
+            learned: true, themeKey: 'treehouse-jungle',
+            moreStories: ['I carry a picnic ____!', 'A wicker ____ holds our apples!'],
+            story: 'Put the berries in a woven ____!',
+            letter: null
+          },
+          /* 地堡探险 */
+          {
+            id: 'en_74', word: 'stairs', zh: '楼梯', emoji: '🪜', group: 'vol2',
+            learned: true, themeKey: 'bunker-adventure',
+            moreStories: ['Walk down the ____ to the basement!', 'Hold the rail on the ____!'],
+            story: 'We climb the ____ one step at a time!',
+            letter: null
+          },
+          {
+            id: 'en_75', word: 'bed', zh: '床', emoji: '🛏️', group: 'vol2',
+            learned: true, themeKey: 'bunker-adventure',
+            moreStories: ['A pillow rests on my ____!', 'Time for pajamas and ____!'],
+            story: 'I sleep in my cozy ____!',
+            letter: { mask: 'b_d', missing: 'e', choices: ['e', 'o', 'i'] }
+          },
+          {
+            id: 'en_76', word: 'tank', zh: '水箱', emoji: '🚰', group: 'vol2',
+            learned: true, themeKey: 'bunker-adventure',
+            moreStories: ['A fish swims in a glass ____!', 'A pipe fills the big water ____!'],
+            story: 'The water ____ stores fresh water!',
+            letter: { mask: 't_nk', missing: 'a', choices: ['a', 'e', 'i'] }
+          },
+          {
+            id: 'en_77', word: 'exit', zh: '出口', emoji: '🚪', group: 'vol2',
+            learned: true, themeKey: 'bunker-adventure',
+            moreStories: ['The way out is the ____!', 'We leave through the green ____!'],
+            story: 'Follow the ____ sign to get out!',
+            letter: { mask: '_xit', missing: 'e', choices: ['e', 'a', 'i'] }
+          },
+          {
+            id: 'en_78', word: 'garden', zh: '菜园', emoji: '🥕', group: 'vol2',
+            learned: true, themeKey: 'bunker-adventure',
+            moreStories: ['I plant seeds in the ____!', 'Flowers bloom in our little ____!'],
+            story: 'We grow carrots in our ____!',
+            letter: null
+          },
+          /* 水的魔法实验室 */
+          {
+            id: 'en_79', word: 'water', zh: '水', emoji: '💧', group: 'vol4',
+            learned: true, themeKey: 'water-lab',
+            moreStories: ['Fish need ____ to swim!', 'Ice melts into ____!'],
+            story: 'I drink a glass of ____!',
+            letter: { mask: 'w_ter', missing: 'a', choices: ['a', 'e', 'i'] }
+          },
+          {
+            id: 'en_80', word: 'bubble', zh: '泡泡', emoji: '🫧', group: 'vol4',
+            learned: true, themeKey: 'water-lab',
+            moreStories: ['Pop the round ____!', 'A rainbow shines on the soap ____!'],
+            story: 'Blow a soap ____!',
+            letter: null
+          },
+          {
+            id: 'en_81', word: 'pour', zh: '倒水', emoji: '🫗', group: 'vol4',
+            learned: true, themeKey: 'water-lab',
+            moreStories: ['Please ____ milk into my cup!', 'I can ____ juice from a bottle!'],
+            story: 'Tip the jug and ____ the water!',
+            letter: { mask: 'p_ur', missing: 'o', choices: ['o', 'a', 'e'] }
+          },
+          {
+            id: 'en_82', word: 'drop', zh: '水滴', emoji: '💦', group: 'vol4',
+            learned: true, themeKey: 'water-lab',
+            moreStories: ['A single ____ falls from the tap!', 'A ____ of water shines on the leaf!'],
+            story: 'One tiny ____ of rain lands on me!',
+            letter: { mask: 'dr_p', missing: 'o', choices: ['o', 'a', 'e'] }
+          },
+          {
+            id: 'en_83', word: 'mix', zh: '混合', emoji: '🥣', group: 'vol4',
+            learned: true, themeKey: 'water-lab',
+            moreStories: ['I ____ the paints together!', 'Use a spoon to ____ the colors!'],
+            story: 'We ____ red and yellow to make orange!',
+            letter: { mask: 'm_x', missing: 'i', choices: ['i', 'a', 'e'] }
+          },
+          {
+            id: 'en_84', word: 'full', zh: '满的', emoji: '🥛', group: 'vol4',
+            learned: true, themeKey: 'water-lab',
+            moreStories: ['The glass is ____ to the top!', 'My cup is no longer empty. It is ____!'],
+            story: 'No room for more! The cup is ____!',
+            letter: { mask: 'f_ll', missing: 'u', choices: ['u', 'a', 'e'] }
+          },
+          /* 极速赛车队 */
+          {
+            id: 'en_85', word: 'car', zh: '汽车', emoji: '🚗', group: 'vol2',
+            learned: true, themeKey: 'racing-team',
+            moreStories: ['We ride in our family ____!', 'Dad parks the ____ in the garage!'],
+            story: 'The race ____ speeds around the track!',
+            letter: { mask: 'c_r', missing: 'a', choices: ['a', 'e', 'u'] }
+          },
+          {
+            id: 'en_86', word: 'driver', zh: '车手', emoji: '🏎️', group: 'vol2',
+            learned: true, themeKey: 'racing-team',
+            moreStories: ['The ____ sits behind the wheel!', 'Our bus ____ stops for us!'],
+            story: 'The race ____ steers the car!',
+            letter: null
+          },
+          {
+            id: 'en_87', word: 'helmet', zh: '头盔', emoji: '⛑️', group: 'vol2',
+            learned: true, themeKey: 'racing-team',
+            moreStories: ['My racing ____ has a visor!', 'I put on my bike ____!'],
+            story: 'Wear a ____ to protect your head!',
+            letter: null
+          },
+          {
+            id: 'en_88', word: 'tire', zh: '轮胎', emoji: '🛞', group: 'vol2',
+            learned: true, themeKey: 'racing-team',
+            moreStories: ['The rubber ____ has a hole!', 'The pit crew changes a worn ____!'],
+            story: 'We pump air into a flat ____!',
+            letter: { mask: 't_re', missing: 'i', choices: ['i', 'e', 'o'] }
+          },
+          {
+            id: 'en_89', word: 'wheel', zh: '方向盘', emoji: '🛞', group: 'vol2',
+            learned: true, themeKey: 'racing-team',
+            moreStories: ['My hands hold the steering ____!', 'Dad turns the ____ to steer!'],
+            story: 'Turn the steering ____ to go left!',
+            letter: { mask: 'wh_el', missing: 'e', choices: ['e', 'a', 'i'] }
+          },
+          {
+            id: 'en_90', word: 'engine', zh: '发动机', emoji: '⚙️', group: 'vol2',
+            learned: true, themeKey: 'racing-team',
+            moreStories: ['The ____ under the hood runs on fuel!', 'Our car has a powerful ____!'],
+            story: 'Start the ____ and hear it roar!',
+            letter: null
+          },
+          /* 秘密矿洞探险 */
+          {
+            id: 'en_91', word: 'cave', zh: '山洞', emoji: '🦇', group: 'vol3',
+            learned: true, themeKey: 'secret-mine',
+            moreStories: ['We explore a rocky ____ with a torch!', 'A bear sleeps in a mountain ____!'],
+            story: 'Bats sleep in a dark ____!',
+            letter: { mask: 'c_ve', missing: 'a', choices: ['a', 'e', 'i'] }
+          },
+          {
+            id: 'en_92', word: 'map', zh: '地图', emoji: '🗺️', group: 'vol3',
+            learned: true, themeKey: 'secret-mine',
+            moreStories: ['Follow the route on the ____!', 'I unfold my treasure ____!'],
+            story: 'A red cross marks the treasure on the ____!',
+            letter: { mask: 'm_p', missing: 'a', choices: ['a', 'e', 'i'] }
+          },
+          {
+            id: 'en_93', word: 'coal', zh: '煤', emoji: '🪨', group: 'vol3',
+            learned: true, themeKey: 'secret-mine',
+            moreStories: ['We dig up a lump of black ____!', 'The old train runs on ____!'],
+            story: 'Black ____ burns in the steam train!',
+            letter: { mask: 'c_al', missing: 'o', choices: ['o', 'a', 'e'] }
+          },
+          {
+            id: 'en_94', word: 'diamond', zh: '钻石', emoji: '💎', group: 'vol3',
+            learned: true, themeKey: 'secret-mine',
+            moreStories: ['This hard clear ____ cuts glass!', 'The miner finds a sparkling ____!'],
+            story: 'A sparkling ____ sits in the ring!',
+            letter: null
+          },
+          {
+            id: 'en_95', word: 'compass', zh: '指南针', emoji: '🧭', group: 'vol3',
+            learned: true, themeKey: 'secret-mine',
+            moreStories: ['We use a ____ to find south!', 'My ____ shows north and east!'],
+            story: 'The ____ needle points north!',
+            letter: null
+          },
+          /* 长大做什么 */
+          {
+            id: 'en_96', word: 'artist', zh: '画家', emoji: '🎨', group: 'vol4',
+            learned: true, themeKey: 'jobs-az', mastered: true,
+            moreStories: ['The ____ holds a brush and paints!', 'A young ____ draws my face!'],
+            story: 'An ____ paints a picture!',
+            letter: null
+          },
+          {
+            id: 'en_97', word: 'baker', zh: '面包师', emoji: '🍞', group: 'vol4',
+            learned: true, themeKey: 'jobs-az', mastered: true,
+            moreStories: ['A ____ puts loaves in the oven!', 'The ____ kneads dough for bread!'],
+            story: 'The ____ makes fresh bread!',
+            letter: { mask: 'b_ker', missing: 'a', choices: ['a', 'e', 'i'] }
+          },
+          {
+            id: 'en_98', word: 'chef', zh: '厨师', emoji: '🧑‍🍳', group: 'vol4',
+            learned: true, themeKey: 'jobs-az', mastered: true,
+            moreStories: ['The ____ flips a pancake in a pan!', 'Our ____ wears a tall white hat!'],
+            story: 'The ____ cooks soup at a restaurant!',
+            letter: { mask: 'ch_f', missing: 'e', choices: ['e', 'o', 'u'] }
+          },
+          {
+            id: 'en_99', word: 'doctor', zh: '医生', emoji: '🩺', group: 'vol4',
+            learned: true, themeKey: 'jobs-az', mastered: true,
+            moreStories: ['A ____ helps me when I am sick!', 'The ____ listens with a stethoscope!'],
+            story: 'The ____ checks my heartbeat!',
+            letter: null
+          },
+          {
+            id: 'en_100', word: 'teacher', zh: '老师', emoji: '🧑‍🏫', group: 'vol4',
+            learned: true, themeKey: 'jobs-az', mastered: true,
+            moreStories: ['The ____ writes on the classroom board!', 'My ____ reads a story to the class!'],
+            story: 'Our ____ helps us learn to read!',
+            letter: null
+          },
+          /* 太空任务 */
+          {
+            id: 'en_101', word: 'rover', zh: '探测车', emoji: '🛞', group: 'vol2',
+            learned: true, themeKey: 'space-mission', mastered: true,
+            moreStories: ['A robot ____ rolls over moon rocks!', 'Our ____ explores Mars on six wheels!'],
+            story: 'The space ____ drives on Mars!',
+            letter: { mask: 'r_ver', missing: 'o', choices: ['o', 'a', 'e'] }
+          },
+          {
+            id: 'en_102', word: 'crater', zh: '陨石坑', emoji: '🌑', group: 'vol2',
+            learned: true, themeKey: 'space-mission', mastered: true,
+            moreStories: ['We see a round ____ on the moon!', 'A meteor leaves a big ____!'],
+            story: 'A space rock makes a deep ____!',
+            letter: null
+          },
+          {
+            id: 'en_103', word: 'suit', zh: '太空服', emoji: '🧑‍🚀', group: 'vol2',
+            learned: true, themeKey: 'space-mission', mastered: true,
+            moreStories: ['My space ____ has a helmet!', 'Zip up your space ____!'],
+            story: 'I wear a space ____ on the moon!',
+            letter: { mask: 's_it', missing: 'u', choices: ['u', 'a', 'e'] }
+          },
+          {
+            id: 'en_104', word: 'Earth', zh: '地球', emoji: '🌍', group: 'vol2',
+            learned: true, themeKey: 'space-mission', mastered: true,
+            moreStories: ['The moon goes around ____!', 'Blue oceans cover much of ____!'],
+            story: 'Our home planet is ____!',
+            letter: null
+          },
+          {
+            id: 'en_105', word: 'Mars', zh: '火星', emoji: '🔴', group: 'vol2',
+            learned: true, themeKey: 'space-mission', mastered: true,
+            moreStories: ['A rover explores the red dust on ____!', 'We fly to ____ to see the red planet!'],
+            story: 'The red planet is ____!',
+            letter: null
+          },
+          /* 字母王国与英雄伙伴 */
+          {
+            id: 'en_106', word: 'cat', zh: '猫', emoji: '🐈', group: 'vol1',
+            learned: true, themeKey: 'alphabet-friends', mastered: true,
+            moreStories: ['The little ____ purrs on my lap!', 'My ____ chases a toy mouse!'],
+            story: 'Meow! My ____ wants milk!',
+            letter: { mask: 'c_t', missing: 'a', choices: ['a', 'e', 'o'] }
+          },
+          {
+            id: 'en_107', word: 'dog', zh: '狗', emoji: '🐕', group: 'vol1',
+            learned: true, themeKey: 'alphabet-friends', mastered: true,
+            moreStories: ['My ____ wags its tail!', 'The ____ fetches a stick!'],
+            story: 'Woof! My ____ barks!',
+            letter: { mask: 'd_g', missing: 'o', choices: ['o', 'a', 'i'] }
+          },
+          {
+            id: 'en_108', word: 'fish', zh: '鱼', emoji: '🐟', group: 'vol1',
+            learned: true, themeKey: 'alphabet-friends', mastered: true,
+            moreStories: ['A little orange ____ lives in a bowl!', 'A ____ breathes with gills!'],
+            story: 'A little ____ swims with fins!',
+            letter: { mask: 'f_sh', missing: 'i', choices: ['i', 'a', 'e'] }
+          },
+          {
+            id: 'en_109', word: 'book', zh: '书', emoji: '📖', group: 'vol1',
+            learned: true, themeKey: 'alphabet-friends', mastered: true,
+            moreStories: ['I read a picture ____!', 'The ____ has a cover and pages!'],
+            story: 'Turn the page of the ____!',
+            letter: { mask: 'b_ok', missing: 'o', choices: ['o', 'i', 'a'] }
+          },
+          {
+            id: 'en_110', word: 'sun', zh: '太阳', emoji: '☀️', group: 'vol1',
+            learned: true, themeKey: 'alphabet-friends', mastered: true,
+            moreStories: ['The ____ rises in the east!', 'The bright ____ warms my face!'],
+            story: 'The ____ shines in the daytime!',
+            letter: { mask: 's_n', missing: 'u', choices: ['u', 'a', 'e'] }
+          },
+          {
+            id: 'en_111', word: 'moon', zh: '月亮', emoji: '🌙', group: 'vol1',
+            learned: true, themeKey: 'alphabet-friends', mastered: true,
+            moreStories: ['We see a crescent ____!', 'The full ____ is round and bright!'],
+            story: 'The ____ shines beside the stars!',
+            letter: { mask: 'm_on', missing: 'o', choices: ['o', 'a', 'e'] }
+          },
+          /* 方块寻宝 */
+          {
+            id: 'en_112', word: 'up', zh: '向上', emoji: '⬆️', group: 'vol3',
+            learned: true, themeKey: 'treasure-hunt',
+            moreStories: ['Look ____ to see the clouds!', 'We climb ____ to the top!'],
+            story: 'Balloons rise ____ into the sky!',
+            letter: null
+          },
+          {
+            id: 'en_113', word: 'down', zh: '向下', emoji: '⬇️', group: 'vol3',
+            learned: true, themeKey: 'treasure-hunt',
+            moreStories: ['We slide ____ to the bottom!', 'The apple drops ____ to the ground!'],
+            story: 'Rain falls ____ from the sky!',
+            letter: { mask: 'd_wn', missing: 'o', choices: ['o', 'e', 'i'] }
+          },
+          {
+            id: 'en_114', word: 'left', zh: '左边', emoji: '⬅️', group: 'vol3',
+            learned: true, themeKey: 'treasure-hunt',
+            moreStories: ['My heart beats a little to the ____!', 'I face north. West is on my ____!'],
+            story: 'The opposite of right is ____!',
+            letter: { mask: 'l_ft', missing: 'e', choices: ['e', 'a', 'i'] }
+          },
+          {
+            id: 'en_115', word: 'right', zh: '右边', emoji: '➡️', group: 'vol3',
+            learned: true, themeKey: 'treasure-hunt',
+            moreStories: ['I face north. East is on my ____!', 'I wave with my left hand, then my ____!'],
+            story: 'The opposite of left is ____!',
+            letter: { mask: 'r_ght', missing: 'i', choices: ['i', 'a', 'e'] }
+          },
+          {
+            id: 'en_116', word: 'near', zh: '近的', emoji: '📍', group: 'vol3',
+            learned: true, themeKey: 'treasure-hunt',
+            moreStories: ['I can touch it. It is so ____!', 'The opposite of far is ____!'],
+            story: 'The box is close. It is ____!',
+            letter: { mask: 'n_ar', missing: 'e', choices: ['e', 'i', 'u'] }
+          },
+          {
+            id: 'en_117', word: 'far', zh: '远的', emoji: '🔭', group: 'vol3',
+            learned: true, themeKey: 'treasure-hunt',
+            moreStories: ['It takes all day to get there. It is ____!', 'The opposite of near is ____!'],
+            story: 'The moon is ____ away!',
+            letter: { mask: 'f_r', missing: 'a', choices: ['a', 'e', 'i'] }
+          },
+          /* 从飞机到飞艇 */
+          {
+            id: 'en_118', word: 'frog', zh: '青蛙', emoji: '🐸', group: 'vol1',
+            learned: true, themeKey: 'airplane-zeppelin',
+            moreStories: ['A tadpole grows into a ____!', 'A ____ catches flies with its tongue!'],
+            story: 'A green ____ hops on a lily pad!',
+            letter: { mask: 'fr_g', missing: 'o', choices: ['o', 'a', 'e'] }
+          },
+          {
+            id: 'en_119', word: 'lion', zh: '狮子', emoji: '🦁', group: 'vol1',
+            learned: true, themeKey: 'airplane-zeppelin',
+            moreStories: ['Hear the big ____ roar!', 'The ____ is a big cat with a mane!'],
+            story: 'The ____ has a golden mane!',
+            letter: { mask: 'l_on', missing: 'i', choices: ['i', 'a', 'e'] }
+          },
+          {
+            id: 'en_120', word: 'kite', zh: '风筝', emoji: '🪁', group: 'vol1',
+            learned: true, themeKey: 'airplane-zeppelin',
+            moreStories: ['The wind lifts my paper ____!', 'My ____ has a long ribbon tail!'],
+            story: 'I fly my ____ on a string!',
+            letter: { mask: 'k_te', missing: 'i', choices: ['i', 'a', 'e'] }
+          },
+          {
+            id: 'en_121', word: 'dolphin', zh: '海豚', emoji: '🐬', group: 'vol1',
+            learned: true, themeKey: 'airplane-zeppelin',
+            moreStories: ['A gray ____ clicks and whistles!', 'A ____ leaps out of the sea!'],
+            story: 'A playful ____ jumps beside the boat!',
+            letter: null
+          },
+          {
+            id: 'en_122', word: 'airplane', zh: '飞机', emoji: '✈️', group: 'vol1',
+            learned: true, themeKey: 'airplane-zeppelin',
+            moreStories: ['The pilot flies an ____!', 'An ____ has wings and two engines!'],
+            story: 'Our ____ takes off from the runway!',
+            letter: null
+          },
+          /* 建造工坊 */
+          {
+            id: 'en_123', word: 'brick', zh: '砖块', emoji: '🧱', group: 'vol3',
+            learned: true, themeKey: 'building-workshop',
+            moreStories: ['The builder lays one more ____!', 'A red clay ____ goes on the wall!'],
+            story: 'We build a red ____ wall!',
+            letter: { mask: 'br_ck', missing: 'i', choices: ['i', 'a', 'e'] }
+          },
+          {
+            id: 'en_124', word: 'window', zh: '窗户', emoji: '🪟', group: 'vol3',
+            learned: true, themeKey: 'building-workshop',
+            moreStories: ['I open the ____ to let air in!', 'Rain taps on the glass ____!'],
+            story: 'Look outside through the ____!',
+            letter: null
+          },
+          {
+            id: 'en_125', word: 'torch', zh: '火把', emoji: '🔥', group: 'vol3',
+            learned: true, themeKey: 'building-workshop',
+            moreStories: ['We carry a burning ____ into the cave!', 'My wooden ____ lights the path!'],
+            story: 'A flame burns on my ____!',
+            letter: { mask: 't_rch', missing: 'o', choices: ['o', 'a', 'e'] }
+          },
+          {
+            id: 'en_126', word: 'chest', zh: '宝箱', emoji: '🧰', group: 'vol3',
+            learned: true, themeKey: 'building-workshop',
+            moreStories: ['Pirates hide gold in a wooden ____!', 'The treasure ____ has a shiny lock!'],
+            story: 'Open the treasure ____!',
+            letter: { mask: 'ch_st', missing: 'e', choices: ['e', 'u', 'i'] }
+          },
+          {
+            id: 'en_127', word: 'ice', zh: '冰块', emoji: '🧊', group: 'vol3',
+            learned: true, themeKey: 'building-workshop',
+            moreStories: ['An ____ cube melts in the sun!', 'We skate on the slippery ____!'],
+            story: 'Water freezes into ____!',
+            letter: { mask: '_ce', missing: 'i', choices: ['i', 'o', 'a'] }
           }
         ]
       }
@@ -4300,6 +4977,7 @@
         }
 
         if (!['zh','en','math'].includes(mergedPrefs.lang)) mergedPrefs.lang='zh';
+        if (typeof mergedPrefs.enGroup !== 'string') mergedPrefs.enGroup='learned';
         if (!Object.hasOwn(MATH_NAMES,mergedPrefs.mathMode)) mergedPrefs.mathMode='mix';
         if (!['guard','battle','build','race','mine','rescue'].includes(mergedPrefs.mathGame)) mergedPrefs.mathGame='guard';
         const rawUnlocked = Array.isArray(parsed.unlockedBuilds) ? parsed.unlockedBuilds : [];
@@ -5917,11 +6595,46 @@
       return filtered.length ? filtered : GAME_DATA.zh.chars;
     }
 
+    /* Vol.12 · 只列出已学习的闪卡。按套练习和混合复习共用同一份认读记录。 */
+    function learnedEnSets() {
+      const sets = new Map();
+      for (const w of GAME_DATA.en.words) {
+        if (!w.learned || !w.themeKey || !DEFAULT_GAME_DATA.en.themeNames[w.themeKey]) continue;
+        const id = 'theme:' + w.themeKey;
+        if (!sets.has(id)) sets.set(id, []);
+        sets.get(id).push(w);
+      }
+      return sets;
+    }
+
+    function englishSetPicker() {
+      const sets = learnedEnSets();
+      if (!sets.size) return '';
+      const active = store.prefs.enGroup;
+      const selected = sets.get(active);
+      const option = (id, label) => `<option value="${id}" ${id===active?'selected':''}>${label}</option>`;
+      return `<div class="setting-row-col">
+        <label class="setting-label" for="englishSet">按闪卡练习</label>
+        <select class="lesson-filter" id="englishSet">
+          ${option('learned', '已学习 · 全部 ' + sets.size + ' 套')}
+          <optgroup label="已学习的闪卡">${Array.from(sets, ([id, words]) =>
+            option(id, DEFAULT_GAME_DATA.en.themeNames[words[0].themeKey]+' · '+words.length+' 词')).join('')}</optgroup>
+          <optgroup label="其他范围">${GAME_DATA.en.groups.filter(g=>g.id!=='learned').map(g=>option(g.id,g.label)).join('')}</optgroup>
+        </select>
+        ${selected ? `<div class="lesson-words" lang="en-US">${selected.map(w=>`<span>${w.word}</span>`).join('')}</div>` : ''}
+        <div class="setting-hint">选一套复习，或选「已学习」混合出题。胶水词单独轮换。</div>
+      </div>`;
+    }
+
     function getActiveEnPool() {
       const grp = store.prefs.enGroup;
       if (grp === 'all') return GAME_DATA.en.words;
-      if (grp === 'learned') {
+      if (grp === 'learned' || grp.startsWith('theme:')) {
         const learned = GAME_DATA.en.words.filter(w => w.learned);
+        if (grp !== 'learned') {
+          const selected = learned.filter(w => 'theme:' + w.themeKey === grp);
+          if (selected.length) return selected;
+        }
         return learned.length ? learned : GAME_DATA.en.words;
       }
       const filtered = GAME_DATA.en.words.filter(w => w.group === grp);
@@ -6130,12 +6843,12 @@
 
       if (subMode === 'story') {
         const target = pickWeightedItem(pool);
-        const others = preferredOthers(pool,allWords,target,2);
+        const story = freshContext(target.id, [target.story, ...(target.moreStories || [])]);
+        const others = storyOthers(pool,allWords,target,story);
         const choices = shuffle([target, ...others]).map(w => ({
           ...w,
           isAnswer: w.id === target.id
         }));
-        const story = freshContext(target.id, [target.story, ...(target.moreStories || [])]);
         const spokenSentence = story.replace('____', ', hmm? ');
         const fullSentence = story.replace('____', target.word);
         return {
@@ -6155,7 +6868,8 @@
 
       if (subMode === 'phonics') {
         /* Initial-sound Phonics listening drill: exclude silent/digraph/long-vowel edge cases (knock, shark, island) & avoid c/k sound collisions */
-        const PHONICS_EXCLUDE = new Set(['knock', 'shark', 'island']);
+        const PHONICS_EXCLUDE = new Set(['knock', 'shark', 'island', 'ship', 'whale', 'wheel',
+          'chef', 'chest', 'earth', 'mars', 'owl', 'oil', 'ice', 'airplane', 'artist', 'exit']);
         let phonicsPool = pool.filter(w => w.word && !PHONICS_EXCLUDE.has(w.word.toLowerCase()));
         if (!phonicsPool.length) {
           phonicsPool = allWords.filter(w => w.word && !PHONICS_EXCLUDE.has(w.word.toLowerCase()));
@@ -6349,8 +7063,11 @@
 
       /* Group Filter Strip (with dynamic live counts for 已学习) */
       const groupStrip = document.getElementById('groupStrip');
-      const groups = lang === 'zh' ? GAME_DATA.zh.groups : GAME_DATA.en.groups;
+      const groups = lang === 'zh' ? GAME_DATA.zh.groups : [...GAME_DATA.en.groups];
       const activeGroup = lang === 'zh' ? store.prefs.zhGroup : store.prefs.enGroup;
+      if (lang === 'en' && activeGroup.startsWith('theme:') && learnedEnSets().has(activeGroup)) {
+        groups.splice(1,0,{id:activeGroup,label:DEFAULT_GAME_DATA.en.themeNames[activeGroup.slice(6)]});
+      }
       const learnedCount = lang === 'zh'
         ? GAME_DATA.zh.chars.filter(c => c.learned).length
         : GAME_DATA.en.words.filter(w => w.learned).length;
@@ -8189,7 +8906,7 @@
           </div>
         ` + clearDataRow;
       } else {
-        body.innerHTML = profileRow + testQuest + qModeRow + difficultyRow + `
+        body.innerHTML = profileRow + testQuest + qModeRow + difficultyRow + englishSetPicker() + `
           <div class="setting-row">
             <div class="setting-info">
               <div class="setting-label">中文释义开关</div>
@@ -8491,13 +9208,13 @@
        14. OPTIONAL ASYNC EXTERNAL flashcards.json & notion-learned.json LOADER
        -------------------------------------------------------------------------
        支持两种免改 HTML 的自动更新方式（并自动写入 localStorage 供离线回退）：
-       1) 同目录放完整 flashcards.json -> 整体替换词库（适合扩充 #20+ 汉字 / #35+ 英文）
+       1) 同目录放完整 flashcards.json -> 整体替换词库（适合扩充 #20+ 汉字 / #128+ 英文）
        2) 同目录放轻量 notion-learned.json（由 GitHub Actions 定时从 Notion 导出）：
           {
             "updatedAt": "2026-12-27 20:00",
             "learnedZhChars": ["石", "水", "门", "火", "车", "春", "夏"],
             "masteredZhChars": ["石"],
-            "learnedEnTitles": ["雪山树屋的敲门声｜Snowy Treehouse", "..."]
+            "learnedEnThemes": ["snowy-treehouse", "steam-train"]
           }
        ========================================================================= */
     function applyNotionProgressOverlay(progress, sourceLabel) {
@@ -8520,6 +9237,9 @@
           w.mastered = (Array.isArray(progress.masteredEnThemes)&&progress.masteredEnThemes.includes(w.themeKey))
             || (Array.isArray(progress.masteredEnWords)&&progress.masteredEnWords.includes(w.word));
         });
+        if (store.prefs.enGroup.startsWith('theme:') && !learnedEnSets().has(store.prefs.enGroup)) {
+          store.prefs.enGroup = 'learned';
+        }
         changed = true;
       }
       if (changed) {
@@ -8546,8 +9266,8 @@
     }
 
     async function tryLoadExternalData() {
-      /* 先应用本地已缓存的最近一次 Notion 进度（离线秒开也能用最新进度） */
-      if (store.cachedNotionProgress) {
+      /* 旧版快照缺少十套主题。更新后先用内置进度，等完整快照再覆盖。 */
+      if (store.cachedNotionProgress && store.cachedNotionProgress.version !== 1) {
         applyNotionProgressOverlay(store.cachedNotionProgress, '离线缓存同步');
         renderShellChrome();
       }
@@ -8566,6 +9286,7 @@
       }
 
       const progress = await fetchJsonQuiet(NOTION_PROGRESS_URL);
+      if (progress?.version === 1 && location.hostname === 'marsind7.github.io') return;
       if (progress && applyNotionProgressOverlay(progress, '在线自动同步')) {
         store.cachedNotionProgress = progress;
         saveStore();
@@ -8662,6 +9383,18 @@
         if (e.target === e.currentTarget) {
           el('btnCloseSettings').click();
         }
+      });
+      document.getElementById('settingsBody').addEventListener('change', e => {
+        if (e.target.id !== 'englishSet' || store.prefs.lang !== 'en') return;
+        const id = e.target.value;
+        if (!learnedEnSets().has(id) && !GAME_DATA.en.groups.some(g=>g.id===id)) return;
+        if (id === store.prefs.enGroup) return;
+        store.prefs.enGroup = id;
+        saveStore();
+        session.usedIds.clear();
+        renderShellChrome();
+        renderParentSettings();
+        nextQuestion(false);
       });
       document.getElementById('settingsBody').addEventListener('click', (e) => {
         const profileBtn = e.target.closest('[data-profile]');

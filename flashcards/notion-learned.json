@@ -1,24 +1,41 @@
 {
-  "version": 1,
-  "updatedAt": "2026-12-27 07:45",
-  "syncedAt": "2026-12-27T07:45:00.000Z",
+  "version": 2,
+  "updatedAt": "2026-12-29 21:05",
+  "syncedAt": "2026-12-29T13:05:00.000Z",
   "learnedZhChars": [
-    "石",
+    "春",
+    "火",
+    "夏",
+    "车",
     "水",
     "门",
-    "火",
-    "车",
-    "春"
+    "石"
   ],
   "masteredZhChars": [],
   "learnedEnThemes": [
-    "snowy-treehouse",
-    "sky-island",
-    "steam-train",
-    "deep-sea",
+    "treehouse-jungle",
+    "volcano-lava",
     "dino-fossil",
+    "concert-night",
+    "deep-sea",
     "robot-workshop",
-    "volcano-lava"
+    "sky-island",
+    "snowy-treehouse",
+    "steam-train",
+    "bunker-adventure",
+    "water-lab",
+    "racing-team",
+    "secret-mine",
+    "jobs-az",
+    "space-mission",
+    "alphabet-friends",
+    "treasure-hunt",
+    "airplane-zeppelin",
+    "building-workshop"
   ],
-  "masteredEnThemes": []
+  "masteredEnThemes": [
+    "jobs-az",
+    "space-mission",
+    "alphabet-friends"
+  ]
 }

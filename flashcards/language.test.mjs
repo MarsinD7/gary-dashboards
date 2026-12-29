@@ -232,8 +232,8 @@ test('every lesson, prompt, reward and album entry has both recorded speeds', ()
   // The recording branch includes all queued lines before the cards go live.
   const batch=JSON.parse(read('./tools/english-next.json'));
   const queued=Object.values(batch).flatMap(group=>Object.keys(group));
-  assert.equal(queued.length,372);
   if(queued.some(key=>key in cues)){
+    assert.ok(queued.every(key=>key in cues));
     expected.push(...queued);
     Object.assign(recipe,{nextWords:batch.en,nextStories:batch.stories});
   }
@@ -403,7 +403,7 @@ test('all expanded lessons keep their source item and rotate through distinct, a
     }
   }
   const en=run('DEFAULT_GAME_DATA.en.words');
-  assert.equal(en.length,34);
+  assert.equal(en.length,127);
   for(const w of en){
     const stories=[w.story,...w.moreStories];
     assert.equal(new Set(stories).size,3);
@@ -832,4 +832,116 @@ test('stopping speech while a retry is waiting releases the network for the new 
   await run('pending');
   assert.equal(run('fetched.length'),1);
   assert.equal(run('played.length'),0);
+});
+
+test('the shipped learned snapshot has 19 complete themes, 107 different words and intact old IDs', () => {
+  const {run,nodes}=lesson();
+  const progress=JSON.parse(read('./notion-learned.json'));
+  assert.equal(progress.learnedEnThemes.length,19);
+  run(`applyNotionProgressOverlay(${JSON.stringify(progress)},'test')`);
+  const all=run('GAME_DATA.en.words');
+  assert.equal(new Set(all.map(w=>w.id)).size,127);
+  assert.equal(new Set(all.map(w=>w.word.toLowerCase())).size,127);
+  assert.equal(all.slice(0,34).map(w=>w.word).join(' '),
+    'snow train cloud island mango bridge knock door rocket star shark dino robot gear clock music lava pirate gold penguin forest cake candy magic apple cart spoon cow duck fire truck rain boot splash');
+  assert.ok(all.every((w,i)=>w.id==='en_'+String(i+1).padStart(2,'0')));
+  assert.equal(run('getActiveEnPool().length'),107);
+  const images=new Set();
+  for(const w of all) {
+    const art=run(`picture('${w.word}')`);
+    assert.match(art,/class="tile-img/,w.word);
+    assert.ok(!images.has(art),w.word);
+    images.add(art);
+    for(const [,sheet] of art.matchAll(/var\(--(words\d+)\)/g)){
+      assert.ok(read('./sw.js').includes('/'+sheet+'.webp'),sheet);
+    }
+    if(w.letter) {
+      assert.equal(w.letter.mask.replace('_',w.letter.missing),w.word);
+      assert.equal(new Set(w.letter.choices).size,3);
+      assert.ok(w.letter.choices.includes(w.letter.missing));
+    }
+  }
+  const keys=new Set(progress.learnedEnThemes);
+  assert.equal(keys.size,19);
+  run('renderParentSettings()');
+  assert.ok(nodes.settingsBody.innerHTML.includes('按闪卡练习'));
+  for (const key of keys) {
+    const group=all.filter(w=>w.themeKey===key);
+    assert.ok(group.length>=5 && group.length<=8,key);
+    assert.ok(group.every(w=>w.learned && !!w.mastered===progress.masteredEnThemes.includes(key)));
+    assert.ok(nodes.settingsBody.innerHTML.includes('value="theme:'+key+'"'));
+    run(`store.prefs.enGroup="theme:${key}"`);
+    assert.deepEqual(Array.from(run('getActiveEnPool()'),w=>w.id),Array.from(group,w=>w.id));
+    for(const mode of ['listen','pair','order','story','letter','phonics']) {
+      const rounds=run(`Array.from({length:12},()=>drawQuestion('en','${mode}'))`);
+      for(const q of rounds){
+        assert.ok(group.some(w=>w.id===q.itemId),key+' '+mode);
+        if(mode==='order')assert.ok(q.parts.length<=5,key);
+        else assert.equal(q.choices.filter(c=>c.isAnswer).length,1);
+        if(['story','listen','pair'].includes(mode)){
+          assert.equal(new Set(q.choices.map(c=>c.word)).size,q.choices.length);
+          assert.ok(q.choices.every(c=>c.learned));
+        }
+        if(mode==='story') {
+          const spoken=q.storyTemplate.toLowerCase().match(/[a-z]+/g);
+          assert.ok(!q.choices.some(c=>spoken.includes(c.word.toLowerCase())),q.storyTemplate);
+        }
+      }
+    }
+  }
+  run("applyNotionProgressOverlay({learnedEnThemes:['concert-night']},'test')");
+  assert.equal(run('store.prefs.enGroup'),'learned');
+  assert.equal(run("getActiveEnPool().map(w=>w.word).join(' ')"),'music guitar drum ball band toy');
+  assert.equal(run('GAME_DATA.en.glueWords.length'),12);
+});
+
+test('a pre-expansion cache cannot hide ten lessons during an offline upgrade',async()=>{
+  const {run}=lesson();
+  run(`window.location={protocol:'file:'};renderShellChrome=()=>{};
+    store.cachedNotionProgress={version:1,learnedEnThemes:['concert-night']};
+    store.prefs.enGroup='theme:water-lab'`);
+  await run('tryLoadExternalData()');
+  assert.equal(run('learnedEnSets().size'),19);
+  assert.equal(run('getActiveEnPool().length'),6);
+  assert.equal(run('store.prefs.enGroup'),'theme:water-lab');
+  run("store.cachedNotionProgress.version=2");
+  await run('tryLoadExternalData()');
+  assert.equal(run('learnedEnSets().size'),1);
+  assert.equal(run('store.prefs.enGroup'),'learned');
+});
+
+test('all story choices avoid other audible words and ambiguous animal answers', () => {
+  const {run}=lesson();
+  const problems=run(`(()=>{
+    const all=GAME_DATA.en.words, failures=[];
+    for(const w of all) {
+      const words=all.filter(x=>x.themeKey===w.themeKey);
+      for(const sentence of [w.story,...w.moreStories]) {
+        const heard=new Set(sentence.toLowerCase().match(/[a-z]+/g));
+        const others=storyOthers(words,all,w,sentence);
+        if (others.length!==2 || new Set([w,...others].map(x=>x.id)).size!==3 ||
+            others.some(x=>heard.has(x.word.toLowerCase()))) failures.push(sentence);
+        if (['shark','whale'].includes(w.word) &&
+            others.some(x=>['shark','whale','turtle','dolphin','fish'].includes(x.word))) failures.push(sentence);
+      }
+    }
+    return failures;
+  })()`);
+  assert.deepEqual(Array.from(problems),[]);
+});
+
+test('a new card uses the original weak-item and five-round theme review policy',()=>{
+  const {run}=lesson();
+  run(`
+    store.prefs.difficulty='hard';
+    const cards=GAME_DATA.en.words.filter(w=>w.themeKey==='building-workshop');
+    const word=cards.find(w=>w.word==='torch');
+    const pass=w=>{recordMasteryResult({itemId:w.id},false);finishMasteryRound()};
+    recordMistake(word.id);
+    for(const c of cards) for(let i=0;i<(c===word?4:5);i++)pass(c);
+  `);
+  assert.equal(run('getWeeklyWeakTop3("en")[0].label'),'torch');
+  assert.equal(run('getMasteryRadar("en").themes.length'),0);
+  run('pass(word)');
+  assert.match(run('getMasteryRadar("en").themes[0]'),/建造工坊.*torch/);
 });

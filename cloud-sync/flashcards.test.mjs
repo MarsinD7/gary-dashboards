@@ -50,7 +50,7 @@ test("only learned, exact groups are checked. Never uncheck, create or overwrite
   const first=await syncMastery(progress("robot","车","水","火","石"),query,patch);
   assert.deepEqual(touched,["single"]);
   assert.deepEqual(first.done,["石","水"]);
-  await syncMastery(progress("gear","robot","春","车"),query,patch);
+  await syncMastery(progress(...lessons["robot-workshop"].words,"春","车"),query,patch);
   assert.deepEqual(touched,["single",id,"multiple"]);
 });
 test("reject short progress and test profiles before Notion access", async()=>{
@@ -58,4 +58,20 @@ test("reject short progress and test profiles before Notion access", async()=>{
     {...progress("水"),results:[{value:"水",rounds:4}]},progress("unknown")]){
     await assert.rejects(syncMastery(p,assert.fail,assert.fail),{status:400});
   }
+});
+
+test('expanded themes require all five to eight words, including in large parent selections', async()=>{
+  const allWords=Object.values(lessons).flatMap(l=>l.words);
+  assert.equal(new Set(allWords).size,127);
+  const expanded=Object.values(lessons).filter(l=>l.words.length>=5);
+  assert.equal(expanded.length,19);
+  const pages=expanded.map(l=>page(l.page));
+  const touched=[];
+  const patch=async id=>touched.push(id);
+  await syncMastery(progress(...expanded.flatMap(l=>l.words.slice(0,-1))),async()=>pages,patch);
+  assert.equal(touched.length,0);
+  const result=await syncMastery(progress(...allWords),async()=>pages,patch);
+  assert.deepEqual(touched,pages.map(p=>p.id));
+  assert.equal(result.done.length,107);
+  await assert.rejects(syncMastery(progress(...Array(147).fill('robot')),assert.fail,assert.fail),{status:400});
 });

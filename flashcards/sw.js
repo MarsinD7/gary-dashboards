@@ -1,18 +1,18 @@
 /* 积木闪卡游乐场 · 离线全缓存 Service Worker */
-importScripts('./assets/island/narration.js?v=f4ec507f25bc');
+importScripts('./assets/island/narration.js?v=98b0f7d95647');
 // 新入口与已安装的旧入口共用站点存储，只清理各自旧版本的离线缓存。
 const CACHE_PREFIX = new URL(self.registration.scope).pathname.endsWith('/game-for-sheeran-koo/')
   ? 'brick-island-' : 'voxel-arcade-';
-const CACHE_NAME = CACHE_PREFIX + 'voice-f4ec507f25bc';
+const CACHE_NAME = CACHE_PREFIX + 'voice-98b0f7d95647';
 const CORE_ASSETS = [
   "./assets/family.js?v=4",
-  "./assets/island.css?v=12",
-  "./assets/island.js?v=15",
+  "./assets/island.css?v=13",
+  "./assets/island.js?v=16",
   "./assets/voyage.js?v=11",
   "./assets/math.js?v=11",
   "./assets/math.css?v=11",
   "./assets/voyage.css?v=9",
-  "./assets/island/narration.js?v=f4ec507f25bc",
+  "./assets/island/narration.js?v=98b0f7d95647",
   "./",
   "./index.html",
   "./manifest.json",
@@ -51,10 +51,17 @@ const ART_HASHES = {
   "./assets/island/valley.webp": "2f288a6b66b1c7f7",
   "./assets/island/welcome.webp": "26de129bce56106f",
   "./assets/island/words1.webp": "8450bcc77f67ffce",
+  "./assets/island/words10.webp": "c28889e4bb2e3e2a",
+  "./assets/island/words11.webp": "c592cf3ca56e97d0",
+  "./assets/island/words12.webp": "25fe8fd962228b38",
   "./assets/island/words2.webp": "3b11bc6e1ef8a3c1",
   "./assets/island/words3.webp": "afb8c68a08d4d2b2",
   "./assets/island/words4.webp": "0280b34ba8bd1f1f",
   "./assets/island/words5.webp": "c89afe1fd7816f79",
+  "./assets/island/words6.webp": "4cc02f99741acf35",
+  "./assets/island/words7.webp": "d3059bab80fcad1b",
+  "./assets/island/words8.webp": "3aea650cdec044b3",
+  "./assets/island/words9.webp": "8c67a991d0e08805",
   "./assets/island/worlds.webp": "bbb766bf5e897854",
   "./assets/sprites/build_castle__lego.webp": "18dc11a067b7cd38",
   "./assets/sprites/build_castle__mc.webp": "c6d7598552d4128a",
