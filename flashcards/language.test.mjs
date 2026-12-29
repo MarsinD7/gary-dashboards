@@ -178,11 +178,9 @@ test('the offline cache includes the guide and the exact scripts used by the gam
   assert.ok(run("NARRATION[guideLines.glueGuide]"));
   const index=html.match(/<script src="([^"]+narration\.js[^"]*)"/)[1];
   assert.ok(sw.includes("importScripts('"+index+"')"));
-  assert.ok(sw.includes("NARRATION_FILES.map("));
-  assert.ok(sw.includes("cache.addAll(audio.slice("));
   const island=read('./assets/island.js');
-  assert.ok(island.includes(sw.match(/const CACHE_NAME = CACHE_PREFIX \+ '([^']+)'/)[1]));
-  for(const prefix of ['brick-island-','voxel-arcade-'])assert.ok(island.includes(prefix)&&sw.includes(prefix));
+  assert.ok(island.includes(sw.match(/const MEDIA_CACHE = '([^']+)'/)[1]));
+  assert.ok(!island.includes(sw.match(/const CACHE_NAME = CACHE_PREFIX \+ '([^']+)'/)[1]));
 });
 
 test('both settings panels offer Chinese and English previews and pace', () => {
