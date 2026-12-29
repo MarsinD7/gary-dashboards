@@ -68,6 +68,7 @@ ${cardsHtml}
   return `<!doctype html>
 <html lang="zh-CN">
 <head>
+  <meta name="robots" content="noindex, nofollow, noarchive, noimageindex">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${esc(manifest.title || "个人看板导航")}</title>
@@ -128,6 +129,15 @@ ${cardsHtml}
       padding-bottom: 22px;
       border-bottom: 1px solid var(--line);
     }
+    .studio-group {
+      display:flex; align-items:center; flex-wrap:wrap; gap:4px 12px;
+      background:#1c3433; color:#f6f4e9; border-radius:16px; padding:12px 18px; margin-top:22px;
+    }
+    .studio-group a {display:flex;align-items:center;min-height:44px;padding:4px 8px;font-size:14px}
+    .studio-group a:first-child {gap:10px;font-weight:700;font-size:19px;margin-right:auto}
+    .studio-group strong {font:italic 20px Georgia,serif;color:#f2d098}
+    .studio-group a:hover {color:#f2d098;text-decoration:underline;text-underline-offset:5px}
+    @media(max-width:820px){.studio-group{gap:0 4px;padding:10px 14px}.studio-group a:first-child{width:100%}}
     .hero h1 {
       margin: 0;
       font-size: clamp(1.75rem, 4.2vw, 2.5rem);
@@ -334,6 +344,15 @@ ${cardsHtml}
       </div>
     </header>
 
+    <nav class="studio-group" aria-label="生活看板">
+      <a href="./shared/studio/"><strong>Studio</strong> 生活看板</a>
+      <a href="./shared/studio/guitar/">吉他练习室</a>
+      <a href="./shared/studio/reading/">亲子共读室</a>
+      <a href="./shared/studio/museum/">创作博物馆</a>
+      <a href="./shared/studio/hifi/">HiFi 试听室</a>
+      <a href="./shared/studio/running/">跑步与装备</a>
+    </nav>
+
     <nav class="favorites" aria-label="常用看板">
       <button type="button" id="pin-edit" aria-expanded="false" aria-controls="pin-options">＋ 固定常用看板 · 最多 3 个</button>
     </nav>
@@ -358,7 +377,7 @@ ${sectionsHtml}
     </section>
 
     <footer>
-      <span>共 ${publicDashboards.length} 个公开看板 · 个人记录需 Google 登录后同步</span>
+      <span>共 ${publicDashboards.length} 个常规看板和 5 个生活看板 · 私人资料需登录</span>
       <span id="footer-freshness">各看板按来源显示数据时间</span>
     </footer>
   </main>

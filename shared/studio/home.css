@@ -1,0 +1,61 @@
+*{box-sizing:border-box}
+body{margin:0;background:#f6f6f2;color:#162424;font:16px/1.5 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:1260px;width:92%;margin:auto;padding:clamp(28px,4.4vw,60px) 0 max(24px,env(safe-area-inset-bottom))}
+a,button{color:inherit;text-decoration:none}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{margin-bottom:clamp(20px,2.5vw,32px)}
+#day{font-size:14px;color:#5a625e;letter-spacing:.075em}
+h1,h2,p{margin:0}
+h1{font-size:clamp(32px,4.1vw,50px);letter-spacing:-.04em;line-height:1.24;margin-top:4px}
+button,.back{border:1px solid #283b3430;border-radius:32px;padding:11px 18px;font-weight:600;line-height:1.5;cursor:pointer;background:transparent;font-family:inherit;font-size:14px;white-space:nowrap}
+button:hover,.back:hover{background:#e2e6df}
+section{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(12px,1.5vw,21px)}
+section a{grid-column:span 2;isolation:isolate;position:relative;overflow:hidden;display:flex;align-items:end;padding:clamp(20px,2vw,30px);border-radius:22px;height:clamp(270px,25vw,330px);background:var(--bg);color:var(--ink);box-shadow:inset 0 0 0 1px #10170708}
+section a:nth-child(-n+2){grid-column:span 3;height:clamp(275px,23vw,320px)}
+section div{z-index:2;position:relative;pointer-events:none}
+small{font:bold 12px/1.5 ui-monospace,monospace;letter-spacing:.15em;opacity:.82}
+h2{font-size:clamp(23px,2.1vw,31px);line-height:1.42;margin:3px 0 5px;letter-spacing:-.03em}
+p{font-size:clamp(14px,1.13vw,16px);color:var(--ink);opacity:.9}
+.art,section a:after{position:absolute;z-index:0;pointer-events:none;transition:scale .45s cubic-bezier(.2,.7,.3,1)}
+section a:after{content:"";inset:0;z-index:1;background:var(--tint,none)}
+@media (hover:hover){section a:hover .art{scale:1.045}}
+:focus-visible{outline:3px solid #4a77cd;outline-offset:3px}
+.guitar{--bg:radial-gradient(ellipse at 89% 8%,#965732,#391e1c 80%);--ink:#fff6e4;--tint:linear-gradient(38deg,#28110de5,#28110d73 28%,transparent 65%)}
+.guitar .art{width:115%;height:105%;object-fit:contain;left:34%;top:-9%;transform:rotate(-7deg);filter:drop-shadow(0 12px 15px #14060169)}
+.reading{--bg:linear-gradient(100deg,#ffedc1,#ffd169);--ink:#42261b;--tint:linear-gradient(45deg,#ffebbf 13%,transparent 60%)}
+.reading .art{right:-3%;bottom:-2%;width:100%;height:103%}.reading svg{display:block;width:100%;height:100%}
+.museum{--bg:#132838;--ink:#fff6e9;--tint:linear-gradient(0deg,#0b1422 0%,#0c1832ca 26%,transparent 64%)}
+.museum .art{inset:0;width:100%;height:100%;object-fit:cover;object-position:center 30%}
+.hifi{--bg:radial-gradient(at 24% 4%,#56605e,#242c2c 83%);--ink:#fff9ed}
+.hifi .art,.running .art{width:95%;right:1%;height:62%;top:1%;object-fit:contain;filter:drop-shadow(3px 12px 9px #00191129)}
+.running{--ink:#132d24;--bg:linear-gradient(155deg,#8dc3ad,#d3eac2 85%)}
+footer{margin-top:24px;color:#535c58;font-size:14px}
+@media(max-width:950px){
+  section a,section a:nth-child(-n+2){padding:18px;border-radius:17px;height:255px}
+  .guitar .art{width:128%;left:38%;top:-17%}
+  .reading .art{right:-9%;bottom:0;width:118%}
+  .reading{--tint:linear-gradient(28deg,#ffebbf 22%,transparent 66%)}
+  .hifi .art,.running .art{height:52%;width:98%}
+  h2{font-size:22px}p{font-size:14px}
+}
+@media(max-width:740px){
+  section{grid-template-columns:repeat(2,minmax(0,1fr))}
+  section a,section a:nth-child(-n+2){grid-column:span 1}
+  section a:last-child{grid-column:span 2;height:180px}
+  .running .art{width:60%;height:96%;right:-4%}
+}
+@media(max-width:560px){
+  section{display:flex;flex-direction:column}
+  section a,section a:nth-child(-n+2),section a:last-child{height:clamp(155px,43vw,206px)}
+  .reading .art{width:92%;right:-13%}
+  .reading{--tint:linear-gradient(35deg,#ffebbf 21%,transparent 63%)}
+  .guitar .art{width:117%;left:43%;top:-15%}
+  .museum .art{object-position:center 36%}
+  .museum{--tint:linear-gradient(45deg,#0a1425ef,transparent 77%)}
+  .running .art,.hifi .art{width:62%;height:95%;right:-7%;top:-7%}
+  .hifi{--tint:linear-gradient(30deg,#1d2928ba,transparent 65%)}
+  .running{--tint:linear-gradient(30deg,#cee9c5 9%,transparent 62%)}
+  footer{font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){.art{transition:none}}
+
