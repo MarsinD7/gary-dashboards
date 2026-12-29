@@ -2499,6 +2499,23 @@
       display: flex;
       animation: fadeIn 0.18s ease;
     }
+    #saveWarning {
+      position: fixed;
+      z-index: 310;
+      left: 50%;
+      bottom: max(8px,env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      width: min(94%,440px);
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: #fff4ce;
+      color: #803708;
+      box-shadow: 0 2px 10px #32250833;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 800;
+    }
+    #recoverGate {justify-content:center;min-height:44px;color:#21549a;font-size:14px}
 
     .modal-card {
       width: min(100%, 420px);
@@ -3285,6 +3302,8 @@
     </div>
   </div>
 
+  <div id="saveWarning" role="alert" hidden></div>
+
   <!-- ================= OVERLAY 3: COIN TOTAL ================= -->
   <div id="chestOverlay" class="overlay" role="dialog" aria-modal="true">
     <div class="modal-card">
@@ -3302,6 +3321,7 @@
         <div class="coin-tally">累计已兑换<strong><span id="chestCoinsNum">0</span> 枚</strong></div>
       </div>
       <button id="btnOpenRedeemConfirm" class="brick-btn brick-gold redeem-action-btn" type="button" hidden>领 1 枚金币</button>
+      <button id="recoverGate" class="parent-link-btn" type="button" hidden>家长补档 · 补回第一关</button>
     </div>
   </div>
 
@@ -3319,14 +3339,14 @@
     </div>
   </div>
 
-  <!-- ================= OVERLAY 5: PARENT MATH LOCK FOR RESET ================= -->
+  <!-- ================= OVERLAY 5: PARENT CONFIRMATION ================= -->
   <div id="mathLockOverlay" class="overlay" role="dialog" aria-modal="true" style="z-index:130;">
     <div class="modal-card" style="text-align:center;">
       <div class="modal-head">
         <h2 class="modal-title">🔒 家长验证</h2>
         <button id="btnCloseMathLock" class="brick-btn modal-close" type="button">✕</button>
       </div>
-      <p id="mathLockDesc" style="margin:0;font-size:14px;font-weight:700;color:var(--ink-sub);">这会清空本机进度和累计金币。请家长选出正确答案确认。</p>
+      <p id="mathLockDesc" style="margin:0;font-size:15px;font-weight:700;line-height:1.6;color:var(--ink-sub);"></p>
       <div id="mathQuestionText" style="font-size:28px;font-weight:900;color:var(--ink-main);padding:4px 0;">6 + 3 = ?</div>
       <div id="mathChoices" class="math-choices"></div>
     </div>
@@ -4958,21 +4978,67 @@
       return id.includes('__') ? id : `${id}__lego`;
     }
 
+    /* 12 月 28 日的旧章不算地图进度。只有次日的整日章或家长确认能补回第一关。 */
+    const FIRST_GATE_DAY = '2026-12-29';
+    function canRestoreFirstGate(data,profile) {
+      const v=data.voyage,s=data.stamps;
+      return profile==='kid' && !v.cleared && getTodayKey()>FIRST_GATE_DAY &&
+        v.clearedOn<=FIRST_GATE_DAY && s.finished<=FIRST_GATE_DAY && s.days.every(d=>d<=FIRST_GATE_DAY);
+    }
+
+    function needsFirstGateStamp(data) {
+      const s=data.stamps;
+      return !s.days.includes(FIRST_GATE_DAY) && !s.finished && !s.pending &&
+        !data.coins && s.days.length<s.goal-1;
+    }
+
+    function markFirstGate(data) {
+      data.voyage.cleared=1;
+      data.voyage.clearedOn=FIRST_GATE_DAY;
+    }
+
+    function restoreFirstGate() {
+      if(!canRestoreFirstGate(store,activeProfile))return false;
+      const draft=structuredCloneFallback(store);
+      markFirstGate(draft);
+      if(needsFirstGateStamp(draft))draft.stamps.days.push(FIRST_GATE_DAY);
+      // 不重放通关结算。写入成功后再更新画面，保留当天各科进度。
+      if(!saveStore(draft))return false;
+      Object.assign(store.voyage,draft.voyage);
+      store.stamps.days=draft.stamps.days;
+      return true;
+    }
+
     /* Vol.11 · 原来补记的双语首日保留为一个整日章，不虚构数学学习记录。 */
     function restoreFirstDay(data,profile,applied) {
       const day='2026-12-28',s=data.stamps;
       if(profile==='kid'&&!applied&&!data.coins&&!s.pending&&!s.finished&&!s.days.length){
         s.days.push(day);
       }
+      if(canRestoreFirstGate(data,profile) &&
+          (s.days.includes(FIRST_GATE_DAY)||s.finished===FIRST_GATE_DAY)){
+        markFirstGate(data);
+      }
       return data;
+    }
+
+    // 同一浏览器的新旧入口共用存档。旧页面不能用启动时的副本覆盖另一页的进度。
+    const lastSave = new Map();
+    const STALE_SAVE = '另一页已更新存档。请刷新本页再玩，避免覆盖进度。';
+    function saveWarning(message) {
+      const box=el('saveWarning');
+      box.textContent=message;
+      box.hidden=!message;
     }
 
     function loadStore(profile = activeProfile) {
       const storageKey = getStorageKeyForProfile(profile);
       try {
         const raw = window.localStorage.getItem(storageKey);
-        if (!raw) return restoreFirstDay(structuredCloneFallback(DEFAULT_STORE),profile,false);
+        lastSave.set(storageKey,raw);
+        if (raw==null) return restoreFirstDay(structuredCloneFallback(DEFAULT_STORE),profile,false);
         const parsed = JSON.parse(raw);
+        if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))throw Error('存档格式异常');
         const mergedPrefs = Object.assign({}, DEFAULT_STORE.prefs, parsed.prefs || {});
         if (!parsed.prefs || !parsed.prefs.gameType) {
           mergedPrefs.gameType = (parsed.prefs && parsed.prefs.scene === 'battle') ? 'battle' : 'build';
@@ -5033,16 +5099,35 @@
           prefs: mergedPrefs
         },profile,parsed.dayOneApplied);
       } catch (e) {
+        lastSave.delete(storageKey);
         return structuredCloneFallback(DEFAULT_STORE);
       }
     }
 
-    function saveStore() {
+    function saveStore(data=store) {
+      const key=getStorageKeyForProfile(activeProfile);
       try {
-        store.resetEpoch = CLEAR_TEST_EPOCH;
-        window.localStorage.setItem(getStorageKeyForProfile(activeProfile), JSON.stringify(store));
+        if(!lastSave.has(key)){
+          saveWarning('无法读取本机存档，已暂停保存。请关闭其他游戏页面后重开，勿清除数据。');
+          return false;
+        }
+        if(window.localStorage.getItem(key)!==lastSave.get(key)){
+          saveWarning(STALE_SAVE);
+          return false;
+        }
+        data.resetEpoch = CLEAR_TEST_EPOCH;
+        const raw=JSON.stringify(data);
+        window.localStorage.setItem(key,raw);
+        if(data!==store && window.localStorage.getItem(key)!==raw){
+          saveWarning('补档未保存。请关闭其他游戏页面，重新打开后检查冒险地图。');
+          return false;
+        }
+        lastSave.set(key,raw);
+        saveWarning('');
+        return true;
       } catch (e) {
-        /* Ignore storage quota or private browsing errors gracefully */
+        saveWarning('进度未保存，请检查手机剩余空间和浏览器的存储权限。');
+        return false;
       }
     }
 
@@ -5161,6 +5246,7 @@
       locked: false,            // prevent double taps during win/fail animation
       wrongStreak: 0,           // triggers helpful audio (+ hint in easy build mode) after 2 misses
       nextTimer: null,
+      parentAction: null,
       mathAnswer: null
     };
 
@@ -9199,6 +9285,8 @@
       el('chestCoinsNum').textContent=store.coins;
       el('coinTotal').classList.toggle('received',received);
       el('btnOpenRedeemConfirm').hidden=!store.stamps.pending;
+      el('recoverGate').hidden=!el('startOverlay').classList.contains('open') ||
+        !canRestoreFirstGate(store,activeProfile) || !lastSave.has(STORAGE_KEY);
     }
 
     function executeRedeemCoin() {
@@ -9214,7 +9302,12 @@
       SpeechFX.speak('收到啦！又攒到一枚金币，真棒！', 'zh');
     }
 
-    function openResetMathLock() {
+    function openParentLock(action) {
+      session.parentAction=action;
+      el('mathLockDesc').textContent=action==='firstGate'
+        ? '确认毛裤已在 12 月 29 日通关？只在本机点亮第一关' +
+          (needsFirstGateStamp(store)?'，补 1 枚印章':'') + '。金币和今天的进度不变。请家长选出正确答案确认。'
+        : '这会清空本机进度和累计金币。请家长选出正确答案确认。';
       const a = 4 + Math.floor(Math.random() * 5); // 4..8
       const b = 3 + Math.floor(Math.random() * 6); // 3..8
       session.mathAnswer = a + b;
@@ -9328,6 +9421,12 @@
     function bindEvents() {
       bindIsland();
       bindVoicePanel();
+      window.addEventListener('storage',e=>{
+        const key=getStorageKeyForProfile();
+        if((e.key===key||e.key===null) && lastSave.has(key) && e.newValue!==lastSave.get(key)){
+          saveWarning(STALE_SAVE);
+        }
+      });
       el('btnModeZh').onclick=()=>{if(!chinese())begin('zh')};
       el('btnModeEn').onclick=()=>{if(store.prefs.lang!=='en')begin('en')};
       el('btnModeMath').onclick=()=>{if(!isMath())begin('math')};
@@ -9447,7 +9546,7 @@
           if (isTestProfile()) {
             resetActiveProfileData();
           } else {
-            openResetMathLock();
+            openParentLock('reset');
           }
           return;
         }
@@ -9661,9 +9760,14 @@
       });
       document.getElementById('btnDoRedeem').addEventListener('click', executeRedeemCoin);
 
-      /* Parent confirmation for profile reset */
+      /* 家长操作各自确认，取消后不保留上一次的操作。 */
+      el('recoverGate').onclick=()=>{
+        if(canRestoreFirstGate(store,activeProfile))openParentLock('firstGate');
+      };
       document.getElementById('btnCloseMathLock').addEventListener('click', () => {
         SoundFX.click();
+        session.parentAction=null;
+        session.mathAnswer=null;
         document.getElementById('mathLockOverlay').classList.remove('open');
       });
       document.getElementById('mathChoices').addEventListener('click', (e) => {
@@ -9673,8 +9777,16 @@
         if (val === session.mathAnswer && el('mathLockOverlay').classList.contains('open')) {
           SoundFX.brickSnap();
           hidePanel('mathLockOverlay');
+          const action=session.parentAction;
+          session.parentAction=null;
           session.mathAnswer=null;
-          resetActiveProfileData();
+          if(action==='firstGate' && restoreFirstGate()){
+            hidePanel('chestOverlay');
+            paintStamps();
+            openVoyage();
+          }else if(action==='reset'){
+            resetActiveProfileData();
+          }
         } else {
           SoundFX.wrong();
           btn.classList.add('is-wrong');

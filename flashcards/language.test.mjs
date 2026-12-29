@@ -418,8 +418,8 @@ test('all expanded lessons keep their source item and rotate through distinct, a
 
 test('the test profile rotates across launches and avoids consuming unseen preview draws', () => {
   const {run}=lesson();
-  run(`activeProfile='test';store.prefs.lang='zh';store.prefs.zhGroup='all';
-    window.localStorage={rows:{},getItem(k){return this.rows[k]},setItem(k,v){this.rows[k]=v}};
+  run(`window.localStorage={rows:{},getItem(k){return this.rows[k]},setItem(k,v){this.rows[k]=v}};
+    activeProfile='test';Object.assign(store,loadStore('test'));store.prefs.lang='zh';store.prefs.zhGroup='all';
     saveStore();drawQuestion('zh','build');drawQuestion('zh','build')`);
   assert.equal(run('store.recentDraws.length+session.usedIds.size'),0);
   run('session.started=true');
@@ -620,6 +620,86 @@ test('initial stamp remains a single day after migration, never in test, reset o
   run("day='2026-12-30';complete();complete()");
   assert.equal(run("store.stamps.pending"),1);
   assert.equal(run("loadKid(store).stamps.days.length"),0);
+});
+
+function recoveryLesson() {
+  const {run,nodes}=lesson();
+  run(`
+    let day='2026-12-30';
+    getTodayKey=()=>day;
+    const mem={};
+    window.localStorage={getItem:k=>mem[k]??null,setItem:(k,v)=>mem[k]=v};
+    function reopen(){Object.assign(store,loadStore(activeProfile))}
+    function seed(raw){mem[STORAGE_KEY]=JSON.stringify(raw);reopen()}
+    reopen();
+  `);
+  return {run,nodes};
+}
+
+test('first gate recovery requires a real Dec 29 seal or a parent, never the initial stamp alone',()=>{
+  const {run}=recoveryLesson();
+  assert.equal(run('store.voyage.cleared'),0);
+  assert.equal(run('store.stamps.days.join()'),'2026-12-28');
+  run(`store.stars=42;store.unlockedCars=['phoenix'];store.awake.eggs=1;
+    store.stamps.date=day;store.stamps.subjects={en:'hard'};
+    store.masteryStats.glue_so={streak:3};store.weakItems.robot={count:2};
+    const expected=structuredCloneFallback(store);
+    expected.voyage.cleared=1;expected.voyage.clearedOn='2026-12-29';
+    expected.stamps.days.push('2026-12-29');`);
+  assert.equal(run('restoreFirstGate()'),true);
+  assert.equal(run('JSON.stringify(store)===JSON.stringify(expected)'),true);
+  assert.equal(run('reopen();restoreFirstGate()'),false);
+  assert.equal(run("dailyProgress().left.join()"),'zh,math');
+  assert.equal(run('todaysQuest().stage'),2);
+  assert.equal(run('dailyProgress().count'),2);
+  assert.equal(run('store.coins+store.stamps.pending'),0);
+  run("for(const lang of ['math','zh','zh']){store.prefs.lang=lang;stampWin()}reopen()");
+  assert.equal(run('store.stamps.pending'),1);
+  assert.equal(run('store.voyage.cleared'),2);
+  assert.equal(run('restoreFirstGate()'),false);
+  assert.equal(run("day='2026-12-31';todaysQuest().stage"),3);
+});
+
+test('repair uses the dated receipt, preserves paid rewards, and skips test and advanced saves',()=>{
+  const {run}=recoveryLesson();
+  for(const stamps of [{days:['2026-12-28','2026-12-29']},{days:[],pending:1,finished:'2026-12-29'}]){
+    run('seed({stamps:'+JSON.stringify(stamps)+'})');
+    assert.equal(run('store.voyage.cleared'),1);
+    assert.equal(run('store.voyage.clearedOn'),'2026-12-29');
+    assert.equal(run('restoreFirstGate()'),false);
+    assert.deepEqual(Array.from(run('store.stamps.days')),stamps.days);
+    assert.equal(run('store.stamps.pending'),stamps.pending||0);
+  }
+  run("seed({coins:1,stamps:{days:[]}})");
+  assert.equal(run('restoreFirstGate()'),true);
+  assert.equal(run('store.stamps.days.length+store.stamps.pending'),0);
+  assert.equal(run('store.coins'),1);
+  run("seed({voyage:{cleared:33,clearedOn:day}})");
+  assert.equal(run('restoreFirstGate()'),false);
+  assert.equal(run('store.voyage.cleared'),33);
+  run("day='2026-12-29';seed(DEFAULT_STORE)");
+  assert.equal(run('restoreFirstGate()'),false);
+  run(`day='2026-12-30';activeProfile='test';
+    mem[STORAGE_KEY_TEST]=JSON.stringify({stamps:{days:['2026-12-29']}});reopen()`);
+  assert.equal(run('restoreFirstGate()'),false);
+  assert.equal(run('store.voyage.cleared'),0);
+});
+
+test('a stale tab, broken save or failed write cannot replace progress or report recovery',()=>{
+  const {run}=recoveryLesson();
+  run(`const newer=JSON.stringify({voyage:{cleared:3},stars:57});mem[STORAGE_KEY]=newer;`);
+  assert.equal(run('restoreFirstGate()'),false);
+  assert.equal(run('saveStore()'),false);
+  assert.equal(run('mem[STORAGE_KEY]===newer'),true);
+  run("mem[STORAGE_KEY]='{';reopen()");
+  assert.equal(run('saveStore()'),false);
+  assert.equal(run('mem[STORAGE_KEY]'),'{');
+  run("delete mem[STORAGE_KEY];reopen();window.localStorage.setItem=()=>{throw Error('quota')}");
+  assert.equal(run('restoreFirstGate()'),false);
+  assert.equal(run('store.voyage.cleared'),0);
+  assert.equal(run('store.stamps.days.length'),1);
+  assert.equal(run('window.localStorage.setItem=()=>{};restoreFirstGate()'),false);
+  assert.equal(run('store.voyage.cleared'),0);
 });
 
 test('the daily rule is visible in all three settings panels and offline assets',()=>{
