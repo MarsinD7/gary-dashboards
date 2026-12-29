@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import vm from "node:vm";
 import { playlistPageResolver } from "./sync-apple-music.mjs";
 import { buildCatalogMeta } from "./sync-notion.mjs";
@@ -15,12 +16,49 @@ function excerpt(file, from, to) {
 }
 
 test("visible dashboards load the navigation helper and have valid scripts", () => {
-  for (const {id,hidden} of JSON.parse(read("dashboards.json")).dashboards) {
+  for (const {id,hidden,url} of JSON.parse(read("dashboards.json")).dashboards) {
     if (hidden || id === "training") continue;
+    if (url.startsWith("./shared/studio/")) {
+      const page = read(url + "index.html");
+      assert.match(page, /src="\.\.\/shared\/studio\.js"/);
+      for (const [tag, src] of page.matchAll(/<script [^>]*src="([^"]+)"/g)) {
+        const code = read(url + src);
+        if (tag.includes('type="module"')) {
+          execFileSync(process.execPath, ["--check", "--input-type=module"], {input:code});
+        } else new vm.Script(code, {filename:src});
+      }
+      continue;
+    }
     assert.match(read(id + "/index.html"), /shared\/navigation\.js/);
     if (id !== "python-handbook") new vm.Script(read(id + "/app.js"), {filename:id});
   }
   new vm.Script(read("shared/navigation.js"));
+});
+
+test("the home page groups all visible dashboards by topic using the same cards", () => {
+  const home = read("index.html");
+  const sections = [...home.matchAll(/<section class="group" aria-labelledby="cat-([^"]+)">([\s\S]*?)<\/section>/g)];
+  assert.deepEqual(sections.slice(-2).map(m => m[1]), ["markets", "family"]);
+  const groups = {};
+  for (const [, category, section] of sections) {
+    assert.match(section, /class="group-desc"/);
+    assert.match(section, /class="grid"/);
+    const cards = [...section.matchAll(/<a class="card" href="([^"]+)" data-dash-id="([^"]+)">([\s\S]*?)<\/a>/g)];
+    groups[category] = cards.map(m => m[1]);
+    for (const [, , , body] of cards) {
+      assert.match(body, /class="card-head"[\s\S]*<h3>.+<\/h3>[\s\S]*class="badge"[\s\S]*<p>.+<\/p>[\s\S]*class="card-go".*打开 →/);
+    }
+  }
+  assert.deepEqual(groups.reading, ["./books/", "./cosmic/"]);
+  assert.deepEqual(groups.entertainment, ["./series/", "./steam/"]);
+  assert.deepEqual(groups.music, ["./music/", "./shared/studio/guitar/", "./shared/studio/hifi/"]);
+  assert.deepEqual(groups.fitness, ["./training/", "./shared/studio/running/", "./arsenal/"]);
+  assert.deepEqual(groups.family, ["./shared/studio/reading/", "./shared/studio/museum/"]);
+  const visible = JSON.parse(read("dashboards.json")).dashboards.filter(d => !d.hidden);
+  assert.deepEqual(Object.values(groups).flat(), visible.map(d => d.url));
+  assert.equal(new Set(visible.map(d => d.id)).size, visible.length);
+  assert.match(home, /<footer>[\s\S]*href="\.\/shared\/studio\/"/);
+  assert.doesNotMatch(home, /studio-group/);
 });
 
 test("a failed catalog source keeps its own last successful timestamp", () => {

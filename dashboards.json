@@ -1,12 +1,15 @@
 {
   "version": 1,
   "title": "个人看板导航",
-  "subtitle": "学习、娱乐、运动与市场工具统一入口",
+  "subtitle": "学习、阅读、娱乐、音乐、运动、市场与亲子生活",
   "categories": [
     { "id": "study", "label": "学习", "desc": "语言表达与财务自动化工具" },
-    { "id": "entertainment", "label": "娱乐", "desc": "书单、剧集、游戏与音乐" },
-    { "id": "fitness", "label": "运动", "desc": "力量训练记录与主队观察" },
-    { "id": "markets", "label": "市场", "desc": "AI 美股与美债利率追踪" }
+    { "id": "reading", "label": "阅读", "desc": "个人藏书与科幻专题" },
+    { "id": "entertainment", "label": "娱乐", "desc": "追剧与掌机游戏" },
+    { "id": "music", "label": "音乐", "desc": "歌单、吉他练习与 HiFi 试听" },
+    { "id": "fitness", "label": "运动", "desc": "力量训练、跑步与主队观察" },
+    { "id": "markets", "label": "市场", "desc": "AI 美股与美债利率追踪" },
+    { "id": "family", "label": "亲子生活", "desc": "一起读书，收藏成长中的作品" }
   ],
   "dashboards": [
     {
@@ -32,7 +35,7 @@
       "title": "个人阅读书库",
       "desc": "五大分区藏书、豆瓣/Goodreads 评分、实体书架与双池推书",
       "url": "./books/",
-      "category": "entertainment",
+      "category": "reading",
       "badge": "Notion 同步",
       "hidden": false
     },
@@ -41,7 +44,7 @@
       "title": "宇宙书房",
       "desc": "硬科幻与文明史诗专题书单、概念图鉴与思想笔记",
       "url": "./cosmic/",
-      "category": "entertainment",
+      "category": "reading",
       "badge": "Notion 同步",
       "hidden": false
     },
@@ -65,11 +68,29 @@
     },
     {
       "id": "music",
-      "title": "音乐看板",
-      "desc": "Apple Music「All in」曲库、30 秒试听、吉他谱联动与听感手记",
+      "title": "Apple Music 歌单",
+      "desc": "「All in」曲库、30 秒试听、同曲多版本对比与关联吉他谱",
       "url": "./music/",
-      "category": "entertainment",
+      "category": "music",
       "badge": "Notion 同步",
+      "hidden": false
+    },
+    {
+      "id": "studio-guitar",
+      "title": "吉他练习室",
+      "desc": "指弹与弹唱曲谱、调音器和节拍器，记录练习时长与进度",
+      "url": "./shared/studio/guitar/",
+      "category": "music",
+      "badge": "练习日志",
+      "hidden": false
+    },
+    {
+      "id": "studio-hifi",
+      "title": "HiFi 试听室",
+      "desc": "切换两段录音试听，比较器材搭配，记录听感与评分",
+      "url": "./shared/studio/hifi/",
+      "category": "music",
+      "badge": "A/B 对比",
       "hidden": false
     },
     {
@@ -79,6 +100,15 @@
       "url": "./training/",
       "category": "fitness",
       "badge": "Notion 同步",
+      "hidden": false
+    },
+    {
+      "id": "studio-running",
+      "title": "跑步与装备",
+      "desc": "安排跑鞋轮换，记录每次跑步的距离、配速与脚感",
+      "url": "./shared/studio/running/",
+      "category": "fitness",
+      "badge": "里程追踪",
       "hidden": false
     },
     {
@@ -97,6 +127,24 @@
       "url": "./markets/",
       "category": "markets",
       "badge": "行情观察",
+      "hidden": false
+    },
+    {
+      "id": "studio-reading",
+      "title": "亲子共读室",
+      "desc": "从上次读到的那一页继续，标记已学习、已精通和喜欢的读物",
+      "url": "./shared/studio/reading/",
+      "category": "family",
+      "badge": "共读进度",
+      "hidden": false
+    },
+    {
+      "id": "studio-museum",
+      "title": "创作博物馆",
+      "desc": "按时间浏览作品和创作故事，挑选喜欢的作品制作年度画册",
+      "url": "./shared/studio/museum/",
+      "category": "family",
+      "badge": "作品收藏",
       "hidden": false
     },
     {
