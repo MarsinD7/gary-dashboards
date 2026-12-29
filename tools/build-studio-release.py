@@ -120,7 +120,7 @@ def unpack(source, base_zip):
         manifest = json.loads(patch.read('sha256.json'))
         check(set(manifest)==set(FILES), 'Unexpected file set')
         for name in FILES:
-            archive = patch if name.startswith('studio') or name=='server.mjs' else base
+            archive = patch if name.startswith('studio') or name in ('server.mjs','Dockerfile') else base
             data = archive.read('cloud-sync/'+name)
             check(hashlib.sha256(data).hexdigest()==manifest[name], 'Invalid file: '+name)
             (source/name).write_bytes(data)
@@ -132,12 +132,13 @@ def launcher(original, build):
     src = original.decode()
     public_key = (ROOT/'cloud-sync/studio-public.key').read_text().strip()
     require(re.fullmatch(r'[A-Za-z0-9_-]{59}',public_key), 'Invalid public key format')
-    src = replace_once(src, "'--update-env-vars=BUILD_COMMIT='+BUILD", "'--update-env-vars=BUILD_COMMIT='+BUILD+',STUDIO_VERIFY_KEY="+public_key+"'")
+    src = replace_once(src, "'--update-env-vars=BUILD_COMMIT='+BUILD", "'--update-env-vars=BUILD_COMMIT='+BUILD+',STUDIO_VERIFY_KEY='+VERIFY_KEY")
     constants = (f"BASE = '12ef600-sync'\nBUILD = '{build}'\nROOMS = {ROOMS!r}\n"
+                 f"VERIFY_KEY = {public_key!r}\n"
                  f"BASE_SHA = '{BASE_SHA}'\nBASE_URL = '{URL}{BASE_ZIP.name}'")
     src = replace_once(src, "BASE = '0fc7f8d'\nBUILD = '12ef600-sync'", constants)
     src = replace_once(src, 'import argparse', 'import argparse\nimport io\nfrom urllib.request import Request')
-    src = replace_once(src, "FILES = ['server.mjs'", "FILES = ['studio.mjs','studio-originals.mjs','studio-bridge.mjs','server.mjs'")
+    src = replace_once(src, "FILES = ['server.mjs'", "FILES = ['Dockerfile','studio.mjs','studio-originals.mjs','studio-bridge.mjs','server.mjs'")
     src = replace_once(src, "    return data['commit']", """    if data['commit']==BUILD:
         check(data.get('studioSync')==2 and sorted(data.get('studio',[]))==sorted(ROOMS),'Unexpected Studio services')
     return data['commit']""")
@@ -146,13 +147,31 @@ def launcher(original, build):
     src = replace_once(src, '    args=parser.parse_args()', """    parser.add_argument('--base-zip', help='Verified local baseline instead of downloading it')
     args=parser.parse_args()""")
     src = replace_once(src, '        unpack(source)', '        unpack(source, args.base_zip)')
+    anchor = 'def deploy(source, explicit=None):'
+    src = replace_once(src, anchor, (ROOT/'tools/studio-docker.py').read_text()+'\n\n'+anchor)
+    src = replace_once(src, '    name=find_service(explicit)', """    name=find_service(explicit)
+    check(name==SERVICE, 'Unexpected Cloud Run service. No changes made.')""")
+    src = replace_once(src, "run('deploy',name,'--source='+str(source),", "run('deploy',name,'--image='+image,")
+    src = replace_once(src, 'except subprocess.CalledProcessError as err:', '''except subprocess.TimeoutExpired:
+                sys.exit('The local container check timed out. Nothing was deployed.')
+            except FileNotFoundError as err:
+                sys.exit('Missing command or file: '+str(err.filename))
+            except subprocess.CalledProcessError as err:''')
+    src = replace_once(src, 'Check the Google Cloud CLI message above.', 'Check the Docker or Google Cloud CLI message above.')
     # Only promote the revision we just verified, even when the old service
     # happened to be following latest. Do not accidentally promote a concurrent build.
     src = src.replace("    latest=any(t.get('latestRevision') and t.get('percent')==100 for t in info['traffic'])\n", '')
     src = replace_once(src, "target='--to-latest' if latest else ", 'target=')
-    src = replace_once(src, '    candidate=None', """    print('This update connects only Studio routes to the private site. It can update the Notion journal, reading checkboxes and guitar progress. Deployment may incur Google Cloud charges.')
+    src = replace_once(src, '    candidate=None', """    print('This update connects the private Studio site to the Notion journal, reading checkboxes and guitar progress.')
+    print('Build in Cloud Shell, check offline and push to',REPOSITORY)
+    print('Artifact Registry storage and Cloud Run charges may apply. No IAM changes.')
     check(sys.stdin.isatty() and input('Type DEPLOY to continue: ').strip()=='DEPLOY',
           'Cancelled. No remote changes.')
+    image=upload_image(source)
+    again=describe(name)
+    check(serving(again)==old and again['latestCreatedRevisionName']==again['latestReadyRevisionName']==old
+          and health(PUBLIC)==BASE, 'Service changed during image build. Stopping before deployment.')
+    print('[4/4] Staging and checking the verified image before switching traffic',flush=True)
     candidate=None""")
     compile(src, '__main__.py', 'exec')
     return src.encode()
@@ -165,14 +184,16 @@ def build_release():
         files = {k:base.read('cloud-sync/'+k) for k in manifest}
         require(all(sha(files[k])==v for k,v in manifest.items()), 'Baseline file digests failed')
         files['server.mjs'] = merge_server(files['server.mjs'])
+        files['Dockerfile'] = (ROOT/'tools/studio.Dockerfile').read_bytes()
         for filename in ['studio.mjs','studio-originals.mjs','studio-bridge.mjs']:
             files[filename] = (ROOT/'cloud-sync'/filename).read_bytes()
         digests = json.dumps({k:sha(v) for k,v in files.items()}, sort_keys=True, indent=2).encode()
-        build = sha(digests)[:12] + '-studio'
+        build = sha(digests + (ROOT/'tools/studio-docker.py').read_bytes()
+                    + (ROOT/'cloud-sync/studio-public.key').read_bytes())[:12] + '-studio'
         main = launcher(base.read('__main__.py'),build)
     blob = io.BytesIO()
     with ZipFile(blob,'w') as archive:
-        for k,data in [('__main__.py',main),('sha256.json',digests),
+        for k,data in [('__main__.py',main),('sha256.json',digests),('cloud-sync/Dockerfile',files['Dockerfile']),
                        ('cloud-sync/server.mjs',files['server.mjs']),*[(f'cloud-sync/{k}',v) for k,v in files.items() if k.startswith('studio')]]:
             require(not re.search(rb'([a-z0-9_.+-]+@[a-z0-9.-]+\.[a-z]{2,}|-----BEGIN .*PRIVATE KEY|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})',data,re.I),
                     'Inspect private identifiers in '+k)

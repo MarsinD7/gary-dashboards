@@ -40,27 +40,31 @@
   <h1>让生活看板与 Notion 双向同步</h1>
   <p class="stamp">12ef600-sync → @BUILD@</p>
   <p>共读的三个复选框和吉他练习阶段直接写回原库。其余记录写入「生活看板同步记录｜Studio」。私有站点用专属签名访问这五个看板，原站继续使用 Google 登录。</p>
-  <section>只更新现有项目 bright-insight-0skhn 的同步服务。无需创建账号密钥或授予管理员角色。部署可能产生 Cloud Build 和 Cloud Run 用量费用。</section>
+  <section>这次改用 Cloud Shell 自带的 Docker 构建，跳过远程 Cloud Build。只更新现有项目 bright-insight-0skhn 的同步服务，不修改 IAM 权限。Artifact Registry 存储和 Cloud Run 用量可能产生费用。</section>
 
   <article>
     <h2><i>1</i>准备好云端权限</h2>
-    <p>请用上次部署此服务的 Google 账号打开 Cloud Shell。如提示，请选择「授权」。在 Notion 中，现有集成需可读取五个模块的原库、更新共读与两个吉他库，并能在「生活看板同步记录｜Studio」读取、新增和更新页面。</p>
+    <p>用上次部署此服务的 Google 账号打开 Cloud Shell。账号需能向现有的 <code>cloud-run-source-deploy</code> 仓库上传镜像，并有权更新 Cloud Run 服务。若 Cloud Shell 提示授权，在 Google 窗口内完成即可。无需创建密钥。</p>
     <a href="https://shell.cloud.google.com/?project=bright-insight-0skhn" target="_blank" rel="noopener noreferrer">打开 Cloud Shell ↗</a>
   </article>
   <article>
-    <h2><i>2</i>粘贴部署命令</h2>
-    <p>将下面整行命令粘贴到 Cloud Shell 并回车。命令会先校验两份发布包，输出 <code>Verified package: @BUILD@</code>，然后检查现有服务和流量。此时尚未部署。</p>
-    <textarea aria-label="下载和校验命令" readonly spellcheck="false" id="verify" rows="4">studio_zip=$(mktemp) &amp;&amp; curl --proto '=https' -fsS --retry 2 @URL@ -o "$studio_zip" &amp;&amp; printf '%s  %s\n' '@SHA@' "$studio_zip" | sha256sum -c - &amp;&amp; python3 "$studio_zip" --deploy</textarea>
-    <button type="button" data-id="verify" hidden>复制部署命令</button>
+    <h2><i>2</i>复制新命令到 Cloud Shell</h2>
+    <p>请重新复制下方整行命令，粘贴后回车。看到 <code>Verified package: @BUILD@</code> 表示两份发布包通过校验。接下来脚本会核对现有服务和流量，等待你确认。</p>
+    <textarea aria-label="下载和校验命令" readonly spellcheck="false" id="verify" rows="4">studio_zip=$(mktemp) &amp;&amp; curl --proto '=https' -fsS --retry 2 '@URL@' -o "$studio_zip" &amp;&amp; printf '%s  %s\n' '@SHA@' "$studio_zip" | sha256sum -c - &amp;&amp; python3 "$studio_zip" --deploy</textarea>
+    <button type="button" data-id="verify" hidden>复制 Docker 部署命令</button>
     <output aria-live="polite"></output>
   </article>
   <article>
     <h2><i>3</i>确认后再切换服务</h2>
     <p>核对终端里显示的项目、服务和版本。确认是你自己的同步服务后，输入 <strong>DEPLOY</strong> 并回车。确认前按 Ctrl+C 即可取消。</p>
-    <p>脚本先部署不接收生产流量的候选版本，检查服务健康和 15 个未登录请求。通过后才切换流量并再次核验。若新版本未通过且流量仍指向它，脚本会尝试回退到旧版本。</p>
+    <p>请保持 Cloud Shell 打开。Docker 会先在 Cloud Shell 中构建镜像，断网检查服务和 15 个未登录请求，再上传镜像。前三步失败不会切换流量。</p>
+    <p>第 4 步在 Cloud Run 创建候选版本。通过健康检查和访问权限验证后才切换流量。切换后若复查失败且流量仍指向新版本，脚本会尝试回退到旧版本。</p>
     <p>看到 <code>Verified production health and authentication</code> 或 <code>Already deployed and verified</code> 后，登录看板验证实际读写及回读结果。</p>
     <a href="https://garykoo-sync.cloud.run/health" target="_blank" rel="noopener noreferrer">查看线上健康状态 ↗</a>
   </article>
+  <details><summary>同步需要哪些 Notion 权限？</summary>
+    <p>现有集成需可读取五个模块的原库、更新共读与两个吉他库，并能在「生活看板同步记录｜Studio」中读取、新增和更新页面。共读的「已精通」对应原库「已掌握」，另两项是「已学习」和「毛裤喜欢」。</p>
+  </details>
   <details><summary>备用下载与 SHA-256 校验值</summary>
     <a class="link" href="./@FILE@" download>下载增量 ZIP</a>
     <a class="link" href="./SHA256SUMS" download>下载校验值</a>
