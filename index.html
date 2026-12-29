@@ -62,15 +62,6 @@
       padding-bottom: 22px;
       border-bottom: 1px solid var(--line);
     }
-    .studio-group {
-      display:flex; align-items:center; flex-wrap:wrap; gap:4px 12px;
-      background:#1c3433; color:#f6f4e9; border-radius:16px; padding:12px 18px; margin-top:22px;
-    }
-    .studio-group a {display:flex;align-items:center;min-height:44px;padding:4px 8px;font-size:14px}
-    .studio-group a:first-child {gap:10px;font-weight:700;font-size:19px;margin-right:auto}
-    .studio-group strong {font:italic 20px Georgia,serif;color:#f2d098}
-    .studio-group a:hover {color:#f2d098;text-decoration:underline;text-underline-offset:5px}
-    @media(max-width:820px){.studio-group{gap:0 4px;padding:10px 14px}.studio-group a:first-child{width:100%}}
     .hero h1 {
       margin: 0;
       font-size: clamp(1.75rem, 4.2vw, 2.5rem);
@@ -81,6 +72,7 @@
       margin: 6px 0 0;
       color: var(--muted);
       font-size: 0.94rem;
+      text-wrap: balance;
     }
     .freshness-pill {
       display: inline-flex;
@@ -225,6 +217,7 @@
       margin: 8px 0 14px;
       font-size: 0.86rem;
       color: var(--muted);
+      text-wrap: balance;
       flex: 1;
     }
     .card-go {
@@ -243,6 +236,8 @@
       font-size: 0.82rem;
       color: var(--muted);
     }
+    footer a { color:var(--accent); font-weight:600; padding:8px 0; margin:-8px 0; }
+    footer a:hover { text-decoration:underline; }
     .favorites { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:20px 0; }
     .favorites a, .favorites button, #pin-options button {
       background: var(--surface); color:var(--accent); font:600 .86rem system-ui;
@@ -255,6 +250,9 @@
     .source-status {display:block; color:var(--muted); font-size:.76rem; margin-bottom:10px}
     .source-status.stale {color:var(--warn-text)}
     [hidden] { display: none !important; }
+    @media (min-width: 561px) and (max-width: 900px) {
+      .card { padding-inline: 14px; }
+    }
     @media (max-width: 860px) {
       .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
@@ -269,7 +267,7 @@
     <header class="hero">
       <div>
         <h1>个人看板导航</h1>
-        <p class="hero-sub">学习、娱乐、运动与市场工具统一入口</p>
+        <p class="hero-sub">学习、阅读、娱乐、音乐、运动、市场与亲子生活</p>
       </div>
       <div id="catalog-freshness" class="freshness-pill" hidden>
         <span class="dot" aria-hidden="true"></span>
@@ -315,10 +313,10 @@
       </div>
     </section>
 
-    <section class="group" aria-labelledby="cat-entertainment">
+    <section class="group" aria-labelledby="cat-reading">
       <div class="group-head">
-        <h2 id="cat-entertainment">娱乐</h2>
-        <span class="group-desc">书单、剧集、游戏与音乐</span>
+        <h2 id="cat-reading">阅读</h2>
+        <span class="group-desc">个人藏书与科幻专题</span>
       </div>
       <div class="grid">
         <a class="card" href="./books/" data-dash-id="books">
@@ -337,6 +335,15 @@
           <p>硬科幻与文明史诗专题书单、概念图鉴与思想笔记</p>
           <span class="card-go" aria-hidden="true">打开 →</span>
         </a>
+      </div>
+    </section>
+
+    <section class="group" aria-labelledby="cat-entertainment">
+      <div class="group-head">
+        <h2 id="cat-entertainment">娱乐</h2>
+        <span class="group-desc">追剧与掌机游戏</span>
+      </div>
+      <div class="grid">
         <a class="card" href="./series/" data-dash-id="series">
           <div class="card-head">
             <h3>百部完结剧集</h3>
@@ -353,12 +360,37 @@
           <p>APEX 388 掌机评分、六状态游玩菜单、大作推荐与独立喜好</p>
           <span class="card-go" aria-hidden="true">打开 →</span>
         </a>
+      </div>
+    </section>
+
+    <section class="group" aria-labelledby="cat-music">
+      <div class="group-head">
+        <h2 id="cat-music">音乐</h2>
+        <span class="group-desc">歌单、吉他练习与 HiFi 试听</span>
+      </div>
+      <div class="grid">
         <a class="card" href="./music/" data-dash-id="music">
           <div class="card-head">
-            <h3>音乐看板</h3>
+            <h3>Apple Music 歌单</h3>
             <span class="badge">Notion 同步</span>
           </div>
-          <p>Apple Music「All in」曲库、30 秒试听、吉他谱联动与听感手记</p>
+          <p>「All in」曲库、30 秒试听、同曲多版本对比与关联吉他谱</p>
+          <span class="card-go" aria-hidden="true">打开 →</span>
+        </a>
+        <a class="card" href="./shared/studio/guitar/" data-dash-id="studio-guitar">
+          <div class="card-head">
+            <h3>吉他练习室</h3>
+            <span class="badge">练习日志</span>
+          </div>
+          <p>指弹与弹唱曲谱、调音器和节拍器，记录练习时长与进度</p>
+          <span class="card-go" aria-hidden="true">打开 →</span>
+        </a>
+        <a class="card" href="./shared/studio/hifi/" data-dash-id="studio-hifi">
+          <div class="card-head">
+            <h3>HiFi 试听室</h3>
+            <span class="badge">A/B 对比</span>
+          </div>
+          <p>切换两段录音试听，比较器材搭配，记录听感与评分</p>
           <span class="card-go" aria-hidden="true">打开 →</span>
         </a>
       </div>
@@ -367,7 +399,7 @@
     <section class="group" aria-labelledby="cat-fitness">
       <div class="group-head">
         <h2 id="cat-fitness">运动</h2>
-        <span class="group-desc">力量训练记录与主队观察</span>
+        <span class="group-desc">力量训练、跑步与主队观察</span>
       </div>
       <div class="grid">
         <a class="card" href="./training/" data-dash-id="training">
@@ -376,6 +408,14 @@
             <span class="badge">Notion 同步</span>
           </div>
           <p>部位/上下肢双模式、75 动作图示、逐组 kg×次 记录、体重消耗结算与 Notion 日志写回</p>
+          <span class="card-go" aria-hidden="true">打开 →</span>
+        </a>
+        <a class="card" href="./shared/studio/running/" data-dash-id="studio-running">
+          <div class="card-head">
+            <h3>跑步与装备</h3>
+            <span class="badge">里程追踪</span>
+          </div>
+          <p>安排跑鞋轮换，记录每次跑步的距离、配速与脚感</p>
           <span class="card-go" aria-hidden="true">打开 →</span>
         </a>
         <a class="card" href="./arsenal/" data-dash-id="arsenal">
@@ -406,6 +446,31 @@
       </div>
     </section>
 
+    <section class="group" aria-labelledby="cat-family">
+      <div class="group-head">
+        <h2 id="cat-family">亲子生活</h2>
+        <span class="group-desc">一起读书，收藏成长中的作品</span>
+      </div>
+      <div class="grid">
+        <a class="card" href="./shared/studio/reading/" data-dash-id="studio-reading">
+          <div class="card-head">
+            <h3>亲子共读室</h3>
+            <span class="badge">共读进度</span>
+          </div>
+          <p>从上次读到的那一页继续，标记已学习、已精通和喜欢的读物</p>
+          <span class="card-go" aria-hidden="true">打开 →</span>
+        </a>
+        <a class="card" href="./shared/studio/museum/" data-dash-id="studio-museum">
+          <div class="card-head">
+            <h3>创作博物馆</h3>
+            <span class="badge">作品收藏</span>
+          </div>
+          <p>按时间浏览作品和创作故事，挑选喜欢的作品制作年度画册</p>
+          <span class="card-go" aria-hidden="true">打开 →</span>
+        </a>
+      </div>
+    </section>
+
     <section id="hidden-group" class="group" aria-labelledby="cat-hidden" hidden>
       <div class="group-head">
         <h2 id="cat-hidden">隐藏入口</h2>
@@ -414,17 +479,9 @@
       <div class="grid" id="hidden-grid"></div>
     </section>
 
-    <nav class="studio-group" aria-label="生活看板">
-      <a href="./shared/studio/"><strong>Studio</strong> 生活看板</a>
-      <a href="./shared/studio/guitar/">吉他练习室</a>
-      <a href="./shared/studio/reading/">亲子共读室</a>
-      <a href="./shared/studio/museum/">创作博物馆</a>
-      <a href="./shared/studio/hifi/">HiFi 试听室</a>
-      <a href="./shared/studio/running/">跑步与装备</a>
-    </nav>
-
     <footer>
-      <span>共 10 个常规看板和 5 个生活看板 · 私人资料需登录</span>
+      <span>共 15 个看板 · 私人资料需登录</span>
+      <a href="./shared/studio/">生活看板总览 →</a>
       <span id="footer-freshness">各看板按来源显示数据时间</span>
     </footer>
   </main>
@@ -432,7 +489,7 @@
   <script>
   (() => {
     'use strict';
-    const PUBLIC_MAP = {"business-english":{"id":"business-english","title":"商务英语看板","desc":"美股 MD&A 原文精读、商务谈判双语对练与《继承之战》职场表达","url":"./business-english/","category":"学习"},"python-handbook":{"id":"python-handbook","title":"财务 Python 工作台","desc":"200 个代码主题与配套练习，含月结、预算、科目映射和管理报表实战","url":"./python-handbook/","category":"学习"},"books":{"id":"books","title":"个人阅读书库","desc":"五大分区藏书、豆瓣/Goodreads 评分、实体书架与双池推书","url":"./books/","category":"娱乐"},"cosmic":{"id":"cosmic","title":"宇宙书房","desc":"硬科幻与文明史诗专题书单、概念图鉴与思想笔记","url":"./cosmic/","category":"娱乐"},"series":{"id":"series","title":"百部完结剧集","desc":"百大完结榜单、已看过档案、集数推进与榜单外剧集记录","url":"./series/","category":"娱乐"},"steam":{"id":"steam","title":"Steam 掌机游戏库","desc":"APEX 388 掌机评分、六状态游玩菜单、大作推荐与独立喜好","url":"./steam/","category":"娱乐"},"music":{"id":"music","title":"音乐看板","desc":"Apple Music「All in」曲库、30 秒试听、吉他谱联动与听感手记","url":"./music/","category":"娱乐"},"training":{"id":"training","title":"力量训练手册","desc":"部位/上下肢双模式、75 动作图示、逐组 kg×次 记录、体重消耗结算与 Notion 日志写回","url":"./training/","category":"运动"},"arsenal":{"id":"arsenal","title":"枪手观察站","desc":"2026/27 赛季赛程、伤停状态与个人观赛记录","url":"./arsenal/","category":"运动"},"markets":{"id":"markets","title":"AI 美股与美债看板","desc":"AI 产业链行情、美债收益率曲线与资讯追踪","url":"./markets/","category":"市场"}};
+    const PUBLIC_MAP = {"business-english":{"id":"business-english","title":"商务英语看板","desc":"美股 MD&A 原文精读、商务谈判双语对练与《继承之战》职场表达","url":"./business-english/","category":"学习"},"python-handbook":{"id":"python-handbook","title":"财务 Python 工作台","desc":"200 个代码主题与配套练习，含月结、预算、科目映射和管理报表实战","url":"./python-handbook/","category":"学习"},"books":{"id":"books","title":"个人阅读书库","desc":"五大分区藏书、豆瓣/Goodreads 评分、实体书架与双池推书","url":"./books/","category":"阅读"},"cosmic":{"id":"cosmic","title":"宇宙书房","desc":"硬科幻与文明史诗专题书单、概念图鉴与思想笔记","url":"./cosmic/","category":"阅读"},"series":{"id":"series","title":"百部完结剧集","desc":"百大完结榜单、已看过档案、集数推进与榜单外剧集记录","url":"./series/","category":"娱乐"},"steam":{"id":"steam","title":"Steam 掌机游戏库","desc":"APEX 388 掌机评分、六状态游玩菜单、大作推荐与独立喜好","url":"./steam/","category":"娱乐"},"music":{"id":"music","title":"Apple Music 歌单","desc":"「All in」曲库、30 秒试听、同曲多版本对比与关联吉他谱","url":"./music/","category":"音乐"},"studio-guitar":{"id":"studio-guitar","title":"吉他练习室","desc":"指弹与弹唱曲谱、调音器和节拍器，记录练习时长与进度","url":"./shared/studio/guitar/","category":"音乐"},"studio-hifi":{"id":"studio-hifi","title":"HiFi 试听室","desc":"切换两段录音试听，比较器材搭配，记录听感与评分","url":"./shared/studio/hifi/","category":"音乐"},"training":{"id":"training","title":"力量训练手册","desc":"部位/上下肢双模式、75 动作图示、逐组 kg×次 记录、体重消耗结算与 Notion 日志写回","url":"./training/","category":"运动"},"studio-running":{"id":"studio-running","title":"跑步与装备","desc":"安排跑鞋轮换，记录每次跑步的距离、配速与脚感","url":"./shared/studio/running/","category":"运动"},"arsenal":{"id":"arsenal","title":"枪手观察站","desc":"2026/27 赛季赛程、伤停状态与个人观赛记录","url":"./arsenal/","category":"运动"},"markets":{"id":"markets","title":"AI 美股与美债看板","desc":"AI 产业链行情、美债收益率曲线与资讯追踪","url":"./markets/","category":"市场"},"studio-reading":{"id":"studio-reading","title":"亲子共读室","desc":"从上次读到的那一页继续，标记已学习、已精通和喜欢的读物","url":"./shared/studio/reading/","category":"亲子生活"},"studio-museum":{"id":"studio-museum","title":"创作博物馆","desc":"按时间浏览作品和创作故事，挑选喜欢的作品制作年度画册","url":"./shared/studio/museum/","category":"亲子生活"}};
     const LAST_KEY = 'gary.dashboards.lastVisited.v1';
 
     function formatCnTime(iso) {

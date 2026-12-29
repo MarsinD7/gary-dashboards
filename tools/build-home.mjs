@@ -129,15 +129,6 @@ ${cardsHtml}
       padding-bottom: 22px;
       border-bottom: 1px solid var(--line);
     }
-    .studio-group {
-      display:flex; align-items:center; flex-wrap:wrap; gap:4px 12px;
-      background:#1c3433; color:#f6f4e9; border-radius:16px; padding:12px 18px; margin-top:22px;
-    }
-    .studio-group a {display:flex;align-items:center;min-height:44px;padding:4px 8px;font-size:14px}
-    .studio-group a:first-child {gap:10px;font-weight:700;font-size:19px;margin-right:auto}
-    .studio-group strong {font:italic 20px Georgia,serif;color:#f2d098}
-    .studio-group a:hover {color:#f2d098;text-decoration:underline;text-underline-offset:5px}
-    @media(max-width:820px){.studio-group{gap:0 4px;padding:10px 14px}.studio-group a:first-child{width:100%}}
     .hero h1 {
       margin: 0;
       font-size: clamp(1.75rem, 4.2vw, 2.5rem);
@@ -148,6 +139,7 @@ ${cardsHtml}
       margin: 6px 0 0;
       color: var(--muted);
       font-size: 0.94rem;
+      text-wrap: balance;
     }
     .freshness-pill {
       display: inline-flex;
@@ -292,6 +284,7 @@ ${cardsHtml}
       margin: 8px 0 14px;
       font-size: 0.86rem;
       color: var(--muted);
+      text-wrap: balance;
       flex: 1;
     }
     .card-go {
@@ -310,6 +303,8 @@ ${cardsHtml}
       font-size: 0.82rem;
       color: var(--muted);
     }
+    footer a { color:var(--accent); font-weight:600; padding:8px 0; margin:-8px 0; }
+    footer a:hover { text-decoration:underline; }
     .favorites { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:20px 0; }
     .favorites a, .favorites button, #pin-options button {
       background: var(--surface); color:var(--accent); font:600 .86rem system-ui;
@@ -322,6 +317,9 @@ ${cardsHtml}
     .source-status {display:block; color:var(--muted); font-size:.76rem; margin-bottom:10px}
     .source-status.stale {color:var(--warn-text)}
     [hidden] { display: none !important; }
+    @media (min-width: 561px) and (max-width: 900px) {
+      .card { padding-inline: 14px; }
+    }
     @media (max-width: 860px) {
       .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
@@ -336,7 +334,7 @@ ${cardsHtml}
     <header class="hero">
       <div>
         <h1>${esc(manifest.title || "个人看板导航")}</h1>
-        <p class="hero-sub">${esc(manifest.subtitle || "学习、娱乐、运动与市场工具统一入口")}</p>
+        <p class="hero-sub">${esc(manifest.subtitle || "常用看板与工具统一入口")}</p>
       </div>
       <div id="catalog-freshness" class="freshness-pill" hidden>
         <span class="dot" aria-hidden="true"></span>
@@ -367,17 +365,9 @@ ${sectionsHtml}
       <div class="grid" id="hidden-grid"></div>
     </section>
 
-    <nav class="studio-group" aria-label="生活看板">
-      <a href="./shared/studio/"><strong>Studio</strong> 生活看板</a>
-      <a href="./shared/studio/guitar/">吉他练习室</a>
-      <a href="./shared/studio/reading/">亲子共读室</a>
-      <a href="./shared/studio/museum/">创作博物馆</a>
-      <a href="./shared/studio/hifi/">HiFi 试听室</a>
-      <a href="./shared/studio/running/">跑步与装备</a>
-    </nav>
-
     <footer>
-      <span>共 ${publicDashboards.length} 个常规看板和 5 个生活看板 · 私人资料需登录</span>
+      <span>共 ${publicDashboards.length} 个看板 · 私人资料需登录</span>
+      <a href="./shared/studio/">生活看板总览 →</a>
       <span id="footer-freshness">各看板按来源显示数据时间</span>
     </footer>
   </main>
