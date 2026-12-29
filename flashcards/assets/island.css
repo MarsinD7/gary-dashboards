@@ -24,11 +24,16 @@
 .passport{display:grid;justify-items:center;gap:6px}
 #homeNote{font-size:14px;font-weight:800;color:#6d5433}
 #homeStamps,#winStamps{width:100%;container-type:inline-size}
-.stamps,.stamp-pair{display:flex;align-items:center;justify-content:center;gap:min(2cqw,10px)}
-.stamp-pair{gap:min(1cqw,4px);padding:min(1cqw,4px);border:1.5px solid #efd498;background:#ffefd0;border-radius:15px}
-.stamps b{display:grid;place-items:center;background:#fffdf7;color:#a68d64;border:2px dashed #d5b887;font:bold clamp(14px,6cqw,18px) var(--font-zh);border-radius:11px;width:min(10.5cqw,42px);aspect-ratio:1}
+.stamps,.daily-tasks,.daily-seals{display:flex;align-items:center;justify-content:center;gap:min(2cqw,10px)}
+.daily-tasks,.daily-seals{gap:min(1.2cqw,5px);padding:min(1.3cqw,6px);border-radius:15px}
+.daily-tasks{background:#edf4fc;border:1.5px solid #c8dbef}
+.daily-seals{background:#fff1cb;border:1.5px solid #f4cf74;border-radius:28px}
+.stamps b,.stamps i{display:grid;place-items:center;background:#fff;color:#6c819d;border:2px dashed #b6c9e0;font:bold clamp(13px,5cqw,19px) var(--font-zh);border-radius:10px;width:min(11cqw,42px);aspect-ratio:1}
 .stamps b.got{color:white;background:#21b665;border:2px solid #10924a;box-shadow:inset 0 2px #fff5;transform:rotate(-5deg)}
-.stamps b.english.got{background:#3586fb;border-color:#115dd2;transform:rotate(5deg)}
+.stamps b.en.got{background:#3586fb;border-color:#115dd2;transform:rotate(5deg)}
+.stamps b.math.got{background:#f88512;border-color:#cb5506}
+.stamps i{border-radius:50%;background:#fffaf0;border-color:#dfba6f;color:#eed7aa;font:bold min(7cqw,25px)/1 sans-serif}
+.stamps i.earned{color:#fff9bf;border:2px solid #d5760b;background:linear-gradient(#ffce28,#f28a06);box-shadow:inset 0 0 0 2px #ffe97d,0 2px #cb6708;text-shadow:0 2px #b45c00;transform:rotate(10deg)}
 .coin-art{width:min(14cqw,56px);transform:rotate(9deg)}
 @media(min-width:600px) and (min-aspect-ratio:11/10){
  .landing{width:min(100%,1050px);grid-template-columns:55fr 45fr;grid-template-rows:auto}
