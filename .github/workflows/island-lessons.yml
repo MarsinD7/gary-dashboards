@@ -1,0 +1,217 @@
+name: 积木岛 · 英文闪卡检查与制卡
+on:
+  schedule:
+    - cron: '30 14 * * *' # 22:30 Singapore, best effort
+  push:
+    branches: [main]
+    paths: ['.github/workflows/island-lessons.yml', 'flashcards/tools/lessons/**']
+  workflow_dispatch:
+    inputs:
+      prepare:
+        type: boolean
+        description: '成年编辑确认用途合规，付费准备一套草稿（默认只检查）'
+        default: false
+
+permissions:
+  contents: read
+concurrency:
+  group: island-lessons
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      digest: ${{ steps.scan.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check queue rules
+        run: node --test flashcards/tools/lessons/lessons.test.mjs
+      - name: Read checked vocabulary only
+        id: scan
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+        run: node flashcards/tools/lessons/scan.mjs "$RUNNER_TEMP"
+
+  prepare:
+    needs: scan
+    if: >-
+      github.ref == 'refs/heads/main' && needs.scan.outputs.digest != '' &&
+      (github.event_name == 'workflow_dispatch' && inputs.prepare ||
+       github.event_name == 'schedule' && vars.ISLAND_LESSON_AUTOBUILD == 'true')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      OPENBLAS_NUM_THREADS: 1
+      TOOL: flashcards/tools/lessons
+      BRANCH: island-lesson-${{ needs.scan.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify keys and pending drafts before ordering
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HAS_TEXT: ${{ secrets.GEMINI_API_KEY != '' }}
+          HAS_VOICE: ${{ secrets.MINIMAX_API_KEY != '' }}
+        run: |
+          set -euo pipefail
+          if [[ "$HAS_TEXT" != true || "$HAS_VOICE" != true ]]; then
+            echo '缺少 Gemini 或 MiniMax 密钥，保留检查结果。' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          open=$(gh pr list --base main --limit 100 --json headRefName --jq '[.[] | select(.headRefName | startswith("island-lesson-"))] | length')
+          previous=$(git ls-remote --heads origin "refs/heads/$BRANCH")
+          if [[ "$open" != 0 || -n "$previous" ]]; then
+            echo '已有待审核的制卡草稿或本批已登记，未重复下单。' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "go=true" >> "$GITHUB_OUTPUT"
+          echo "JOB=$RUNNER_TEMP/lesson" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/lesson" .lesson-cache
+      - name: Confirm the same batch on the writer
+        id: verify
+        if: steps.gate.outputs.go == 'true'
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+        run: |
+          node "$TOOL/scan.mjs" "$JOB"
+          test "$BRANCH" = "island-lesson-$(jq -er .digest "$JOB/batch.json")"
+      - uses: actions/setup-python@v5
+        if: steps.gate.outputs.go == 'true'
+        with:
+          python-version: '3.12'
+      - name: Prepare fixed references and local speech checks
+        if: steps.gate.outputs.go == 'true'
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          python3 -m pip install --only-binary=:all: numpy==2.3.5 scipy==1.17.0 sherpa-onnx==2.0.4
+          python3 -m pip install --no-deps --only-binary=:all: misaki==0.9.4
+          npm install --prefix "$RUNNER_TEMP/deps" --no-audit --no-fund --ignore-scripts --no-save sharp@0.35.5
+          export NODE_PATH="$RUNNER_TEMP/deps/node_modules"
+          echo "NODE_PATH=$NODE_PATH" >> "$GITHUB_ENV"
+          node --test "$TOOL/art.test.mjs"
+          python3 -B "$TOOL/voice_test.py"
+          node "$TOOL/art.mjs" references "$JOB"
+          model=https://huggingface.co/csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17/resolve/2365baeacb507f821a0c8120fcee3d484dba7a07
+          cd "$JOB"
+          curl -fsSL --retry 2 --max-time 200 "$model/model.int8.onnx" -o model.int8.onnx
+          curl -fsSL --retry 2 --max-time 40 "$model/tokens.txt" -o tokens.txt
+          echo 'c71f0ce00bec95b07744e116345e33d8cbbe08cef896382cf907bf4b51a2cd51  model.int8.onnx' | sha256sum -c -
+          echo 'f449eb28dc567533d7fa59be34e2abca8784f771850c78a47fb731a31429a1dc  tokens.txt' | sha256sum -c -
+      - uses: actions/cache/restore@v4
+        id: cache
+        if: steps.gate.outputs.go == 'true'
+        with:
+          path: .lesson-cache
+          key: lesson-v1-${{ needs.scan.outputs.digest }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            lesson-v1-${{ needs.scan.outputs.digest }}-
+      - name: Reserve one order so a failed run cannot silently reorder tomorrow
+        if: steps.gate.outputs.go == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          gh api --silent --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/heads/$BRANCH" -f "sha=$GITHUB_SHA"
+          echo "批次登记在 $BRANCH。中途失败不会自动重订。" >> "$GITHUB_STEP_SUMMARY"
+      - name: Draft only shortlisted words and missing pictures
+        id: order
+        if: steps.gate.outputs.go == 'true'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_TEXT_MODEL: ${{ vars.GEMINI_TEXT_MODEL }}
+          GEMINI_IMAGE_MODEL: ${{ vars.GEMINI_IMAGE_MODEL }}
+        run: node "$TOOL/prepare.mjs" "$JOB" .lesson-cache
+      - name: Inspect images, materialize the draft and check the bounded script
+        if: steps.gate.outputs.go == 'true'
+        run: |
+          node "$TOOL/art.mjs" assemble "$JOB"
+          node "$TOOL/apply.mjs" "$JOB"
+          node flashcards/tools/media.mjs
+          python3 -B "$TOOL/voice.py" check "$JOB" .lesson-cache
+      - name: Record new English clips only
+        if: steps.gate.outputs.go == 'true'
+        env:
+          MINIMAX_API_KEY: ${{ secrets.MINIMAX_API_KEY }}
+        run: python3 -B -u "$TOOL/voice.py" record "$JOB" .lesson-cache
+      - uses: actions/cache/save@v4
+        if: always() && steps.order.outcome != 'skipped' && hashFiles('.lesson-cache/*') != ''
+        with:
+          path: .lesson-cache
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+      - name: Verify both speeds, old IDs, cache hashes, local recognition and approval rules
+        if: steps.gate.outputs.go == 'true'
+        run: |
+          python3 -B "$TOOL/voice.py" include "$JOB" .lesson-cache
+          python3 -B flashcards/tools/test_mandarin.py
+          node --test flashcards/*.test.mjs cloud-sync/flashcard*.test.mjs tools/sync-notion.test.mjs "$TOOL/lessons.test.mjs"
+          python3 -B "$TOOL/voice.py" review "$JOB" "$JOB"
+      - name: Save the comparison and listening sheet only
+        if: steps.gate.outputs.go == 'true'
+        id: proof
+        uses: actions/upload-artifact@v4
+        with:
+          name: lesson-review
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            ${{ runner.temp }}/lesson/review.html
+            ${{ runner.temp }}/lesson/comparison.webp
+      - name: Confirm the set is still checked before saving a public draft
+        if: steps.gate.outputs.go == 'true'
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/recheck" "$GITHUB_SHA"
+          cd "$RUNNER_TEMP/recheck"
+          node "$TOOL/scan.mjs" "$RUNNER_TEMP"
+          test "$BRANCH" = "island-lesson-$(jq -er .digest "$RUNNER_TEMP/batch.json")"
+      - name: Save a review branch only
+        if: steps.gate.outputs.go == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PROOF: ${{ steps.proof.outputs.artifact-url }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          git add -- flashcards/index.html flashcards/sw.js flashcards/notion-learned.json \
+            flashcards/assets/island.js flashcards/assets/island/narration.js flashcards/tools/pronunciations.json \
+            cloud-sync/flashcards.mjs tools/sync-notion.mjs
+          git ls-files --others --exclude-standard -- flashcards/assets/island/ |
+            grep -E '^flashcards/assets/island/(voice-(en|stories)-[0-9a-f]{10}\.mp3|words[0-9]+\.webp)$' |
+            xargs -r git add --
+          git diff --exit-code --quiet
+          git diff --cached --check
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m '积木岛 · 待审英文词卡与录音'
+          gh auth setup-git
+          git push origin "HEAD:refs/heads/$BRANCH"
+          {
+            echo "本批词卡 $(jq -r '[.cards[].word] | join("、")' "$JOB/plan.json")"
+            echo
+            echo "[下载对照图和逐句试听页]($PROOF)（14 天内可用）。建议重点试听 $(cat "$JOB/warnings.txt") 条。"
+            echo
+            echo '- [ ] 图片含义、画风、英文拼写、例句及挖空读音均已复核'
+            echo '- [ ] 已核对家长审核词表和后端部署计划'
+            echo '- [ ] 家长确认后再标记为可合并。合并才会发布到原游戏。'
+          } > "$JOB/body.md"
+          if ! gh pr create --draft --base main --head "$BRANCH" --title '积木岛 · 请审核新英文词卡' --body-file "$JOB/body.md" >> "$GITHUB_STEP_SUMMARY"; then
+            echo "[草稿分支已保存，可手动开 PR]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$BRANCH?expand=1)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          cat "$JOB/body.md" >> "$GITHUB_STEP_SUMMARY"

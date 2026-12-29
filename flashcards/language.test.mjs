@@ -403,7 +403,10 @@ test('all expanded lessons keep their source item and rotate through distinct, a
     }
   }
   const en=run('DEFAULT_GAME_DATA.en.words');
-  assert.equal(en.length,127);
+  assert.ok(en.length>=127);
+  const original=en.slice(0,127).map(w=>[w.id,w.word,w.themeKey]);
+  assert.equal(createHash('sha256').update(JSON.stringify(original)).digest('hex'),
+    '191a033bafddfd71f0db661b1d701647d978f7e3bfcf10c2e7940d4fd47d55fe');
   for(const w of en){
     const stories=[w.story,...w.moreStories];
     assert.equal(new Set(stories).size,3);
@@ -834,18 +837,22 @@ test('stopping speech while a retry is waiting releases the network for the new 
   assert.equal(run('played.length'),0);
 });
 
-test('the shipped learned snapshot has 19 complete themes, 107 different words and intact old IDs', () => {
+test('the shipped learned snapshot keeps all original lessons and covers every new set', () => {
   const {run,nodes}=lesson();
   const progress=JSON.parse(read('./notion-learned.json'));
-  assert.equal(progress.learnedEnThemes.length,19);
+  assert.ok(progress.learnedEnThemes.length>=19);
   run(`applyNotionProgressOverlay(${JSON.stringify(progress)},'test')`);
   const all=run('GAME_DATA.en.words');
-  assert.equal(new Set(all.map(w=>w.id)).size,127);
-  assert.equal(new Set(all.map(w=>w.word.toLowerCase())).size,127);
+  assert.equal(new Set(all.map(w=>w.id)).size,all.length);
+  assert.equal(new Set(all.map(w=>w.word.toLowerCase())).size,all.length);
   assert.equal(all.slice(0,34).map(w=>w.word).join(' '),
     'snow train cloud island mango bridge knock door rocket star shark dino robot gear clock music lava pirate gold penguin forest cake candy magic apple cart spoon cow duck fire truck rain boot splash');
   assert.ok(all.every((w,i)=>w.id==='en_'+String(i+1).padStart(2,'0')));
-  assert.equal(run('getActiveEnPool().length'),107);
+  const active=all.filter(w=>progress.learnedEnThemes.includes(w.themeKey));
+  assert.equal(active.filter(w=>Number(w.id.slice(3))<=127&&
+    !['thailand-trip','space-station','time-machine','pirate-island','arctic-polar','candy-factory',
+      'market-trip','kitchen-chef','farm-day','fire-truck','rainy-day'].includes(w.themeKey)).length,107);
+  assert.equal(run('getActiveEnPool().length'),active.length);
   const images=new Set();
   for(const w of all) {
     const art=run(`picture('${w.word}')`);
@@ -862,7 +869,7 @@ test('the shipped learned snapshot has 19 complete themes, 107 different words a
     }
   }
   const keys=new Set(progress.learnedEnThemes);
-  assert.equal(keys.size,19);
+  assert.equal(keys.size,progress.learnedEnThemes.length);
   run('renderParentSettings()');
   assert.ok(nodes.settingsBody.innerHTML.includes('按闪卡练习'));
   for (const key of keys) {
@@ -901,7 +908,7 @@ test('a pre-expansion cache cannot hide ten lessons during an offline upgrade',a
     store.cachedNotionProgress={version:1,learnedEnThemes:['concert-night']};
     store.prefs.enGroup='theme:water-lab'`);
   await run('tryLoadExternalData()');
-  assert.equal(run('learnedEnSets().size'),19);
+  assert.equal(run('learnedEnSets().size'),JSON.parse(read('./notion-learned.json')).learnedEnThemes.length);
   assert.equal(run('getActiveEnPool().length'),6);
   assert.equal(run('store.prefs.enGroup'),'theme:water-lab');
   run("store.cachedNotionProgress.version=2");

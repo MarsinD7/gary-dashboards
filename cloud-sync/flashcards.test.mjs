@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
-import {mergeAlbum, albums, lessons, syncMastery, syncAlbum} from "./flashcards.mjs";
+import * as catalog from "./flashcards.mjs";
+const {mergeAlbum, albums, syncMastery, syncAlbum}=catalog;
+const lessons=catalog.reviewedLessons??catalog.lessons;
 
 test("catalog and all 100 portable IDs agree with the game",async()=>{
   assert.equal(new Set(Object.values(albums).flat()).size,100);
@@ -62,9 +64,11 @@ test("reject short progress and test profiles before Notion access", async()=>{
 
 test('expanded themes require all five to eight words, including in large parent selections', async()=>{
   const allWords=Object.values(lessons).flatMap(l=>l.words);
-  assert.equal(new Set(allWords).size,127);
+  assert.ok(allWords.length>=127);
+  assert.equal(new Set(allWords).size,allWords.length);
   const expanded=Object.values(lessons).filter(l=>l.words.length>=5);
-  assert.equal(expanded.length,19);
+  assert.ok(expanded.length>=19);
+  assert.ok(expanded.every(l=>l.words.length<=8));
   const pages=expanded.map(l=>page(l.page));
   const touched=[];
   const patch=async id=>touched.push(id);
@@ -72,6 +76,6 @@ test('expanded themes require all five to eight words, including in large parent
   assert.equal(touched.length,0);
   const result=await syncMastery(progress(...allWords),async()=>pages,patch);
   assert.deepEqual(touched,pages.map(p=>p.id));
-  assert.equal(result.done.length,107);
-  await assert.rejects(syncMastery(progress(...Array(147).fill('robot')),assert.fail,assert.fail),{status:400});
+  assert.deepEqual(result.done,expanded.flatMap(l=>l.words));
+  await assert.rejects(syncMastery(progress(...Array(allWords.length+19+1).fill('robot')),assert.fail,assert.fail),{status:400});
 });
