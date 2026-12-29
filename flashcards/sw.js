@@ -3,18 +3,15 @@ importScripts('./assets/island/narration.js?v=11');
 // 新入口与已安装的旧入口共用站点存储，只清理各自旧版本的离线缓存。
 const CACHE_PREFIX = new URL(self.registration.scope).pathname.endsWith('/game-for-sheeran-koo/')
   ? 'brick-island-' : 'voxel-arcade-';
-const CACHE_NAME = CACHE_PREFIX + 'address-v12';
+const CACHE_NAME = CACHE_PREFIX + 'reuse-v13';
 const CORE_ASSETS = [
   "./assets/family.js?v=4",
   "./assets/island.css?v=11",
-  "./assets/island.js?v=12",
+  "./assets/island.js?v=13",
   "./assets/voyage.js?v=11",
   "./assets/math.js?v=11",
   "./assets/math.css?v=11",
   "./assets/voyage.css?v=9",
-  "./assets/island/worlds.webp",
-  "./assets/island/storm.webp",
-  "./assets/island/tempest.webp",
   "./assets/island/narration.js?v=11",
   "./",
   "./index.html",
@@ -26,87 +23,166 @@ const CORE_ASSETS = [
 const OPTIONAL_ASSETS = [
   "./notion-learned.json"
 ];
-const MEDIA_ASSETS = [
-  "./assets/island/battleground.webp",
-  "./assets/island/build0.webp",
-  "./assets/island/build1.webp",
-  "./assets/island/build2.webp",
-  "./assets/island/build3.webp",
-  "./assets/island/cars.webp",
-  "./assets/island/cars2.webp",
-  "./assets/island/cavern.webp",
-  "./assets/island/foes.webp",
-  "./assets/island/friends.webp",
-  "./assets/island/gems.webp",
-  "./assets/island/gems2.webp",
-  "./assets/island/heroes.webp",
-  "./assets/island/rescue.webp",
-  "./assets/island/speedway.webp",
-  "./assets/island/valley.webp",
-  "./assets/island/welcome.webp",
-  "./assets/island/words1.webp",
-  "./assets/island/words2.webp",
-  "./assets/island/words3.webp",
-  "./assets/island/words4.webp",
-  "./assets/island/words5.webp",
-  "./assets/sprites/build_castle__lego.webp",
-  "./assets/sprites/build_castle__mc.webp",
-  "./assets/sprites/build_dino__lego.webp",
-  "./assets/sprites/build_dino__mc.webp",
-  "./assets/sprites/build_fire-truck__lego.webp",
-  "./assets/sprites/build_fire-truck__mc.webp",
-  "./assets/sprites/build_robot__lego.webp",
-  "./assets/sprites/build_robot__mc.webp",
-  "./assets/sprites/build_rocket__lego.webp",
-  "./assets/sprites/build_rocket__mc.webp",
-  "./assets/sprites/build_steam-train__lego.webp",
-  "./assets/sprites/build_steam-train__mc.webp",
-  "./assets/sprites/build_submarine__lego.webp",
-  "./assets/sprites/build_submarine__mc.webp",
-  "./assets/sprites/build_ufo__lego.webp",
-  "./assets/sprites/build_ufo__mc.webp",
-  "./assets/sprites/build_volcano__lego.webp",
-  "./assets/sprites/build_volcano__mc.webp"
-];
+
+// 两个游戏入口共用大文件。录音文件名自带内容指纹，图片不改原网址，另给缓存键带上指纹。
+const MEDIA_CACHE = 'maoku-island-media-v1';
+const SCOPE = self.registration.scope;
+const MEDIA_ROOT = SCOPE.replace(/\/flashcards\/$/, '/game-for-sheeran-koo/');
+const REQUIRED_ART = ['worlds.webp', 'storm.webp', 'tempest.webp'];
+// 修改图片后运行 node flashcards/tools/media.mjs
+const ART_HASHES = {
+  "./assets/island/battleground.webp": "60bc68bb6f04f1a4",
+  "./assets/island/build0.webp": "58b0ffdfa803edc4",
+  "./assets/island/build1.webp": "f5c76cc0950be60c",
+  "./assets/island/build2.webp": "738129f3f8b3732e",
+  "./assets/island/build3.webp": "396f13383ce80c4d",
+  "./assets/island/cars.webp": "24f13d23cb7a446d",
+  "./assets/island/cars2.webp": "8b0a199b03c4db0c",
+  "./assets/island/cavern.webp": "7d5b3b66c7b602ea",
+  "./assets/island/foes.webp": "d860250514cc3e93",
+  "./assets/island/friends.webp": "1f6f5d7f95d942bb",
+  "./assets/island/gems.webp": "60d45760ebdf13a5",
+  "./assets/island/gems2.webp": "767cf089813a8736",
+  "./assets/island/heroes.webp": "908e1223b85b134f",
+  "./assets/island/rescue.webp": "bc45fe2971b85ab0",
+  "./assets/island/speedway.webp": "99c3112926c8407f",
+  "./assets/island/storm.webp": "e97058de16141e0d",
+  "./assets/island/tempest.webp": "7de81120ee00bdac",
+  "./assets/island/valley.webp": "2f288a6b66b1c7f7",
+  "./assets/island/welcome.webp": "26de129bce56106f",
+  "./assets/island/words1.webp": "8450bcc77f67ffce",
+  "./assets/island/words2.webp": "3b11bc6e1ef8a3c1",
+  "./assets/island/words3.webp": "afb8c68a08d4d2b2",
+  "./assets/island/words4.webp": "0280b34ba8bd1f1f",
+  "./assets/island/words5.webp": "c89afe1fd7816f79",
+  "./assets/island/worlds.webp": "bbb766bf5e897854",
+  "./assets/sprites/build_castle__lego.webp": "18dc11a067b7cd38",
+  "./assets/sprites/build_castle__mc.webp": "c6d7598552d4128a",
+  "./assets/sprites/build_dino__lego.webp": "10d75951f63b5fbe",
+  "./assets/sprites/build_dino__mc.webp": "a2330df144b4786a",
+  "./assets/sprites/build_fire-truck__lego.webp": "f9119314d64bca8f",
+  "./assets/sprites/build_fire-truck__mc.webp": "037f27be9bce5fad",
+  "./assets/sprites/build_robot__lego.webp": "7c197f1aa090ac3c",
+  "./assets/sprites/build_robot__mc.webp": "a7145e92bef4bfe2",
+  "./assets/sprites/build_rocket__lego.webp": "e33d9135ea7d21f9",
+  "./assets/sprites/build_rocket__mc.webp": "008bc51891e5fc3f",
+  "./assets/sprites/build_steam-train__lego.webp": "c08960c4abdacd99",
+  "./assets/sprites/build_steam-train__mc.webp": "bdf999d980f9b7e9",
+  "./assets/sprites/build_submarine__lego.webp": "1f773b8da280c181",
+  "./assets/sprites/build_submarine__mc.webp": "812fa0c7c2dafa4c",
+  "./assets/sprites/build_ufo__lego.webp": "c080e5b0188ff77c",
+  "./assets/sprites/build_ufo__mc.webp": "bfe7ea0b8bdcf90e",
+  "./assets/sprites/build_volcano__lego.webp": "a27f863c77bab38f",
+  "./assets/sprites/build_volcano__mc.webp": "2d9cf5bacf02c7be"
+};
+
+const media = new Map();
+for (const file of NARRATION_FILES) {
+  const path = './assets/island/' + file;
+  const hash = file.match(/-([0-9a-f]{10})\.mp3$/)[1];
+  media.set(new URL(path, SCOPE).href, { path, hash, key: new URL(path, MEDIA_ROOT).href, required: true });
+}
+for (const [path, hash] of Object.entries(ART_HASHES)) {
+  const key = new URL(path, MEDIA_ROOT).href + '?rev=' + hash;
+  const required = REQUIRED_ART.includes(path.split('/').pop());
+  media.set(new URL(path, SCOPE).href, { path, hash, key, required });
+}
+
+// 首次升级可从原书签或新网址的旧缓存搬过来。只读这两个游戏的文件，不碰同域其他页面。
+async function legacyCaches() {
+  const oldRoot = MEDIA_ROOT.replace(/\/game-for-sheeran-koo\/$/, '/flashcards/');
+  const sources = [];
+  for (const name of await caches.keys()) {
+    if (name === CACHE_NAME) continue;
+    if (name.startsWith('voxel-arcade-')) sources.push({ name, root: oldRoot });
+    if (name.startsWith('brick-island-')) sources.push({ name, root: MEDIA_ROOT });
+  }
+  return sources;
+}
+
+async function matchesFile(res, hash) {
+  if (res?.status !== 200) return false;
+  let bytes;
+  try {
+    bytes = await res.clone().arrayBuffer();
+  } catch {
+    return false;
+  }
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  return Array.from(digest.slice(0, hash.length / 2), n => n.toString(16).padStart(2, '0')).join('') === hash;
+}
+
+async function saveMedia(cache, entry, sources) {
+  const { path, hash, key } = entry;
+  const saved = await cache.match(key);
+  if (await matchesFile(saved, hash)) return;
+  for (const { name, root } of sources) {
+    const old = await caches.match(new URL(path, root).href, { cacheName: name });
+    if (await matchesFile(old, hash)) {
+      await cache.put(key, old);
+      return;
+    }
+  }
+  const res = await fetch(new Request(path, { cache: 'reload' }));
+  if (!await matchesFile(res, hash)) throw Error('无法核对离线资源 ' + path);
+  await cache.put(key, res);
+}
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    await Promise.all(
-      CORE_ASSETS.map(async url => {
-        const res = await fetch(new Request(url, { cache: 'reload' }));
-        if (!res.ok) throw new Error(`Failed to precache ${url}: ${res.status}`);
-        await cache.put(url, res);
-      })
-    );
-    // Only activate a new release once every clip in its index is available.
-    const audio = NARRATION_FILES.map(name => './assets/island/' + name);
-    for (let i = 0; i < audio.length; i += 4) {
-      await cache.addAll(audio.slice(i,i + 4));
+    await Promise.all(CORE_ASSETS.map(async url => {
+      const res = await fetch(new Request(url, { cache: 'reload' }));
+      if (!res.ok) throw new Error(`Failed to precache ${url}: ${res.status}`);
+      await cache.put(url, res);
+    }));
+
+    // 手机每批只校验四个大文件。中断后保留已存好的，下次安装接着补。
+    const files = await caches.open(MEDIA_CACHE);
+    const sources = await legacyCaches();
+    const entries = [...media.values()];
+    for (let i = 0; i < entries.length; i += 4) {
+      await Promise.all(entries.slice(i, i + 4).map(async entry => {
+        try {
+          await saveMedia(files, entry, sources);
+        } catch (err) {
+          if (entry.required) throw err; // 所有录音和三张关键场景图齐了才能切换。
+        }
+      }));
     }
-    await Promise.allSettled(
-      OPTIONAL_ASSETS.map(async url => {
-        const res = await fetch(new Request(url, { cache: 'reload' }));
-        if (res.ok) await cache.put(url, res);
-      })
-    );
-    const batchSize = 12;
-    for (let i = 0; i < MEDIA_ASSETS.length; i += batchSize) {
-      const slice = MEDIA_ASSETS.slice(i, i + batchSize);
-      await Promise.allSettled(slice.map(url => cache.add(url)));
+    await Promise.allSettled(OPTIONAL_ASSETS.map(url => cache.add(new Request(url, { cache: 'reload' }))));
+    const saved = new Set((await files.keys()).map(req => req.url));
+    if (entries.some(entry => entry.required && !saved.has(entry.key))) {
+      throw Error('离线配音或场景图未存齐');
     }
+    // 两个入口可能停在不同版本。登记各自的文件，避免清掉另一个入口还需要的录音。
+    await cache.put('./media-keys', new Response(JSON.stringify(entries.map(entry => entry.key))));
     await self.skipWaiting();
   })());
 });
 
+async function cleanMedia() {
+  const keep = new Set([...media.values()].map(entry => entry.key));
+  const retired = new Set();
+  for (const { name, root } of await legacyCaches()) {
+    const list = await caches.match(new URL('./media-keys', root).href, { cacheName: name });
+    if (!list) continue;
+    const target = name.startsWith(CACHE_PREFIX) ? retired : keep;
+    for (const key of await list.json()) target.add(key);
+  }
+  // 仅回收已经退役的清单中的文件，保留下载中断后可以续用的部分。
+  const files = await caches.open(MEDIA_CACHE);
+  for (const key of retired) {
+    if (!keep.has(key)) await files.delete(key);
+  }
+}
+
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
+    await cleanMedia().catch(() => {});
     const keys = await caches.keys();
-    await Promise.all(
-      keys
-        .filter(k => k.startsWith(CACHE_PREFIX) && k !== CACHE_NAME)
-        .map(k => caches.delete(k))
-    );
+    const retired = keys.filter(k => k.startsWith(CACHE_PREFIX) && k !== CACHE_NAME);
+    await Promise.all(retired.map(k => caches.delete(k)));
     await self.clients.claim();
   })());
 });
@@ -119,23 +195,26 @@ self.addEventListener('fetch', event => {
 
   const swUrl = new URL('sw.js', self.registration.scope);
   if (url.pathname === swUrl.pathname) return;
+  const entry = media.get(req.url);
+  if (entry) {
+    event.respondWith((async () => {
+      const cache = await caches.open(MEDIA_CACHE);
+      const saved = await cache.match(entry.key);
+      if (saved) return saved;
+      // 手动腾空间或系统回收后，按需补回缺少的文件。
+      const res = await fetch(req, { cache: 'reload' });
+      if (!await matchesFile(res, entry.hash)) return Response.error();
+      await cache.put(entry.key, res.clone()).catch(() => {});
+      return res;
+    })());
+    return;
+  }
 
-  const isHtmlNav = req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html');
-
-  // HTML 导航：网络优先，断网秒回退缓存（同时刷新 ./index.html 与 ./ 两个键）
-  if (isHtmlNav) {
+  // 页面和脚本随安装一起切换。新版本未装完时不覆盖上一版可离线启动的首页。
+  if (req.mode === 'navigate' && [SCOPE, SCOPE + 'index.html'].includes(url.origin + url.pathname)) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
-      try {
-        const res = await fetch(req);
-        if (res && res.ok) {
-          await cache.put('./index.html', res.clone());
-          await cache.put('./', res.clone());
-        }
-        return res;
-      } catch {
-        return (await cache.match('./index.html')) || (await cache.match('./')) || Response.error();
-      }
+      return (await cache.match('./index.html')) || (await cache.match('./')) || fetch(req);
     })());
     return;
   }
@@ -156,7 +235,7 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // 精灵图、图标与 manifest：缓存优先，飞行模式秒开
+  // 脚本、样式、图标与 manifest：缓存优先，飞行模式秒开
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
     const cached = await cache.match(req);
