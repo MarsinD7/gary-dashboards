@@ -3023,6 +3023,7 @@
   <link rel="stylesheet" href="./assets/voyage.css?v=9">
   <link rel="stylesheet" href="./assets/math.css?v=11">
   <link rel="stylesheet" href="./assets/awake.css?v=1">
+  <link rel="stylesheet" href="./assets/story.css?v=1">
 </head>
 <body data-lang="zh" data-game="build">
   <canvas id="confettiCanvas" aria-hidden="true"></canvas>
@@ -3223,12 +3224,16 @@
           <button class="launch en" data-begin="en"><b>英语</b><small></small></button>
           <button class="launch math" data-begin="math"><b>数学</b><small>出发 ›</small></button>
         </div>
-        <div class="depart-row">
+        <div class="depart-row side-trips">
+          <button class="side-trip" id="homeStories"></button>
           <button class="side-trip" id="homeDetect"></button>
           <button class="side-trip" id="homeMuseum"></button>
         </div>
       </div>
     </div>
+  </div>
+  <div id="storyOverlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="storyTitle">
+    <section id="storySheet"></section>
   </div>
   <div id="pickOverlay" class="overlay" role="dialog" aria-modal="true">
     <div class="modal-card">
@@ -3406,10 +3411,11 @@
     </section>
   </div>
   <script src="./assets/island/narration.js?v=98b0f7d95647"></script>
-  <script src="./assets/math.js?v=12"></script>
-  <script src="./assets/awake.js?v=1"></script>
-  <script src="./assets/voyage.js?v=12"></script>
-  <script src="./assets/island.js?v=17"></script>
+  <script src="./assets/math.js?v=13"></script>
+  <script src="./assets/awake.js?v=2"></script>
+  <script src="./assets/voyage.js?v=13"></script>
+  <script src="./assets/story.js?v=1"></script>
+  <script src="./assets/island.js?v=18"></script>
   <script src="./assets/family.js?v=4"></script>
   <script>
     /* =========================================================================
@@ -4889,6 +4895,7 @@
       math: mathState(),
       voyage: voyageState(),
       awake: awakeState(),
+      story: storyState(),
       recentDraws: [],
       coins: 0,
       mistakes: {},
@@ -4999,6 +5006,7 @@
           stamps: stampState(parsed.stamps,parsed.voyage,parsed.math),
           voyage: voyageState(parsed.voyage),
           awake: awakeState(parsed.awake),
+          story: storyState(parsed.story),
           recentDraws: recentDraws(parsed.recentDraws),
           stars: typeof parsed.stars === 'number' && parsed.stars >= 0 ? Math.floor(parsed.stars) : 0,
           coins: typeof parsed.coins === 'number' && parsed.coins >= 0 ? Math.floor(parsed.coins) : 0,
@@ -5158,6 +5166,7 @@
 
     function getGameType() {
       if(session.visit)return 'battle';
+      if(session.cup)return 'race';
       return isMath()?store.prefs.mathGame:store.prefs.gameType || 'build';
     }
     function isBuildGame() { return getGameType() === 'build'; }
@@ -5428,13 +5437,13 @@
         }
       }
 
-      async function speak(text, lang, onDone, onError) {
+      async function speak(text, lang, onDone, onError, standalone = false) {
         stop();
         if (!text || store.prefs.muted) { onDone?.(); return; }
         const id = sequence, question = session.currentQ;
-        const reading = question?.speakText === text && !session.locked;
+        const reading = !standalone && question?.speakText === text && !session.locked;
         const preview = el('voiceNotice')?.textContent?.startsWith('正在试听');
-        const key = lang === 'fx' ? text : speechLine(text,lang);
+        const key = standalone || lang === 'fx' ? text : speechLine(text,lang);
         const inline = !window.islandFiles && typeof NARRATION_PREVIEW !== 'undefined' &&
           Object.hasOwn(NARRATION_PREVIEW.cues,key) && (preview || key === guideLines.guide0);
         const cue = inline ? NARRATION_PREVIEW.cues[key] :
@@ -6535,7 +6544,8 @@
       }
       candidates = rotateTargets(candidates);
       /* Prioritize recently missed items softly (weight 1 + mistakeCount * 2.5) */
-      const weights = candidates.map(item => 1 + (store.mistakes[item.id] || 0) * 2.5);
+      const step = pace();
+      const weights = candidates.map(item => (1 + (store.mistakes[item.id] || 0) * 2.5) * wordWeight(item,step));
       const total = weights.reduce((s, w) => s + w, 0);
       let r = Math.random() * total;
       for (let i = 0; i < candidates.length; i++) {
@@ -6661,8 +6671,8 @@
       if (subMode === 'find') {
         /* 3×3 九宫格：3 块相同目标核心字 + 6 块干扰字（进阶模式自动混入 2 个形近易混字狙击！） */
         const hard = isHardMode();
-        const confusables = hard && Array.isArray(target.confusables)
-          ? shuffle(target.confusables.filter(ch => ch && ch !== target.char)).slice(0, 2)
+        const confusables = (hard || pace()>0) && Array.isArray(target.confusables)
+          ? shuffle(target.confusables.filter(ch => ch && ch !== target.char)).slice(0, hard && pace()>=0 ? 2 : 1)
           : [];
         const distractorPool = shuffle(
           GAME_DATA.zh.simpleDistractors
@@ -6697,7 +6707,7 @@
         /* 2×2 听音拍：支持单字模式 / 词语迁移 */
         if (store.prefs.zhWordMode) {
           const targetWord = freshContext(target.id, target.words, w => w.text);
-          const otherItems = shuffle(allChars.filter(c => c.char !== target.char));
+          const otherItems = gradedOthers(shuffle(allChars.filter(c => c.char !== target.char)),target);
           const choices = [{
             text: targetWord.text,
             coreChar: target.char,
@@ -6729,8 +6739,8 @@
           };
         } else {
           const hard = isHardMode();
-          const confusables = hard && Array.isArray(target.confusables)
-            ? shuffle(target.confusables.filter(ch => ch && ch !== target.char)).slice(0, 2)
+          const confusables = (hard || pace()>0) && Array.isArray(target.confusables)
+            ? shuffle(target.confusables.filter(ch => ch && ch !== target.char)).slice(0, hard && pace()>=0 ? 2 : 1)
             : [];
           const otherPool = shuffle(
             allChars.map(o => o.char).filter(ch => ch !== target.char && !confusables.includes(ch))
@@ -6785,7 +6795,7 @@
       /* subMode === 'build': 拼词语（跨语境填空；进阶模式混入 1 个形近易混字） */
       const puzzle = freshContext(target.id, target.fill, fillText);
       const hard = isHardMode();
-      const confusableOne = hard && Array.isArray(target.confusables)
+      const confusableOne = (hard || pace()>0) && Array.isArray(target.confusables)
         ? shuffle(target.confusables.filter(ch => ch && ch !== puzzle.answer)).slice(0, 1)
         : [];
       const otherChars = shuffle(
@@ -7508,6 +7518,7 @@
 
       document.getElementById('raceRivalStatus').textContent = `🔵 蓝车对手：${r.rivalPos}/${RACE_CONFIG.trackSteps}`;
       document.getElementById('raceRewardTag').textContent = `冠 +${RACE_CONFIG.winStars}★ · 零失误 +${RACE_CONFIG.winStars + RACE_CONFIG.flawlessBonus}★`;
+      paintCup(car);
     }
 
     function triggerRaceFx(type) {
@@ -8078,6 +8089,7 @@
       setTimeout(() => btnEl.classList.remove('is-wrong'), 480);
 
       session.wrongStreak += 1;
+      notePractice(session.currentQ, 'miss');
       noteReview(session.currentQ, true);
       if(isMath()){
         if(isHardMode())challengeMiss();
@@ -8251,6 +8263,7 @@
 
     function completeCurrentRound(sourceEl, celebrationSpeech) {
       session.locked = true;
+      notePractice(session.currentQ, session.wrongStreak ? 'miss' : session.currentQ.hinted || session.currentQ.audioFallback ? 'hint' : 'clean');
       noteReview(session.currentQ, session.wrongStreak > 0 || session.currentQ.hinted);
       if(isMath()){
         mathHit(session.currentQ);
@@ -8709,7 +8722,7 @@
     }
 
     function resetBattleWithNewMonster() {
-      Object.assign(session.battle,{stage:0,skill:null,rank:0,storm:false,transform:false,elite:null,castPal:null,castRank:0});
+      Object.assign(session.battle,{stage:0,skill:null,rank:0,premiere:false,storm:false,transform:false,elite:null,castPal:null,castRank:0});
       session.battle.monsterId = pickNextMonsterId(session.battle.monsterId);
       session.battle.monsterHp = BATTLE_CONFIG.monsterMaxHp;
       session.battle.heroHp = BATTLE_CONFIG.heroMaxHp;
@@ -8813,7 +8826,7 @@
 
       const testQuest = isTestProfile()
         ? '<button id="tryFinal" class="seg-opt" type="button">试玩第 40 关 · 凋零风暴王 ›</button>' : '';
-      const clearDataRow = reviewInfo() + `
+      const clearDataRow = adaptivePanel() + reviewInfo() + `
         <div class="setting-row">
           <div class="setting-info">
             <div class="setting-label">实体金币</div>
@@ -9341,6 +9354,7 @@
         if (getGameType() === g) return;
         SoundFX.brickSnap();
         SpeechFX.stop();
+        leaveCup();
         session.visit=null;
         store.prefs[isMath()?'mathGame':'gameType'] = g;
         saveStore();
@@ -9412,6 +9426,10 @@
         nextQuestion(false);
       });
       document.getElementById('settingsBody').addEventListener('click', (e) => {
+        if (e.target.closest('#paceToggle')) {
+          store.story.adapt = !store.story.adapt;
+          saveStore(); renderParentSettings(); return;
+        }
         const profileBtn = e.target.closest('[data-profile]');
         if (profileBtn) {
           SoundFX.brickSnap();
@@ -9675,6 +9693,7 @@
         SoundFX.brickSnap();
         resetCurrentGameProgress();
         hidePanel('celebrateOverlay');
+        leaveCup();
         const next=dailyProgress().left[0];
         if(next)begin(next);
         else{session.locked=false;goHome();}

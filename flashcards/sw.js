@@ -3,15 +3,17 @@ importScripts('./assets/island/narration.js?v=98b0f7d95647');
 // 新入口与已安装的旧入口共用站点存储，只清理各自旧版本的离线缓存。
 const CACHE_PREFIX = new URL(self.registration.scope).pathname.endsWith('/game-for-sheeran-koo/')
   ? 'brick-island-' : 'voxel-arcade-';
-const CACHE_NAME = CACHE_PREFIX + 'awake-v1';
+const CACHE_NAME = CACHE_PREFIX + 'story-v1';
 const CORE_ASSETS = [
   "./assets/family.js?v=4",
   "./assets/island.css?v=13",
-  "./assets/island.js?v=17",
-  "./assets/awake.js?v=1",
+  "./assets/island.js?v=18",
+  "./assets/awake.js?v=2",
+  "./assets/story.js?v=1",
+  "./assets/story.css?v=1",
   "./assets/awake.css?v=1",
-  "./assets/voyage.js?v=12",
-  "./assets/math.js?v=12",
+  "./assets/voyage.js?v=13",
+  "./assets/math.js?v=13",
   "./assets/math.css?v=11",
   "./assets/voyage.css?v=9",
   "./assets/island/narration.js?v=98b0f7d95647",
@@ -30,7 +32,7 @@ const OPTIONAL_ASSETS = [
 const MEDIA_CACHE = 'maoku-island-media-v1';
 const SCOPE = self.registration.scope;
 const MEDIA_ROOT = SCOPE.replace(/\/flashcards\/$/, '/game-for-sheeran-koo/');
-const REQUIRED_ART = ['worlds.webp', 'storm.webp', 'tempest.webp', 'horizons.webp', 'awakening.webp'];
+const REQUIRED_ART = ['worlds.webp', 'storm.webp', 'tempest.webp', 'horizons.webp', 'awakening.webp', 'fable.webp'];
 // 修改图片后运行 node flashcards/tools/media.mjs
 const ART_HASHES = {
   "./assets/island/awakening.webp": "80cd679383ac830b",
@@ -42,6 +44,7 @@ const ART_HASHES = {
   "./assets/island/cars.webp": "24f13d23cb7a446d",
   "./assets/island/cars2.webp": "8b0a199b03c4db0c",
   "./assets/island/cavern.webp": "7d5b3b66c7b602ea",
+  "./assets/island/fable.webp": "b309dc6f21157fdf",
   "./assets/island/foes.webp": "d860250514cc3e93",
   "./assets/island/friends.webp": "1f6f5d7f95d942bb",
   "./assets/island/gems.webp": "60d45760ebdf13a5",
