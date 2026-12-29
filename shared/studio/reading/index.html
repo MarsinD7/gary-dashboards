@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#faf8ef">
+<title>亲子共读室</title>
+<link rel="stylesheet" href="room.css">
+</head>
+<body>
+<div id="studio-nav"></div>
+<main class="room">
+  <header class="room-head">
+    <div class="brand"><svg aria-hidden="true" viewBox="0 0 56 52"><path fill="#fd8c52" d="M2 13Q18 10 28 19Q37 10 54 13L53 45Q39 42 28 49Q16 42 2 45Z"/><path fill="#efc449" d="M5 9Q19 8 28 18Q39 8 51 9L50 40Q38 38 28 46Q17 38 6 40Z"/><path fill="#164a49" d="M9 5Q21 4 28 14Q37 4 47 5L46 36Q36 35 28 44Q20 35 10 36Z"/><g fill="#fff9d6"><ellipse cx="20" cy="22" rx="2" ry="3.4"/><ellipse cx="36" cy="22" rx="2" ry="3.4"/></g><path d="M24 28Q28 34 32 28" stroke="#fff9d6" fill="none" stroke-linecap="round" stroke-width="2.4"/></svg><h1>亲子共读室</h1></div>
+    <nav aria-label="读书工具"><a class="btn ghost" data-flash target="_blank" rel="noopener noreferrer"><i data-icon="cards"></i>闪卡游戏</a><button class="btn ghost" data-action="import"><i data-icon="plus"></i>导入 PDF</button></nav>
+  </header>
+  <section id="feature" aria-label="今天共读" aria-busy="true"><div class="empty">正在打开书架…</div></section>
+  <section class="library" aria-labelledby="shelf-title">
+    <div class="title-row"><h2 id="shelf-title">我的书架 <span id="count"></span></h2>
+      <div class="utils"><button class="shuffle" data-action="shuffle"><i data-icon="shuffle"></i>随机复习</button><label class="search"><i data-icon="search"></i><input type="search" autocomplete="off" id="query" placeholder="找绘本、字词" aria-label="搜索绘本、字词"/></label></div>
+    </div>
+    <div class="controls">
+      <div id="langs" aria-label="语言">
+        <button data-lang="all" aria-pressed="true">全部</button><button data-lang="en" aria-pressed="false">英文学习</button><button data-lang="zh" aria-pressed="false">中文识字</button>
+      </div>
+      <label class="filter"><select id="scope" aria-label="筛选书架"><option value="all">所有状态</option><option value="recent">最近读过</option><option value="favorite">喜欢的书</option><option value="fresh">未学习</option><option value="review">待巩固</option><option value="mastered">已掌握</option><option value="local">本机 PDF</option><option value="sample">原创样书</option></select><i data-icon="down"></i></label>
+    </div>
+    <div id="shelf"></div>
+  </section>
+  <p class="foot" id="source"></p>
+</main>
+
+<dialog id="reader" aria-label="共读绘本">
+  <div class="reader-space">
+    <header class="reader-head"><button class="icon" data-action="close" title="返回书架" aria-label="返回书架"><i data-icon="back"></i></button>
+      <strong id="name"></strong>
+      <div class="reader-tools">
+        <button class="btn flat" data-action="speak" title="点读" aria-label="打开点读"><i data-icon="audio"></i><span>点读</span></button>
+        <button class="btn flat" data-action="tips" title="家长提示" aria-label="家长提示"><i data-icon="note"></i><span>家长提示</span></button>
+        <button class="btn flat" data-action="cast" title="投屏模式" aria-label="投屏模式"><i data-icon="tv"></i><span>投屏模式</span></button>
+        <button class="icon" data-action="fullscreen" aria-label="全屏" title="全屏"><i data-icon="expand"></i></button>
+      </div>
+    </header>
+    <div class="stage">
+      <div id="sheet"></div>
+      <aside id="drawer" hidden></aside>
+    </div>
+    <footer class="reader-foot">
+      <button class="icon" data-action="prev" aria-label="上一页"><i data-icon="left"></i></button>
+      <input type="range" id="seek" min="1" max="2" value="1" aria-label="选择页码">
+      <label class="paging"><input id="go" type="number" inputmode="numeric" aria-label="跳转到第几页" min="1" value="1"><span id="pages"></span></label>
+      <button class="icon" data-action="next" aria-label="下一页"><i data-icon="right"></i></button>
+      <div id="zoom-tools"><button class="icon" data-action="smaller" aria-label="缩小"><i data-icon="minus"></i></button><button id="zoom" data-action="resetzoom" title="适合窗口">100%</button><button class="icon" data-action="bigger" aria-label="放大"><i data-icon="plus"></i></button></div>
+    </footer>
+    <div class="cast-nav"><button class="icon" data-action="prev" aria-label="上一页"><i data-icon="left"></i></button><button class="btn" data-action="cast">退出投屏</button><button class="icon" data-action="next" aria-label="下一页"><i data-icon="right"></i></button></div>
+    <div class="toast" role="status" hidden></div>
+  </div>
+</dialog>
+
+<dialog id="importer" class="small" aria-label="导入 PDF">
+  <form id="add">
+    <h2>添加本机 PDF</h2>
+    <p>文件只在此设备打开，不上传到云端。</p>
+    <label class="pick">选择一本绘本<input type="file" accept=".pdf,application/pdf" id="pdf" required></label>
+    <label>书名<input type="text" id="label" autocomplete="off" maxlength="90" required></label>
+    <label>分类<select id="pdf-lang"><option value="en">英文学习</option><option value="zh">中文识字</option></select></label>
+    <label class="check"><input type="checkbox" id="remember">在此浏览器保留书与进度</label>
+    <small>默认关闭。仅建议在私人设备开启，共用此浏览器的人能看到保留的内容。</small>
+    <p id="import-status" role="status"></p>
+    <footer><button class="btn ghost" type="button" data-action="cancel">取消</button><button class="btn primary" type="submit" id="confirm">打开绘本</button></footer>
+  </form>
+</dialog>
+<div class="toast" role="status" hidden></div>
+<script src="../shared/studio.js"></script>
+<script src="stories.js"></script>
+<script src="room.js"></script>
+</body>
+</html>

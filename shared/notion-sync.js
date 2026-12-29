@@ -939,7 +939,7 @@
           } else if (state.dashboard === "music") {
             await pullLive({ fresh: true, showFeedback:false });
             await flushQueue({ interactive:false });
-          } else if (state.dashboard !== "maoku" && state.dashboard !== "flashcards") {
+          } else if (state.dashboard !== "maoku" && state.dashboard !== "flashcards" && state.dashboard !== "studio") {
             await flushQueue({ interactive: false });
             await pullLive({ fresh: Boolean(state.handlers?.refreshOnResume), showFeedback: false });
           }
@@ -1881,6 +1881,24 @@
     API_BASE,
     // Flashcards draws its own controls in the parent drawer. It needs
     // authentication only, without the generic dashboard widget or journal.
+    connectStudio(onAuthChange) {
+      state.dashboard = "studio";
+      state.handlers = {onAuthChange, hideWidget:true};
+      return initFirebase();
+    },
+    async studioRequest(room,path="",body) {
+      if(state.dashboard!=="studio" || !liveUser || liveUser!==state.user || !state.authorized) {
+        throw Object.assign(new Error("请先验证账号"),{status:401});
+      }
+      const url="/api/studio/"+encodeURIComponent(room);
+      if(path) {
+        if (!/^\/file\/[0-9a-f-]{32,36}\/\d{1,2}$/i.test(path)) throw Error("文件编号无效");
+        const res=await fetch(API_BASE+url+path,{headers:{Authorization:"Bearer "+await getIdToken()},cache:"no-store",redirect:"error",referrerPolicy:"no-referrer"});
+        if(!res.ok)throw Object.assign(Error("未能打开私人文件"),{status:res.status});
+        return res.blob();
+      }
+      return apiRequest(body?"PUT":"GET",url,body);
+    },
     connectFlashcards(onAuthChange) {
       state.dashboard = "flashcards";
       state.handlers = { onAuthChange };

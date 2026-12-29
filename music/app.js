@@ -1418,6 +1418,47 @@
     showToast('音频预览拉取失败，可直接点击 Apple Music ↗ 收听完整版');
   });
 
+  // Studio handoffs are single-use and same-tab. No song data in the URL.
+  let fromStudio = null;
+  let studioQuery = '';
+  try {
+    fromStudio = sessionStorage.getItem('studio.toMusic');
+    sessionStorage.removeItem('studio.toMusic');
+  } catch {}
+  if (fromStudio) setTimeout(() => { fromStudio = null; }, 60000);
+
+  function useStudioSearch() {
+    if (!fromStudio || !window.GaryNotionSync?.journalReady?.()) return;
+    try {
+      const { title, stamp } = JSON.parse(fromStudio);
+      if (typeof title !== 'string' || !title || !(stamp <= Date.now() && Date.now() - stamp < 60000)) return;
+      const input = document.getElementById('searchInput');
+      if (!input) return;
+      setView('library', false);
+      studioQuery = input.value = title.slice(0, 100);
+      input.dispatchEvent(new Event('input'));
+      input.scrollIntoView({ block: 'center' });
+    } catch {} finally {
+      fromStudio = null;
+    }
+  }
+
+  function openGuitarStudio(track) {
+    if (!track || !window.GaryNotionSync?.journalReady?.()) return;
+    const links = track.guitarLinks || track.record?.guitarLinks || {};
+    const ids = [...(links.finger || []), ...(links.strum || [])]
+      .map(l => String(l?.url || '').match(/([0-9a-f]{32})(?:[/?#]|$)/i)?.[1])
+      .filter(Boolean).slice(0, 12);
+    try {
+      sessionStorage.setItem('studio.toGuitar', JSON.stringify({
+        stamp: Date.now(), title: normalizeSongTitle(track.title).slice(0, 160), ids,
+      }));
+      // This is only a hint to retry authentication. Studio checks authorization independently.
+      localStorage.setItem('studio.v2.login', 'true');
+    } catch {}
+    location.assign('../shared/studio/guitar/');
+  }
+
   function renderGuitarLinksBox(track, { compact = false } = {}) {
     const scoreTag = String(track?.guitarScore || '').trim();
     const links = track?.guitarLinks || track?.record?.guitarLinks || null;
@@ -1441,7 +1482,9 @@
 
     const wantsStrum = scoreTag.includes('弹唱') || strum.length > 0;
     const wantsFinger = scoreTag.includes('指弹') || finger.length > 0;
-    const pills = [];
+    const pills = [
+      `<button class="guitar-link-pill" type="button" data-studio-guitar="${esc(track.id)}">到吉他练习室查谱 →</button>`,
+    ];
 
     if (strum.length > 0) {
       for (const l of strum) {
@@ -3094,6 +3137,11 @@
 
     // Global delegated clicks on tracks, play buttons, quick likes, add discovery
     document.addEventListener('click', (e) => {
+      const studio = e.target.closest('[data-studio-guitar]');
+      if (studio) {
+        openGuitarStudio(getAllPlayableMap().get(studio.dataset.studioGuitar));
+        return;
+      }
       const pick = e.target.closest('[data-compare]');
       if (pick) {
         const group = pick.closest('.compare-group');
@@ -3380,8 +3428,13 @@
     },
     onLiveState: (payload) => {
       applyNotionPayload(payload);
+      useStudioSearch();
     },
     onAuthChange: () => {
+      if (studioQuery && !window.GaryNotionSync?.journalReady?.()) {
+        if (state.filters.search === studioQuery) document.getElementById('searchClear')?.click();
+        studioQuery = '';
+      }
       updateSyncStatusPill();
       renderSyncAlerts();
       renderAll();

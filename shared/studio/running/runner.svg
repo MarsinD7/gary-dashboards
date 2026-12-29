@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 560 340">
+<defs>
+<linearGradient id="sole" x2=".2" y2="1"><stop stop-color="white"/><stop offset=".5" stop-color="#ede9d9"/><stop offset=".85" stop-color="#e2e0d3"/><stop offset="1" stop-color="#999999"/></linearGradient>
+<linearGradient id="green" x2=".38" y2=".96"><stop stop-color="#e9ff80"/><stop offset=".5" stop-color="#b0f63b"/><stop offset="1" stop-color="#768b08"/></linearGradient>
+<linearGradient id="upper" x2=".9" y2=".65"><stop stop-color="#fffef1"/><stop offset=".57" stop-color="#f3f3e6"/><stop offset=".88" stop-color="#cbcec2"/><stop offset="1" stop-color="#adaba3"/></linearGradient>
+<linearGradient id="black" x2=".36" y2=".9"><stop stop-color="#41454e"/><stop offset="1" stop-color="#101215"/></linearGradient>
+<pattern id="mesh" patternUnits="userSpaceOnUse" width="5" height="6.5" patternTransform="rotate(27)"><ellipse cx="2.5" cy="3" rx="1" ry="2" fill="#363b3f" opacity=".45"/></pattern>
+<pattern id="dense" patternUnits="userSpaceOnUse" width="3" height="3" patternTransform="rotate(52)"><path d="M1 0v3" stroke="#595f5c" stroke-width=".7"/></pattern>
+<path id="sock" d="M57 201Q74 176 75 142L73 97Q76 87 94 98L161 122C176 127 192 119 208 103L218 121L255 100C280 110 299 147 345 159L446 187Q481 193 491 223Z"/>
+<path id="base" d="M55 172Q86 191 131 188Q180 181 219 199C280 223 393 216 455 206Q489 197 504 213C493 253 409 278 283 268Q210 251 175 263Q110 274 51 244Q13 220 55 172Z"/>
+<path id="stripe" d="M93 182L236 150L338 187L414 188L324 200L231 175Z"/>
+<filter id="blur"><feGaussianBlur stdDeviation="10"/></filter>
+</defs>
+<ellipse cx="261" cy="301" rx="203" ry="9" fill="#000" filter="url(#blur)" opacity=".65"/>
+<g transform="rotate(-13 270 179)">
+<use xlink:href="#base" transform="translate(0 5)" fill="#121617" stroke="#343939" stroke-width="2"/>
+<path d="M45 230C84 256 172 273 211 246L244 254Q226 275 157 273L64 258Z" fill="url(#green)"/>
+<path d="M69 139Q47 104 68 70L81 74Q71 107 100 145" fill="url(#green)"/>
+<path d="M81 103L94 90Q140 97 169 99Q206 89 216 110L181 138L89 127" fill="#353b37"/>
+<path d="M239 152Q209 108 216 60L238 69L277 119Z" fill="#171b1f" stroke="#e1ff78" stroke-width="4"/>
+<use xlink:href="#sock" fill="url(#upper)"/><use xlink:href="#sock" fill="url(#mesh)" opacity=".78"/>
+<path d="M75 97L144 127L88 145L66 185L56 177Q64 137 75 97" fill="url(#green)"/>
+<path d="M352 173Q423 175 487 207L480 215L388 204Z" fill="url(#dense)"/>
+<path d="M72 141Q93 146 144 128L130 177L78 192Z" fill="url(#black)"/>
+<path d="M69 160L135 141L119 156L65 171Z" fill="url(#green)"/>
+<path d="M134 182L239 109Q275 127 315 201L275 210L211 157L182 191Z" fill="#eeefe8" opacity=".9"/>
+<path d="M276 111Q270 103 257 94L196 135L216 160L243 128L313 182L345 165Z" fill="url(#green)"/>
+<use xlink:href="#stripe" fill="#1d2226"/><path d="M192 200L242 144L285 126L236 166L225 204Z" fill="#16191d"/>
+<path d="M229 162L269 136M223 166L273 188" stroke="#b4fc34" fill="none" stroke-width="2.5"/>
+<g fill="none" stroke="#14191e" stroke-width="5" stroke-linecap="round">
+<path d="M247 119l19-18m-5 30l20-19m-8 29l20-20m-7 33l21-23m-5 34l20-24m-8 29l23-22m-8 26l22-18"/>
+<path d="M247 119Q215 88 193 94Q176 99 207 106L259 103C301 111 247 66 244 86Z" stroke-width="4"/>
+<path d="M241 106Q147 88 190 131L173 164M246 106Q206 130 149 135" stroke-width="3"/></g>
+<path d="M62 173C109 183 153 153 219 190S417 215 498 205L507 212Q491 240 359 236L68 208Z" fill="#27282b"/>
+<use xlink:href="#base" fill="url(#sole)"/>
+<path d="M47 191Q78 231 176 200C251 182 242 263 481 223Q462 238 416 245C228 274 259 208 169 228Q97 253 39 216Z" fill="url(#green)"/>
+<path d="M85 232Q114 237 186 215Q215 206 248 228Q214 221 187 233Q151 248 112 243Z" fill="#172021"/>
+<path d="M63 241Q98 266 161 260M296 254Q392 264 468 239" stroke="#fff" stroke-width="2" fill="none"/>
+<path d="M93 239L101 255M103 240L112 257M114 245L122 259M125 247L131 260M134 247L141 260" stroke="#959995" opacity=".56"/>
+<text x="308" y="237" transform="rotate(2,308,237)" font-size="8" font-style="italic" font-family="Arial" font-weight="bold" letter-spacing="2" fill="#34362b">PACE / 10</text>
+</g></svg>

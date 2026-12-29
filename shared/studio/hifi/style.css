@@ -1,0 +1,21 @@
+.hero{background:radial-gradient(ellipse at 71% 55%,#47382e 0,#28252a 28%,transparent 65%),linear-gradient(120deg,#202328,#111317);border-color:#393737}
+.hero:before{position:absolute;inset:0;content:"";background:repeating-linear-gradient(102deg,transparent 0px 6px,#fff1 7px,transparent 8px);opacity:.25;z-index:-1}
+.hero .over{letter-spacing:.2em}.hero h2{font-weight:550}
+.fine{color:var(--hi);font:600 13px ui-monospace,monospace}.radar{display:block;width:100%;max-width:355px;margin:0 auto}
+.legend{display:flex;gap:10px;justify-content:center;font-size:13px;flex-wrap:wrap}.legend b{font-weight:500}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:12px}.compare h3{line-height:1.45}
+.compare div{border-left:2px solid var(--hi);padding-left:11px}.compare div+div{border-color:var(--hi2)}
+.audio{display:block;width:100%;height:44px;margin-top:14px;accent-color:var(--hi)}
+.audioPick{margin:8px 0;padding:10px;background:#121419;border-radius:10px;display:grid;align-items:center;grid-template-columns:minmax(100px,1fr) auto;gap:12px}
+.audioPick small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.audioPick.active{box-shadow:inset 0 0 0 1px var(--hi)}
+.audioPick .control{min-height:36px;padding:7px 10px}
+.scale{display:grid;grid-template-columns:1fr 1fr;gap:15px;align-items:center;margin-bottom:12px}
+.scale input{border:0;padding:0;accent-color:var(--hi);margin:0}.scale label+label input{accent-color:var(--hi2)}
+.scale output{color:var(--hi);font-variant-numeric:tabular-nums}.scale label+label output{color:var(--hi2)}
+#radarBox{max-width:256px;margin:0 auto}.over{color:var(--hi)}
+.panel p{margin:.5em 0}.panel .over{margin-bottom:12px}.panel h3{font-weight:560}
+.dot{color:var(--hi);font-size:15px;margin-right:8px} #transport button.active{background:var(--hi);color:#101216}
+.grid .panel{display:flex;flex-direction:column;gap:9px}.notes{white-space:pre-wrap;font-size:14px;line-height:1.8;color:#d4d6de}
+#trackSearch{max-width:325px} .wide{width:100%}
+@media(max-width:640px){.hero>div{display:flex;flex-direction:column}.hero .art{width:67%;height:120%;right:-22%;top:-18%}.hero h2,.hero p{max-width:68%}.hero p{font-size:13px}.hero .buttons{align-self:start}.hero .buttons button{font-size:14px}.compare{grid-template-columns:1fr}.pair{grid-template-columns:1fr 1fr}.scale{gap:10px}}

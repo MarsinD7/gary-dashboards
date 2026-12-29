@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 540 340">
+<defs>
+<linearGradient id="case" x2=".85" y2="1"><stop stop-color="#efe3c8"/><stop offset=".12" stop-color="#9d8e7d"/><stop offset=".32" stop-color="#4f4948"/><stop offset=".6" stop-color="#100e0e"/><stop offset=".89" stop-color="#584635"/><stop offset="1" stop-color="#151110"/></linearGradient>
+<linearGradient id="metal" x2="1" y2=".31"><stop stop-color="#684124"/><stop offset=".19" stop-color="#fcbb6e"/><stop offset=".38" stop-color="#ffedbf"/><stop offset=".65" stop-color="#b77541"/><stop offset=".73" stop-color="#794422"/><stop offset="1" stop-color="#f7c089"/></linearGradient>
+<radialGradient id="lid" cx=".29" cy=".13" r=".92"><stop stop-color="#6e727c"/><stop offset=".42" stop-color="#283039"/><stop offset=".8" stop-color="#0e1419"/><stop offset="1" stop-color="#202224"/></radialGradient>
+<pattern id="mesh" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(24)"><circle cx="3" cy="3" r="1.45" fill="#06070b"/><path d="M1.5 4.4q1.6 1.2 3.3 0" stroke="#b7b9c0" stroke-width=".4" fill="none"/></pattern>
+<filter id="shadow" x="-65%" y="-70%" width="230%" height="255%"><feDropShadow dx="2" dy="16" stdDeviation="14" flood-color="#000" flood-opacity=".73"/></filter>
+<path id="wire" d="M91 123C-6 125 3 19 117 25S224 162 323 75S550 9 565 51M364 211C324 155 456 83 517 170S456 343 283 286S-15 246 -18 337"/>
+<path id="shell" d="M-53-56C-22-81 39-72 63-38C83-10 56 28 19 61C-6 84-55 75-72 33C-87-2-77-37-53-56Z"/>
+<g id="iem">
+<g transform="translate(57 16) rotate(-34)"><rect width="48" height="48" x="1" y="-20" rx="4" fill="url(#metal)"/>
+<path d="M28-34C45-41 86-28 88-9V18Q81 39 37 39Q26 40 28 28Z" fill="url(#lid)" stroke="#3f4347"/><ellipse cx="84" cy="5" rx="8" ry="19" fill="#090a0e"/></g>
+<rect x="-95" y="-38" height="39" width="58" rx="5" fill="url(#metal)" transform="rotate(8)"/>
+<use xlink:href="#shell" fill="url(#case)" stroke="#0f1114" stroke-width="2"/>
+<use xlink:href="#shell" fill="url(#metal)" transform="translate(-3 -6) scale(.95)"/>
+<use xlink:href="#shell" fill="url(#lid)" transform="translate(-3 -6) scale(.905)"/>
+<use xlink:href="#shell" fill="url(#mesh)" transform="translate(-3 -6) scale(.83)"/>
+<circle r="34" cx="-10" cy="-9" fill="url(#lid)" stroke="url(#metal)" stroke-width="1.6"/>
+<circle r="29" cx="-10" cy="-9" fill="none" stroke="#c59658" stroke-width=".6"/>
+<g stroke="url(#metal)" stroke-width="3.3" stroke-linecap="round"><path d="M-24-5v-8m7 12v-16m7 22v-28m7 22v-16m7 12v-8"/></g>
+<circle r="3.1" cx="43" cy="-23" fill="#141515" stroke="url(#metal)"/><circle r="2" cx="-43" cy="30" fill="#141515" stroke="url(#metal)"/></g>
+</defs>
+<g fill="none" stroke-linecap="round"><use xlink:href="#wire" stroke="#07080b" stroke-width="11"/><use xlink:href="#wire" stroke="url(#case)" stroke-width="8"/><use xlink:href="#wire" stroke="#b4946f" stroke-width="5" stroke-dasharray="1 4" opacity=".76"/><use xlink:href="#wire" stroke="#d2b68a" stroke-width=".8" opacity=".8"/></g>
+<g filter="url(#shadow)"><use xlink:href="#iem" transform="translate(176,146) rotate(5) scale(1.1)"/><use xlink:href="#iem" transform="translate(344,206) rotate(158) scale(1.18)"/></g>
+</svg>
