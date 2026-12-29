@@ -1,3 +1,4 @@
+import {verifyStudioRequest} from "./studio-bridge.mjs";
 import {studioRoutes, studioService} from "./studio.mjs";
 import http from "node:http";
 import { readFile } from "node:fs/promises";
@@ -477,6 +478,7 @@ const server = http.createServer(async (req, res) => {
         commit: BUILD_COMMIT,
         dashboards: VALID_DASHBOARDS,
         studio: studioRoutes,
+        studioSync: process.env.STUDIO_VERIFY_KEY ? 2 : 1,
         trainingSync: true,
         trainingNotionLog: true,
         flashcardReview: ALBUM_SOURCE ? 1 : 0,
@@ -489,10 +491,14 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    const user = await authenticateRequest(req);
+    // BEGIN Studio owner API
     const route = /^\/api\/studio\/([a-z]+)(?:\/file\/([a-f0-9]{32})\/(\d{1,2}))?$/.exec(pathname);
     if (route && studioRoutes.includes(route[1])) {
       const [,room,id,index] = route;
+      const signed=!!req.headers['x-studio-signature'];
+      if(!signed)await authenticateRequest(req);
+      const body=req.method==="PUT"?await readJsonBody(req):undefined;
+      if(signed)verifyStudioRequest(req,pathname,body);
       if (id && req.method === "GET") {
         const {buf,mime}=await studio.file(room,id,Number(index));
         setCorsHeaders(req,res);
@@ -501,9 +507,11 @@ const server = http.createServer(async (req, res) => {
         res.end(buf);return;
       }
       if (!id && req.method === "GET") return sendJson(req,res,200,await studio.read(room));
-      if (!id && req.method === "PUT") return sendJson(req,res,200,await studio.save(room,await readJsonBody(req),user.uid));
+      if (!id && req.method === "PUT") return sendJson(req,res,200,await studio.save(room,body,"studio-owner"));
     }
 
+    // END Studio owner API
+    const user = await authenticateRequest(req);
     if (req.method === "POST" && pathname === "/api/flashcards/album") {
       const body = await readJsonBody(req);
       return sendJson(req, res, 200, await readAlbum(admin.firestore(), user.uid, body));

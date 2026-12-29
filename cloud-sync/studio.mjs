@@ -1,5 +1,6 @@
 // Owner verification happens in server.mjs before this module can be reached.
 // Resolve only known collections. Never accept a database ID, URL or Notion query from the client.
+import {syncOriginals} from "./studio-originals.mjs";
 import {randomUUID} from "node:crypto";
 const sources={
   fingers:["指弹吉他谱｜Fingerstyle Scores","曲目","技巧标签"], songs:["弹唱谱｜Guitar Scores","曲目","指法调"],
@@ -30,7 +31,7 @@ export function catalog(room,rows) {
     if(room==="reading"){
       const pages=r.页数||0;
       data.items.push({...b,title:r.材料,lang:r.学习模块==="中文识字"?"zh":"en",pages,prompt:r.下一步,theme:r.主题,word:r.核心字,hasPdf:!!files(p,"原文件").length});
-      data.progress[b.id]={page:Number(r.共读进度?.match(/\d+/)?.[0])||1,learned:!!r.已学习,mastered:!!r.已掌握,favorite:!!r.毛裤喜欢,updatedAt:Date.parse(r.上次共读)||0};
+      data.progress[b.id]={page:Number(r.共读进度?.match(/\d+/)?.[0])||1,learned:!!r.已学习,mastered:!!(r.已掌握??r.已精通),favorite:!!r.毛裤喜欢,updatedAt:Date.parse(r.上次共读)||0};
     }else if(room==="guitar"){
       data.items.push({...b,title:r.曲目,artist:r.艺人||r["原唱/出处"],kind:src==="songs"?"弹唱":"指弹",bpm:r["速度（BPM）"]||0,capo:r["变调夹（品）"]||0,pages:r.页数||Number(r.版本?.match(/(\d+)\s*页/)?.[1])||0,techniques:r.技巧标签||[],tuning:r.调弦||"",key:r.指法调||"",arranger:r.编配||r.版本||"",progress:r.练习进度,hasFile:!!files(p,"曲谱").length});
     }else if(room==="museum"){
@@ -98,13 +99,31 @@ export function studioService(request,firestore) {
   async function read(room){
     const data=await load(room);
     const {values,versions}=await entries(room);
-    if(room==="reading"&&values.progress)values.progress={...data.progress,...values.progress};
+    // Source checkboxes and guitar stage always win over stale copies in a journal.
+    if(room==="reading"&&values.progress){
+      for(const [id,active] of Object.entries(data.progress)){
+        const saved=values.progress[id];
+        if(saved?.updatedAt>=active.updatedAt&&Number.isSafeInteger(saved.page)&&saved.page>0){
+          active.page=saved.page;active.updatedAt=saved.updatedAt;
+        }
+      }
+      delete values.progress;
+    }
+    if(room==="guitar"){
+      values.progress=Object.fromEntries(data.items.map(s=>[s.id,s.progress||"收藏"]));
+    }
     return {ok:true,data:{...data,...values},versions};
   }
   async function save(room,body,uid){
     const {field,value,rev,requestId}=body||{};
     if(!fields[room].includes(field)||!value||typeof value!=="object"||
       typeof rev!=="string"||typeof requestId!=="string"||!/^[-a-f0-9]{36}$/i.test(requestId))fail(400,"记录格式无效");
+    const changes=body.changes??[];
+    if(!Array.isArray(changes)||changes.length>90||(changes.length&&(field!=="progress"||!["reading","guitar"].includes(room))))fail(400,"变更范围无效");
+    for(const c of changes){
+      const saved=room==="reading"?value[c?.id]?.[c?.key]:value[c?.id];
+      if(saved!==c?.value)fail(400,"变更与提交数据不一致");
+    }
     const encoded=JSON.stringify(value);
     if(encoded.length>84000)fail(413,"记录过长，请先导出");
     if(!firestore)fail(503,"同步锁未配置");
@@ -122,6 +141,7 @@ export function studioService(request,firestore) {
         return {ok:true,rev:requestId,requestId};
       }
       if((versions[field]||"")!==rev)fail(409,"版本有变化");
+      if(changes.length)await syncOriginals({room,field,changes,query,source});
       const properties={"记录":{title:[{text:{content:labels[room]+" · "+labels[field]}}]},"索引":rich(field),"模块":rich(room),"内容":rich(encoded),"版本":rich(requestId)};
       const id=ids[field];
       if(id)await query("PATCH","/pages/"+id,{properties});
