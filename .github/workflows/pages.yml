@@ -88,6 +88,13 @@ jobs:
         run: |
           node tools/sync-notion.mjs site
           node tools/sync-apple-music.mjs site
+      - name: Publish the game at its new address
+        run: |
+          # Mirror only the public files, after the learned-word snapshot has been refreshed.
+          cp -R site/flashcards site/game-for-sheeran-koo
+          test -f site/game-for-sheeran-koo/index.html
+          test -f site/game-for-sheeran-koo/sw.js
+          cmp site/flashcards/notion-learned.json site/game-for-sheeran-koo/notion-learned.json
       - name: Add noindex to published HTML
         run: |
           python3 - <<'PY'

@@ -185,7 +185,8 @@ async function showVoiceStatus(){
       label.textContent='当前浏览器无法离线保存录音，请联网使用。';
       return;
     }
-    const cacheName='voxel-arcade-daily-v11';
+    const prefix=location.pathname.includes('/game-for-sheeran-koo/')?'brick-island-':'voxel-arcade-';
+    const cacheName=prefix+'address-v12';
     const cached=await caches.has(cacheName);
     const files=cached?await (await caches.open(cacheName)).keys():[];
     const urls=new Set(files.map(req=>req.url));
