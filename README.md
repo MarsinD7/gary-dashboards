@@ -16,9 +16,12 @@ Notion 双向联动与隐私边界：
 [商务英语看板｜MD&A 与继承之战](https://marsind7.github.io/gary-dashboards/business-english/)
 
 
-[财务 Reporting Python 代码手册](https://marsind7.github.io/gary-dashboards/python-handbook/) · [离线训练版](https://marsind7.github.io/gary-dashboards/python-handbook/offline-training.html) · [下载离线 ZIP](https://marsind7.github.io/gary-dashboards/python-handbook/offline-training.zip)
+[财务 Python 工作台](https://marsind7.github.io/gary-dashboards/python-handbook/) · [离线训练版](https://marsind7.github.io/gary-dashboards/python-handbook/offline-training.html) · [下载离线 ZIP](https://marsind7.github.io/gary-dashboards/python-handbook/offline-training.zip)
 
-离线训练版包含 17 个章节、200 道题和 600 个训练步骤。邮箱、业务对象和财务输入均为模拟数据。
+代码速查与离线训练版共用 17 个工具库、200 个主题和 600 个练习步骤。四个实战案例使用 Python 标准库及模拟数据。浏览器会沿用原有已读、收藏、书签和练习记录。不同浏览器或解压后的独立 HTML 之间，可在「进度与备份」中导出与合并 JSON。
+
+- 修改 `python-handbook/index.html`、练习样式、控件或指南后，运行 `python3 python-handbook/build-offline.py`。脚本复用原 ZIP 中的题库，生成独立 HTML 和下载包。加 `--check` 可验证产物。页面发布时直接从该 ZIP 解压。
+- 默认使用本机记录。私人 Notion 同步需要单独在 Cloud Run 配置 `NOTION_DS_PYTHON`，并授权现有集成访问专用数据库。仅在服务支持、用户启用并通过身份验证后同步收藏和学习状态。本机记录可主动合并到账户，书签、最近阅读与答题明细保留在浏览器。请勿提交个人备份或将私人数据源加入公开目录构建。
 
 
 [枪手观察站｜阿森纳赛程与伤停](https://marsind7.github.io/gary-dashboards/arsenal/)

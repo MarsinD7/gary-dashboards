@@ -1,0 +1,40 @@
+<dialog class="train-dialog" id="train-guide" aria-labelledby="train-guide-title">
+  <div class="train-dialog-head">
+    <h2 id="train-guide-title">离线使用与本地 Python 运行说明</h2>
+    <form method="dialog"><button class="btn" type="submit">关闭</button></form>
+  </div>
+  <div class="train-dialog-body">
+    <div class="warn"><strong>边界：</strong>网页负责生成数据、展示步骤、提示、参考答案和结果检查；Python 代码必须在你本机运行。阅读和使用本页不需要安装 Python，但运行练习代码需要本机已安装相应依赖。离线页面不能代替依赖安装，解压后的练习包可断网使用。</div>
+    <h3>1. 下载本题资料</h3>
+    <ul>
+      <li>在题目里点“下载 CSV 训练数据”，得到 <code>*.csv</code>（UTF-8-SIG，Excel 双击可直接打开）。</li>
+      <li>点“下载本题 Python 文件”，得到 <code>练习_*.py</code>。脚本已内嵌同一份数据：如果同目录没有 CSV，它会自动生成。</li>
+    </ul>
+    <h3>2. 在本机运行</h3>
+    <ol>
+      <li>把 CSV 与 .py 放在同一个文件夹（不下载 CSV 也能运行，脚本会自建）。</li>
+      <li>安装依赖，例如 <code>pip install pandas numpy openpyxl</code>；具体依赖见 .py 顶部注释与本题主题。</li>
+      <li>在该文件夹打开终端，执行 <code>python 练习_xxx.py</code>。</li>
+      <li>脚本按“第一步 / 第二步 / 第三步”顺序打印结果，最后打印检查题与参考答案。</li>
+    </ol>
+    <h3>3. 修改文件路径</h3>
+    <p>脚本开头会切换到自身所在目录，并以 <code>CSV_NAME</code> 读取数据。若 CSV 改名或放在别处，修改 <code>CSV_NAME</code> 为相对路径即可；不要把绝对路径写死在代码里，换电脑会失效。</p>
+    <h3>4. 在 PyCharm 中逐行调试</h3>
+    <ol>
+      <li>用 PyCharm 打开 CSV 与 .py 所在文件夹（不要只打开单个文件）。</li>
+      <li>在 Settings → Project → Python Interpreter 选择已安装 pandas 的解释器。</li>
+      <li>在行号左侧点红点设置断点，右键文件选 Debug。</li>
+      <li>在 Debug 工具窗查看 Variables / Watches，用 Step Over（F8）逐行、Step Into（F7）进入函数。</li>
+      <li>在 Console 里输入 <code>df.head()</code>、<code>gl.dtypes</code> 等表达式检查中间结果。</li>
+    </ol>
+    <h3>5. 常见问题</h3>
+    <ul>
+      <li><code>ModuleNotFoundError</code>：当前解释器没装依赖，回到第 2 步安装，或在 PyCharm 中切换解释器。</li>
+      <li><code>FileNotFoundError</code>：工作目录不对，确认 CSV 与 .py 同目录，或在 PyCharm 的 Run Configuration 里设置 Working directory。</li>
+      <li>Excel 打开 CSV 乱码：请使用页面下载的文件（已带 BOM），不要用记事本另存为 ANSI。</li>
+      <li>数字对不上：先核对期间过滤、去重口径、金额单位与四舍五入规则，再对照“预期输出”。</li>
+    </ul>
+    <h3>6. 进度与隐私</h3>
+    <p>练习明细保存在本机。解压后的练习包与网站各自保存进度，换设备前请用「进度与备份」导出和合并记录。</p>
+  </div>
+</dialog>
