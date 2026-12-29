@@ -1,3 +1,4 @@
+import {studioRoutes, studioService} from "./studio.mjs";
 import http from "node:http";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
@@ -455,9 +456,11 @@ async function applySingleSync(dashboard, body) {
 
 // ---------- HTTP Router ----------
 
+const studio = studioService(notionRequest, () => admin.firestore());
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
+    res.setHeader("X-Robots-Tag","noindex, nofollow, noarchive");
     const pathname = url.pathname.replace(/\/+$/, "") || "/";
 
     if (req.method === "OPTIONS") {
@@ -473,6 +476,7 @@ const server = http.createServer(async (req, res) => {
         service: "gary-dashboards-sync",
         commit: BUILD_COMMIT,
         dashboards: VALID_DASHBOARDS,
+        studio: studioRoutes,
         trainingSync: true,
         trainingNotionLog: true,
         flashcardReview: ALBUM_SOURCE ? 1 : 0,
@@ -486,6 +490,19 @@ const server = http.createServer(async (req, res) => {
     }
 
     const user = await authenticateRequest(req);
+    const route = /^\/api\/studio\/([a-z]+)(?:\/file\/([a-f0-9]{32})\/(\d{1,2}))?$/.exec(pathname);
+    if (route && studioRoutes.includes(route[1])) {
+      const [,room,id,index] = route;
+      if (id && req.method === "GET") {
+        const {buf,mime}=await studio.file(room,id,Number(index));
+        setCorsHeaders(req,res);
+        res.writeHead(200,{"Content-Type":mime,"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff",
+          "Content-Security-Policy":"default-src 'none'; sandbox","Content-Length":buf.length});
+        res.end(buf);return;
+      }
+      if (!id && req.method === "GET") return sendJson(req,res,200,await studio.read(room));
+      if (!id && req.method === "PUT") return sendJson(req,res,200,await studio.save(room,await readJsonBody(req),user.uid));
+    }
 
     if (req.method === "POST" && pathname === "/api/flashcards/album") {
       const body = await readJsonBody(req);

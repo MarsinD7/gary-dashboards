@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="./cedar.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#f7f3ea">
+  <title>吉他练习室 · Guitar Room</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div id="studio-nav"></div>
+  <main id="room">
+    <header class="room-title">
+      <h1>吉他练习室 <small>GUITAR ROOM</small></h1>
+      <div class="actions">
+        <button type="button" data-act="import" class="quiet"><i data-i="plus"></i> <span>导入<span class="desktop-word">乐谱</span></span></button>
+        <button type="button" data-act="tools" class="solid"><i data-i="sliders"></i> 练习工具</button>
+      </div>
+    </header>
+    <section class="feature" id="feature" aria-label="本次练习">
+      <div class="feature-copy"><span class="eyebrow">GUITAR ROOM</span><h2>正在翻开谱架…</h2></div>
+    </section>
+    <div class="layout">
+      <section class="library">
+        <div class="section-head">
+          <h2>我的谱架 <small id="total"></small></h2>
+          <div class="search">
+            <i data-i="search"></i>
+            <input id="search" type="search" autocomplete="off" placeholder="搜曲名、艺人、技巧" aria-label="搜索曲名、艺人、技巧">
+          </div>
+          <button type="button" data-act="filters" class="icon" id="filters" aria-label="筛选曲谱"><i data-i="filter"></i></button>
+        </div>
+        <nav class="tabs" id="tabs" aria-label="曲谱分类"></nav>
+        <div id="filter-tags"></div>
+        <div id="list" aria-live="polite"></div>
+        <button id="more" type="button" class="quiet" data-act="more" hidden>加载更多</button>
+      </section>
+      <aside>
+        <section id="practice" class="journal"></section>
+        <section>
+          <h2>练习工具</h2>
+          <div class="equipment">
+            <button type="button" data-act="tools" data-tool="metro"><i data-i="metro"></i>节拍器</button>
+            <button type="button" data-act="tools" data-tool="tune"><i data-i="tune"></i>调音器</button>
+            <button type="button" data-act="tools" data-tool="record"><i data-i="mic"></i>录音机</button>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </main>
+  <dialog id="reader" aria-labelledby="reader-title"></dialog>
+  <dialog id="sheet" aria-labelledby="sheet-title"></dialog>
+  <div id="g-note" class="g-note" role="status" hidden></div>
+  <script src="../shared/studio.js"></script>
+  <script type="module" src="./guitar.js"></script>
+</body>
+</html>

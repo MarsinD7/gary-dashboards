@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow,noarchive,noimageindex">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#152225">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>同步服务更新 · Studio</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#f5f4ef;color:#162427;font:15px/1.7 system-ui,"PingFang SC",sans-serif}
+    header{background:#152225;color:#f4eace;padding-top:env(safe-area-inset-top)}
+    header div,main{width:min(680px,calc(100% - 32px));margin:auto}
+    header div{height:58px;display:flex;justify-content:space-between;align-items:center}
+    b{font:600 21px Georgia,serif}small{letter-spacing:.12em;font:600 11px monospace}
+    main{padding:28px 0 calc(30px + env(safe-area-inset-bottom))}
+    h1,h2,p{margin:0}h1{font-size:clamp(24px,5vw,30px);line-height:1.4}
+    h2{display:flex;align-items:center;gap:11px;line-height:1.4;font-size:18px}
+    p{margin-top:9px;color:#526163}
+    i{display:grid;place-items:center;width:27px;height:27px;flex:none;border-radius:50%;background:#dfebe8;color:#104b45;font:600 14px system-ui}
+    article,details{border:1px solid #dee0d9;border-radius:15px;background:#fffefa;padding:20px;margin-top:14px}
+    a,button{font:600 15px system-ui;color:#0e574d;min-height:46px;display:flex;align-items:center;justify-content:center;text-decoration:none}
+    button{cursor:pointer;width:100%;border:0;border-radius:10px;background:#164c47;color:white;padding:10px 14px;margin-top:13px}
+    button[hidden]{display:none}.final{background:#734319}
+    code,textarea{font:500 14px/1.5 ui-monospace,monospace;overflow-wrap:anywhere}
+    textarea,.hash{display:block;width:100%;margin-top:11px;background:#f0f2ec;border:none;border-radius:8px;color:#1d4741;padding:10px}
+    textarea{min-height:85px;resize:vertical;word-break:break-all;font-size:16px;white-space:pre-wrap}
+    section{padding:13px 15px;border-radius:10px;background:#f1e6cf;color:#694413;margin:18px 0;font-size:14px}
+    output{display:block;color:#145345;font-size:14px;margin-top:6px}
+    summary{cursor:pointer;font-weight:650}details{font-size:14px;padding:13px 18px}strong{color:#152225}
+    .link{display:inline-flex;text-decoration:underline;margin-inline-end:14px}
+    .stamp{font-size:13px;color:#49675e;font-family:monospace}
+    @media(max-width:430px){article{padding:15px}body{font-size:14px}}
+  </style>
+</head>
+<body>
+<header><div><b>Studio</b><small>CLOUD RUN · US-EAST1</small></div></header>
+<main>
+  <h1>五个看板的同步服务更新</h1>
+  <p class="stamp">12ef600-sync → b2ef0871c662-studio</p>
+  <p>为吉他、共读、博物馆、HiFi 和跑步看板接入私人目录与同步记录。沿用原服务的登录、授权和数据源配置。</p>
+  <section>预览验收通过后再发布。打开此页、复制命令和校验文件都不会切换线上版本。部署可能产生 Cloud Build 和 Cloud Run 用量费用。</section>
+
+  <article>
+    <h2><i>1</i>准备好云端权限</h2>
+    <p>确认服务使用的 Notion 集成可以读取五个模块的原始数据库，并可读写「生活看板同步记录｜Studio」。请用有权更新此服务的账号打开 Google Cloud Shell。</p>
+    <a href="https://shell.cloud.google.com/" target="_blank" rel="noopener noreferrer">打开 Cloud Shell ↗</a>
+  </article>
+  <article>
+    <h2><i>2</i>校验更新包</h2>
+    <p>在发布文件已上传后，将下面的命令粘贴到终端并回车。看到 <code>Verified package: b2ef0871c662-studio</code> 才能继续。这一步不会部署服务。</p>
+    <textarea aria-label="下载和校验命令" readonly spellcheck="false" id="verify" rows="4">studio_zip=$(mktemp) &amp;&amp; curl --proto '=https' -fsS --retry 2 https://marsind7.github.io/gary-dashboards/shared/deploy/studio/studio-sync.zip -o "$studio_zip" &amp;&amp; printf '%s  %s\n' '80b339771dd07d18935ee2917944ea483f75bceae4969c92e4ef31b35363fb14' "$studio_zip" | sha256sum -c - &amp;&amp; python3 "$studio_zip"</textarea>
+    <button type="button" data-id="verify" hidden>复制校验命令</button>
+    <output aria-live="polite"></output>
+  </article>
+  <article>
+    <h2><i>3</i>确认后再切换服务</h2>
+    <p>在同一终端运行下方命令。核对项目、服务名、当前版本和回退命令，确认要发布后才输入 <strong>DEPLOY</strong> 并回车。按 Ctrl+C 可在确认前退出。</p>
+    <textarea aria-label="准备发布命令" readonly spellcheck="false" id="release" rows="3">printf '%s  %s\n' '80b339771dd07d18935ee2917944ea483f75bceae4969c92e4ef31b35363fb14' "$studio_zip" | sha256sum -c - &amp;&amp; python3 "$studio_zip" --deploy</textarea>
+    <button type="button" data-id="release" class="final" hidden>复制发布命令</button>
+    <output aria-live="polite"></output>
+    <p>脚本先部署不接收生产流量的候选版本，检查服务健康和 15 个未登录请求。通过后才切换流量并再次核验。若新版本未通过且流量仍指向它，脚本会尝试回退到旧版本。</p>
+    <p>看到 <code>Verified production health and authentication</code> 或 <code>Already deployed and verified</code> 后，登录看板验证实际读写及回读结果。</p>
+    <a href="https://garykoo-sync.cloud.run/health" target="_blank" rel="noopener noreferrer">查看线上健康状态 ↗</a>
+  </article>
+  <details><summary>备用下载与 SHA-256 校验值</summary>
+    <a class="link" href="./studio-sync.zip" download>下载增量 ZIP</a>
+    <a class="link" href="./SHA256SUMS" download>下载校验值</a>
+    <code class="hash">80b339771dd07d18935ee2917944ea483f75bceae4969c92e4ef31b35363fb14</code>
+    <p>若增量 ZIP 尚未发布，可手动将它上传至 Cloud Shell 主目录，保留原文件名。用下面的命令替代第 2 步，成功后按第 3 步操作。脚本会从已发布源获取校验过的 12ef600-sync 基线。</p>
+    <textarea aria-label="手动上传校验命令" readonly spellcheck="false" rows="3">studio_zip="$HOME/studio-sync.zip" &amp;&amp; printf '%s  %s\n' '80b339771dd07d18935ee2917944ea483f75bceae4969c92e4ef31b35363fb14' "$studio_zip" | sha256sum -c - &amp;&amp; python3 "$studio_zip"</textarea>
+    <p>若基线、流量或版本发生变化，请停止并检查部署记录。不要跳过校验，也不要把密钥或验证码发到聊天里。</p>
+  </details>
+</main>
+<script>
+  for(const b of document.querySelectorAll('button[data-id]')){
+    b.hidden=false;
+    b.onclick=async()=>{
+      const box=document.getElementById(b.dataset.id),out=b.nextElementSibling;
+      try{await navigator.clipboard.writeText(box.value);out.textContent='命令已复制。请在 Cloud Shell 内核对后再执行。';}
+      catch{box.focus();box.select();box.setSelectionRange(0,box.value.length);out.textContent='请长按选中的命令并复制。';}
+    };
+  }
+</script>
+</body>
+</html>

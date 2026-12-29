@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#09111f">
+  <link rel="icon" href="data:,">
+  <title>创作博物馆</title>
+  <link rel="stylesheet" href="museum.css">
+</head>
+<body>
+  <div id="studio-nav"></div>
+  <main>
+    <header class="banner">
+      <div id="space" aria-hidden="true"></div><div class="stars" aria-hidden="true"></div>
+      <div class="wrap banner-text">
+        <div class="eyebrow"><i data-icon="planet"></i> LITTLE ART MUSEUM</div>
+        <h1>创作博物馆</h1>
+        <p id="summary" aria-live="polite">正在整理画廊…</p>
+        <div class="actions">
+          <button id="visit" class="cta" disabled><i data-icon="cube"></i>进入 3D 展厅</button>
+          <button id="annual" class="glass" disabled><i data-icon="book"></i>年度画册</button>
+        </div>
+      </div>
+    </header>
+    <section class="wrap collection" aria-label="馆藏">
+      <div class="toolbar">
+        <nav aria-label="切换浏览方式" id="mode">
+          <button data-mode="grid" aria-pressed="true"><i data-icon="grid"></i>画廊</button>
+          <button data-mode="time" aria-pressed="false"><i data-icon="time"></i>时间轴</button>
+          <button data-mode="star" aria-pressed="false"><i data-icon="heart"></i>收藏</button>
+        </nav>
+        <div class="tools">
+          <label class="search"><i data-icon="search"></i><input type="search" id="find" autocomplete="off" placeholder="搜索作品、主题或原话" aria-label="搜索作品、主题或原话"></label>
+          <button class="outline" id="compare" disabled><i data-icon="split"></i>对比作品</button>
+        </div>
+      </div>
+      <div class="toolbar filters">
+        <div id="authors" role="group" aria-label="按创作者筛选"></div>
+        <button id="sort" aria-label="切换时间排序"><i data-icon="order"></i><span>最新创作</span></button>
+      </div>
+      <div id="works" aria-live="polite"></div>
+      <p id="tail"></p>
+    </section>
+  </main>
+  <dialog id="sheet" aria-labelledby="dialog-title"></dialog>
+  <dialog id="tour" aria-label="沉浸式展厅"></dialog>
+  <div id="notice" role="status" aria-live="polite"></div>
+  <script src="../shared/studio.js"></script>
+  <script src="art.js"></script>
+  <script src="tour.js"></script>
+  <script src="museum.js"></script>
+</body>
+</html>

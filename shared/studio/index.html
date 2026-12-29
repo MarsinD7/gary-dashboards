@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta name="robots" content="noindex, nofollow, noarchive, noimageindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#14191d">
+<title>生活看板 · Studio</title>
+<link rel="stylesheet" href="./home.css">
+</head>
+<body>
+<div id="studio-nav"></div>
+<main>
+<header><div><div id="day"></div><h1>生活看板</h1></div>
+<a class="back" href="../../">全部看板</a></header>
+<section aria-label="选择看板">
+  <a href="./guitar/" class="guitar">
+    <img class="art" src="./guitar/cedar.svg" alt="">
+    <div><small>GUITAR</small><h2>吉他练习室</h2><p>翻谱、调音，记录今天的练习</p></div>
+  </a>
+  <a href="./reading/" class="reading">
+    <span class="art" id="book"></span>
+    <div><small>READ TOGETHER</small><h2>亲子共读室</h2><p>听故事，翻到上次读的那一页</p></div>
+  </a>
+  <a href="./museum/" class="museum">
+    <img id="exhibit" class="art" alt="">
+    <div><small>GALLERY</small><h2>创作博物馆</h2><p>看作品、逛展厅、制作年度画册</p></div>
+  </a>
+  <a href="./hifi/" class="hifi">
+    <img class="art" src="./hifi/monitor.svg" alt="">
+    <div><small>LISTENING</small><h2>HiFi 试听室</h2><p>A/B 切换试听，比较器材和听感</p></div>
+  </a>
+  <a href="./running/" class="running">
+    <img class="art" src="./running/runner.svg" alt="">
+    <div><small>RUNNING</small><h2>跑步与装备</h2><p>选一双鞋，记下里程与脚感</p></div>
+  </a>
+</section>
+<footer><span id="mode">未登录时显示示例，体验记录保存在本机。</span><button type="button" id="account">数据与账号</button></footer>
+</main>
+<script src="./shared/studio.js"></script>
+<script src="./reading/stories.js"></script>
+<script src="./museum/art.js"></script>
+<script src="./home.js"></script>
+</body>
+</html>
