@@ -234,3 +234,70 @@ test("a new edit cannot be removed by an earlier failed request", async () => {
   assert.equal(ctx.api.getQueue()[0].status, "pending");
   assert.equal(ctx.api.getQueue()[0].patch.progress, 2);
 });
+
+function englishDesk() {
+  const folder = "business-english/";
+  const context = vm.createContext({ window: {}, document: {querySelectorAll: () => []} });
+  for (const name of ["entries-seed", "financial", "filings", "glosses", "negotiation"]) {
+    vm.runInContext(read(folder + name + ".js"), context);
+  }
+  return vm.runInContext([
+    excerpt(folder + "app.js", "const COLLECTION_GROUPS =", "let publicCatalog"),
+    excerpt(folder + "app.js", "function entryKey(", "function readLocalMastery"),
+    excerpt(folder + "app.js", "function issuerMatches(", "function language("),
+    excerpt(folder + "app.js", "function highlight(", "const companyName"),
+    "({seed, lessons, talks, reports, combine, content, frequency, highlight, corpusSize})",
+  ].join("\n"), context);
+}
+
+test("English study cards preserve existing catalog IDs and keep additions local until matched", () => {
+  const {seed, lessons, talks, combine} = englishDesk();
+  const catalog = seed.map((e, i) => ({...e, pageId: String(i), mastery:"复习中"}));
+  const rows = combine(catalog);
+  assert.equal(rows.length, lessons.length + talks.length + 86);
+  assert.equal(rows.filter(e=>e.localOnly).length, lessons.length - 100 + talks.length);
+  for (const old of catalog) {
+    const now = rows.find(e=>e.pageId === old.pageId);
+    assert.equal(now.term, old.term);
+    assert.equal(now.mastery, "复习中");
+    assert.equal(now.collection, old.collection);
+    assert.ok(!now.localOnly);
+  }
+  assert.equal(talks.length, 48);
+  assert.equal(new Set(talks.map(e=>e.group)).size, 6);
+  assert.ok(talks.every(e=>e.cue && e.cueZh && e.example && e.translation && e.usage));
+  const attached = combine([...catalog, {...talks[0], pageId:"new"}]);
+  assert.equal(attached.length, rows.length);
+  assert.ok(!attached.find(e=>e.pageId==="new").localOnly);
+});
+
+test("Every MD&A lesson links to a verified issuer excerpt and works as a cloze card", () => {
+  const {lessons, reports, content, frequency, highlight, corpusSize} = englishDesk();
+  assert.equal(Object.keys(reports).length,18);
+  assert.equal(lessons.length,157);
+  assert.equal(corpusSize,1220);
+  for (const r of Object.values(reports)) {
+    assert.match(r.url, /^https:\/\/www\.sec\.gov\/Archives\/edgar\/data\/\d+\/\d+\/.+\.htm$/);
+    assert.match(r.anchor, /^#.+/);
+  }
+  for (const e of lessons) {
+    assert.ok(e.meaning && e.group && e.translation && e.example, e.term);
+    assert.ok(e.examples[0]?.zh, e.term + " needs a translated lead example");
+    for (const q of e.examples) {
+      assert.ok(e.hits[q.ticker][0] > 0);
+      assert.ok(reports[q.ticker].quotes.includes(q.en));
+      assert.match(highlight(q.en, e, true), /class="blank"/, e.term + " · " + q.ticker);
+      assert.equal(content(e,q.ticker)[0].ticker, q.ticker);
+    }
+  }
+  const driven = lessons.find(e=>e.term==="driven by");
+  assert.equal(driven.count,169);
+  assert.equal(frequency(driven),"高频");
+  assert.equal(content(driven, "retail")[0].ticker,"WMT");
+  assert.equal(content(driven, "watch")[0].ticker,"NVDA");
+  assert.ok(driven.examples.every(q=>q.zh));
+  assert.ok(lessons.flatMap(e=>e.examples).filter(q=>q.ticker==="WMT").every(q=>q.zh));
+  const comps = lessons.find(e=>e.term==="comparable sales (comps)");
+  assert.equal(comps.count,75);
+  assert.equal(frequency(comps),"中频");
+});
