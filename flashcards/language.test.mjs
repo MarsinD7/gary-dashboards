@@ -434,22 +434,22 @@ test('rematches respect the learned filter, avoid the missed context and retain 
   assert.equal(run("!!drawQuestion('zh','build').rematch"),false);
 });
 
-test('one bilingual day lights one gate even with a full stamp row, preview and companions stay local', () => {
+test('one three-subject day lights one gate, preview and companions stay local', () => {
   const {run}=lesson();
   run(`let day='2026-11-01';getTodayKey=()=>day;
     function win(lang){store.prefs.lang=lang;stampWin()}
     win('zh');day='2026-11-03';win('en')`);
   assert.equal(run("store.voyage.cleared"),0);
-  run(`win('zh');win('zh');win('en');store.voyage=voyageState(JSON.parse(JSON.stringify(store.voyage)))`);
+  run(`win('zh');win('zh');win('en');win('math');store.voyage=voyageState(JSON.parse(JSON.stringify(store.voyage)))`);
   assert.equal(run("store.voyage.cleared"),1);
   assert.equal(run("todaysQuest().stage"),1);
   assert.ok(!run('canVisit(25)'));
-  run("day='2026-11-05';win('zh');day='2026-11-06';win('zh');win('en')");
+  run("day='2026-11-05';win('zh');day='2026-11-06';win('math');win('zh');win('en')");
   assert.equal(run("store.voyage.cleared"),2);
   assert.equal(run('store.stamps.pending'),0);
   run(`for(let n=7;n<=31;n++){
     day=getTodayKeyReal(n);
-    win('en');win('zh');win('en');
+    win('en');win('zh');win('math');win('en');
   }
   function getTodayKeyReal(n){return new Date(2026,10,n,12).toISOString().slice(0,10)}`);
   assert.equal(run("store.voyage.cleared"),25);
@@ -526,7 +526,7 @@ test('math remembers the current problem and covers all eleven topics over two f
   const {run}=lesson();
   run(`Object.assign(store.prefs,{lang:'math',mathDifficulty:'hard',mathGame:'guard'});
     session.started=true;
-    const untouched=JSON.stringify([store.stamps,store.voyage,store.weakItems,store.masteryStats,store.recentDraws]);
+    const untouched=JSON.stringify([store.stamps.days,store.stamps.pending,store.voyage,store.weakItems,store.masteryStats,store.recentDraws]);
     const topics=[];
     for(let i=0;i<2;i++){
       session.budgets={};
@@ -546,34 +546,46 @@ test('math remembers the current problem and covers all eleven topics over two f
   assert.equal(run('Object.values(store.math.skills).reduce((n,s)=>n+s.clean,0)'),10);
   assert.equal(run('store.math.badges.length'),1);
   assert.ok(run('store.math.worn===store.math.badges[0]'));
-  assert.ok(run('untouched===JSON.stringify([store.stamps,store.voyage,store.weakItems,store.masteryStats,store.recentDraws])'));
+  assert.equal(run("dailyProgress().subjects.math"),'hard');
+  assert.equal(run("dailyProgress().left.join()"),'zh,en');
+  assert.ok(run('untouched===JSON.stringify([store.stamps.days,store.stamps.pending,store.voyage,store.weakItems,store.masteryStats,store.recentDraws])'));
   assert.equal(run("drawQuestion('math','space').topic"),'space');
 });
 
-test('one initial bilingual day, never in the test profile, reset or paid-out cycle', () => {
+test('initial stamp remains a single day after migration, never in test, reset or paid-out profiles', () => {
   const {run}=lesson();
   run(`const mem={};window.localStorage={getItem:key=>mem[key],setItem:(k,v)=>mem[k]=v};
     function loadKid(raw){mem[STORAGE_KEY]=raw&&JSON.stringify(raw);return loadStore('kid')}
     const fresh=loadKid();`);
-  assert.equal(run("fresh.stamps.zh[0]"),'2026-12-28');
-  assert.equal(run("fresh.stamps.en[0]"),'2026-12-28');
+  assert.equal(run("fresh.stamps.days.join()"),'2026-12-28');
   assert.equal(run("fresh.stamps.pending+fresh.coins"),0);
-  assert.equal(run("loadStore('test').stamps.zh.length"),0);
-  assert.equal(run("loadKid(fresh).stamps.en.length"),1);
-  assert.equal(run("loadKid(DEFAULT_STORE).stamps.en.length"),0);
-  assert.equal(run("loadKid({coins:3,stamps:{}}).stamps.en.length"),0);
-  assert.equal(run("loadKid({stamps:{pending:1}}).stamps.zh.length"),0);
-  assert.equal(run("loadKid({stamps:{zh:['2026-12-28']}}).stamps.en.length"),1);
-  assert.equal(run("loadKid({stamps:{zh:['2026-12-28'],en:['2026-12-28']}}).stamps.zh.length"),1);
+  assert.equal(run("loadStore('test').stamps.days.length"),0);
+  assert.equal(run("loadKid(fresh).stamps.days.length"),1);
+  assert.equal(run("loadKid(DEFAULT_STORE).stamps.days.length"),0);
+  assert.equal(run("loadKid({coins:3,stamps:{}}).stamps.days.length"),0);
+  assert.equal(run("loadKid({stamps:{pending:1}}).stamps.days.length"),0);
+  run(`let day='2026-12-29';getTodayKey=()=>day;`);
+  assert.equal(run("loadKid({stamps:{zh:['2026-12-28']}}).stamps.days.length"),1);
+  assert.equal(run("loadKid({dayOneApplied:true,stamps:{zh:['2026-12-28'],en:['2026-12-28']}}).stamps.days.length"),1);
   run(`Object.assign(store,fresh);
-    let day='2026-12-29';getTodayKey=()=>day;
-    function complete(){store.prefs.lang='zh';stampWin();store.prefs.lang='en';stampWin()}
+    function complete(){for(const id of SUBJECTS){store.prefs.lang=id;stampWin()}}
     complete();complete()`);
-  assert.equal(run("counts().join()"),'2,2');
+  assert.equal(run("dailyProgress().count"),2);
   assert.equal(run("store.stamps.pending"),0);
   run("day='2026-12-30';complete();complete()");
   assert.equal(run("store.stamps.pending"),1);
-  assert.equal(run("loadKid(store).stamps.en.length"),0);
+  assert.equal(run("loadKid(store).stamps.days.length"),0);
+});
+
+test('the daily rule is visible in all three settings panels and offline assets',()=>{
+  const {run,nodes}=lesson();
+  for(const lang of ['zh','en','math']){
+    run("store.prefs.lang='"+lang+"';renderParentSettings()");
+    assert.match(nodes.settingsBody.innerHTML,/中文、英语、数学各通关一局/);
+    assert.doesNotMatch(nodes.settingsBody.innerHTML,/数学选玩|中英各通关/);
+  }
+  for(const [,path] of html.matchAll(/<link rel="stylesheet" href="(\.\/assets\/[^"]+)"/g))assert.ok(read('./sw.js').includes(path));
+  assert.match(run('guideLines.guide9'),/三科/);
 });
 
 test('the learned move alone controls both casts and the finishing label for every hero', () => {

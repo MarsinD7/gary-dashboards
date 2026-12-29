@@ -53,24 +53,20 @@ const worldFor=n=>Math.floor((n-1)/5);
 function voyageState(raw){
   const v=raw||{};
   return {cleared:Number.isInteger(v.cleared)?Math.max(0,Math.min(FINAL_GATE,v.cleared)):0,
-    date:typeof v.date==='string'?v.date:'',zh:v.zh===true,en:v.en===true,
+    clearedOn:validDay(v.clearedOn)?v.clearedOn:v.zh&&v.en&&validDay(v.date)?v.date:'',
     buddy:v.buddy||null,build:v.build||null,storm:v.storm===true,
     pets:[0,1].filter(i=>v.pets?.includes?.(i)),pet:v.pet===1?1:0};
 }
 function todaysQuest(){
-  const v=store.voyage,same=v.date===getTodayKey(),zh=same&&v.zh,en=same&&v.en;
-  return {zh,en,stage:Math.max(1,Math.min(FINAL_GATE,v.cleared+(zh&&en?0:1)))};
+  const v=store.voyage,day=getTodayKey(),lit=v.clearedOn===day;
+  const {subjects,left}=dailyProgress(day);
+  return {subjects,left,stage:Math.max(1,Math.min(FINAL_GATE,v.cleared+(lit?0:1)))};
 }
-function voyageWon(){
-  const v=store.voyage,today=getTodayKey(),lang=store.prefs.lang;
-  if(v.date!==today)Object.assign(v,{date:today,zh:false,en:false});
-  session.advanced=false;
-  if(!v[lang]){
-    v[lang]=true;
-    if(v.zh&&v.en&&v.cleared<FINAL_GATE){v.cleared++;session.advanced=true}
-  }
+function voyageWon(day){
+  const v=store.voyage;
+  session.advanced=session.newStamp&&v.clearedOn!==day&&v.cleared<FINAL_GATE;
+  if(session.advanced){v.cleared++;v.clearedOn=day}
   saveCompanions();
-  saveStore();
 }
 function saveCompanions(){
   const v=store.voyage;
@@ -81,10 +77,10 @@ function saveCompanions(){
   if(isBattleGame()&&session.battle.storm)v.storm=true;
 }
 function questNote(){
-  const {zh,en,stage}=todaysQuest();
+  const {left,stage}=todaysQuest();
   if(store.voyage.cleared===FINAL_GATE)return '五个世界全亮啦！挑一关再玩吧。';
-  if(zh&&en)return '第 '+stage+' 关已点亮，明天到第 '+(stage+1)+' 关';
-  return '第 '+stage+' 关 · '+(zh?'再赢一局英语':en?'再赢一局中文':'今天中文、英语各赢一局');
+  if(!left.length)return '第 '+stage+' 关已点亮，明天到第 '+(stage+1)+' 关';
+  return '第 '+stage+' 关 · 今日通关 '+(SUBJECTS.length-left.length)+' / '+SUBJECTS.length+' 科';
 }
 function guardian(index){
   const {guard}=WORLDS[index];
@@ -152,7 +148,6 @@ function showQuestWin(){
   }
   const preview=isTestProfile()&&isBattleGame()&&b.stage>todaysQuest().stage;
   el('questMsg').textContent=preview?'家长试玩 · 第 '+b.stage+' 关':questNote();
-  if(session.advanced&&store.voyage.cleared===FINAL_GATE)cue('journeyEnd');
 }
 function paintVoyage(){
   const {stage}=todaysQuest();
@@ -201,11 +196,11 @@ function drawMap(){
     <span class="world-land w${j}"></span>${r.short}</button>`).join('');
   const label=preview?'家长试玩':n<=v.cleared?'再玩一次':'第 '+n+' 关';
   const buttons=locked?`<button class="to-today" data-gate="${today.stage}">回到第 ${today.stage} 关 ›</button>`:
-    ['zh','en','math'].map(lang=>`<button data-duel="${lang}">${lang==='zh'?'中文':lang==='math'?'数学':'英语'}${today[lang]&&!preview?' ✓':''}<small>${lang==='math'?'加练':label} ›</small></button>`).join('');
+    SUBJECTS.map(lang=>`<button data-duel="${lang}">${SUBJECT_NAMES[lang]}${today.subjects[lang]&&!preview?' ✓':''}<small>${label} ›</small></button>`).join('');
   drawVoyage(w.name,scene,`<div class="quest-tabs zones">${tabs}</div>
     <div class="quest-count"><b>点亮 ${v.cleared} / 25</b><span>${preview?'家长测试 · 独立存档':locked?'先点亮前面的关卡':questNote()}</span></div>
     <div class="quest-actions">${buttons}</div>
-    <small>中英各赢一局点亮一关。数学选玩，进度在本机。</small>`,false);
+    <small>同一天中文、英语、数学各通关一局，点亮一关。</small>`,false);
 }
 const plainName=x=>x.zhName.replace(/^[^一-龥]+/,'');
 const SHELVES={

@@ -11,11 +11,11 @@ body[data-lang=math] .group-chip.active{color:#9f3b00;background:#fff0ca;border-
 .math-modes .seg-opt{min-height:39px;padding:4px 2px;box-shadow:0 2px #bfcce1;border:1px solid #d2deee;font-size:13px}
 .math-records{grid-template-columns:repeat(2,minmax(0,1fr));font-size:13px;font-weight:800;color:#145b6a}
 .math-records span{padding:5px 7px;background:#e5f8ee;border-radius:9px}
-#winMove,.math-finish #stampMsg{display:flex;align-items:center;justify-content:center;gap:8px;border-radius:14px;padding:5px 12px;font-weight:900;font-size:15px}
+#winMove,.math-finish #celebrateSub{display:flex;align-items:center;justify-content:center;gap:8px;border-radius:14px;padding:5px 12px;font-weight:900;font-size:15px}
 #winMove{color:white;background:var(--dark);background:linear-gradient(125deg,var(--dark),color-mix(in srgb,var(--bright),var(--dark) 70%));text-shadow:0 1px 3px #442122bb}
 #winMove svg{width:26px;height:26px}
-.math-finish #stampMsg{background:#fff0be;color:#8a410b;padding:3px 9px}
-.math-finish #winStamps,.math-finish #questMsg{display:none}
+.math-finish #celebrateSub .math-medal{font-size:11px}
+.math-finish #celebrateSub{color:#8a410b!important;background:#fff0be;padding:3px 9px}
 .math-medal{display:inline-grid;place-items:center;width:2.6em;aspect-ratio:1;position:relative;isolation:isolate;filter:drop-shadow(0 2px 1px #703d2066);line-height:1}
 .math-medal:before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,#fff9bc,#faaa16 40%,#ffe571 55%,#dc7304);clip-path:polygon(50% 0%,64% 10%,82% 9%,88% 25%,100% 37%,95% 53%,100% 70%,82% 80%,77% 96%,58% 93%,50% 100%,33% 92%,16% 93%,11% 78%,0 67%,6% 48%,0 32%,13% 24%,20% 8%,36% 11%);z-index:-1}
 .math-medal i{display:grid;place-items:center;width:73%;aspect-ratio:1;border:2px solid #fff4aa;border-radius:50%;font:900 1.1em/1 sans-serif;color:white;text-shadow:0 2px #38210699;background:linear-gradient(hsl(var(--hue) 94% 67%),hsl(var(--hue) 87% 38%));box-shadow:inset 0 3px #fff6,0 1px 3px #915005}
@@ -102,7 +102,7 @@ body[data-lang=math] .group-chip.active{color:#9f3b00;background:#fff0ca;border-
 }
 @media(max-height:600px){
  .celebrate-card{padding:11px 13px;gap:5px}
- #winMove,.math-finish #stampMsg{padding:1px 6px;font-size:12px}
+ #winMove,.math-finish #celebrateSub{padding:1px 6px;font-size:12px}
  .celebrate-build-box{width:75px;height:75px}
  #winMove svg{width:21px;height:21px}
 }
