@@ -1,0 +1,105 @@
+name: Prepare island Mandarin recordings
+on:
+  workflow_dispatch:
+    inputs:
+      region:
+        description: MiniMax account region
+        type: choice
+        options: [cn, global]
+        required: true
+  push:
+    branches: [main]
+    paths:
+      - 'flashcards/tools/mandarin-order.json'
+
+concurrency:
+  group: island-mandarin
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  voice:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 85
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check requested region and previous run
+        id: order
+        env:
+          REGION: ${{ inputs.region }}
+        run: |
+          set -eu
+          region="$REGION"
+          if [ -z "$region" ]; then
+            region=$(jq -er .region flashcards/tools/mandarin-order.json)
+          fi
+          case "$region" in cn|global) ;; *) exit 1 ;; esac
+          echo "region=$region" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --heads origin "refs/heads/mandarin-$GITHUB_RUN_ID" >/dev/null; then
+            echo "This run has already saved its output branch."
+            exit 1
+          else
+            test "$?" = 2
+          fi
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Set up audio tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          python3 -m pip install --disable-pip-version-check --only-binary=:all: numpy==2.3.5 scipy==1.17.0
+          python3 -B flashcards/tools/test_mandarin.py
+      - uses: actions/cache/restore@v4
+        id: takes
+        with:
+          path: .mandarin
+          key: island-takes-v1-${{ steps.order.outputs.region }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            island-takes-v1-${{ steps.order.outputs.region }}-
+      - name: Prepare the Mandarin packs
+        id: render
+        env:
+          MINIMAX_API_KEY: ${{ secrets.MINIMAX_API_KEY }}
+          REGION: ${{ steps.order.outputs.region }}
+          OPENBLAS_NUM_THREADS: 1
+        run: |
+          set -eu
+          python3 -B -u flashcards/tools/mandarin.py --cache .mandarin --out voice-output --region "$REGION" --generate
+      - name: Retain successful takes even after an interrupted order
+        if: always() && steps.render.outcome != 'skipped' && hashFiles('.mandarin/*.wav') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: .mandarin
+          key: ${{ steps.takes.outputs.cache-primary-key }}
+      - name: Check packs and both reading speeds
+        run: |
+          set -eu
+          cp voice-output/{sw.js,index.html} flashcards/
+          cp voice-output/{narration.js,voice-*.mp3} flashcards/assets/island/
+          node --test flashcards/*.test.mjs
+          git add -- flashcards/sw.js flashcards/index.html flashcards/assets/island/narration.js flashcards/assets/island/voice-*.mp3
+          git diff --cached --check
+      - name: Stage the checked packs for review
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          if git diff --cached --quiet; then
+            echo 'The published index is already current.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m '更新积木岛普通话录音和两档语速'
+          gh auth setup-git
+          git push origin "HEAD:refs/heads/mandarin-$GITHUB_RUN_ID"
+          echo "Review branch: mandarin-$GITHUB_RUN_ID" >> "$GITHUB_STEP_SUMMARY"
