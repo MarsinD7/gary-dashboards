@@ -14,6 +14,7 @@ import {
   detectFieldConflicts,
   extractLiveRecordByPageId,
   getUpdated,
+  isPythonTopic,
   normalizeKey,
   normalizeUuid,
   transformDashboard,
@@ -334,6 +335,14 @@ function resolveExistingMeta(dashboard, transformed, item) {
   const id = String(item?.id || "").trim();
   const pageIdHint = String(item?.pageId || "").trim();
 
+  if (dashboard === "python-handbook") {
+    if (!isPythonTopic(id)) throw Object.assign(new Error("Invalid Python topic"), {status:400});
+    const record = pageIndex.get(id);
+    if (pageIdHint && normalizeUuid(record?.pageId) !== normalizeUuid(pageIdHint)) {
+      throw Object.assign(new Error("Python 主题编号与页面不匹配"), {status:409});
+    }
+    return record;
+  }
   if (dashboard === "music") return resolveTrack(transformed, item);
   if (id && pageIndex.has(id)) return pageIndex.get(id);
   if (pageIdHint) {
@@ -362,7 +371,7 @@ async function applySingleSync(dashboard, body) {
   const dbKey = DASHBOARD_TO_DB[dashboard];
   const dbConfig = NOTION_DATABASES[dbKey];
   const hasBefore = Boolean(body?.before && typeof body.before === "object" && !Array.isArray(body.before) && Object.keys(body.before).length > 0);
-  const pages = await getDbPages(dbKey, { forceFresh: hasBefore && !body?.force });
+  const pages = await getDbPages(dbKey, { forceFresh: dashboard === "python-handbook" || (hasBefore && !body?.force) });
   const transformed = transformDashboard(dashboard, pages, catalogIndex, new Date().toISOString());
 
   const existing = resolveExistingMeta(dashboard, transformed, body);
@@ -405,6 +414,24 @@ async function applySingleSync(dashboard, body) {
       pageId: updatedPage.id || existing.pageId,
       updated: getUpdated(updatedPage) || new Date().toISOString(),
     };
+  }
+
+  if (dashboard === "python-handbook" && body?.createIfMissing) {
+    const properties = buildNotionCreateProperties(dashboard, {
+      id:body.id, title:body.item?.title, ...Object.fromEntries(
+        Object.entries(body.patch || {}).filter(([k]) => k === "stage" || k === "favorite")
+      ),
+    });
+    // An ambiguous create must be reconciled against a fresh query, not retried blindly.
+    try {
+      const page = await notionRequest("POST", "/pages", NOTION_VERSION_NEW, {
+        parent:{type:"data_source_id", data_source_id:dbConfig.dataSourceId}, properties,
+      }, 1);
+      if (!page?.id) throw Error("Notion did not confirm topic creation");
+      return {ok:true, created:true, pageId:page.id, updated:getUpdated(page)};
+    } finally {
+      invalidateDbCache(dbKey);
+    }
   }
 
   // Not found in Notion yet: allow create for books, cosmic, steam, series, business-english, music when metadata is provided

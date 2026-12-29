@@ -4,81 +4,382 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="面向财务 Reporting 的 Python 中文代码手册：pandas、NumPy、Excel、数据库、可视化、PDF、数据质量与自动化，附代码解释和静态效果演示。">
-<title>财务 Reporting Python 代码手册</title>
+<title>财务 Python 工作台 · 代码速查与实战</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2317324d'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='monospace' font-size='28' fill='%23f5faf8'%3EPy%3C/text%3E%3C/svg%3E">
 <style>
-:root{
-  --ink-950:oklch(0.22 0.035 235);--ink-800:oklch(0.32 0.035 235);--ink-650:oklch(0.43 0.025 235);--ink-500:oklch(0.53 0.02 235);
-  --paper:oklch(0.985 0.006 180);--surface:oklch(1 0 0);--wash:oklch(0.955 0.012 180);--line:oklch(0.89 0.012 180);
-  --teal-700:oklch(0.48 0.085 180);--teal-600:oklch(0.56 0.095 180);--teal-100:oklch(0.93 0.035 180);
-  --red-700:oklch(0.49 0.16 25);--red-100:oklch(0.94 0.035 25);--amber-800:oklch(0.46 0.09 75);--amber-100:oklch(0.95 0.045 85);
-  --code:oklch(0.24 0.035 235);--code-text:oklch(0.91 0.018 180);--focus:oklch(0.62 0.14 185);
-  --text:var(--ink-950);--muted:var(--ink-650);--accent:var(--teal-700);--border:var(--line);
-  --radius:12px;--sidebar:272px;--shadow:0 12px 32px oklch(0.22 0.035 235 / .09);
+:root {
+  --ink-950:#132d36; --ink-800:#2d464e; --ink-650:#48636b; --ink-500:#60757b;
+  --paper:#f4f7f7; --surface:white; --wash:#f1f6f5; --line:#d9e3e3; --muted:#586e74;
+  --teal-700:#086b59; --teal-600:#09866f; --teal-100:#ddf3eb; --gold:#915811;
+  --red-100:#fff0ea; --red-700:#a53624; --code:#122731; --code-text:#e3f0f4;
 }
-*{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth;scroll-padding-top:84px}
-body{min-height:100dvh;font:16px/1.7 "Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif;color:var(--text);background:var(--paper);-webkit-font-smoothing:antialiased;overflow-x:hidden}
-button,input,select{font:inherit}button,a,summary,select{touch-action:manipulation}button{cursor:pointer}a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
-:focus-visible{outline:3px solid var(--focus);outline-offset:3px}::selection{background:var(--teal-100);color:var(--ink-950)}
-svg{display:block;max-width:100%}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-.skip-link{position:fixed;left:16px;top:8px;z-index:60;padding:10px 16px;background:var(--surface);border:1px solid var(--accent);border-radius:8px;transform:translateY(-160%)}
-.skip-link:focus{transform:translateY(0)}
-.topbar{position:sticky;top:0;z-index:30;background:oklch(0.985 0.006 180 / .94);border-bottom:1px solid var(--line);backdrop-filter:blur(12px)}
-.topbar-inner{max-width:1500px;margin:auto;min-height:64px;padding:8px 28px;display:flex;align-items:center;gap:16px}
-.brand{display:flex;align-items:center;gap:10px;color:var(--ink-950);font-weight:750;white-space:nowrap}.brand:hover{text-decoration:none}
-.brand-mark{width:30px;height:30px;display:grid;place-items:center;background:var(--ink-950);color:var(--paper);border-radius:7px;font-family:Consolas,monospace;font-size:14px}
-.topbar-actions{margin-left:auto;display:flex;align-items:center;gap:8px}
-.btn{min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:9px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink-800);font-weight:650;font-size:14px;transition:background .18s ease-out,border-color .18s ease-out,transform .18s ease-out}
-.btn:hover{background:var(--wash);border-color:var(--ink-500);text-decoration:none}.btn:active{transform:translateY(1px)}
-.btn-primary{background:var(--ink-950);color:var(--paper);border-color:var(--ink-950)}.btn-primary:hover{background:var(--ink-800)}
-.icon{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.menu-toggle{display:none}.layout{max-width:1500px;margin:0 auto;display:grid;grid-template-columns:var(--sidebar) minmax(0,1fr);gap:44px;padding:0 28px}
-.sidebar{position:sticky;top:64px;height:calc(100dvh - 64px);padding:28px 0 40px;overflow:auto;scrollbar-width:thin}
-.sidebar-label{display:block;margin:0 0 10px;color:var(--ink-500);font-size:12px;font-weight:750;letter-spacing:.12em}
-.search-wrap{position:relative;margin-bottom:12px}.search-wrap .icon{position:absolute;left:12px;top:14px;color:var(--ink-500)}
-.search{width:100%;min-height:46px;padding:10px 38px 10px 40px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text)}
-.search::placeholder{color:var(--ink-500)}.search-clear{position:absolute;right:4px;top:3px;width:40px;height:40px;border:0;background:transparent;color:var(--ink-650);font-size:22px;display:none}.search-clear.visible{display:block}
-.select{width:100%;min-height:44px;margin-bottom:20px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text)}
-.nav-list{list-style:none;display:grid;gap:3px}.nav-link{display:flex;align-items:center;gap:9px;min-height:40px;padding:7px 10px;border-radius:7px;color:var(--ink-650);font-size:14px}.nav-link:hover{background:var(--wash);color:var(--ink-950);text-decoration:none}.nav-link.active{background:var(--teal-100);color:var(--teal-700);font-weight:700}.nav-count{margin-left:auto;font-size:12px;font-variant-numeric:tabular-nums}.nav-link[hidden]{display:none}
-.sidebar-foot{margin-top:24px;padding-top:18px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
-.main{min-width:0;padding-bottom:80px}.hero{position:relative;margin:32px 0 28px;padding:46px 48px;background:var(--ink-950);color:var(--paper);border-radius:16px;overflow:hidden}
-.hero:after{content:"";position:absolute;width:280px;height:280px;right:-96px;top:-120px;border:44px solid oklch(0.78 0.09 180 / .13);border-radius:50%;pointer-events:none}
-.hero-kicker{display:flex;align-items:center;gap:10px;margin-bottom:20px;color:oklch(0.86 0.035 180);font-size:13px;font-weight:700;letter-spacing:.08em}.hero-kicker:before{content:"";width:28px;height:1px;background:currentColor}
-h1,h2,h3{line-height:1.28;text-wrap:balance}h1,h2{font-family:"Noto Serif CJK SC","Source Han Serif SC","Songti SC",SimSun,serif}
-h1{position:relative;z-index:1;max-width:760px;font-size:clamp(32px,4.2vw,54px);font-weight:750;letter-spacing:-.025em}.hero-sub{position:relative;z-index:1;max-width:740px;margin-top:20px;color:oklch(0.88 0.018 180);font-size:17px;line-height:1.75}
-.hero-stats{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:28px;margin-top:32px;padding-top:24px;border-top:1px solid oklch(0.85 0.02 180 / .22)}.stat{min-width:108px}.stat strong{display:block;font-family:Georgia,serif;font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}.stat span{font-size:13px;color:oklch(0.82 0.02 180)}
-.notice{display:grid;grid-template-columns:auto 1fr;gap:12px;margin:0 0 32px;padding:18px 20px;border:1px solid oklch(0.83 0.06 85);border-radius:10px;background:var(--amber-100);color:var(--amber-800)}.notice .icon{margin-top:4px}.notice strong{color:var(--ink-950)}
-.quick-guide{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:42px}.guide-item{padding:18px 0;border-top:2px solid var(--ink-950)}.guide-item strong{display:block;margin-bottom:5px;font-size:15px}.guide-item span{display:block;color:var(--muted);font-size:13px;line-height:1.6}
-.results-bar{display:flex;align-items:center;gap:12px;margin:0 0 12px;color:var(--muted);font-size:14px}.results-bar strong{color:var(--text)}.results-bar .btn{margin-left:auto;min-height:38px;padding:5px 10px}
-.library-section{padding:34px 0 12px;border-top:1px solid var(--line)}.section-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:start;margin-bottom:12px}.section-title{display:flex;align-items:baseline;gap:12px}.section-index{color:var(--teal-700);font-family:Georgia,serif;font-size:16px}.section-head h2{font-size:clamp(25px,3vw,34px);letter-spacing:-.015em}.section-desc{max-width:75ch;margin:10px 0 0;color:var(--muted)}
-.install{grid-row:span 2;display:flex;align-items:center;gap:8px;max-width:310px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}.install code{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:12px/1.5 Consolas,"SFMono-Regular",monospace;color:var(--ink-650)}.copy-install{flex:none;width:34px;height:34px;display:grid;place-items:center;border:0;border-radius:6px;background:var(--wash);color:var(--ink-650)}.copy-install:hover{background:var(--teal-100);color:var(--teal-700)}
-.topic{padding:26px 0 30px;border-top:1px dashed var(--line)}.topic:first-of-type{margin-top:16px}.topic-head{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin-bottom:10px}.topic h3{font-size:20px;letter-spacing:-.01em}.badges{display:inline-flex;flex-wrap:wrap;gap:6px}.badge{display:inline-flex;align-items:center;min-height:24px;padding:2px 8px;border-radius:999px;background:var(--wash);color:var(--ink-650);font-size:12px;font-weight:650}.badge.level-核心{background:var(--teal-100);color:var(--teal-700)}.badge.level-进阶{background:var(--amber-100);color:var(--amber-800)}.badge.level-可选{background:var(--red-100);color:var(--red-700)}
-.scenario{max-width:75ch;color:var(--ink-650);font-size:15px}.explain{margin:12px 0 16px;padding-left:20px;max-width:75ch;color:var(--ink-800);font-size:15px}.explain li+li{margin-top:4px}
-.code-block{margin:14px 0;border:1px solid var(--code);border-radius:10px;background:var(--code);overflow:hidden}.code-summary{min-height:46px;display:flex;align-items:center;gap:10px;padding:10px 14px;color:var(--code-text);cursor:pointer;list-style:none;font-size:14px;font-weight:650}.code-summary::-webkit-details-marker{display:none}.code-summary:before{content:"";width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .18s ease-out}.code-block[open] .code-summary:before{transform:rotate(45deg)}.code-summary:hover{background:oklch(0.3 0.035 235)}.copy-code{margin-left:auto;min-height:32px;padding:4px 10px;border:1px solid oklch(0.55 0.025 235);border-radius:6px;background:transparent;color:var(--code-text);font-size:12px}.copy-code:hover{background:oklch(0.36 0.035 235)}
-.code-scroll{max-height:560px;overflow:auto;border-top:1px solid oklch(0.4 0.025 235);scrollbar-width:thin}.code-scroll pre{min-width:max-content;padding:18px 20px 22px;color:var(--code-text);font:13.5px/1.65 Consolas,"SFMono-Regular","Cascadia Code",monospace;tab-size:4}.code-scroll code{font:inherit}
-.demo{margin-top:14px;border:1px solid var(--line);border-radius:10px;background:var(--surface);overflow:hidden}.demo-head{display:flex;align-items:center;gap:8px;padding:9px 14px;border-bottom:1px solid var(--line);background:var(--wash);color:var(--ink-650);font-size:12px;font-weight:750;letter-spacing:.05em}.demo-head:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--teal-600)}.demo-body{padding:16px;overflow:hidden}.output-pre{max-width:100%;overflow:auto;white-space:pre-wrap;word-break:break-word;color:var(--ink-800);font:13px/1.65 Consolas,"SFMono-Regular",monospace}.table-scroll{max-width:100%;overflow:auto}.demo table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}.demo th,.demo td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.demo th:first-child,.demo td:first-child{text-align:left}.demo th{background:var(--wash);color:var(--ink-650);font-weight:700}.demo tr:last-child td{border-bottom:0}.num-pos{color:var(--teal-700)}.num-neg{color:var(--red-700)}
-.note{display:flex;gap:8px;margin-top:12px;color:var(--muted);font-size:13px}.note:before{content:"注意";flex:none;color:var(--amber-800);font-weight:750}.note.security:before{content:"安全";color:var(--red-700)}
+*{box-sizing:border-box}
+body,h1,h2,h3,h4,p,pre,ul,ol{margin:0}
+body{background:var(--paper);color:var(--ink-950);font:15px/1.65 system-ui,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+[hidden]{display:none!important}
+button,a,select,input{font:inherit;color:inherit}
+button,select,a,summary{cursor:pointer;touch-action:manipulation}
+a{text-decoration:none}
+button{background:none;padding:0;border:0}
+button:disabled{cursor:default;opacity:.65}
+button:not(:disabled):hover,a:hover{color:var(--teal-700)}
+:focus-visible{outline:3px solid #148c93;outline-offset:3px}
+:focus:not(:focus-visible),[tabindex="-1"]:focus{outline:none}
+button,select,.btn{font-weight:550;font-size:14px}
+.btn,.icon-btn,.side-links button,.nav-link,.home,.modes a,#shortcuts button,.aside-top a,#hot,.tools,.row,.data-buttons,.filter-line,#filters,.result-tools,#practice-tools,.topic-actions,.title-toggle,.code-bar,.copy-code,.topic-top,.case-links{display:flex;align-items:center;gap:8px}
+.btn,.icon-btn,select{border:1px solid var(--line);background:var(--surface);border-radius:9px;justify-content:center;min-height:38px;padding:6px 12px}
+.btn:hover,.icon-btn:hover,select:hover{background:var(--wash);border-color:#9abbb6}
+.btn.primary,.primary:hover{background:var(--teal-700);color:white;border-color:transparent}
+.btn.primary:hover{background:#0c5648;color:white}
+.icon{height:18px;width:18px;stroke-width:1.75;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.icon-btn{padding:0;width:38px;flex:none}
+.row{justify-content:space-between}
+.wrap{max-width:1456px;padding-inline:clamp(20px,4vw,64px);margin:auto}
+.skip{position:fixed;top:-80px;left:12px;z-index:10;padding:8px;background:white}
+.skip:focus{top:4px}
+.topbar{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:24px;height:68px}
+.home{font-size:18px;width:244px;letter-spacing:-.5px;gap:12px;white-space:nowrap}
+.logo{display:grid;grid-template-columns:auto auto;place-content:center;width:38px;height:38px;border-radius:11px;font:750 18px/1 monospace;background:#133943;color:#fff;letter-spacing:-1px}
+.logo span{color:#73e5bb}
+.modes{display:flex;align-self:stretch;gap:clamp(16px,2vw,32px)}
+.modes a{position:relative;font-weight:600;color:var(--ink-650);white-space:nowrap}
+.modes a[aria-current]{color:var(--teal-700)}
+.modes a[aria-current]::after{content:"";position:absolute;bottom:0;height:3px;inset-inline:0;border-radius:2px;background:var(--teal-600)}
+.tools{margin-left:auto;gap:10px}
+#menu-toggle,#close{display:none}
+.layout{display:grid;grid-template-columns:244px minmax(0,1fr);gap:24px;align-items:start}
+#sidebar{position:sticky;top:69px;max-height:calc(100dvh - 69px);overflow:auto;scrollbar-width:thin;padding:22px 10px 24px 0}
+.aside-top,.side-links{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted)}
+.aside-top a{padding:3px 6px}
+.meter{margin:16px 0 24px;background:white;border:1px solid var(--line);border-radius:14px;padding:16px;font-size:14px}
+#progress,#group-count,.nav-link b,.count{font-size:12px;font-weight:550;font-variant-numeric:tabular-nums;color:var(--muted)}
+.track{display:flex;background:#e4ecec;border-radius:8px;margin:14px 0;height:7px;overflow:hidden}
+#progress-list{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+#progress-list button{display:flex;gap:6px;align-items:center;font-weight:450;font-size:12px;color:var(--ink-650)}
+#progress-list b{margin-left:auto;font-size:13px;font-weight:650;color:var(--ink-950)}
+#progress-list button[aria-pressed=true]{text-decoration:underline}
+.dot{width:8px;height:8px;border-radius:50%}
+.eyebrow{font-size:13px;color:var(--muted);margin:0 10px 10px;display:flex;justify-content:space-between}
+#nav-list{display:grid;gap:3px}
+.nav-link{width:100%;padding:9px 12px;border-radius:9px;gap:11px;color:var(--ink-800);font-weight:500;text-align:left}
+.nav-link b{margin-left:auto}
+.nav-link .icon{color:#6e8789}
+.nav-link:hover{background:#e8efef}
+.nav-link[aria-current]{background:#dceee9;font-weight:700}
+.nav-link[aria-current],.nav-link[aria-current] *{color:#076251}
+.side-links{padding:16px 6px 24px;border-top:1px solid var(--line);margin-top:16px}
+.side-links button{font-size:13px}
+main{padding:24px 0 56px;min-width:0}
+.hero{isolation:isolate;background:linear-gradient(105deg,#112f3a 15%,#174449 77%,#1b5453);border-radius:18px;position:relative;overflow:hidden;color:white;padding:25px 34px 23px}
+.hero::after{position:absolute;content:"";inset:0;background-image:linear-gradient(#c0fff813 1px,transparent 1px),linear-gradient(90deg,#c0fff813 1px,transparent 1px);background-size:29px 29px;mask-image:linear-gradient(90deg,transparent 44%,black);z-index:-1}
+.art{position:absolute;z-index:-1;right:2%;top:50%;transform:translateY(-50%);width:33%;max-height:93%}
+.intro{width:66%}
+.overline{font:600 11px/1.3 monospace;letter-spacing:2.5px;color:#8fe2c8}
+.overline span{color:#d6ab75}
+h1{font-size:clamp(26px,2.35vw,35px);line-height:1.35;letter-spacing:-.7px;margin:5px 0 18px}
+h2{font-size:20px;line-height:1.4}
+#lookup{display:flex;align-items:center;gap:10px;border-radius:10px;background:white;padding:0 14px;color:var(--ink-950);height:48px;box-shadow:0 4px 10px #08262820}
+#lookup:focus-within{outline:3px solid #8fe2c8}
+#lookup label{display:flex;color:var(--muted)}
+#search{min-width:0;flex:1;height:100%;outline:none;background:transparent;border:0;font-size:16px}
+#search::-webkit-search-cancel-button{display:none}
+#search-clear{display:flex;padding:7px}
+kbd{font:12px monospace;color:var(--muted);padding:3px 6px;border:1px solid var(--line);border-radius:5px}
+#hot{font-size:12px;color:#a2c6c5;gap:15px;margin-top:11px;flex-wrap:wrap}
+#hot button{font-size:13px;color:#e6f5f5;font-weight:450}
+#hot button:hover{color:#98fed9;text-decoration:underline}
+#shortcuts{display:flex;align-items:center;background:white;border:1px solid var(--line);border-radius:12px;margin:14px 0 24px;padding:6px}
+#shortcuts button{flex:none;min-height:40px;padding:0 15px;border-radius:8px}
+#shortcuts button[aria-pressed=true],#shortcuts button:hover{background:var(--teal-100);color:var(--teal-700)}
+#shortcuts b{font:12px/1.3 monospace;background:var(--wash);padding:2px 6px;border-radius:6px}
+#shortcuts #resume{min-width:0;flex:initial;margin-left:auto;color:var(--teal-700)}
+#resume span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:26em}
+#practice-tools{flex-wrap:wrap;margin-bottom:16px}
+#training-progress{color:var(--muted);font-size:13px;margin-left:auto}
+#results,#cases,.topic,.library-section{scroll-margin-top:85px}
+.filter-line,#filters{flex-wrap:wrap}
+.filter-line{margin-bottom:14px}
+.count{padding:2px 7px;border-radius:6px;background:#e3ebec}
+#filters{margin-left:auto}
+select{font-size:13px;color:var(--ink-800);padding-inline:9px;max-width:100%}
+.result-tools{font-size:13px;color:var(--muted);margin-bottom:12px;flex-wrap:wrap}
+.result-tools button{font-size:13px}
+#conditions{margin-right:auto;color:var(--teal-700)}
+.section-head{display:flex;align-items:center;gap:9px;margin:20px 0 10px}
+.library-section:first-child .section-head{margin-top:0}
+.section-head h3{font-size:16px}
+.section-head .icon{color:var(--teal-700)}
+.install{margin-left:auto;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:5px}
+.install code{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:22vw}
+.install .icon{height:15px}
+.topic,.case-card{padding:19px 22px;border:1px solid var(--line);border-radius:14px;background:white;margin-bottom:11px;box-shadow:0 1px 2px #162d3703}
+.topic.open{border-color:#b7d4cf;box-shadow:0 3px 13px #14363505}
+.topic-top{align-items:flex-start}
+.topic-top h3{min-width:0;flex:1}
+.title-toggle{font-size:17px;line-height:1.5;font-weight:680;min-height:36px;text-align:left;overflow-wrap:anywhere}
+.title-toggle .icon{transition:transform .15s;color:var(--teal-700)}
+.open .title-toggle .icon{transform:rotate(90deg)}
+.topic-actions{gap:6px;flex-wrap:wrap}
+.topic-actions .icon-btn{height:36px;width:36px;min-height:36px;border-color:transparent;color:var(--muted)}
+.topic-actions .icon-btn:hover{border-color:var(--line)}
+.topic-actions [aria-pressed=true] .icon{color:#ae6e0e;fill:#ffe4a3}
+.topic-actions .bookmark-toggle[aria-pressed=true] .icon{color:#076251;fill:#9fe5d2}
+.topic-actions select{min-height:34px;padding:4px 6px;border-color:transparent;background:var(--wash);font-size:12px}
+.topic-actions select:not([data-stage="0"]){color:#096455;background:var(--teal-100)}
+.train-link{display:inline-flex;align-items:center;gap:5px;border-radius:8px;color:var(--teal-700);font-size:13px;background:#e5f5ef;padding:6px 11px;min-height:36px;font-weight:650}
+.train-link:hover{background:#ceeadd}
+.train-link .icon{width:15px}
+.scenario{font-size:14px;color:var(--muted);margin-top:6px;overflow-wrap:anywhere}
+.badge{display:inline-block;background:var(--wash);border-radius:5px;padding:1px 7px;font-size:12px;color:var(--ink-650);margin-right:7px}
+.badge.core{color:#096655;background:var(--teal-100)}
+.explain{font-size:14px;padding-left:1.45em;color:var(--ink-800);margin:14px 0}
+.explain li+li{margin-top:4px}
+.explain li::marker{color:var(--teal-600)}
+.code-block{background:var(--code);color:var(--code-text);border-radius:11px;overflow:hidden;margin:14px 0}
+.code-bar{padding:7px 14px 7px 18px;border-bottom:1px solid #33505a;color:#a2c4cc;font:13px monospace;gap:14px}
+.code-bar span{margin-right:auto}
+.copy-code{padding:5px 8px;color:#f2faf9;border-radius:6px;font-size:13px;font-family:system-ui}
+.copy-code:not(:disabled):hover{color:white;background:#264550}
+.code-scroll{max-height:500px;overflow:auto;padding:15px 18px 20px;tab-size:4;font:14px/1.75 "Cascadia Code",Consolas,monospace}
+.code-scroll code{font:inherit}
+.kw{color:#8ae8d9}.str{color:#ffcf8f}.comment{color:#aac1c9}
+.demo{border-radius:10px;border:1px solid var(--line);overflow:hidden}
+.demo-head{padding:9px 16px;background:var(--wash);font-size:13px;color:var(--ink-650);font-weight:600}
+.demo-body{padding:14px;overflow:auto}
+.note{margin-top:10px;font-size:13px;color:var(--gold)}
+#empty{text-align:center;padding:54px 15px;background:white;border:1px dashed var(--line);border-radius:14px}
+#empty p,dialog p,#cases p{margin:8px 0 14px;color:var(--muted);font-size:14px}
+#empty button{margin:auto}
+#cases{margin-top:22px}
+.case-card summary{font-weight:700;font-size:17px}
+.case-links{flex-wrap:wrap;margin-top:18px}
+.case-links button{font-size:13px;color:var(--teal-700);text-decoration:underline}
+footer{margin-top:32px;font-size:13px;color:var(--muted)}
+dialog{padding:24px;width:min(510px,92vw);border:0;border-radius:16px;color:var(--ink-950);max-height:88dvh}
+dialog::backdrop{background:#09222bb0}
+dialog h3{margin-top:20px;font-size:16px}
+dialog ul,dialog ol{padding-left:22px}
+dialog .btn{display:inline-flex;margin-bottom:4px}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#102d35;color:white;border-radius:10px;padding:10px 18px;z-index:20;max-width:90vw;width:max-content;pointer-events:none}
+#toast:empty{display:none}
+#back-top{position:fixed;bottom:20px;right:18px;box-shadow:0 3px 15px #13333e15}
+#train-guide{width:min(760px,94vw);overflow:auto;padding:0 22px 20px}
+.train-dialog-head{display:flex;justify-content:space-between;align-items:center;gap:14px;position:sticky;top:0;background:white;padding:14px 0;border-bottom:1px solid var(--line)}
+.train-dialog-head h2{font-size:17px}
+.train-dialog-body{font-size:14px}
+.train-dialog-body .warn{padding:12px;background:var(--wash);border-radius:8px;margin-top:12px}
+.train-dialog-body pre,.train-dialog-body code{overflow-wrap:anywhere}
+@media(max-width:1190px){
+  .layout{grid-template-columns:215px minmax(0,1fr);gap:18px}
+  .home{width:215px}.bar{gap:18px}.wrap{padding-inline:22px}
+  .meter{padding:12px}.topic{padding:16px}
+  .topic-top{flex-wrap:wrap}.topic-top h3{flex-basis:335px}
+  .topic-actions{margin-left:auto}.hero{padding:23px 26px}
+  .filter-line{row-gap:12px}
+}
+@media(max-width:960px){
+  .layout{display:block}
+  #sidebar{display:none;position:fixed;inset:0 auto 0 0;width:min(320px,90vw);max-height:100dvh;z-index:11;background:var(--paper);padding:12px 20px}
+  #sidebar.open{display:block}
+  #backdrop{position:fixed;inset:0;background:#0c2c3966;z-index:10}
+  #menu-toggle,#close{display:flex}
+  .home{width:auto}.home b{display:none}
+  .bar{gap:12px}.modes{margin-left:8px;gap:20px}
+  .tools{gap:6px}.tools .btn{padding-inline:9px;font-size:13px}
+  .intro{width:70%}.art{width:29%}
+}
+@media(max-width:760px){
+  .wrap{padding-inline:14px}
+  .bar{height:auto;min-height:98px;flex-wrap:wrap;gap:0 9px;padding-top:9px}
+  .home b{display:block;font-size:15px}
+  .modes{order:3;width:100%;justify-content:space-around;margin:0;gap:0}
+  .modes a{min-height:47px;font-size:14px}
+  .tools #getzip{font-size:0;gap:0}
+  .hero{padding:21px 18px 16px;border-radius:14px}
+  .art{width:123px;top:4px;transform:none;right:7px}
+  .intro{width:100%}h1{font-size:25px;margin-bottom:16px}
+  .overline{font-size:10px}#hot{gap:7px 13px}
+  main{padding:14px 0}
+  #results,#cases,.topic,.library-section{scroll-margin-top:115px}
+  .topic-top{gap:4px}.topic-top h3{flex-basis:100%}
+  .topic-actions{margin-left:0;flex:1}
+  .train-link{margin-left:auto;min-height:42px}
+  .topic-actions .icon-btn{min-height:42px;width:42px}
+  .topic-actions select{min-height:38px}
+  #filters{margin:0;gap:5px;width:100%}
+  #filters select{flex:1;width:0;min-width:83px;padding:5px 4px;font-size:12px;min-height:41px}
+  #training-filter{order:3;flex-basis:50%!important}
+  #shortcuts{margin:12px 0 18px;gap:0;padding:3px}
+  #shortcuts button{padding:0 8px;font-size:13px;gap:5px}
+  #shortcuts #resume{margin-left:auto}
+  #resume span{max-width:4.2em;text-overflow:clip}
+  #shortcuts .icon{width:16px}
+  #lookup kbd,.install code{display:none}
+  #lookup{height:46px;padding:0 10px}
+  #search{font-size:16px}
+  .title-toggle{font-size:16px}.topic,.case-card{padding:14px}
+  .code-scroll{font-size:13px;padding:14px}.code-bar{padding:6px 9px;gap:4px}
+  .code-bar span{font-size:11px}
+  .copy-code{min-height:36px}
+  #practice-tools{gap:6px}#practice-tools button{font-size:13px}
+  #training-progress{margin-left:0;width:100%}
+  .section-head h3{font-size:15px}
+  #back-top{right:12px;bottom:12px}
+}
+@media(max-width:430px){
+  .art{width:102px;top:10px}
+  .home b{font-size:14px}
+  #shortcuts button{gap:4px;padding:0 6px}
+  #shortcuts{justify-content:space-between}
+  #shortcuts #resume{margin-left:0}
+}
+@media(max-width:380px){
+  .art,.home b,#shortcuts .icon,#hot span{display:none}
+  #filters select{min-width:70px}
+  .train-link{font-size:12px;padding-inline:6px}
+  .topic-actions{gap:3px}
+  #shortcuts button{font-size:12px}
+}
+@media print{
+  body{background:white;font-size:10pt}
+  .layout{display:block;padding:0}
+  .topbar,#sidebar,#shortcuts,#practice-tools,#filters,#back-top,.hero,.topic-actions,.result-tools,.copy-code,.install,#toast,.case-links{display:none!important}
+  .topic,.case-card{border:0;padding:0;box-shadow:none}
+  .code-block,.code-bar,pre,.p-code{background:white;color:black}
+  .code-scroll,.p-code,.demo-body,.table-scroll{white-space:pre-wrap;max-height:none;overflow-wrap:anywhere;overflow:visible}
+  .code-scroll span{color:black}
+  .topic-top,.scenario,.section-head{break-after:avoid}
+}
+.output-pre{max-width:100%;overflow:auto;white-space:pre-wrap;word-break:break-word;color:var(--ink-800);font:13px/1.65 Consolas,"SFMono-Regular",monospace}.table-scroll{max-width:100%;overflow:auto}.demo table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}.demo th,.demo td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.demo th:first-child,.demo td:first-child{text-align:left}.demo th{background:var(--wash);color:var(--ink-650);font-weight:700}.demo tr:last-child td{border-bottom:0}.num-pos{color:var(--teal-700)}.num-neg{color:var(--red-700)}
 .chart-wrap{width:100%;overflow:auto}.chart{width:100%;min-width:300px;height:auto}.chart text{font-family:"Microsoft YaHei",sans-serif;fill:var(--ink-650);font-size:11px}.chart .grid{stroke:var(--line);stroke-width:1}.chart .axis{stroke:var(--ink-500);stroke-width:1}.legend{display:flex;flex-wrap:wrap;gap:16px;margin:0 0 8px 34px;font-size:12px;color:var(--muted)}.legend span{display:flex;align-items:center;gap:6px}.legend i{width:16px;height:3px;border-radius:2px}
 .heatmap{display:grid;grid-template-columns:80px repeat(4,minmax(52px,1fr));gap:4px;min-width:330px;font-size:12px;text-align:center}.heatmap span{padding:9px 4px}.heatmap .head{font-weight:700;color:var(--ink-650)}.heatmap .cell{border-radius:4px;color:var(--ink-950)}
-.empty{display:none;margin:40px 0;padding:40px 20px;text-align:center;border:1px dashed var(--ink-500);border-radius:12px}.empty.visible{display:block}.empty h2{font-size:24px;margin-bottom:8px}.empty p{color:var(--muted);margin-bottom:18px}
-.footer{margin-top:36px;padding:28px 0;border-top:1px solid var(--line);color:var(--muted);font-size:13px}.footer strong{color:var(--text)}.back-top{position:fixed;right:24px;bottom:24px;z-index:20;width:46px;height:46px;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;background:var(--surface);color:var(--ink-800);box-shadow:var(--shadow);opacity:0;pointer-events:none;transform:translateY(8px);transition:opacity .18s ease-out,transform .18s ease-out}.back-top.visible{opacity:1;pointer-events:auto;transform:translateY(0)}
-.toast{position:fixed;left:50%;bottom:28px;z-index:70;max-width:calc(100% - 32px);padding:11px 18px;border-radius:8px;background:var(--ink-950);color:var(--paper);box-shadow:var(--shadow);font-size:14px;opacity:0;pointer-events:none;transform:translate(-50%,10px);transition:opacity .18s ease-out,transform .18s ease-out}.toast.show{opacity:1;transform:translate(-50%,0)}
-.backdrop{display:none}.btn:disabled{opacity:.48;cursor:not-allowed}.btn:disabled:active{transform:none}
-.directory{display:grid;gap:24px;margin:0 0 38px}.directory-block{padding-top:18px;border-top:1px solid var(--line)}.directory-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:14px}.directory-head h2{font-size:22px}.directory-head span{color:var(--muted);font-size:13px}.library-index{display:flex;flex-wrap:wrap;gap:8px}.library-chip{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink-800);font-size:13px}.library-chip:hover{border-color:var(--accent);background:var(--wash);text-decoration:none}.library-chip strong{color:var(--teal-700);font-variant-numeric:tabular-nums}.scenario-index{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.scenario-card{min-height:108px;padding:13px;text-align:left;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink-800);transition:transform .18s ease-out,border-color .18s ease-out,background .18s ease-out}.scenario-card:hover{transform:translateY(-2px);border-color:var(--accent)}.scenario-card.active{background:var(--teal-100);border-color:var(--teal-700)}.scenario-card strong{display:block;margin-bottom:4px;font-size:14px;line-height:1.45}.scenario-card small{display:block;color:var(--muted);font-size:12px;line-height:1.5}.scenario-card .count{display:block;margin-top:8px;color:var(--teal-700);font-size:12px;font-weight:750}.bookmark-panel{margin:0 0 22px;padding:14px;border:1px solid var(--line);border-radius:9px;background:var(--surface)}.continue-button{width:100%}.bookmark-panel p{margin-top:10px;color:var(--ink-800);font-size:13px;line-height:1.55;overflow-wrap:anywhere}.bookmark-panel small{display:block;margin-top:7px;color:var(--muted);font-size:12px;line-height:1.55}.bookmark-toggle{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;margin-left:auto;padding:7px 10px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink-650);font-size:12px;font-weight:650;white-space:nowrap}.bookmark-toggle:hover{border-color:var(--amber-800);color:var(--amber-800)}.bookmark-toggle.active{background:var(--amber-100);border-color:var(--amber-800);color:var(--amber-800)}.bookmark-toggle.active .icon{fill:currentColor}.bookmark-target{background:var(--amber-100);box-shadow:0 0 0 12px var(--amber-100)}
-@media(max-width:1180px){.layout{gap:28px;grid-template-columns:240px minmax(0,1fr)}.hero{padding:38px}.quick-guide{grid-template-columns:repeat(2,minmax(0,1fr))}.install{max-width:250px}.scenario-index{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:960px){.layout{display:block;padding:0 22px}.sidebar{position:fixed;left:0;top:0;z-index:50;width:min(320px,88vw);height:100dvh;padding:24px 20px 40px;background:var(--paper);box-shadow:var(--shadow);transform:translateX(-105%);transition:transform .22s ease-out}.sidebar.open{transform:translateX(0)}.backdrop{display:block;position:fixed;inset:0;z-index:40;background:oklch(0.22 0.035 235 / .45);opacity:0;pointer-events:none;transition:opacity .2s ease-out}.backdrop.visible{opacity:1;pointer-events:auto}.menu-toggle{display:inline-flex}.topbar-inner{padding:8px 20px}.hero{margin-top:24px}.section-head{grid-template-columns:1fr}.install{grid-row:auto;max-width:100%;width:100%}.install code{white-space:normal;word-break:break-all}.section-index{display:none}}
-@media(max-width:640px){body{font-size:15px}.topbar-inner{padding:8px 14px;gap:8px}.brand{min-width:44px;min-height:44px}.brand span:last-child{display:none}.topbar-actions{gap:6px}.topbar-actions .btn{min-width:44px;padding:8px 10px}.topbar-actions .btn-label{display:none}.layout{padding:0 16px}.hero{padding:30px 24px;border-radius:12px}.hero-sub{font-size:15px}.hero-stats{gap:20px}.stat strong{font-size:26px}.quick-guide{grid-template-columns:1fr;gap:4px}.guide-item{padding:12px 0}.directory-head{align-items:flex-start;flex-direction:column;gap:3px}.scenario-index{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.scenario-card{min-height:118px;padding:11px}.results-bar{align-items:flex-start;flex-wrap:wrap}.results-bar .btn{margin-left:0;min-height:44px}.library-section{padding-top:28px}.topic h3{font-size:18px}.nav-link{min-height:44px}.copy-install{width:44px;height:44px}.copy-code{min-height:44px}.search-clear{width:44px;height:44px;top:1px}.bookmark-toggle{margin-left:0}.section-head h2{font-size:27px}.demo-body{padding:12px}.code-scroll pre{font-size:12.5px;padding:16px}.notice{padding:15px}.back-top{right:16px;bottom:16px}.hide-small{display:none}}
-@media print{body{background:var(--surface);font-size:11pt}.topbar,.sidebar,.back-top,.toast,.results-bar,.copy-code,.copy-install,.skip-link,.backdrop,.directory,.bookmark-toggle{display:none!important}.layout{display:block;max-width:none;padding:0}.main{padding:0}.hero{margin:0 0 20px;padding:24px;background:var(--surface);color:var(--text);border:1px solid var(--line)}.hero:after{display:none}.hero-sub,.hero-kicker,.stat span{color:var(--ink-650)}.hero-stats{border-color:var(--line)}.quick-guide{grid-template-columns:repeat(4,1fr)}.library-section{break-before:page;border:0}.topic{break-inside:avoid}.code-block{break-inside:auto}.code-block:not([open])>.code-scroll{display:block!important}.code-scroll{max-height:none;overflow:visible}.code-scroll pre{min-width:0;white-space:pre-wrap;word-break:break-word;font-size:8.5pt}.demo{break-inside:avoid}.section-head{display:block}.install{margin-top:10px;max-width:none}.footer{break-before:avoid}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{animation:none!important;transition:none!important}}
-.reading-progress{position:static;display:grid;grid-template-columns:auto minmax(60px,1fr);align-items:center;gap:10px;flex:1 1 420px;min-width:180px;max-width:560px;margin:0;padding:0}.read-progress-label{color:var(--ink-800);font-size:13px;font-weight:700;white-space:nowrap}.read-progress-track{height:7px;overflow:hidden;border-radius:999px;background:var(--line)}.read-progress-fill{width:100%;height:100%;border-radius:inherit;background:var(--teal-600);transform:scaleX(0);transform-origin:left center;transition:transform .18s ease-out}.read-toggle{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;margin-left:auto;padding:7px 10px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink-650);font-size:12px;font-weight:650;white-space:nowrap}.read-toggle:hover{border-color:var(--teal-700);color:var(--teal-700)}.read-toggle.active{background:var(--teal-100);border-color:var(--teal-700);color:var(--teal-700)}.read-toggle+.bookmark-toggle{margin-left:0}
-@media(max-width:1180px){.reading-progress{display:none}}
-@media(max-width:640px){.read-toggle,.read-toggle+.bookmark-toggle{margin-left:0}}
-@media print{.reading-progress,.read-toggle{display:none!important}}
-@media(prefers-reduced-motion:reduce){.read-progress-fill{transition:none}}
 </style>
-  <script type="module">
-var B=Object.freeze,oe=Object.defineProperty;var K=(e,a)=>B(oe(e,"raw",{value:B(a||e.slice())}));(function(){const a=document.createElement("link").relList;if(a&&a.supports&&a.supports("modulepreload"))return;for(const r of document.querySelectorAll('link[rel="modulepreload"]'))n(r);new MutationObserver(r=>{for(const s of r)if(s.type==="childList")for(const l of s.addedNodes)l.tagName==="LINK"&&l.rel==="modulepreload"&&n(l)}).observe(document,{childList:!0,subtree:!0});function o(r){const s={};return r.integrity&&(s.integrity=r.integrity),r.referrerPolicy&&(s.referrerPolicy=r.referrerPolicy),r.crossOrigin==="use-credentials"?s.credentials="include":r.crossOrigin==="anonymous"?s.credentials="omit":s.credentials="same-origin",s}function n(r){if(r.ep)return;r.ep=!0;const s=o(r);fetch(r.href,s)}})();var U;window.handbookExpansion=(()=>{const e=String.raw,a={};a.pandas=[{t:"query：用可读的表达式筛选本期大额分录",lib:"pandas",level:"核心",s:"按期间、公司和金额组合筛选，减少多层布尔括号，让规则更接近财务语言。",e:["query 用字符串表达式引用列名，@ 引用 Python 变量。","多个条件仍需注意 and、or 与括号。","不可信输入不要直接拼进 query 表达式，列名含空格时应使用反引号。"],code:e`import pandas as pd
+<!-- practice-styles -->
+<script src="../shared/navigation.js?v=1227" defer></script>
+</head>
+<body>
+<a href="#results" class="skip">跳到主题</a>
+<header class="topbar">
+  <div class="wrap bar">
+    <button id="menu-toggle" class="icon-btn" aria-label="打开工具库" aria-controls="sidebar" aria-expanded="false" data-icon="menu"></button>
+    <a class="home" href="../" aria-label="看板首页" title="看板首页"><span class="logo">Py<span>.</span></span><b>财务 Python</b></a>
+    <nav class="modes" aria-label="工作台">
+      <a id="manual" href="./" data-icon="book">代码速查</a>
+      <a id="exercise" href="./offline-training.html" data-icon="terminal">练习中心</a>
+      <a id="case-tab" href="#cases" data-icon="case">实战案例</a>
+    </nav>
+    <div class="tools">
+      <a id="getzip" aria-label="下载离线练习包" title="下载离线练习包" href="./offline-training.zip" class="btn" download data-icon="download">离线包</a>
+      <button id="settings" class="btn" data-icon="db">进度与备份</button>
+    </div>
+  </div>
+</header>
+<div class="layout wrap">
+  <aside id="sidebar" aria-label="学习进度与工具库">
+    <div class="aside-top"><a href="../" data-icon="back">看板首页</a><button class="icon-btn" id="close" aria-label="关闭工具库" data-icon="close"></button></div>
+    <section class="meter">
+      <div class="row"><strong>学习进度</strong><span id="progress"></span></div>
+      <div class="track" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div id="progress-list"></div>
+    </section>
+    <h2 class="eyebrow">工具库 <span id="group-count"></span></h2>
+    <nav id="nav-list" aria-label="按工具库筛选"></nav>
+    <div class="side-links"><button data-icon="print" id="print-page">打印 / PDF</button><button data-icon="info" id="help">使用说明</button></div>
+  </aside>
+  <button id="backdrop" aria-label="关闭工具库" hidden></button>
+  <main id="content">
+    <section class="hero">
+      <div class="intro">
+        <div class="overline">FINANCE <span>/</span> PYTHON</div>
+        <h1>财务 Python 工作台</h1>
+        <form id="lookup" role="search">
+          <label for="search" data-icon="search" aria-label="搜索"></label>
+          <input type="search" id="search" aria-label="搜索主题、代码与场景" placeholder="搜索主题、代码或财务场景" autocomplete="off">
+          <kbd>Ctrl K</kbd><button type="button" id="search-clear" data-icon="close" aria-label="清空搜索" hidden></button>
+        </form>
+        <div id="hot"><span>常用</span><button>试算平衡</button><button>预算差异</button><button>merge</button><button>Excel</button></div>
+      </div>
+      <svg class="art" viewBox="0 0 316 195" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="screen" x2="1" y2="1"><stop stop-color="#244e53"/><stop offset="1" stop-color="#102835"/></linearGradient>
+          <linearGradient id="sheet" x2="1" y2="1"><stop stop-color="#f3fff6"/><stop offset="1" stop-color="#aadad1"/></linearGradient>
+        </defs>
+        <path d="M16 140h26l55-57h98l53-53h56M3 172h53l36-37h166l46-46M43 48h35l22 22h139l22-22h50" stroke="#65c1ad" opacity=".42" stroke-dasharray="4 5"/>
+        <g transform="translate(155 14) rotate(9 57 69)">
+          <rect width="119" height="145" rx="10" fill="#113639" stroke="#7adde1" opacity=".7"/>
+          <rect x="6" y="5" width="118" height="144" rx="9" fill="url(#sheet)"/>
+          <path d="M20 26h43" stroke="#14756b" stroke-width="6" stroke-linecap="round"/>
+          <path d="M78 26h33m-91 13h90M20 54h90m-90 47h90m-90 13h90m-90 13h90" stroke="#84b9af" stroke-width="2"/>
+          <path d="M36 94V76m21 18V65m21 29V73m21 21V51" stroke="#1c8b78" stroke-width="12"/>
+          <path d="M22 84l28-31 24 9 34-30m-10 0h10v11" stroke="#183c4b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </g>
+        <g transform="translate(42 60) rotate(-6 85 55)">
+          <rect y="6" width="169" height="111" rx="11" fill="#0a2430" stroke="#3c7877"/>
+          <rect width="169" height="111" rx="10" fill="url(#screen)" stroke="#90d2c4" stroke-width="1.4"/>
+          <path d="M0 24h169" stroke="#437576"/>
+          <circle cx="14" cy="12" r="3" fill="#ffbd7b"/><circle cx="25" cy="12" r="3" fill="#fce7bd"/><circle cx="36" cy="12" r="3" fill="#61e3c2"/>
+          <path d="m19 38 8 7-8 7m16 0h13M20 70h24m12 0h38m-74 15h14" stroke="#6ee0ba" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M62 45h45M45 85h31m33-15h27" stroke="#e4f6ff" stroke-width="4" stroke-linecap="round"/>
+          <path d="M117 45h29M88 85h26" stroke="#eab877" stroke-width="4" stroke-linecap="round"/>
+        </g>
+        <path d="M79 25v16m-8-8h16m196 112v12m-6-6h12" stroke="#f1d49c" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </section>
+    <div id="shortcuts">
+      <button id="favorites" data-icon="star" aria-pressed="false">常用收藏 <b>0</b></button>
+      <button id="history" data-icon="clock" aria-pressed="false">最近阅读</button>
+      <button id="resume" data-icon="bookmark"><span>继续阅读</span></button>
+    </div>
+    <div id="practice-tools" hidden>
+      <button id="train-continue" class="btn primary" data-icon="play">继续上次练习</button>
+      <button class="btn" id="train-guide-open">本地运行说明</button>
+      <span id="training-progress"></span>
+    </div>
+    <section id="results" tabindex="-1">
+      <div class="filter-line">
+        <h2 id="list-title">全部主题</h2><span class="count" id="visible-count" aria-live="polite"></span>
+        <div id="filters">
+          <select id="scenario-filter" aria-label="财务场景"><option value="">全部场景</option></select>
+          <select id="level-filter" aria-label="主题层级"><option value="">全部层级</option><option>核心</option><option>常用</option><option>进阶</option><option>可选</option></select>
+          <select id="stage-filter" aria-label="学习状态"><option value="">全部进度</option></select>
+          <select id="training-filter" aria-label="练习状态" hidden><option value="">全部练习</option><option value="none">未开始</option><option value="doing">进行中</option><option value="done">已完成</option></select>
+          <button class="icon-btn" id="reset-filter" title="重置筛选" aria-label="重置筛选" data-icon="reset"></button>
+        </div>
+      </div>
+      <div class="result-tools" hidden><span id="conditions"></span><button id="expand-all">展开全部</button><button id="collapse-all">收起全部</button></div>
+      <div id="sections"></div>
+      <div id="empty" hidden><h3></h3><p></p><button id="empty-reset" class="btn">查看全部主题</button></div>
+    </section>
+    <section id="cases" hidden tabindex="-1"><h2>财务实战案例</h2><p>四个独立脚本，内置模拟数据。用 Python 3 在本机运行，无需安装第三方库。</p><div id="case-list"></div></section>
+    <footer>样例数据仅供练习。页面展示预置结果，Python 在本机运行。报送前请核对口径、依赖与文件路径。</footer>
+  </main>
+</div>
+<dialog id="preferences" aria-labelledby="pref-title">
+  <form method="dialog" class="row"><h2 id="pref-title">进度与备份</h2><button class="icon-btn" data-icon="close" aria-label="关闭"></button></form>
+  <p id="scope"></p>
+  <div class="data-buttons"><button id="export" class="btn primary" data-icon="download">导出进度</button><button class="btn" id="import">合并备份</button></div>
+  <input id="import-file" hidden type="file" accept="application/json,.json">
+  <p>换设备或使用解压后的练习包时，可以用 JSON 备份迁移。合并会保留收藏、较高的学习状态和已完成的步骤。</p>
+  <div id="sync" hidden>
+    <h3>Notion 私人同步</h3>
+    <p id="sync-state" role="status">仅同步收藏和学习状态。阅读历史、书签、练习明细留在本机。</p>
+    <button id="connect" class="btn">检查同步服务</button>
+    <button id="transfer" class="btn" hidden>合并本机记录到账户</button>
+  </div>
+</dialog>
+<dialog id="instructions" aria-labelledby="how">
+  <form method="dialog" class="row"><h2 id="how">使用说明</h2><button class="icon-btn" data-icon="close" aria-label="关闭"></button></form>
+  <p>用 Ctrl / ⌘ + K 搜索，按空格组合关键词。点主题标题展开，选择星号收藏。书签只保留一个，继续阅读会优先跳回书签。</p>
+  <p>主动展开代码后记为已阅读。完成练习后会标记为已练习。已掌握由你自评。可以在每个主题旁调整状态。</p>
+  <p>预置结果用于理解代码。遇到本地文件、网络、数据库或邮件时，请先检查路径和依赖，使用模拟数据测试。</p>
+</dialog>
+<div id="toast" role="status"></div>
+<button class="icon-btn" id="back-top" data-icon="up" aria-label="回到搜索" hidden></button>
+
+<!-- practice-bank -->
+<script type="module">
+var B=Object.freeze,oe=Object.defineProperty;var K=(e,a)=>B(oe(e,"raw",{value:B(a||e.slice())}));var U;window.handbookExpansion=(()=>{const e=String.raw,a={};a.pandas=[{t:"query：用可读的表达式筛选本期大额分录",lib:"pandas",level:"核心",s:"按期间、公司和金额组合筛选，减少多层布尔括号，让规则更接近财务语言。",e:["query 用字符串表达式引用列名，@ 引用 Python 变量。","多个条件仍需注意 and、or 与括号。","不可信输入不要直接拼进 query 表达式，列名含空格时应使用反引号。"],code:e`import pandas as pd
 
 gl = pd.DataFrame({"entity": ["CN01", "CN01", "HK01"], "period": ["2026-03"] * 3, "amount": [5000, 20000, 30000]})
 period = "2026-03"
@@ -2469,163 +2770,884 @@ print(result)`,out:t`{
 }
 
 Excel：Summary、GL_Detail
-HTML：<h1>2026-03 月报</h1><p>实际合计：258.00</p>`,note:"生产版还应加入期间参数校验、日志、异常清单、科目映射、审批状态、原子写入与输出文件复核。"}]}],H=window.handbookExpansion;H&&(Object.entries(H.additions).forEach(([e,a])=>{const o=P.find(n=>n.id===e);if(!o)throw new Error(`Unknown handbook section: ${e}`);o.items.push(...a)}),P.push(H.engineering));const ne={copy:'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>'},i=e=>String(e).replace(/[&<>"']/g,a=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[a]),se=e=>e.toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]+/g,"-").replace(/^-|-$/g,""),O=P.reduce((e,a)=>e+a.items.length,0);function ie(e){if(!e.cols)return`<pre class="output-pre">${i(e.out||"代码运行完成，请查看生成的输出文件。")}</pre>`;const a=e.cols.map(n=>`<th scope="col">${i(n)}</th>`).join(""),o=e.rows.map(n=>`<tr>${n.map(r=>{const s=String(r);return`<td${/^-\d/.test(s)?' class="num-neg"':/^\+\d/.test(s)?' class="num-pos"':""}>${i(s)}</td>`}).join("")}</tr>`).join("");return`<div class="table-scroll"><table><thead><tr>${a}</tr></thead><tbody>${o}</tbody></table></div>${e.out?`<pre class="output-pre" style="margin-top:12px">${i(e.out)}</pre>`:""}`}function le(e){const d=e.series.flatMap(p=>p.values),f=Math.max(...d)*1.12,c=Math.min(0,Math.min(...d)),u=p=>46+p*654/Math.max(1,e.labels.length-1),m=p=>38+(f-p)*200/(f-c||1),_=Array.from({length:5},(p,b)=>{const N=f-b*(f-c)/4,v=38+b*200/4;return`<line class="grid" x1="46" y1="${v}" x2="700" y2="${v}"/><text x="38" y="${v+4}" text-anchor="end">${Math.round(N)}</text>`}).join(""),x=e.series.map(p=>{const b=p.values.map((v,k)=>`${u(k)},${m(v)}`).join(" "),N=p.values.map((v,k)=>`<circle cx="${u(k)}" cy="${m(v)}" r="4" fill="${p.color}"/>`).join("");return`<polyline points="${b}" fill="none" stroke="${p.color}" stroke-width="2.5" stroke-linejoin="round"/>${N}`}).join(""),h=e.labels.map((p,b)=>`<text x="${u(b)}" y="266" text-anchor="middle">${i(p)}</text>`).join("");return`<div class="legend">${e.series.map(p=>`<span><i style="background:${p.color}"></i>${i(p.name)}</span>`).join("")}</div><div class="chart-wrap"><svg class="chart" viewBox="0 0 720 280" role="img" aria-label="${i(e.title)}"><title>${i(e.title)}</title>${_}${x}${h}</svg></div>`}function pe(e){const l=Math.max(...e.values)*1.15,d=650/e.values.length,f=Math.min(110,d*.55),c=Array.from({length:5},(m,_)=>{const x=l-_*l/4,h=34+_*174/4;return`<line class="grid" x1="46" y1="${h}" x2="700" y2="${h}"/><text x="38" y="${h+4}" text-anchor="end">${Math.round(x)}</text>`}).join(""),u=e.values.map((m,_)=>{const x=m/l*174,h=46+_*d+(d-f)/2,y=208-x;return`<rect x="${h}" y="${y}" width="${f}" height="${x}" rx="4" fill="${e.color}"/><text x="${h+f/2}" y="${y-8}" text-anchor="middle">${m}</text><text x="${h+f/2}" y="236" text-anchor="middle">${i(e.labels[_])}</text>`}).join("");return`<div class="chart-wrap"><svg class="chart" viewBox="0 0 720 250" role="img" aria-label="${i(e.title)}"><title>${i(e.title)}</title>${c}${u}</svg></div>`}function de(e){const l=[e.start];let d=e.start;e.changes.forEach(y=>{d+=y,l.push(d)}),l.push(e.end);const f=Math.max(...l)*1.18,c=y=>30+(f-y)*202/f,u=650/e.labels.length,m=Math.min(76,u*.58);let _=`<rect x="${46+(u-m)/2}" y="${c(e.start)}" width="${m}" height="${232-c(e.start)}" rx="3" fill="#17324D"/><text x="${46+u/2}" y="${c(e.start)-7}" text-anchor="middle">${e.start}</text>`;d=e.start,e.changes.forEach((y,p)=>{const b=d+y,N=Math.max(d,b),v=Math.min(d,b),k=46+(p+1)*u+(u-m)/2;_+=`<rect x="${k}" y="${c(N)}" width="${m}" height="${Math.max(2,c(v)-c(N))}" rx="3" fill="${y>=0?"#157F5B":"#B42318"}"/><text x="${k+m/2}" y="${c(N)-7}" text-anchor="middle">${y>0?"+":""}${y}</text>`,d=b});const x=46+(e.labels.length-1)*u+(u-m)/2;_+=`<rect x="${x}" y="${c(e.end)}" width="${m}" height="${232-c(e.end)}" rx="3" fill="#17324D"/><text x="${x+m/2}" y="${c(e.end)-7}" text-anchor="middle">${e.end}</text>`;const h=e.labels.map((y,p)=>`<text x="${46+p*u+u/2}" y="264" text-anchor="middle">${i(y)}</text>`).join("");return`<div class="chart-wrap"><svg class="chart" viewBox="0 0 720 280" role="img" aria-label="${i(e.title)}"><title>${i(e.title)}</title><line class="axis" x1="46" y1="232" x2="700" y2="232"/>${_}${h}</svg></div>`}function ce(e){const a=Math.max(...e.rows.flatMap(n=>n.values.map(Math.abs)));let o=`<div class="table-scroll"><div class="heatmap" role="img" aria-label="公司乘以月份的预算差异热力图"><span></span>${e.columns.map(n=>`<span class="head">${i(n)}</span>`).join("")}`;return e.rows.forEach(n=>{o+=`<span class="head">${i(n.name)}</span>`,n.values.forEach(r=>{const s=.12+Math.abs(r)/a*.5,l=r>=0?`rgba(21,127,91,${s})`:`rgba(180,35,24,${s})`;o+=`<span class="cell" style="background:${l}">${r>0?"+":""}${r}</span>`})}),o+"</div></div>"}function ue(e){return e.chart?e.chart.type==="line"?le(e.chart):e.chart.type==="bar"?pe(e.chart):de(e.chart):e.heatmap?ce(e.heatmap):ie(e)}function me(){const e=document.getElementById("nav-list"),a=document.getElementById("sections");e.innerHTML=P.map(o=>`<li><a class="nav-link" href="#${o.id}" data-section-link="${o.id}"><span>${i(o.title)}</span><span class="nav-count">${o.items.length}</span></a></li>`).join(""),a.innerHTML=P.map((o,n)=>`
-    <section class="library-section" id="${o.id}" data-section="${o.id}" aria-labelledby="${o.id}-title">
-      <div class="section-head">
-        <div><div class="section-title"><span class="section-index">${String(n+1).padStart(2,"0")}</span><h2 id="${o.id}-title">${i(o.title)}</h2></div><p class="section-desc">${i(o.desc)}</p></div>
-        <div class="install"><code>${i(o.install)}</code><button class="copy-install" type="button" data-copy="${i(o.install)}" aria-label="复制 ${i(o.title)} 安装命令">${ne.copy}</button></div>
-      </div>
-      ${o.items.map((r,s)=>{const l=`${o.id}-${s+1}-${se(r.t)}`,d=[r.t,r.lib,r.level,r.s,...r.e,r.code,r.note||""].join(" ").toLowerCase();return`<article class="topic" id="${l}" data-level="${r.level}" data-search="${i(d)}">
-          <div class="topic-head"><h3>${i(r.t)}</h3><span class="badges"><span class="badge">${i(r.lib)}</span><span class="badge level-${r.level}">${r.level}</span></span></div>
-          <p class="scenario"><strong>场景：</strong>${i(r.s)}</p>
-          <ul class="explain">${r.e.map(f=>`<li>${i(f)}</li>`).join("")}</ul>
-          <details class="code-block"${n<2?" open":""}><summary class="code-summary">Python 代码<button class="copy-code" type="button" data-code-target="code-${l}">复制代码</button></summary><div class="code-scroll"><pre tabindex="0"><code id="code-${l}">${i(r.code)}</code></pre></div></details>
-          <div class="demo"><div class="demo-head">静态效果演示 · 预置样例</div><div class="demo-body">${ue(r)}</div></div>
-          ${r.note?`<p class="note${r.security?" security":""}">${i(r.note)}</p>`:""}
-        </article>`}).join("")}
-    </section>`).join(""),document.getElementById("stat-sections").textContent=P.length,document.getElementById("stat-topics").textContent=O,document.getElementById("stat-code").textContent=O}let z;function F(e){const a=document.getElementById("toast");a.textContent=e,a.classList.add("show"),clearTimeout(z),z=setTimeout(()=>a.classList.remove("show"),1400)}async function j(e,a){try{if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(e);else{const n=document.createElement("textarea");n.value=e,n.style.position="fixed",n.style.opacity="0",document.body.appendChild(n),n.select();const r=document.execCommand("copy");if(n.remove(),!r)throw new Error("copy failed")}const o=a?.textContent;a?.classList.contains("copy-code")&&(a.textContent="已复制"),F("已复制到剪贴板"),setTimeout(()=>{a?.classList.contains("copy-code")&&(a.textContent=o)},1200)}catch{F("复制失败，请选中代码后手动复制")}}const w=document.getElementById("search"),I=document.getElementById("level-filter"),R=document.getElementById("scenario-filter");function S(){const e=w.value.trim().toLowerCase(),a=I.value,o=R.value;let n=0;document.querySelectorAll(".topic").forEach(r=>{const s=(!e||r.dataset.search.includes(e))&&(a==="all"||r.dataset.level===a)&&(o==="all"||r.dataset.scenario===o);r.hidden=!s,s&&n++}),document.querySelectorAll("[data-section]").forEach(r=>{const s=!!r.querySelector(".topic:not([hidden])");r.hidden=!s;const l=document.querySelector(`[data-section-link="${r.dataset.section}"]`);l&&(l.hidden=!s)}),document.querySelectorAll("[data-scenario-card]").forEach(r=>{const s=r.dataset.scenarioCard===o;r.classList.toggle("active",s),r.setAttribute("aria-pressed",String(s))}),document.getElementById("visible-count").textContent=n,document.getElementById("empty").classList.toggle("visible",n===0),document.getElementById("search-clear").classList.toggle("visible",!!w.value)}function G(){w.value="",I.value="all",R.value="all",S(),w.focus()}const M=document.getElementById("sidebar"),D=document.getElementById("menu-toggle"),X=document.getElementById("backdrop");function A(e){M.classList.toggle("open",e),X.classList.toggle("visible",e),D.setAttribute("aria-expanded",String(e)),D.setAttribute("aria-label",e?"关闭目录":"打开目录"),e?w.focus():D.focus()}me();S();w.addEventListener("input",S);I.addEventListener("change",S);R.addEventListener("change",S);document.getElementById("search-clear").addEventListener("click",()=>{w.value="",S(),w.focus()});document.getElementById("reset-filter").addEventListener("click",G);document.getElementById("empty-reset").addEventListener("click",G);D.addEventListener("click",()=>A(!M.classList.contains("open")));X.addEventListener("click",()=>A(!1));document.addEventListener("keydown",e=>{e.key==="Escape"&&M.classList.contains("open")&&A(!1),(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"&&(e.preventDefault(),matchMedia("(max-width:960px)").matches?A(!0):w.focus())});document.getElementById("nav-list").addEventListener("click",e=>{e.target.closest("a")&&A(!1)});document.getElementById("expand-all").addEventListener("click",()=>{document.querySelectorAll(".topic:not([hidden]) .code-block").forEach(e=>e.open=!0),F("已展开当前筛选下的代码")});document.getElementById("collapse-all").addEventListener("click",()=>{document.querySelectorAll(".topic:not([hidden]) .code-block").forEach(e=>e.open=!1),F("已收起当前筛选下的代码")});document.getElementById("print-page").addEventListener("click",()=>window.print());document.addEventListener("click",e=>{const a=e.target.closest(".copy-code");if(a){e.preventDefault(),e.stopPropagation(),j(document.getElementById(a.dataset.codeTarget).textContent,a);return}const o=e.target.closest(".copy-install");o&&j(o.dataset.copy,o)});const fe=document.getElementById("back-top");window.addEventListener("scroll",()=>fe.classList.toggle("visible",window.scrollY>700),{passive:!0});const ye=new IntersectionObserver(e=>{const a=e.filter(o=>o.isIntersecting).sort((o,n)=>n.intersectionRatio-o.intersectionRatio)[0];a&&document.querySelectorAll(".nav-link").forEach(o=>{const n=o.dataset.sectionLink===a.target.id;o.classList.toggle("active",n),n?o.setAttribute("aria-current","location"):o.removeAttribute("aria-current")})},{rootMargin:"-15% 0px -65% 0px",threshold:[0,.1,.3]});document.querySelectorAll("[data-section]").forEach(e=>ye.observe(e));let J=[];window.addEventListener("beforeprint",()=>{J=[...document.querySelectorAll(".code-block")].map(e=>e.open),document.querySelectorAll(".code-block").forEach(e=>e.open=!0)});window.addEventListener("afterprint",()=>{document.querySelectorAll(".code-block").forEach((e,a)=>e.open=J[a])});const Q="financeReportingHandbookBookmarkV1",Z="financeReportingHandbookReadV1",ee=[{id:"close",label:"月结、总账与对账",desc:"清洗、合并、试算平衡与月结闭环"},{id:"analysis",label:"预算与经营分析",desc:"预算差异、财务指标与市场参考"},{id:"time",label:"期间与趋势分析",desc:"日期、同比环比、滚动与账龄"},{id:"excel",label:"Excel 与报送",desc:"工作簿、公式、格式与打印"},{id:"visualization",label:"图表与管理呈现",desc:"趋势、结构、瀑布图与交互图"},{id:"documents",label:"HTML、PDF 与 Office",desc:"模板报告、Word、PPT 与 PDF"},{id:"data",label:"数据获取与存储",desc:"文件、数据库、API 与列式数据"},{id:"quality",label:"数值、质量与性能",desc:"NumPy、统计、校验与大数据优化"},{id:"automation",label:"配置、日志与调度",desc:"参数、凭证、通知与自动运行"},{id:"engineering",label:"工程化、测试与安全",desc:"依赖、测试、版本、Git 与交付"}],ge={pandas:"close",numpy:"quality",stdlib:"automation",excel:"excel","data-access":"data",columnar:"data",visualization:"visualization","report-output":"documents","office-pdf":"documents","web-config":"data",statistics:"quality",quality:"quality",logging:"automation",performance:"quality","market-data":"analysis",capstone:"close",engineering:"engineering"},V=/日期|期间|同比|环比|滚动|移动平均|账龄|季度|年度|财年|时间序列|重采样|cumsum|expanding|ewm|merge_asof|resample|date_range|zoneinfo|工作日|月结日历/i,_e=/预算|差异|预测|指标|收入|利润|成本|费用|应收|应付|现金流|汇率|收益率|波动率|估值|情景|敏感性|投资回报/i;function he(e,a){const o=`${a.querySelector("h3").textContent} ${a.querySelector(".scenario").textContent}`;if(e==="pandas"||e==="capstone"){if(V.test(o))return"time";if(_e.test(o))return"analysis"}return e==="stdlib"&&V.test(o)?"time":ge[e]||"close"}const q=[...document.querySelectorAll(".topic")];q.forEach(e=>{const o=e.closest("[data-section]").dataset.section,n=e.querySelector("h3").textContent.trim();e.dataset.scenario=he(o,e),e.tabIndex=-1;const r=document.createElement("button");r.type="button",r.className="read-toggle",r.dataset.readId=e.id,r.setAttribute("aria-pressed","false"),r.setAttribute("aria-label",`将“${n}”标为已读`),r.innerHTML='<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg><span>标为已读</span>',e.querySelector(".topic-head").appendChild(r);const s=document.createElement("button");s.type="button",s.className="bookmark-toggle",s.dataset.bookmarkId=e.id,s.dataset.bookmarkTitle=n,s.dataset.sectionId=o,s.setAttribute("aria-pressed","false"),s.setAttribute("aria-label",`将“${n}”设为全页唯一书签`),s.innerHTML='<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4V3Z"/></svg><span>设为书签</span>',e.querySelector(".topic-head").appendChild(s)});const C=document.getElementById("scenario-filter");ee.forEach(e=>{const a=document.createElement("option");a.value=e.id,a.textContent=e.label,C.appendChild(a)});const be=document.getElementById("library-index");document.querySelectorAll("[data-section]").forEach(e=>{const a=document.createElement("a");a.className="library-chip",a.href=`#${e.id}`,a.dataset.libraryLink=e.id;const o=document.createElement("span");o.textContent=e.querySelector("h2").textContent;const n=document.createElement("strong");n.textContent=e.querySelectorAll(".topic").length,a.append(o,n),be.appendChild(a)});const xe=document.getElementById("scenario-index");ee.forEach(e=>{const a=q.filter(l=>l.dataset.scenario===e.id).length,o=document.createElement("button");o.type="button",o.className="scenario-card",o.dataset.scenarioCard=e.id,o.setAttribute("aria-pressed","false");const n=document.createElement("strong");n.textContent=e.label;const r=document.createElement("small");r.textContent=e.desc;const s=document.createElement("span");s.className="count",s.textContent=`${a} 个主题`,o.append(n,r,s),xe.appendChild(o)});let W;function $(e){const a=document.getElementById("toast");a.textContent=e,a.classList.add("show"),clearTimeout(W),W=setTimeout(()=>a.classList.remove("show"),2400)}let T=!0,g=null;try{const e=localStorage.getItem(Q);if(e){const a=JSON.parse(e);a&&typeof a.id=="string"&&document.getElementById(a.id)&&(g=a)}}catch{T=!1}let L=!0,E=new Set;try{const e=JSON.parse(localStorage.getItem(Z)||"[]");Array.isArray(e)&&(E=new Set(e.filter(a=>typeof a=="string"&&document.getElementById(a))))}catch{L=!1}function te(){document.querySelectorAll("[data-read-id]").forEach(n=>{const r=E.has(n.dataset.readId),s=n.closest(".topic").querySelector("h3").textContent.trim();n.classList.toggle("active",r),n.setAttribute("aria-pressed",String(r)),n.setAttribute("aria-label",r?`将“${s}”标为未读`:`将“${s}”标为已读`),n.querySelector("span").textContent=r?"已读":"标为已读",n.closest(".topic").classList.toggle("is-read",r)});const e=E.size,a=q.length;document.getElementById("read-progress-text").textContent=`已读 ${e} / ${a}`;const o=document.getElementById("read-progress-track");o.setAttribute("aria-valuenow",String(e)),o.setAttribute("aria-valuemax",String(a)),o.setAttribute("aria-valuetext",`已读 ${e} 个主题，共 ${a} 个主题`),document.getElementById("read-progress-fill").style.transform=`scaleX(${a?e/a:0})`}function ve(e){const a=e.dataset.readId;if(E.has(a)?E.delete(a):E.add(a),L)try{const o=q.filter(n=>E.has(n.id)).map(n=>n.id);localStorage.setItem(Z,JSON.stringify(o))}catch{L=!1,$("浏览器存储不可用，已读状态仅在本次打开期间有效")}te()}function ae(){document.querySelectorAll("[data-bookmark-id]").forEach(e=>{const a=!!(g&&e.dataset.bookmarkId===g.id);e.classList.toggle("active",a),e.setAttribute("aria-pressed",String(a)),e.querySelector("span").textContent=a?"已设书签":"设为书签"}),document.querySelectorAll("[data-continue-reading]").forEach(e=>{e.disabled=!g,g?e.title=`继续阅读：${g.title}`:e.removeAttribute("title")}),document.getElementById("sidebar-bookmark-title").textContent=g?g.title:"尚未设置书签"}function we(e){if(g={id:e.dataset.bookmarkId,title:e.dataset.bookmarkTitle,sectionId:e.dataset.sectionId,updatedAt:new Date().toISOString()},T)try{localStorage.setItem(Q,JSON.stringify(g))}catch{T=!1}ae(),$(T?`已保存唯一书签：${g.title}`:`浏览器存储不可用，书签仅在本次打开期间有效：${g.title}`)}function re(){document.getElementById("search").value="",document.getElementById("level-filter").value="all",C.value="all",C.dispatchEvent(new Event("change",{bubbles:!0}))}let Y;function Ne(){if(!g)return;const e=document.getElementById(g.id);if(!e){$("未找到这个书签对应的主题，请重新设置");return}re(),document.getElementById("sidebar").classList.contains("open")&&document.getElementById("backdrop").click(),requestAnimationFrame(()=>{e.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"}),e.focus({preventScroll:!0}),e.classList.add("bookmark-target"),clearTimeout(Y),Y=setTimeout(()=>e.classList.remove("bookmark-target"),1800),history.replaceState(null,"",`#${e.id}`)})}document.addEventListener("click",e=>{const a=e.target.closest("[data-read-id]");if(a){ve(a);return}const o=e.target.closest("[data-bookmark-id]");if(o){we(o);return}if(e.target.closest("[data-continue-reading]")){Ne();return}const n=e.target.closest("[data-scenario-card]");if(n){C.value=C.value===n.dataset.scenarioCard?"all":n.dataset.scenarioCard,C.dispatchEvent(new Event("change",{bubbles:!0})),document.querySelector(".results-bar").scrollIntoView({block:"start"});return}e.target.closest("[data-library-link]")&&re()});te();ae();C.dispatchEvent(new Event("change",{bubbles:!0}));
+HTML：<h1>2026-03 月报</h1><p>实际合计：258.00</p>`,note:"生产版还应加入期间参数校验、日志、异常清单、科目映射、审批状态、原子写入与输出文件复核。"}]}],H=window.handbookExpansion;H&&(Object.entries(H.additions).forEach(([e,a])=>{const o=P.find(n=>n.id===e);if(!o)throw new Error(`Unknown handbook section: ${e}`);o.items.push(...a)}),P.push(H.engineering));const ne={copy:'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>'},i=e=>String(e).replace(/[&<>"']/g,a=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[a]),se=e=>e.toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]+/g,"-").replace(/^-|-$/g,""),O=P.reduce((e,a)=>e+a.items.length,0);function ie(e){if(!e.cols)return`<pre class="output-pre">${i(e.out||"代码运行完成，请查看生成的输出文件。")}</pre>`;const a=e.cols.map(n=>`<th scope="col">${i(n)}</th>`).join(""),o=e.rows.map(n=>`<tr>${n.map(r=>{const s=String(r);return`<td${/^-\d/.test(s)?' class="num-neg"':/^\+\d/.test(s)?' class="num-pos"':""}>${i(s)}</td>`}).join("")}</tr>`).join("");return`<div class="table-scroll"><table><thead><tr>${a}</tr></thead><tbody>${o}</tbody></table></div>${e.out?`<pre class="output-pre" style="margin-top:12px">${i(e.out)}</pre>`:""}`}function le(e){const d=e.series.flatMap(p=>p.values),f=Math.max(...d)*1.12,c=Math.min(0,Math.min(...d)),u=p=>46+p*654/Math.max(1,e.labels.length-1),m=p=>38+(f-p)*200/(f-c||1),_=Array.from({length:5},(p,b)=>{const N=f-b*(f-c)/4,v=38+b*200/4;return`<line class="grid" x1="46" y1="${v}" x2="700" y2="${v}"/><text x="38" y="${v+4}" text-anchor="end">${Math.round(N)}</text>`}).join(""),x=e.series.map(p=>{const b=p.values.map((v,k)=>`${u(k)},${m(v)}`).join(" "),N=p.values.map((v,k)=>`<circle cx="${u(k)}" cy="${m(v)}" r="4" fill="${p.color}"/>`).join("");return`<polyline points="${b}" fill="none" stroke="${p.color}" stroke-width="2.5" stroke-linejoin="round"/>${N}`}).join(""),h=e.labels.map((p,b)=>`<text x="${u(b)}" y="266" text-anchor="middle">${i(p)}</text>`).join("");return`<div class="legend">${e.series.map(p=>`<span><i style="background:${p.color}"></i>${i(p.name)}</span>`).join("")}</div><div class="chart-wrap"><svg class="chart" viewBox="0 0 720 280" role="img" aria-label="${i(e.title)}"><title>${i(e.title)}</title>${_}${x}${h}</svg></div>`}function pe(e){const l=Math.max(...e.values)*1.15,d=650/e.values.length,f=Math.min(110,d*.55),c=Array.from({length:5},(m,_)=>{const x=l-_*l/4,h=34+_*174/4;return`<line class="grid" x1="46" y1="${h}" x2="700" y2="${h}"/><text x="38" y="${h+4}" text-anchor="end">${Math.round(x)}</text>`}).join(""),u=e.values.map((m,_)=>{const x=m/l*174,h=46+_*d+(d-f)/2,y=208-x;return`<rect x="${h}" y="${y}" width="${f}" height="${x}" rx="4" fill="${e.color}"/><text x="${h+f/2}" y="${y-8}" text-anchor="middle">${m}</text><text x="${h+f/2}" y="236" text-anchor="middle">${i(e.labels[_])}</text>`}).join("");return`<div class="chart-wrap"><svg class="chart" viewBox="0 0 720 250" role="img" aria-label="${i(e.title)}"><title>${i(e.title)}</title>${c}${u}</svg></div>`}function de(e){const l=[e.start];let d=e.start;e.changes.forEach(y=>{d+=y,l.push(d)}),l.push(e.end);const f=Math.max(...l)*1.18,c=y=>30+(f-y)*202/f,u=650/e.labels.length,m=Math.min(76,u*.58);let _=`<rect x="${46+(u-m)/2}" y="${c(e.start)}" width="${m}" height="${232-c(e.start)}" rx="3" fill="#17324D"/><text x="${46+u/2}" y="${c(e.start)-7}" text-anchor="middle">${e.start}</text>`;d=e.start,e.changes.forEach((y,p)=>{const b=d+y,N=Math.max(d,b),v=Math.min(d,b),k=46+(p+1)*u+(u-m)/2;_+=`<rect x="${k}" y="${c(N)}" width="${m}" height="${Math.max(2,c(v)-c(N))}" rx="3" fill="${y>=0?"#157F5B":"#B42318"}"/><text x="${k+m/2}" y="${c(N)-7}" text-anchor="middle">${y>0?"+":""}${y}</text>`,d=b});const x=46+(e.labels.length-1)*u+(u-m)/2;_+=`<rect x="${x}" y="${c(e.end)}" width="${m}" height="${232-c(e.end)}" rx="3" fill="#17324D"/><text x="${x+m/2}" y="${c(e.end)-7}" text-anchor="middle">${e.end}</text>`;const h=e.labels.map((y,p)=>`<text x="${46+p*u+u/2}" y="264" text-anchor="middle">${i(y)}</text>`).join("");return`<div class="chart-wrap"><svg class="chart" viewBox="0 0 720 280" role="img" aria-label="${i(e.title)}"><title>${i(e.title)}</title><line class="axis" x1="46" y1="232" x2="700" y2="232"/>${_}${h}</svg></div>`}function ce(e){const a=Math.max(...e.rows.flatMap(n=>n.values.map(Math.abs)));let o=`<div class="table-scroll"><div class="heatmap" role="img" aria-label="公司乘以月份的预算差异热力图"><span></span>${e.columns.map(n=>`<span class="head">${i(n)}</span>`).join("")}`;return e.rows.forEach(n=>{o+=`<span class="head">${i(n.name)}</span>`,n.values.forEach(r=>{const s=.12+Math.abs(r)/a*.5,l=r>=0?`rgba(21,127,91,${s})`:`rgba(180,35,24,${s})`;o+=`<span class="cell" style="background:${l}">${r>0?"+":""}${r}</span>`})}),o+"</div></div>"}function ue(e){return e.chart?e.chart.type==="line"?le(e.chart):e.chart.type==="bar"?pe(e.chart):de(e.chart):e.heatmap?ce(e.heatmap):ie(e)}
 
-</script>
-<script src="../shared/navigation.js?v=1227"></script>
-</head>
-<body>
-<a class="skip-link" href="#content">跳到正文</a>
-<header class="topbar">
-  <div class="topbar-inner">
-    <button class="btn menu-toggle" id="menu-toggle" type="button" aria-label="打开目录" aria-expanded="false" aria-controls="sidebar">
-      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-    </button>
-    <a class="brand" href="#top" aria-label="返回手册顶部"><span class="brand-mark">Py</span><span>财务 Reporting 代码手册</span></a>
-    <div class="reading-progress" aria-label="顺序阅读进度">
-      <span class="read-progress-label" id="read-progress-text" aria-live="polite">已读 0 / 200</span>
-      <div class="read-progress-track" id="read-progress-track" role="progressbar" aria-label="已读主题进度" aria-valuemin="0" aria-valuenow="0" aria-valuemax="200">
-        <div class="read-progress-fill" id="read-progress-fill"></div>
-      </div>
-    </div>
-    <div class="topbar-actions">
-      <button class="btn" type="button" data-continue-reading disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4V3Z"/></svg><span class="btn-label">继续阅读</span></button>
-      <button class="btn" id="expand-all" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 9 4 4 4-4M8 15l4-4 4 4"/></svg><span class="btn-label">展开代码</span></button>
-      <button class="btn" id="collapse-all" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 15 4-4 4 4M8 9l4 4 4-4"/></svg><span class="btn-label">收起代码</span></button>
-      <button class="btn btn-primary" id="print-page" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z"/></svg><span class="btn-label">打印 / PDF</span></button>
-    </div>
-  </div>
-</header>
-<div class="layout" id="top">
-  <aside class="sidebar" id="sidebar" aria-label="手册目录与筛选">
-    <label class="sidebar-label" for="search">搜索代码与场景</label>
-    <div class="search-wrap">
-      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
-      <input class="search" id="search" type="search" placeholder="如：预算差异、merge、PDF" autocomplete="off">
-      <button class="search-clear" id="search-clear" type="button" aria-label="清空搜索">×</button>
-    </div>
-    <label class="sr-only" for="level-filter">按层级筛选</label>
-    <select class="select" id="level-filter">
-      <option value="all">全部层级</option><option value="核心">仅核心</option><option value="常用">仅常用</option><option value="进阶">仅进阶</option><option value="可选">仅可选</option>
-    </select>
-    <label class="sr-only" for="scenario-filter">按财务场景筛选</label>
-    <select class="select" id="scenario-filter"><option value="all">全部财务场景</option></select>
-    <div class="bookmark-panel">
-      <span class="sidebar-label">我的唯一书签</span>
-      <button class="btn continue-button" type="button" data-continue-reading disabled>继续阅读</button>
-      <p id="sidebar-bookmark-title">尚未设置书签</p>
-      <small>新书签会覆盖旧书签，仅保存在当前浏览器。</small>
-    </div>
-    <span class="sidebar-label">库与主题</span>
-    <nav aria-label="库目录"><ul class="nav-list" id="nav-list"></ul></nav>
-    <p class="sidebar-foot">核心示例优先详细讲解；进阶示例聚焦最常用入口。所有代码均可复制，静态演示不依赖网络。</p>
-  </aside>
-  <button class="backdrop" id="backdrop" type="button" aria-label="关闭目录"></button>
-  <main class="main" id="content" tabindex="-1">
-    <section class="hero" aria-labelledby="page-title">
-      <p class="hero-kicker">FINANCE REPORTING · PYTHON FIELD GUIDE</p>
-      <h1 id="page-title">从总账到管理报表，<br>一份能直接抄作业的代码手册</h1>
-      <p class="hero-sub">围绕月结、预算对比、同比环比、Excel 报送、图表、PDF、数据校验与自动化，给出中文业务场景、完整代码、逐点解释和对应效果。</p>
-      <div style="display:flex;gap:.7rem;flex-wrap:wrap;margin:1rem 0">
-        <a class="btn" href="./offline-training.html">进入离线演练</a>
-        <a class="btn" href="./offline-training.zip" download>下载离线练习包</a>
-      </div>
-      <div class="hero-stats" aria-label="手册内容统计">
-        <div class="stat"><strong id="stat-sections">17</strong><span>库与场景模块</span></div>
-        <div class="stat"><strong id="stat-topics">200</strong><span>Reporting 主题</span></div>
-        <div class="stat"><strong id="stat-code">200</strong><span>可复制代码块</span></div>
-        <div class="stat"><strong>100%</strong><span>离线静态页面</span></div>
-      </div>
-    </section>
-    <div class="notice">
-      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.7 2.6 17a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.7a2 2 0 0 0-3.4 0Z"/></svg>
-      <div><strong>如何理解“效果演示”：</strong>本页不会在浏览器中执行 Python。结果区使用固定样例展示代码运行后的表格、文字或图表结构；涉及本地文件、数据库、Excel、邮件和网络的示例，需要替换路径与凭证后在本地运行。金额单位、会计口径和税率均为演示假设。</div>
-    </div>
-    <details class="quick-guide" id="saved-topics"><summary>常用代码（本机）</summary><div></div></details>
-    <section class="quick-guide" aria-label="推荐使用顺序">
-      <div class="guide-item"><strong>01 · 先跑通数据链</strong><span>pandas 清洗 → 校验 → 合并 → 汇总，先保证报表数字可靠。</span></div>
-      <div class="guide-item"><strong>02 · 再做财务表达</strong><span>预算差异、同比环比、滚动趋势与科目映射，形成管理口径。</span></div>
-      <div class="guide-item"><strong>03 · 输出标准产物</strong><span>Excel 工作簿、Matplotlib 图表、HTML／PDF 与 Word／PPT。</span></div>
-      <div class="guide-item"><strong>04 · 最后自动化</strong><span>参数化、日志、配置、邮件与定时调度；凭证不要写进代码。</span></div>
-    </section>
-    <section class="directory" aria-label="库目录与财务场景索引">
-      <div class="directory-block">
-        <div class="directory-head"><h2>库目录</h2><span>按工具链定位</span></div>
-        <div class="library-index" id="library-index"></div>
-      </div>
-      <div class="directory-block">
-        <div class="directory-head"><h2>财务场景索引</h2><span>点击卡片筛选，可与搜索和层级组合</span></div>
-        <div class="scenario-index" id="scenario-index"></div>
-      </div>
-    </section>
-    <div class="results-bar" aria-live="polite"><span>当前显示 <strong id="visible-count">0</strong> 个主题</span><button class="btn" id="reset-filter" type="button">重置筛选</button></div>
-    <div id="sections"></div>
-    <section class="empty" id="empty" aria-live="polite"><h2>没有匹配的主题</h2><p>试试更短的关键词，例如“合并”“图表”或库名。</p><button class="btn btn-primary" id="empty-reset" type="button">清除全部筛选</button></section>
-    <footer class="footer"><strong>使用边界：</strong>示例用于财务 Reporting 学习与流程搭建，不替代会计政策、审计判断或生产环境代码审查。第三方库 API 可能随版本调整，上线前请锁定依赖版本，并用脱敏小样完成核对。随机、日期与市场数据示例均应保留来源、运行期间和可复现参数。</footer>
-  </main>
-</div>
-<a class="back-top" id="back-top" href="#top" aria-label="返回顶部"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></a>
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script>
-document.addEventListener("DOMContentLoaded", () => {
-  const key = "gary.python.favorites";
-  const box = document.querySelector("#saved-topics");
-  const list = box.querySelector("div");
-  const topics = new Map();
-  let saved = new Set();
-  try { saved = new Set(JSON.parse(localStorage.getItem(key) || "[]")); } catch {}
-  function draw() {
-    list.replaceChildren();
-    for (const [id, {topic, button}] of topics) {
-      button.setAttribute("aria-pressed", String(saved.has(id)));
-      button.textContent = saved.has(id) ? "★ 已收藏" : "☆ 收藏";
-      if (!saved.has(id)) continue;
-      const link = document.createElement("a");
-      link.className = "btn";
-      link.textContent = topic.querySelector("h3").textContent;
-      link.href = "#" + id;
-      link.onclick = () => {
-        const search = document.querySelector("#search");
-        search.value = "";
-        search.dispatchEvent(new Event("input"));
-        for (const parent of document.querySelectorAll("details")) if (parent.contains(topic)) parent.open = true;
-        topic.scrollIntoView();
-      };
-      list.append(link);
+// The archive embeds the exercise bank. The online reference loads it only on demand.
+function workbench(groups, escapeHTML, slug, demo) {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const bank = $("training-data") ? JSON.parse($("training-data").textContent) : null;
+  const file = location.protocol === "file:";
+  const icons = {
+    book:"M12 6C9 4 5 4 2 5v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-3-1-7-1-10 1v14",
+    terminal:"M3 4h18v16H3z M7 9l3 3-3 3m6 0h4",
+    case:"M3 7h18v13H3z M9 7V4h6v3M3 12q9 4 18 0m-9 0v4",
+    star:"M12 2l3 6.5 7 1-5 5 1.2 7L12 18l-6.2 3.5 1.2-7-5-5 7-1Z",
+    clock:"M3 4v6h6M3 10a9 9 0 1 1 2 8m7-11v6l4 2",
+    bookmark:"M6 3h12v18l-6-4-6 4z", play:"M7 4l13 8-13 8z",
+    download:"M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4",
+    search:"M18 10a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0m-2 6 5 5",
+    back:"M20 12H4m7-7-7 7 7 7", close:"M6 6l12 12M6 18 18 6",
+    menu:"M4 6h16M4 12h16M4 18h16", up:"M5 15l7-7 7 7",
+    arrow:"M9 5l7 7-7 7", reset:"M3 4v6h6M3 10a9 9 0 1 1 2 8",
+    copy:"M8 8h12v13H8zM15 5V3H3v13h2", print:"M6 9V3h12v6M6 18H3V9h18v9h-3M6 14h12v7H6z",
+    info:"M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 11v6m0-10v.5",
+    grid:"M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
+    table:"M3 4h18v16H3zM3 9h18M3 14h18M10 9v11",
+    chart:"M4 3v18h17M9 16v-4m5 4V5m5 11V9",
+    cube:"M12 2 2 7v10l10 5 10-5V7zM2 7l10 5 10-5M12 12v10",
+    db:"M4 6a8 3 0 1 0 16 0 8 3 0 1 0-16 0v12c0 4 16 4 16 0V6M4 12c0 4 16 4 16 0",
+    doc:"M5 3h9l5 5v13H5zM14 3v5h5M9 12h6M9 16h6",
+    code:"M7 7l-5 5 5 5M17 7l5 5-5 5M14 4l-4 16",
+    check:"M4 12l5 5L20 6"
+  };
+  const icon = name => `<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="${icons[name]}"/></svg>`;
+  document.querySelectorAll("[data-icon]").forEach(el => el.insertAdjacentHTML("afterbegin", icon(el.dataset.icon)));
+
+  const labels = ["未学习","已阅读","已练习","已掌握"];
+  const colors = ["#ccd9dc","#68a6ca","#e3a744","#15826d"];
+  const libraries = [
+    ["pandas","table"],["NumPy","cube"],["Python 标准库","code"],["Excel","table"],
+    ["数据库与 API","db"],["Parquet 与 DuckDB","db"],["数据可视化","chart"],
+    ["HTML 与 PDF","doc"],["Office 与 PDF","doc"],["网页与配置","code"],
+    ["统计与估值","chart"],["数据质量","check"],["日志与配置","doc"],
+    ["性能优化","terminal"],["市场数据","chart"],["端到端月报","case"],["工程与自动化","code"]
+  ];
+  const scenarios = {
+    "月结与对账":["pandas","capstone"], "预算与分析":["pandas","statistics","market-data"],
+    "期间与趋势":["pandas","stdlib","numpy"], "Excel 报送":["excel"], "图表展示":["visualization"],
+    "文档生成":["report-output","office-pdf"], "数据获取":["data-access","columnar","web-config"],
+    "数值与校验":["quality","performance","numpy"], "自动化":["logging","stdlib","engineering"]
+  };
+  const topics = groups.flatMap((group,n) => {
+    [group.name, group.icon] = libraries[n];
+    return group.items.map((r,j) => {
+      const key = group.id+":"+(j+1);
+      const id = group.id+"-"+(j+1)+"-"+slug(r.t);
+      const text = r.t+" "+r.s;
+      const tags = Object.keys(scenarios).filter(tag => {
+        if (tag==="期间与趋势") return /日期|期间|同比|环比|滚动|移动平均|账龄|季度|年度|财年|时间序列|重采样|cumsum|expanding|ewm|merge_asof|resample|date_range|zoneinfo|工作日|月结日历|YTD/.test(text);
+        if (tag==="预算与分析" && group.id==="pandas") return /预算|差异|预测|指标|收入|利润|成本|费用|应收|应付|现金流|汇率|收益率|波动率|估值|情景|敏感性|投资回报/.test(text);
+        if (tag==="Excel 报送" && /Excel|工作簿/i.test(text)) return true;
+        return scenarios[tag].includes(group.id);
+      });
+      const haystack = [text,group.name,r.lib,r.level,...r.e,r.code,r.note||"",...tags].join(" ").toLowerCase();
+      return {key,id,group,r,haystack,tags};
+    });
+  });
+  const byKey = new Map(topics.map(t=>[t.key,t]));
+  const byId = new Map(topics.map(t=>[t.id,t]));
+  const valid = key => byKey.has(key);
+  let toastTimer;
+  function toast(text) {
+    $("toast").textContent = text;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => $("toast").textContent="",2600);
+  }
+  function download(name,content,type) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([content],{type}));
+    a.download = name;
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+  }
+  async function copyText(value,button) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(value);
+      else {
+        const field = document.createElement("textarea");
+        field.value = value;
+        field.style.cssText="position:fixed;top:0;left:0;opacity:0";
+        document.body.append(field);
+        field.select();
+        const ok = document.execCommand("copy");
+        field.remove();
+        if (!ok) throw Error();
+      }
+      toast("已复制到剪贴板");
+      if (button && !button.dataset.copying) {
+        const old = button.innerHTML;
+        button.dataset.copying = "1";
+        button.textContent = "已复制";
+        setTimeout(()=>{button.innerHTML=old;delete button.dataset.copying;},1200);
+      }
+    } catch {toast("复制受限，请选中代码后手动复制");}
+  }
+  const storageName = "gary.python.workbench.v2";
+  const dash = "python-handbook";
+  let scope = storageName, sync = null, volatile = false;
+  function read(name) {
+    try {return JSON.parse(localStorage.getItem(name));} catch {return null;}
+  }
+  const fresh = () => ({version:2,topics:{},recent:[],bookmark:null,lastPractice:null});
+  const emptyRecord = () => ({stage:0,favorite:false});
+  const finished = p => p.c || (p.q && p.s.every(Boolean));
+  const practiceStatus = p => finished(p) ? "done" : p.q || p.s.some(Boolean) ? "doing" : "none";
+  function practiceState(p) {
+    return {s:[0,1,2].map(n=>p?.s?.[n]===true),q:p?.q===true,c:p?.c===true,u:Number.isSafeInteger(p?.u)?p.u:0};
+  }
+  function clean(raw) {
+    const out = fresh();
+    if (!raw || raw.version!==2 || !raw.topics || typeof raw.topics!=="object" || Array.isArray(raw.topics)) return null;
+    for (const [key,item] of Object.entries(raw.topics)) {
+      if (!valid(key) || !item) continue;
+      const row = {stage:[0,1,2,3].includes(item.stage)?item.stage:0,favorite:item.favorite===true};
+      if (item.practice) row.practice = practiceState(item.practice);
+      out.topics[key] = row;
     }
-    box.querySelector("summary").textContent = "常用代码 · " + list.children.length + "（本机）";
-    if (!list.children.length) list.textContent = "点击主题旁的 ☆ 收藏，不影响阅读书签。";
+    out.recent = Array.isArray(raw.recent)?[...new Set(raw.recent.filter(valid))].slice(0,12):[];
+    if (valid(raw.bookmark)) out.bookmark = raw.bookmark;
+    if (valid(raw.lastPractice)) out.lastPractice = raw.lastPractice;
+    return out;
   }
-  for (const topic of document.querySelectorAll("article.topic")) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "btn";
-    button.onclick = () => {
-      if (saved.has(topic.id)) saved.delete(topic.id);
-      else saved.add(topic.id);
-      try { localStorage.setItem(key, JSON.stringify([...saved])); }
-      catch { alert("收藏仅在当前页面有效，浏览器无法保存。"); }
-      draw();
+  function legacy() {
+    const out = fresh(), reads = read("financeReportingHandbookReadV1"), saved = read("gary.python.favorites");
+    const mark = read("financeReportingHandbookBookmarkV1"), drills = read("fr_practice_v1")?.topics;
+    for (const {id,key} of topics) {
+      const favorite = Array.isArray(saved) && saved.includes(id);
+      const stage = Array.isArray(reads) && reads.includes(id) ? 1 : 0;
+      const practice = drills?.[key] ? practiceState(drills[key]) : null;
+      if (favorite || stage || practice) {
+        out.topics[key] = {favorite,stage:practice && finished(practice)?2:stage,practice};
+      }
+      if (mark?.id===id) out.bookmark = key;
+    }
+    return out;
+  }
+  const localData = () => clean(read(storageName)) || legacy();
+  let data = localData();
+  const record = key => data.topics[key] || emptyRecord();
+  const stateOf = key => practiceState(record(key).practice);
+  function persist() {
+    try {
+      localStorage.setItem(scope,JSON.stringify(data));
+      volatile = false;
+    } catch {
+      volatile = true;
+      toast("浏览器无法保存，请在离开前导出进度");
+    }
+    $("scope").textContent = volatile ? "当前浏览器不能保存进度，请先导出。" :
+      (scope===storageName?"本机记录":"已登录账户的记录")+" · 收藏、书签和学习进度已保存在此浏览器。";
+  }
+  function change(key,patch,touch=false) {
+    const before = record(key);
+    const updated = {...before,...patch};
+    data.topics[key] = updated;
+    if (touch) data.recent = [key,...data.recent.filter(k=>k!==key)].slice(0,12);
+    persist();
+    sendChange(key, before, updated);
+    updateSummary();
+    decorate(byKey.get(key));
+  }
+  function remember(t) {
+    change(t.key,{stage:Math.max(1,record(t.key).stage)},true);
+  }
+  function writeState(key,p) {
+    const before = stateOf(key);
+    p.u = Date.now();
+    data.lastPractice = key;
+    let stage = record(key).stage;
+    if (finished(p)) stage = Math.max(stage,2);
+    else if (finished(before) && stage===2) stage = 1;
+    change(key,{practice:p,stage});
+    // Keep the active exercise on screen when it outgrows the current filters.
+    if ((train.value && train.value!==practiceStatus(p)) ||
+        ($("stage-filter").value && $("stage-filter").value!==String(stage))) {
+      train.value = "";
+      $("stage-filter").value = "";
+      filterList();
+    }
+    const card = byKey.get(key).el;
+    const button = card.querySelector(".p-footer button");
+    if (button) {
+      button.disabled = finished(p);
+      button.textContent = button.disabled ? "本题已完成" : "标记本题完成";
+    }
+    if (finished(p) && !finished(before)) toast(stage===3?"练习已完成，保留已掌握标记":"练习已完成，学习状态更新为已练习");
+  }
+  function merge(incoming) {
+    for (const [key,other] of Object.entries(incoming.topics)) {
+      const before = record(key);
+      const row = {favorite:before.favorite || other.favorite,stage:Math.max(before.stage,other.stage)};
+      if (before.practice || other.practice) {
+        const a = practiceState(before.practice), b = practiceState(other.practice);
+        row.practice = {s:a.s.map((v,n)=>v||b.s[n]),q:a.q||b.q,c:a.c||b.c,u:Math.max(a.u,b.u)};
+        if (finished(row.practice)) row.stage = Math.max(row.stage,2);
+      }
+      data.topics[key] = row;
+      sendChange(key,before,row);
+    }
+    data.bookmark ||= incoming.bookmark;
+    data.lastPractice ||= incoming.lastPractice;
+    data.recent = [...new Set([...data.recent,...incoming.recent])].slice(0,12);
+    persist();
+    refreshData();
+  }
+  $("export").onclick = () => download("python-progress-"+new Date().toISOString().slice(0,10)+".json",JSON.stringify(data,null,2),"application/json");
+  $("import").onclick = () => $("import-file").click();
+  $("import-file").onchange = async e => {
+    const selected = e.target.files[0];
+    e.target.value = "";
+    if (!selected) return;
+    const target = scope;
+    try {
+      if (selected.size>1024*1024) throw Error();
+      const incoming = clean(JSON.parse(await selected.text()));
+      if (!incoming || target!==scope || !Object.keys(incoming.topics).length) throw Error();
+      const count = Object.keys(incoming.topics).length;
+      if (!confirm(`合并备份中的 ${count} 条主题记录？${scope!==storageName?"收藏与学习状态将同步到本人 Notion。":""}`)) return;
+      merge(incoming);
+      $("preferences").close();
+      toast("已合并进度");
+    } catch {alert("无法读取，请使用本工作台导出的 JSON 进度文件。");}
+  };
+  window.addEventListener("storage",e=>{
+    if (e.key!==scope || volatile) return;
+    const incoming = clean(read(scope));
+    if (!incoming) return;
+    data = incoming;
+    refreshData();
+  });
+  window.addEventListener("pageshow",e=>{
+    if (!e.persisted || volatile) return;
+    data = clean(read(scope)) || data;
+    refreshData();
+  });
+  // Opt in only on the web, and never send local history or exercise responses.
+  function sendChange(key,before,next) {
+    if (scope===storageName || !sync?.isSignedIn()) return;
+    const patch = {};
+    if (before.favorite!==next.favorite) patch.favorite = next.favorite;
+    if (before.stage!==next.stage) patch.stage = next.stage;
+    if (!Object.keys(patch).length) return;
+    const title = byKey.get(key).r.t;
+    sync.push(dash,{id:key,title,item:{title},patch,createIfMissing:true,
+      before:{favorite:before.favorite,stage:before.stage}});
+  }
+  function applyCloud(records) {
+    if (scope===storageName || !sync?.isSignedIn()) return;
+    const pending = new Map(sync.getQueue().map(op=>[op.id,op.patch]));
+    for (const [key,remote] of Object.entries(records)) {
+      if (!valid(key) || ![0,1,2,3].includes(remote.stage) || typeof remote.favorite!=="boolean") continue;
+      const patch = pending.get(key);
+      data.topics[key] = {...record(key),stage:patch?.stage??remote.stage,favorite:patch?.favorite??remote.favorite};
+    }
+    persist();
+    updateSummary();
+    topics.forEach(decorate);
+    filterList();
+  }
+  const optIn = "gary.python.syncEnabled";
+  function enableSync() {
+    if (file || !window.GaryNotionSync) return;
+    $("sync").hidden = false;
+    $("connect").onclick = async () => {
+      const status = $("sync-state");
+      $("connect").disabled = true;
+      status.textContent = "正在核对私人同步服务…";
+      try {
+        const client = window.GaryNotionSync;
+        const result = await fetch(client.API_BASE+"/health",{cache:"no-store",signal:AbortSignal.timeout(6500)});
+        if (!result.ok || !(await result.json()).dashboards?.includes(dash)) {
+          status.textContent = "同步服务尚未开启 Python。当前只保存在本机，可用进度备份换设备。";
+          return;
+        }
+        sync = client;
+        $("connect").hidden = true;
+        status.textContent = "请在页面同步面板中登录。账户和本机记录分开保存。";
+        try {localStorage.setItem(optIn,"true");} catch {}
+        sync.register(dash,{
+          onScopeChange() {
+            scope = sync.storageKey(storageName);
+            data = clean(read(scope)) || fresh();
+            persist();
+            refreshData();
+          },
+          onAuthChange(auth) {
+            $("transfer").hidden = !auth.authorized;
+            status.textContent = auth.authorized ? "私人账户模式。仅同步收藏与学习状态，书签和练习详情留在本机。" :
+              auth.error || "请在页面同步面板中登录。原有本机记录将单独保留。";
+          },
+          onLiveState(payload) { applyCloud(payload.records||{}); }
+        });
+      } catch {status.textContent = "未能连接同步服务，仍可在本机使用。";}
+      finally {$("connect").disabled = false;}
     };
-    topic.querySelector(".badges").append(button);
-    topics.set(topic.id, {topic, button});
+    $("transfer").onclick = () => {
+      if (scope===storageName || !sync?.isSignedIn()) return;
+      if (confirm("将此浏览器的本机记录合并到当前账户？收藏和学习状态将写回私人 Notion。")) {
+        merge(localData());
+        $("preferences").close();
+        toast("已合并到当前账户");
+      }
+    };
+    if (read(optIn)===true) $("connect").click();
   }
-  draw();
-});
+  const scene = $("scenario-filter"), level = $("level-filter"), stage = $("stage-filter");
+  const search = $("search"), train = $("training-filter");
+  let library = "", view = "all", practicing = false, inCases = false;
+  const esc = escapeHTML;
+  const option = (label,value) => `<option value="${value}">${label}</option>`;
+  const stageOptions = labels.map(option).join("");
+  stage.insertAdjacentHTML("beforeend",stageOptions);
+  for (const s of Object.keys(scenarios)) scene.add(new Option(s,s));
+  const marked = item => `${item.favorite ? "取消收藏" : "收藏"}`;
+  function codeBox(code,fileName) {
+    const highlighted = code.replace(/#[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b(?:from|as|import|if|else|elif|def|try|except|finally|class|yield|in|for|while|not|is|with|return|lambda|and|or|True|False|None|print|raise|assert)\b|[&<>]/g, word=>{
+      if (/^[&<>]$/.test(word)) return esc(word);
+      const cls=word[0]==="#" ? "comment" : /^["']/.test(word) ? "str" : "kw";
+      return `<span class="${cls}">${esc(word)}</span>`;
+    });
+    return `<div class="code-block"><div class="code-bar"><span>${fileName||"Python"}</span>
+      ${fileName?`<button class="copy-code download-py">${icon("download")} .py</button>`:""}
+      <button class="copy-code" data-copy-code>${icon("copy")} 复制代码</button></div>
+      <pre class="code-scroll" tabindex="0"><code>${highlighted}</code></pre></div>`;
+  }
+  function buildTopics() {
+    const nav = [{id:"",name:"全部主题",icon:"grid"},...groups];
+    $("group-count").textContent = groups.length;
+    $("nav-list").innerHTML = nav.map(g=>`<button class="nav-link" data-lib="${g.id}">${icon(g.icon)}${esc(g.name)}<b></b></button>`).join("");
+    $("sections").innerHTML = groups.map(g=>`
+      <section class="library-section" data-section="${g.id}" id="${g.id}">
+        <div class="section-head">${icon(g.icon)}<h3>${esc(g.name)}</h3>
+        <button class="install" data-install="${esc(g.install)}" title="${esc(g.install)}" aria-label="复制 ${esc(g.name)} 安装命令"><code>${esc(g.install)}</code>${icon("copy")}</button></div>
+        <div class="cards"></div>
+      </section>`).join("");
+    for (const t of topics) {
+      const {r,key,id,group} = t;
+      const a = document.createElement("article");
+      a.className="topic";
+      a.id=id;
+      a.tabIndex=-1;
+      a.dataset.key=key;
+      a.innerHTML = `<div class="topic-top">
+        <h3><button class="title-toggle" aria-expanded="false">${icon("arrow")}${esc(r.t)}</button></h3>
+        <div class="topic-actions">
+          <select class="status" aria-label="${esc(r.t)} 的学习状态">${stageOptions}</select>
+          <button class="icon-btn favorite">${icon("star")}</button>
+          <button class="icon-btn bookmark-toggle">${icon("bookmark")}</button>
+          <a class="train-link"></a>
+        </div>
+        </div>
+        <p class="scenario"><span class="badge ${r.level==="核心"?"core":""}">${r.level}</span><span class="badge">${esc(r.lib)}</span>${esc(r.s)}</p>
+        <div class="detail" hidden></div>`;
+      t.el = a;
+      $(group.id).querySelector(".cards").append(a);
+      decorate(t);
+    }
+    const recent = document.createElement("section");
+    recent.id = "recent-list";
+    recent.hidden=true;
+    $("sections").append(recent);
+  }
+  function decorate(t) {
+    const {el,key,r} = t;
+    const row = record(key);
+    const state = el.querySelector(".status");
+    state.value = state.dataset.stage = row.stage;
+    for (const [cls,on,label] of [
+      [".favorite",row.favorite,marked(row)],
+      [".bookmark-toggle",key===data.bookmark,key===data.bookmark?"取消书签":"设为书签"]
+    ]) {
+      const btn=el.querySelector(cls);
+      btn.setAttribute("aria-pressed",String(on));
+      btn.title=label;
+      btn.setAttribute("aria-label",label+" · "+r.t);
+    }
+    const link=el.querySelector(".train-link");
+    const status=practiceStatus(stateOf(key));
+    link.href = practicing ? "#"+t.id : (bank?"":"./offline-training.html")+"#practice="+key;
+    const name = practicing?"查代码":({none:"练一道",doing:"继续练习",done:"再练一次"})[status];
+    if (link.textContent!==name) link.innerHTML=icon(practicing?"book":"play")+name;
+  }
+  function expand(t,on,active=false) {
+    const {el,r,key} = t;
+    const detail = el.querySelector(".detail");
+    el.classList.toggle("open",on);
+    el.querySelector(".title-toggle").setAttribute("aria-expanded",String(on));
+    detail.hidden = !on;
+    if (!on) return;
+    if (practicing) {
+      if (!detail.classList.contains("practice-body")) {
+        detail.classList.add("practice-body");
+        renderBody(detail,bank.topics[key]);
+      }
+      if (active) {
+        data.lastPractice = key;
+        persist();
+      }
+    } else {
+      if (!detail.childElementCount || detail.classList.contains("practice-body")) {
+        detail.classList.remove("practice-body");
+        detail.innerHTML = `<ul class="explain">${r.e.map(line=>`<li>${esc(line)}</li>`).join("")}</ul>
+        ${codeBox(r.code)}
+        <div class="demo"><div class="demo-head">静态效果演示 · 预置样例</div><div class="demo-body">${demo(r)}</div></div>
+        ${r.note?`<p class="note">${r.security?"安全提示":"注意"} · ${esc(r.note)}</p>`:""}`;
+      }
+      if (active) {
+        remember(t);
+        if (stage.value==="0") {stage.value=""; filterList();}
+      }
+    }
+  }
+  function updateSummary() {
+    const counts = labels.map(()=>0);
+    let favorites=0, done=0, doing=0;
+    for (const {key} of topics) {
+      const row = record(key);
+      counts[row.stage]++;
+      if (row.favorite) favorites++;
+      const status=practiceStatus(stateOf(key));
+      if (status==="done") done++;
+      if (status==="doing") doing++;
+    }
+    $("progress").textContent=`${topics.length-counts[0]} / ${topics.length}`;
+    $("progress-list").innerHTML=labels.map((label,n)=>`<button data-stage="${n}" aria-pressed="${stage.value===String(n)}"><i class="dot" style="background:${colors[n]}"></i>${label}<b>${counts[n]}</b></button>`).join("");
+    document.querySelectorAll(".track i").forEach((bar,n)=>{
+      bar.style.width = (counts[3-n]/topics.length*100)+"%";
+      bar.style.background=colors[3-n];
+    });
+    $("training-progress").textContent=`已完成 ${done} / ${topics.length} 题 · 进行中 ${doing} 题`;
+    $("favorites").querySelector("b").textContent=favorites;
+    const next = byKey.get(data.bookmark||data.recent[0]);
+    $("resume").querySelector("span").textContent=next?"继续阅读 · "+next.r.t.split("：")[0]:"开始阅读";
+    $("resume").title=next?.r.t||topics[0].r.t;
+  }
+  function refreshData() {
+    updateSummary();
+    for (const t of topics) {
+      decorate(t);
+      const detail=t.el.querySelector(".practice-body");
+      if (detail) {
+        detail.classList.remove("practice-body");
+        detail.replaceChildren();
+        if (!detail.hidden) expand(t,true);
+      }
+    }
+    filterList();
+  }
+  const filters=[scene,level,stage,train];
+  function reset(clearView=true) {
+    for (const input of [...filters,search]) input.value="";
+    if (clearView) {library="";view="all";}
+  }
+  function filterList() {
+    const recent = $("recent-list");
+    const lookup = search.value.toLowerCase().trim().replace(/预算差异/g,"预算 差异").split(/\s+/).filter(Boolean);
+    const eligible = t => {
+      if (view==="favorites" && !record(t.key).favorite) return false;
+      if (view==="history" && !data.recent.includes(t.key)) return false;
+      return lookup.every(k=>t.haystack.includes(k))
+        && (!scene.value || t.tags.includes(scene.value))
+        && (!level.value || t.r.level===level.value)
+        && (!stage.value || String(record(t.key).stage)===stage.value)
+        && (!practicing || !train.value || train.value===practiceStatus(stateOf(t.key)));
+    };
+    const counts = new Map();
+    let total=0,visible=0;
+    // Move existing articles so recent topics keep their original handlers and IDs.
+    if (recent.childElementCount) {
+      for (const el of [...recent.children]) {
+        const t=byKey.get(el.dataset.key);
+        $(t.group.id).querySelector(".cards").append(el);
+      }
+      for (const group of groups) {
+        const parent=$(group.id).querySelector(".cards");
+        for (const t of topics) if (t.group===group) parent.append(t.el);
+      }
+    }
+    for (const t of topics) {
+      const ok=eligible(t);
+      if (ok) {total++;counts.set(t.group.id,(counts.get(t.group.id)||0)+1);}
+      t.el.hidden = !ok || !!(library && t.group.id!==library);
+      if (!t.el.hidden) visible++;
+    }
+    recent.hidden=view!=="history";
+    if (!recent.hidden) for (const key of data.recent) recent.append(byKey.get(key).el);
+    document.querySelectorAll("[data-lib]").forEach(button=>{
+      const id=button.dataset.lib;
+      button.querySelector("b").textContent=id?(counts.get(id)||0):total;
+      if (library===id) button.setAttribute("aria-current","true");
+      else button.removeAttribute("aria-current");
+      if (id) $(id).hidden=view==="history" || !counts.get(id) || !!(library && id!==library);
+    });
+    $("list-title").textContent=({favorites:"常用收藏",history:"最近阅读"})[view]||groups.find(g=>g.id===library)?.name||(practicing?"全部练习":"全部主题");
+    $("visible-count").textContent=visible;
+    $("history").setAttribute("aria-pressed",String(view==="history"));
+    $("favorites").setAttribute("aria-pressed",String(view==="favorites"));
+    $("search-clear").hidden=!search.value;
+    $("lookup").querySelector("kbd").hidden=!!search.value;
+    $("conditions").textContent=[search.value.trim()?"搜索「"+search.value.trim()+"」":"",...filters.filter(f=>f.value).map(f=>f.selectedOptions[0].textContent)].filter(Boolean).join(" · ");
+    document.querySelector(".result-tools").hidden=practicing || !visible;
+    $("empty").hidden=visible!==0;
+    $("empty").querySelector("h3").textContent="没有匹配的主题";
+    $("empty").querySelector("p").textContent=view==="favorites"?"点主题旁的星号即可收藏，也可清除当前筛选。":view==="history"?"展开任意主题后，这里会保留最近阅读的 12 条记录。":"试试更短的关键词，或重置场景与进度筛选。";
+    updateSummary();
+  }
+  // Each case is self-contained. Its output is checked by the release test.
+  const cases = [
+    {
+      title:"月结前，找出借贷不平的凭证",
+      file:"close_check.py",
+      task:"一家公司两张凭证的差额互相抵消。按公司、凭证逐一复核，避免总额平衡掩盖错误。",
+      links:["pandas:3","pandas:22","capstone:1"],
+      code:`from collections import defaultdict
+from decimal import Decimal
+
+period = "2026-03"
+# 期间、公司、凭证、借方、贷方，单位为元
+entries = [
+    ("2026-03", "CN01", "A1", "1200", "0"),
+    ("2026-03", "CN01", "A1", "0", "1200"),
+    ("2026-03", "HK01", "B1", "500", "490"),
+    ("2026-03", "HK01", "B2", "90", "100"),
+    ("2026-02", "CN01", "C1", "100", "0"),
+]
+balance = defaultdict(Decimal)
+for month, entity, voucher, debit, credit in entries:
+    if month == period:
+        balance[entity, voucher] += Decimal(debit) - Decimal(credit)
+
+if not balance:
+    raise ValueError("本期没有凭证")
+issues = {key: v for key, v in balance.items() if abs(v) >= Decimal("0.01")}
+for (entity, voucher), diff in sorted(issues.items()):
+    print(entity, voucher, f"{diff:+.2f}")
+print(f"{period} 共 {len(balance)} 张，需复核 {len(issues)} 张")
+print("暂停关账" if issues else "借贷核对通过")`,
+      output:`HK01 B1 +10.00
+HK01 B2 -10.00
+2026-03 共 3 张，需复核 2 张
+暂停关账`
+    },
+    {
+      title:"预算复盘，解释超支和零预算",
+      file:"variance.py",
+      task:"将费用明细按部门汇总，保留只有预算或只有实际的部门。正差异代表超支，零预算不计算百分比。",
+      links:["pandas:4","pandas:8","visualization:1"],
+      code:`from collections import Counter
+
+# 金额为整数元。费用差异 = 实际 - 预算。
+budget = {"运营": 10000, "市场": 5000, "研发": 0}
+actual = Counter()
+for dept, cost in [("运营", 6500), ("运营", 4800), ("研发", 700), ("法务", 500)]:
+    actual[dept] += cost
+
+for dept in sorted(set(budget) | set(actual)):
+    if dept not in budget:
+        print(dept, "缺少预算，请补录", actual[dept])
+        continue
+    base = budget[dept]
+    gap = actual[dept] - base
+    rate = f"{gap / base:+.1%}" if base else "零预算"
+    print(dept, f"{gap:+,}", rate)
+
+print("已匹配部门净差异", sum(actual[d] - budget[d] for d in budget))`,
+      output:`市场 -5,000 -100.0%
+法务 缺少预算，请补录 500
+研发 +700 零预算
+运营 +1,300 +13.0%
+已匹配部门净差异 -3000`
+    },
+    {
+      title:"科目映射，拦住漏配和重复键",
+      file:"account_mapping.py",
+      task:"保留科目前导零，在映射前检查键是否唯一。把未知科目列入异常清单，并核对入表金额与待处理金额。",
+      links:["pandas:6","pandas:13","quality:4"],
+      code:`from collections import Counter
+
+# 净额已统一报表方向，单位为整数元。
+mapping_rows = [("0601", "营业收入"), ("0641", "销售成本")]
+ledger = [("0601", 50000), ("0641", -21000), ("0601", 6000), ("0999", -500)]
+mapping = {}
+for account, line in mapping_rows:
+    if account in mapping:
+        raise ValueError(f"映射重复：{account}")
+    mapping[account] = line
+
+report, missing = Counter(), Counter()
+for account, value in ledger:
+    if account in mapping:
+        report[mapping[account]] += value
+    else:
+        missing[account] += value
+
+total = sum(value for _, value in ledger)
+if sum(report.values()) + sum(missing.values()) != total:
+    raise ArithmeticError("金额丢失或重复")
+for line, amount in report.items():
+    print(line, f"{amount:,}")
+for code, amount in missing.items():
+    print("待映射", code, f"{amount:,}")
+print("核对总额", f"{total:,}")`,
+      output:`营业收入 56,000
+销售成本 -21,000
+待映射 0999 -500
+核对总额 34,500`
+    },
+    {
+      title:"管理月报，从公司明细到汇总 CSV",
+      file:"monthly_report.py",
+      task:"用收入和成本生成各公司的毛利及合并毛利率。按收入加权，不能直接平均两个百分比。生成可由 Excel 打开的 UTF-8 文件。",
+      links:["pandas:5","excel:1","capstone:2"],
+      code:`import csv
+from pathlib import Path
+
+# 公司、营业收入、营业成本，单位为整数元，假设无内部交易。
+rows = [("CN01", 120000, 72000), ("HK01", 80000, 56000)]
+if not rows:
+    raise ValueError("缺少本月明细")
+revenue = sum(r[1] for r in rows)
+cost = sum(r[2] for r in rows)
+out = Path("report_2026_03.csv")
+# x 模式避免覆盖已生成的文件。
+with out.open("x", encoding="utf-8-sig", newline="") as f:
+    writer = csv.writer(f)
+    writer.writerow(["公司", "收入", "成本", "毛利", "毛利率"])
+    for entity, sales, expense in rows + [("合计", revenue, cost)]:
+        margin = sales - expense
+        rate = f"{margin / sales:.1%}" if sales else "—"
+        writer.writerow([entity, sales, expense, margin, rate])
+        print(entity, margin, rate)
+print(out.name)`,
+      output:`CN01 48000 40.0%
+HK01 24000 30.0%
+合计 72000 36.0%
+report_2026_03.csv`
+    }
+  ];
+  function renderCases() {
+    $("case-list").innerHTML=cases.map((c,n)=>`<details class="case-card" ${n?"":"open"}>
+      <summary>0${n+1}　${c.title}</summary><p>${c.task}</p>
+      ${codeBox(c.code,c.file)}
+      <div class="demo"><div class="demo-head">参考输出</div><pre class="demo-body output-pre">${esc(c.output)}</pre></div>
+      <div class="case-links">相关主题 ${c.links.map(key=>`<button data-target="${key}">${esc(byKey.get(key).r.t.split("：")[0])}</button>`).join("")}</div>
+    </details>`).join("");
+    $("case-list").onclick=e=>{
+      const button=e.target.closest("button");
+      if (!button) return;
+      const item=cases[[...$("case-list").children].indexOf(button.closest("details"))];
+      if (button.dataset.target) go(byKey.get(button.dataset.target));
+      else if (button.classList.contains("download-py")) download(item.file,item.code+"\n","text/x-python;charset=utf-8");
+      else copyText(item.code,button);
+    };
+  }
+  /* practice-renderer */
+  function showMode(mode) {
+    const next = mode==="exercise";
+    if (next!==practicing) {
+      practicing=next;
+      topics.forEach(t=>{expand(t,false); decorate(t);});
+    }
+    inCases = mode==="case-tab";
+    for (const id of ["case-tab","manual","exercise"]) {
+      if (mode===id) $(id).setAttribute("aria-current","page");
+      else $(id).removeAttribute("aria-current");
+    }
+    $("results").hidden=inCases;
+    $("cases").hidden=!inCases;
+    $("shortcuts").hidden=inCases;
+    $("practice-tools").hidden=train.hidden=!practicing;
+    document.querySelector("h1").textContent=inCases?"财务实战案例":practicing?"Python 练习中心":"财务 Python 工作台";
+  }
+  function listMode() {
+    if (inCases) {
+      showMode("manual");
+      if (!file) history.replaceState(null,"",bank?"#manual":location.pathname);
+    }
+    filterList();
+  }
+  function toResults() {
+    $("results").scrollIntoView({block:"start"});
+  }
+  function go(t,practice=false) {
+    if (!t) return;
+    if (practice && !bank) {
+      location.assign("./offline-training.html#practice="+t.key);
+      return;
+    }
+    reset();
+    showMode(practice?"exercise":"manual");
+    filterList();
+    expand(t,true,true);
+    t.el.scrollIntoView({block:"start"});
+    t.el.focus({preventScroll:true});
+    const target=practice?"#practice="+t.key:"#"+t.id;
+    if (file && location.hash!==target) location.hash=target;
+    else if (!file) history.replaceState(null,"",target);
+    if (!practice) window.GaryNav?.remember(t.key);
+  }
+  function route(initial=false) {
+    let name;
+    try {name=decodeURIComponent(location.hash.slice(1));} catch {name="";}
+    if (name==="cases") {
+      showMode("case-tab");
+      window.scrollTo(0,0);
+    } else if (name.startsWith("practice=") && valid(name.slice(9))) {
+      go(byKey.get(name.slice(9)),true);
+    } else if (byId.has(name)) {
+      go(byId.get(name));
+    } else {
+      reset();
+      showMode(bank && name!=="manual"?"exercise":"manual");
+      if (groups.some(g=>g.id===name)) library=name;
+      filterList();
+      if (!practicing) expand(topics.find(t=>!t.el.hidden),true);
+      if (library) toResults();
+      else if (!initial) window.scrollTo(0,0);
+    }
+  }
+  function continuePractice() {
+    const candidates=topics.filter(t=>practiceStatus(stateOf(t.key))==="doing")
+      .sort((a,b)=>stateOf(b.key).u-stateOf(a.key).u);
+    const started = candidates[0];
+    const last = byKey.get(data.lastPractice);
+    const next = started || (last && !finished(stateOf(last.key)) ? last : null)
+      || topics.find(t=>!finished(stateOf(t.key))) || last || topics[0];
+    go(next,true);
+  }
+  function menu(on) {
+    $("sidebar").classList.toggle("open",on);
+    $("menu-toggle").setAttribute("aria-expanded",String(on));
+    $("backdrop").hidden=!on;
+    document.body.style.overflow=on?"hidden":"";
+    if (on) $("close").focus();
+  }
+  $("menu-toggle").onclick=()=>menu(true);
+  $("close").onclick=$("backdrop").onclick=()=>{menu(false);$("menu-toggle").focus();};
+  matchMedia("(max-width:960px)").addEventListener("change",()=>menu(false));
+  $("nav-list").onclick=e=>{
+    const b=e.target.closest("[data-lib]");
+    if (!b) return;
+    menu(false);
+    library=b.dataset.lib;
+    listMode();
+    const first=topics.find(t=>!t.el.hidden);
+    if (!practicing && first) expand(first,true);
+    toResults();
+  };
+  $("progress-list").onclick=e=>{
+    const btn=e.target.closest("button");
+    if (!btn) return;
+    menu(false);
+    stage.value=stage.value===btn.dataset.stage?"":btn.dataset.stage;
+    listMode();
+    toResults();
+  };
+  $("lookup").onsubmit=e=>{
+    e.preventDefault();
+    listMode();
+    search.blur();
+    const first=topics.find(t=>!t.el.hidden);
+    if (first && !practicing) expand(first,true);
+    toResults();
+  };
+  $("hot").onclick=e=>{
+    if (e.target.tagName!=="BUTTON") return;
+    reset();
+    search.value=e.target.textContent;
+    $("lookup").requestSubmit();
+  };
+  search.oninput=()=>listMode();
+  $("search-clear").onclick=()=>{search.value="";listMode();search.focus();};
+  document.addEventListener("keydown",e=>{
+    if (e.key==="Escape" && !$("backdrop").hidden) $("close").click();
+    if ((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==="k" && !document.querySelector("dialog[open]")) {
+      e.preventDefault();
+      menu(false);
+      window.scrollTo(0,0);
+      search.select();
+    }
+  });
+  filters.forEach(f=>f.onchange=()=>filterList());
+  $("reset-filter").onclick=$("empty-reset").onclick=()=>{reset();filterList();};
+  for (const v of ["favorites","history"]) $(v).onclick=()=>{
+    reset(false);
+    library="";
+    view=view===v?"all":v;
+    filterList();
+  };
+  $("resume").onclick=()=>go(byKey.get(data.bookmark||data.recent[0])||topics[0]);
+  $("train-continue").onclick=continuePractice;
+  $("train-guide-open").onclick=()=>$("train-guide").showModal();
+  $("settings").onclick=()=>$("preferences").showModal();
+  $("help").onclick=()=>{menu(false);$("instructions").showModal();};
+  $("expand-all").onclick=()=>topics.forEach(t=>{if(!t.el.hidden) expand(t,true);});
+  $("collapse-all").onclick=()=>topics.forEach(t=>{if(!t.el.hidden) expand(t,false);});
+  $("sections").addEventListener("change",e=>{
+    if (!e.target.matches(".status")) return;
+    const key=e.target.closest(".topic").dataset.key;
+    change(key,{stage:Number(e.target.value)});
+    if (stage.value) filterList();
+    toast("已保存学习状态");
+  });
+  $("sections").addEventListener("click",e=>{
+    const install=e.target.closest("[data-install]");
+    if (install) return copyText(install.dataset.install);
+    const article=e.target.closest(".topic");
+    if (!article) return;
+    const t=byKey.get(article.dataset.key);
+    if (e.target.closest(".favorite")) {
+      const favorite=!record(t.key).favorite;
+      change(t.key,{favorite});
+      if (view==="favorites") filterList();
+      toast(favorite?"已加入常用收藏":"已取消收藏");
+    } else if (e.target.closest(".bookmark-toggle")) {
+      const previous=byKey.get(data.bookmark);
+      data.bookmark=previous===t?null:t.key;
+      if (previous) decorate(previous);
+      decorate(t);persist();updateSummary();
+      toast(data.bookmark?"书签已更新，继续阅读会回到这里":"已取消书签");
+    } else if (e.target.closest(".title-toggle")) {
+      expand(t,!article.classList.contains("open"),true);
+      if (article.classList.contains("open") && !practicing) window.GaryNav?.remember(t.key);
+    } else if (e.target.closest(".train-link") && bank && !e.metaKey && !e.ctrlKey) {
+      e.preventDefault();
+      go(t,!practicing);
+    } else if (e.target.closest("[data-copy-code]")) {
+      copyText(t.r.code,e.target.closest("[data-copy-code]"));
+      remember(t);
+      if (stage.value==="0") {stage.value=""; filterList();}
+    }
+  });
+  $("print-page").onclick=()=>{menu(false);window.print();};
+  let printOpened=[];
+  addEventListener("beforeprint",()=>{
+    printOpened = practicing || inCases ? [] : topics.filter(t=>!t.el.hidden&&!t.el.classList.contains("open"));
+    printOpened.forEach(t=>expand(t,true));
+  });
+  addEventListener("afterprint",()=>printOpened.forEach(t=>expand(t,false)));
+  addEventListener("scroll",()=>{$("back-top").hidden=scrollY<620;},{passive:true});
+  $("back-top").onclick=()=>window.scrollTo(0,0);
+  if (bank) {
+    $("exercise").href="#exercise";
+    $("manual").href=file?"#manual":"./";
+  }
+  if (file) {
+    $("getzip").hidden=true;
+    document.querySelectorAll('a[href="../"]').forEach(a=>a.href="https://marsind7.github.io/gary-dashboards/");
+  }
+  for (const id of ["case-tab","manual","exercise"]) {
+    const link=$(id);
+    if (link.getAttribute("href").startsWith("#")) link.onclick=e=>{
+      if (link.hash===location.hash) {e.preventDefault();route();}
+    };
+  }
+  buildTopics();
+  renderCases();
+  persist();
+  filterList();
+  route(true);
+  addEventListener("hashchange",()=>route());
+  window.GaryNav?.connect(key=>go(byKey.get(key)));
+  if (!file) {
+    const script=document.createElement("script");
+    script.src="../shared/notion-sync.js?v=python2";
+    script.onload=enableSync;
+    document.head.append(script);
+  }
+}
+workbench(P,i,se,ue);
 </script>
 <script defer src="../shared/catalog-freshness.js?v=1227"></script>
 </body>

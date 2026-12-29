@@ -665,3 +665,31 @@ test("distinct Apple IDs and ambiguous title/artist pairs cannot overwrite anoth
   assert.throws(()=>resolveTrack(view,{...op,pageId:"p1"}),/版本/);
   assert.throws(()=>resolveTrack(view,{...op,appleId:""}),/多个版本/);
 });
+
+test("Python progress uses a stable topic key and only stores stage and favorite", () => {
+  const made = buildNotionCreateProperties("python-handbook", {
+    id:"data-access:2", title:"CSV", favorite:true, stage:2, practice:{s:[true]}, recent:["ignore"]
+  });
+  assert.deepEqual(Object.keys(made).sort(), ["主题名称","主题编号","学习状态","收藏"].sort());
+  assert.equal(made["主题编号"].rich_text[0].text.content, "data-access:2");
+  assert.equal(made["学习状态"].select.name, "已练习");
+  assert.equal(made["收藏"].checkbox,true);
+  const page = {id:"test-id", properties:{
+    "主题编号":{rich_text:[{plain_text:"data-access:2"}]},
+    "学习状态":made["学习状态"],"收藏":made["收藏"]
+  }};
+  const result = transformDashboard("python-handbook",[page],{},"today");
+  const rec = result.payload.records["data-access:2"];
+  assert.deepEqual(rec,{pageId:"test-id",stage:2,favorite:true});
+  assert.equal(result.pageIndex.get("data-access:2").pageId,"test-id");
+  assert.equal(detectFieldConflicts("python-handbook",{stage:1},{stage:0},rec).length,1);
+  assert.deepEqual(buildNotionPatch("python-handbook",{favorite:false}),{"收藏":{checkbox:false}});
+  assert.deepEqual(buildNotionPatch("python-handbook",{stage:3}),{"学习状态":{select:{name:"已掌握"}}});
+  assert.throws(()=>transformDashboard("python-handbook",[page,page],{},"today"),/重复/);
+  for (const id of ["unknown:1","pandas:41","excel:0","numpy:03","__proto__"]) {
+    assert.throws(()=>buildNotionCreateProperties("python-handbook",{id,title:"invalid"}));
+  }
+  for (const patch of [{favorite:"false"},{stage:4},{stage:"3"},{stage:-1}]) {
+    assert.throws(()=>buildNotionPatch("python-handbook",patch));
+  }
+});
