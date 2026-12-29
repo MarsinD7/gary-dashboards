@@ -3008,9 +3008,9 @@
     }
     .seg-grid-5 [data-pref="enMode"][data-val="order"] { grid-column: 1 / -1; }
   </style>
-  <link rel="stylesheet" href="./assets/island.css?v=6">
+  <link rel="stylesheet" href="./assets/island.css?v=11">
   <link rel="stylesheet" href="./assets/voyage.css?v=9">
-  <link rel="stylesheet" href="./assets/math.css?v=10">
+  <link rel="stylesheet" href="./assets/math.css?v=11">
 </head>
 <body data-lang="zh" data-game="build">
   <canvas id="confettiCanvas" aria-hidden="true"></canvas>
@@ -3209,7 +3209,7 @@
         <div class="depart-row subjects">
           <button class="launch zh" id="btnStartPlay" data-begin="zh"><b>中文</b><small></small></button>
           <button class="launch en" data-begin="en"><b>英语</b><small></small></button>
-          <button class="launch math" data-begin="math"><b>数学</b><small>选玩 ›</small></button>
+          <button class="launch math" data-begin="math"><b>数学</b><small>出发 ›</small></button>
         </div>
         <div class="depart-row">
           <button class="side-trip" id="homeDetect"></button>
@@ -3393,10 +3393,10 @@
       <span id="skillHint"></span><h2 id="skillTitle"></h2><div id="skillList"></div>
     </section>
   </div>
-  <script src="./assets/island/narration.js?v=10"></script>
-  <script src="./assets/math.js?v=10"></script>
-  <script src="./assets/voyage.js?v=10"></script>
-  <script src="./assets/island.js?v=10"></script>
+  <script src="./assets/island/narration.js?v=11"></script>
+  <script src="./assets/math.js?v=11"></script>
+  <script src="./assets/voyage.js?v=11"></script>
+  <script src="./assets/island.js?v=11"></script>
   <script src="./assets/family.js?v=4"></script>
   <script>
     /* =========================================================================
@@ -4260,14 +4260,11 @@
       return id.includes('__') ? id : `${id}__lego`;
     }
 
-    /* Vol.10 · 补回首日双语通关。一次性迁移，不跨档案，不覆盖已兑换的奖励。 */
+    /* Vol.11 · 原来补记的双语首日保留为一个整日章，不虚构数学学习记录。 */
     function restoreFirstDay(data,profile,applied) {
       const day='2026-12-28',s=data.stamps;
-      if(profile==='kid'&&!applied&&!data.coins&&!s.pending&&!s.finished){
-        for(const lang of ['zh','en']){
-          const row=s[lang];
-          if(!row.length || (row.length===1 && row[0]>day))row.unshift(day);
-        }
+      if(profile==='kid'&&!applied&&!data.coins&&!s.pending&&!s.finished&&!s.days.length){
+        s.days.push(day);
       }
       return data;
     }
@@ -4307,7 +4304,7 @@
           resetEpoch: CLEAR_TEST_EPOCH,
           dayOneApplied: true,
           math: mathState(parsed.math),
-          stamps: stampState(parsed.stamps),
+          stamps: stampState(parsed.stamps,parsed.voyage,parsed.math),
           voyage: voyageState(parsed.voyage),
           recentDraws: recentDraws(parsed.recentDraws),
           stars: typeof parsed.stars === 'number' && parsed.stars >= 0 ? Math.floor(parsed.stars) : 0,
@@ -8045,7 +8042,7 @@
         <div class="setting-row">
           <div class="setting-info">
             <div class="setting-label">实体金币</div>
-            <div class="setting-hint">收到金币后再确认。累计数只保存在本机。</div>
+            <div class="setting-hint">同一天中文、英语、数学各通关一局才盖 1 枚印章，点亮 1 关。初级或混合难度累计 ${store.stamps.goal} 枚印章领 1 枚金币。三科都用进阶通关，当天可领。每天最多 1 枚，收到后再确认。累计数只保存在本机。</div>
           </div>
           <a class="parent-link-btn" href="../legobank/" target="_blank" rel="noopener noreferrer">乐高银行 ↗</a>
         </div>
@@ -8080,7 +8077,7 @@
         <div class="setting-row">
           <div class="setting-info">
             <div class="setting-label">挑战难度</div>
-            <div class="setting-hint">每天中英各通关一局。初级有图，累计 ${store.stamps.goal} 天领 1 枚金币。进阶无图，当天领 1 枚，有 3 次提示，错 3 次结束。切换难度会重开本局。</div>
+            <div class="setting-hint">中文和英语共用难度。初级有图，进阶无图，每局可提示 3 次，错 3 次结束。切换难度会重开本局。</div>
           </div>
           <div class="seg-toggle">
             <button class="seg-opt ${!isHardMode() ? 'active' : ''}" type="button" data-pref="difficulty" data-val="normal">初级</button>
@@ -8886,16 +8883,16 @@
         SoundFX.brickSnap();
         resetCurrentGameProgress();
         hidePanel('celebrateOverlay');
-        if(isMath()){begin('math');return}
-        if(doneToday('zh')&&doneToday('en')){session.locked=false;goHome();}
-        else begin(chinese()?'en':'zh');
+        const next=dailyProgress().left[0];
+        if(next)begin(next);
+        else{session.locked=false;goHome();}
       });
       document.getElementById('btnCelebrateChest').addEventListener('click', () => {
         SoundFX.click();
         resetCurrentGameProgress();
         document.getElementById('celebrateOverlay').classList.remove('open');
         session.locked=false;goHome();
-        if(isMath())return;
+        if(isMath()&&!store.stamps.pending&&!dailyProgress().complete)return;
         renderChestModal(false);
         document.getElementById('chestOverlay').classList.add('open');
       });
