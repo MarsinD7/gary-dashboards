@@ -60,6 +60,15 @@ class MandarinTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 m.english_request(invalid, "blank")
 
+    def test_english_readings_keep_keys_and_gaps(self):
+        script = m.plan()
+        spoken = {**script["en"], **script["stories"]}
+        for key in m.EN_READINGS:
+            line = spoken[key]["text"]
+            self.assertNotIn("…", line)
+            self.assertEqual(line.count("<#0.62#>"), key.count(" … "))
+            self.assertEqual(spoken[key]["voice_setting"]["voice_id"], "Sweet_Girl")
+
     def test_retakes(self):
         script = {k: v for lines in m.plan().values() for k, v in lines.items()}
         for key, (phrase, py) in m.RETAKES.items():
