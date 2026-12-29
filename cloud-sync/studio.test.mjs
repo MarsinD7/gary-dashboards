@@ -67,6 +67,13 @@ function backend(t, data = {}) {
       assert.ok(ids.includes(source));
       return list(data[source] || []);
     }
+    if (data.original && path==='/pages/'+pageId) {
+      if (method==='PATCH') {
+        data.patched.push(body.properties);
+        for(const [k,v] of Object.entries(body.properties))Object.assign(data.original.properties[k],v);
+      } else assert.equal(method,'GET');
+      return structuredClone(data.original);
+    }
     if (path.startsWith('/blocks/')) return list(data.blocks || []);
     if (path.includes('/properties/')) {
       const note = notes.find(n => path.startsWith('/pages/' + n.id + '/properties/'));
@@ -247,4 +254,28 @@ test('large records are restored through the paginated Notion property endpoint'
   await service.save('guitar',{...batch('',value),field:'logs'},owner);
   assert.deepEqual((await service.read('guitar')).data.logs,value);
   assert.ok(calls.some(([,path])=>path.includes('/properties/content?')&&path.includes('start_cursor=')));
+});
+
+test('the three live reading checkboxes override journal snapshots; page changes never toggle them',async t=>{
+  const original={...page({材料:title('test'),已掌握:field('checkbox',false),已学习:field('checkbox',true),毛裤喜欢:field('checkbox',false)}),parent:{data_source_id:'reading'}};
+  const patched=[];
+  const {service}=backend(t,{reading:[original],original,patched});
+  const initial=await service.read('reading');
+  const value=initial.data.progress;
+  value[pageId].mastered=true;
+  const c={id:pageId,key:'mastered',before:false,value:true};
+  const req={field:'progress',requestId:randomUUID(),value,rev:'',changes:[c]};
+  const ack=await service.save('reading',req,owner);
+  await service.save('reading',req,owner);
+  assert.deepEqual(patched,[{已掌握:{checkbox:true}}]);
+  original.properties.毛裤喜欢.checkbox=true;
+  original.properties.已掌握.checkbox=false;
+  const after=await service.read('reading');
+  assert.deepEqual(after.data.progress[pageId],{learned:true,mastered:false,favorite:true,page:1,updatedAt:0});
+  value[pageId].page=4;value[pageId].updatedAt=Date.now();
+  await service.save('reading',{...req,rev:ack.rev,requestId:randomUUID(),changes:[]},owner);
+  assert.equal(patched.length,1);
+  const check=(await service.read('reading')).data.progress[pageId];
+  assert.equal(check.page,4);assert.equal(check.favorite,true);
+  await assert.rejects(service.save('reading',{...req,changes:[{...c,value:false}]},owner),{status:400});
 });

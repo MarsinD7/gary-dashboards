@@ -48,20 +48,21 @@ def merge_server(base):
     old = base.decode()
     current = (ROOT / 'cloud-sync/server.mjs').read_text()
     for line, anchor, before in [
+        ('import {verifyStudioRequest} from "./studio-bridge.mjs";','import http from "node:http";', True),
         ('import {studioRoutes, studioService} from "./studio.mjs";', 'import http from "node:http";', True),
         ('const studio = studioService(notionRequest, () => admin.firestore());',
          'const server = http.createServer(async (req, res) => {', True),
         ('    res.setHeader("X-Robots-Tag","noindex, nofollow, noarchive");',
          '    const pathname = url.pathname.replace(/\\/+$/, "") || "/";', True),
         ('        studio: studioRoutes,', '        trainingSync: true,', True),
+        ('        studioSync: process.env.STUDIO_VERIFY_KEY ? 2 : 1,', '        trainingSync: true,', True),
     ]:
         require(line in current, 'Missing integration line ' + line)
         old = replace_once(old, anchor, line + '\n' + anchor if before else anchor + '\n' + line)
     auth = '    const user = await authenticateRequest(req);'
-    addition = current.split(auth + '\n', 1)[1].split('\n\n', 1)[0]
-    require(addition.startswith('    const route = ') and 'studio.save(' in addition and
-            addition.endswith('    }') and 'flashcard' not in addition, 'Review Studio HTTP router changes')
-    old = replace_once(old, auth, auth + '\n' + addition)
+    addition = current.split('    // BEGIN Studio owner API',1)[1].split('    // END Studio owner API',1)[0]
+    require('verifyStudioRequest(' in addition and 'studio.save(' in addition and 'flashcard' not in addition, 'Review Studio HTTP router changes')
+    old = replace_once(old, auth, addition + auth)
     # The baseline retries all POSTs. Studio disables retries on record creation.
     fn = 'async function notionRequest('
     orig = fn + old.split(fn, 1)[1].split('\n}', 1)[0] + '\n}'
@@ -119,7 +120,7 @@ def unpack(source, base_zip):
         manifest = json.loads(patch.read('sha256.json'))
         check(set(manifest)==set(FILES), 'Unexpected file set')
         for name in FILES:
-            archive = patch if name in ('studio.mjs', 'server.mjs') else base
+            archive = patch if name.startswith('studio') or name=='server.mjs' else base
             data = archive.read('cloud-sync/'+name)
             check(hashlib.sha256(data).hexdigest()==manifest[name], 'Invalid file: '+name)
             (source/name).write_bytes(data)
@@ -129,13 +130,16 @@ def unpack(source, base_zip):
 
 def launcher(original, build):
     src = original.decode()
+    public_key = (ROOT/'cloud-sync/studio-public.key').read_text().strip()
+    require(re.fullmatch(r'[A-Za-z0-9_-]{59}',public_key), 'Invalid public key format')
+    src = replace_once(src, "'--update-env-vars=BUILD_COMMIT='+BUILD", "'--update-env-vars=BUILD_COMMIT='+BUILD+',STUDIO_VERIFY_KEY="+public_key+"'")
     constants = (f"BASE = '12ef600-sync'\nBUILD = '{build}'\nROOMS = {ROOMS!r}\n"
                  f"BASE_SHA = '{BASE_SHA}'\nBASE_URL = '{URL}{BASE_ZIP.name}'")
     src = replace_once(src, "BASE = '0fc7f8d'\nBUILD = '12ef600-sync'", constants)
     src = replace_once(src, 'import argparse', 'import argparse\nimport io\nfrom urllib.request import Request')
-    src = replace_once(src, "FILES = ['server.mjs'", "FILES = ['studio.mjs','server.mjs'")
+    src = replace_once(src, "FILES = ['server.mjs'", "FILES = ['studio.mjs','studio-originals.mjs','studio-bridge.mjs','server.mjs'")
     src = replace_once(src, "    return data['commit']", """    if data['commit']==BUILD:
-        check(sorted(data.get('studio',[]))==sorted(ROOMS),'Unexpected Studio services')
+        check(data.get('studioSync')==2 and sorted(data.get('studio',[]))==sorted(ROOMS),'Unexpected Studio services')
     return data['commit']""")
     src = src[:src.index('def verify(')] + PROBES + src[src.index('def serving('):]
     src = src[:src.index('def unpack(')] + UNPACK + src[src.index("if __name__=="):]
@@ -146,7 +150,7 @@ def launcher(original, build):
     # happened to be following latest. Do not accidentally promote a concurrent build.
     src = src.replace("    latest=any(t.get('latestRevision') and t.get('percent')==100 for t in info['traffic'])\n", '')
     src = replace_once(src, "target='--to-latest' if latest else ", 'target=')
-    src = replace_once(src, '    candidate=None', """    print('This will deploy a new revision and promote it after verification.')
+    src = replace_once(src, '    candidate=None', """    print('This update connects only Studio routes to the private site. It can update the Notion journal, reading checkboxes and guitar progress. Deployment may incur Google Cloud charges.')
     check(sys.stdin.isatty() and input('Type DEPLOY to continue: ').strip()=='DEPLOY',
           'Cancelled. No remote changes.')
     candidate=None""")
@@ -161,14 +165,15 @@ def build_release():
         files = {k:base.read('cloud-sync/'+k) for k in manifest}
         require(all(sha(files[k])==v for k,v in manifest.items()), 'Baseline file digests failed')
         files['server.mjs'] = merge_server(files['server.mjs'])
-        files['studio.mjs'] = (ROOT/'cloud-sync/studio.mjs').read_bytes()
+        for filename in ['studio.mjs','studio-originals.mjs','studio-bridge.mjs']:
+            files[filename] = (ROOT/'cloud-sync'/filename).read_bytes()
         digests = json.dumps({k:sha(v) for k,v in files.items()}, sort_keys=True, indent=2).encode()
         build = sha(digests)[:12] + '-studio'
         main = launcher(base.read('__main__.py'),build)
     blob = io.BytesIO()
     with ZipFile(blob,'w') as archive:
         for k,data in [('__main__.py',main),('sha256.json',digests),
-                       ('cloud-sync/server.mjs',files['server.mjs']),('cloud-sync/studio.mjs',files['studio.mjs'])]:
+                       ('cloud-sync/server.mjs',files['server.mjs']),*[(f'cloud-sync/{k}',v) for k,v in files.items() if k.startswith('studio')]]:
             require(not re.search(rb'([a-z0-9_.+-]+@[a-z0-9.-]+\.[a-z]{2,}|-----BEGIN .*PRIVATE KEY|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})',data,re.I),
                     'Inspect private identifiers in '+k)
             archive.writestr(ZipInfo(k),data,compress_type=ZIP_DEFLATED,compresslevel=9)
@@ -186,7 +191,7 @@ def smoke(files,build):
             port=sock.getsockname()[1]
         # Exercise the release itself using only local loopback and no credentials.
         server=subprocess.Popen(['node','server.mjs'],cwd=path,env={
-            'PATH':os.environ['PATH'],'PORT':str(port),'BUILD_COMMIT':build
+            'PATH':os.environ['PATH'],'PORT':str(port),'BUILD_COMMIT':build,'STUDIO_VERIFY_KEY':(ROOT/'cloud-sync/studio-public.key').read_text().strip()
         },stdout=subprocess.DEVNULL)
         try:
             namespace={'ROOMS':ROOMS}
@@ -204,7 +209,7 @@ def smoke(files,build):
             else:
                 raise RuntimeError('Service failed to start')
             require(payload.get('commit')==build and sorted(payload['studio'])==sorted(ROOMS)
-                    and payload['trainingSync'] and payload['trainingNotionLog'] and
+                    and payload['trainingSync'] and payload['trainingNotionLog'] and payload['studioSync']==2 and
                     'flashcardReview' not in payload, 'Invalid health response')
             probes=list(namespace['probes'](True))
             for method,route in probes:
@@ -225,7 +230,7 @@ if __name__=='__main__':
     args=parser.parse_args()
     blob,build,files=build_release()
     signature=sha(blob)
-    html=(OUT/'page.template').read_text().replace('@BUILD@',build).replace('@SHA@',signature).replace('@FILE@',NAME).replace('@URL@',URL+'studio/'+NAME)
+    html=(OUT/'page.template').read_text().replace('@BUILD@',build).replace('@SHA@',signature).replace('@FILE@',NAME).replace('@URL@',URL+'studio/'+NAME+'?build='+build)
     artifacts={NAME:blob,'SHA256SUMS':f'{signature}  {NAME}\n'.encode(),'index.html':html.encode()}
     for filename,data in artifacts.items():
         path=OUT/filename
