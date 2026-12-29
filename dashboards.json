@@ -9,7 +9,7 @@
     { "id": "music", "label": "音乐", "desc": "歌单、吉他练习与 HiFi 试听" },
     { "id": "fitness", "label": "运动", "desc": "力量训练、跑步与主队观察" },
     { "id": "markets", "label": "市场", "desc": "AI 美股与美债利率追踪" },
-    { "id": "family", "label": "亲子生活", "desc": "一起读书，收藏成长中的作品" }
+    { "id": "family", "label": "亲子生活", "desc": "成长手账、创作画册与乐高币" }
   ],
   "dashboards": [
     {
@@ -130,15 +130,6 @@
       "hidden": false
     },
     {
-      "id": "studio-reading",
-      "title": "亲子共读室",
-      "desc": "从上次读到的那一页继续，标记已学习、已精通和喜欢的读物",
-      "url": "./shared/studio/reading/",
-      "category": "family",
-      "badge": "共读进度",
-      "hidden": false
-    },
-    {
       "id": "studio-museum",
       "title": "创作博物馆",
       "desc": "按时间浏览作品和创作故事，挑选喜欢的作品制作年度画册",
@@ -150,20 +141,20 @@
     {
       "id": "maoku",
       "title": "毛裤的手账",
-      "desc": "脱敏后可公开分享给家人查看，默认不展示在首页",
+      "desc": "一起收集金点子，回看成长故事和方块画作品",
       "url": "./maoku/",
-      "category": "entertainment",
-      "badge": "家人分享",
-      "hidden": true
+      "category": "family",
+      "badge": "私有手账",
+      "hidden": false
     },
     {
       "id": "legobank",
       "title": "乐高银行",
-      "desc": "离线小工具，默认不展示在首页",
+      "desc": "管理乐高币和心愿清单，记录每周的小目标与创意挑战",
       "url": "./legobank/",
-      "category": "entertainment",
-      "badge": "离线工具",
-      "hidden": true
+      "category": "family",
+      "badge": "本机记录",
+      "hidden": false
     },
     {
       "id": "flashcards",

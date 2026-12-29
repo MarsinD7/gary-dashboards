@@ -43,6 +43,7 @@
   const dialog=$('dialog');
   function links(target) {
     for(const [slug,name] of Object.entries(section)){
+      if(slug==='reading'&&activePage!==slug)continue;
       const a=document.createElement('a');a.href=new URL(slug+'/',base);a.textContent=name;
       if(activePage===slug)a.className='active';
       target.append(a);
@@ -66,7 +67,7 @@
   };
   let detail, api, room, scope='local', overlay={}, record={}, owner=false,online=false,locked=false, pending=false, timer, retry, syncBusy=false, conflict=false;
   const status=(badge,info=badge)=>{detail=info;$('#badge').textContent=badge;$('#user').classList.toggle('ok',owner&&online&&!conflict&&!pending)};
-  const guest=()=>status('本机体验 · 登录','当前使用示例和本机记录。此浏览器的其他使用者也可以看到这些本机记录。使用本人 Google 账号登录后，才会连接私人资料。两边的记录各自独立。');
+  const guest=()=>status('访客预览 · 登录','每个看板展示五项只读样例。使用本人 Google 账号登录后查看完整内容。');
   guest();
   const syncName=()=>scope+'.'+room;
   function lock() {
@@ -98,7 +99,7 @@
         if(ready&&state.authorized&&!owner){lock();return}
         const valid=state.authorized;
         if(state.denied)status('账号无权限','该账号无法访问私人资料。可退出后切换到本人账号。');
-        else if(state.error)status('本机模式',state.error+'。当前仅显示本机体验内容。');
+        else if(state.error)status('登录待重试',state.error);
         if(!ready){clearTimeout(timeout);ready=true;owner=valid;resolve(valid)}
       }).catch(()=>resolve(false));
     })
@@ -260,11 +261,13 @@
   async function open(name,initial={}){
     if(!Object.hasOwn(section,name))throw Error('未知看板');
     room=name;
-    if(read('login',false)){status('正在验证账号…');await init()}
+    status('正在验证账号…');
+    await init();
     if(!owner){
-      if(!api||!api.lastError())guest();
-      record=read(syncName(),{});
-      return {...initial,...record}
+      // A stale or expired session must never resurrect a local demo.
+      status('登录待重试','请重新验证账号，或从看板入口打开私有版。');
+      account();
+      return new Promise(()=>{});
     }
     scope='personal';overlay=read(syncName(),{});pending=!!Object.keys(overlay).length;
     let data={...personalPack()};
@@ -272,10 +275,29 @@
     try{
       const res=await api.studioRequest(room);
       if(!res?.ok||!res.data)throw Error();
+      // Notion URL properties do not expose a PDF via the attachments API.
+      // The owner-only edition combines the same live fields with protected PDFs.
+      if (room==='reading' && !pending && !data.items && res.data.items?.length &&
+          res.data.items.every(item=>item.hasPdf===false)) {
+        location.replace('https://studio-living-xm7k4.swiftshore3.chatgpt.site/reading/');
+        return new Promise(()=>{});
+      }
       data=res.data;versions=res.versions||{};online=true;
       displaySync(res.mode,res.reason);takeQueue(res);
     }catch(e){
-      if(e.status===401||e.status===403){put('login',false);lock();return initial}
+      if(e.status===401||e.status===403){
+        put('login',false);
+        await api.signOut();
+        lock();
+        return new Promise(()=>{});
+      }
+      // Fall back to the same room on the owner-only Site. No token, local
+      // record, query string or hand-off metadata may cross the origin.
+      if(!pending && !Array.isArray(data.items) && !locked){
+        status('打开私有版…');
+        location.replace('https://studio-living-xm7k4.swiftshore3.chatgpt.site/'+room+'/');
+        return new Promise(()=>{});
+      }
       status('私人 · 仅本机',offlineInfo)
     }
     // Never mix public examples or guest input with owner records.
@@ -310,7 +332,7 @@
   addEventListener('storage',e=>{if(e.key===key+'login'&&read('login',false)!==owner)lock()});
   window.Studio={open,save,file,site:site.href,base:base.href,isOwner:()=>owner,account,
     localKey:name=>'studio.'+(owner?'personal':'local')+'.'+name};
-  if(!Object.hasOwn(section,activePage)&&read('login',false)){
+  if(!Object.hasOwn(section,activePage)){
     status('正在验证账号…');
     init().then(ok=>{
       if(locked)return;

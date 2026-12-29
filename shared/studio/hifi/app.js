@@ -8,9 +8,8 @@
   const state=Object.fromEntries(Object.keys(demo).map(k=>[k,[...(initial[k]||[])]]));
   const axis=['氛围感','人声','低频','分离度','空间感'];
   const guide=[{id:'scene',title:'乐队合奏',note:'听每件乐器的位置，再听合奏时整体的推进感。'},{id:'voice',title:'独唱人声',note:'比较人声的距离、细节和高频的舒适度。'},{id:'strings',title:'原声吉他',note:'对比拨弦的起音、共鸣和自然衰减。'}];
-  const eg={a:'随身 · 平衡动铁',b:'桌面 · 开放式',x:[8,8,7,8,6],y:[7,7,6,9,9],track:'乐队合奏',note:'示例评分，可用自己的试听记录替换。'};
   const {gear,chains,sessions,tracks}=state;
-  let view=0,focus=sessions[0]||eg,selectedTrack='',search='';
+  let view=0,focus=sessions[0],selectedTrack='',search='';
   const sets=()=>[...(chains||[]),...(state.pairs||[])].map(x=>({...x,title:x.name}));
   const devices=()=>[...gear,...state.items];
   const collection=()=>[...tracks,...guide];
@@ -28,6 +27,7 @@
     return s+'</svg>';
   }
   function chart(d){
+    if(!d)return '<div class="panel"><h2>我的试听室</h2><p>'+devices().length+' 件器材 · '+sets().length+' 套搭配</p><p class="soft">完成第一次 A/B 对比后，这里会显示你的听感雷达图。</p></div>';
     return '<div class="panel"><div class="line"><h2>听感轮廓</h2><small>'+(d.id?esc(d.date):'示例')+' · 10 分制</small></div>'+radar(d)+'<div class="legend"><b style="color:var(--hi)">A　'+esc(d.a)+'</b><b style="color:var(--hi2)">B　'+esc(d.b)+'</b></div></div>';
   }
   const deck=new Audio();deck.className='audio';deck.controls=true;deck.preload='metadata';deck.volume=.45;
@@ -123,7 +123,7 @@
       changed.add(key);
     }
     if(changed.has('sessions')){
-      focus=sessions[0]||eg;
+      focus=sessions[0];
       if(view===0){
         headline();
         // Replacing the mixer would detach the playing audio element and reset file pickers.

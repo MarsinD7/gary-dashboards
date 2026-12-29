@@ -48,10 +48,8 @@ jobs:
           unzip -p site/python-handbook/offline-training.zip offline-training.html > site/python-handbook/offline-training.html
           mkdir -p site/markets
           cp -R markets/. site/markets/
-          rm -rf site/maoku
-          mkdir -p site/maoku/img
-          cp maoku/index.html maoku/style.css maoku/app.js maoku/data.js maoku/data.json site/maoku/
-          cp -R maoku/img/. site/maoku/img/
+          mkdir -p site/maoku
+          cp maoku/index.html site/maoku/
           mkdir -p site/legobank
           cp legobank/index.html site/legobank/index.html
           rm -rf site/flashcards
@@ -69,7 +67,7 @@ jobs:
           test -f site/books/index.html
           test -f site/music/index.html
           test -f site/maoku/index.html
-          test -f site/maoku/data.js
+          test ! -e site/maoku/data.js
           test -f site/flashcards/index.html
           test -f site/flashcards/notion-learned.json
           test -f site/training/index.html
@@ -95,6 +93,10 @@ jobs:
           test -f site/game-for-sheeran-koo/index.html
           test -f site/game-for-sheeran-koo/sw.js
           cmp site/flashcards/notion-learned.json site/game-for-sheeran-koo/notion-learned.json
+      - name: Prepare five-item visitor views before publishing
+        run: |
+          node --test tools/preview.test.mjs
+          node tools/build-previews.mjs site
       - name: Add noindex to published HTML
         run: |
           python3 - <<'PY'
