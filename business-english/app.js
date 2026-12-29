@@ -160,40 +160,111 @@
       "'": "&#39;",
     })[c]);
 
-  let entries = (window.BUSINESS_ENGLISH_SEED || []).map((item) => ({
-    ...item,
-    term: cleanDollar(item.term),
-    meaning: cleanDollar(item.meaning),
-    usage: cleanDollar(item.usage),
-    example: cleanDollar(item.example),
-  }));
+
+  const { reports, counts } = window.ENGLISH_FILINGS;
+  const finance = "MD&A", talk = "商务谈判", show = "继承之战";
+  const labels = {
+    [finance]: ["FINANCIAL REPORTING", "美股财报精读", "mda"],
+    [talk]: ["BUSINESS NEGOTIATION", "商务谈判实战", "deal"],
+    [show]: ["SUCCESSION", "继承之战", "succession"],
+  };
+  const icons = {
+    chart: "M3 20h18M5 16v-4m6 4V8m6 8V4",
+    chat: "M4 4h16v12H9l-5 4zM8 9h8m-8 3h4",
+    crown: "M4 16 2 6l6 4 4-7 4 7 6-4-2 10zM5 20h14",
+    home: "M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10",
+    plus: "M5 12h14M12 5v14",
+    moon: "M20 14a8.5 8.5 0 1 1-10-10 8 8 0 0 0 10 10z",
+    sun: "M17 12a5 5 0 1 0-10 0 5 5 0 0 0 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1",
+    cards: "M7 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7zM3 6v12m8-10h6m-6 4h4",
+    right: "m9 5 7 7-7 7", left: "m15 5-7 7 7 7", back:"M20 12H4m7-7-7 7 7 7",
+    book: "M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14",
+    info:"M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 11v5m0-9v.15",
+    search:"M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0m-2 5 6 6",
+    filter:"M3 7h5m4 0h9M3 17h10m4 0h4M8 5h4v4H8zM13 15h4v4h-4z",
+    close:"M6 6l12 12M18 6 6 18", list:"M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5",
+    shuffle:"M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2q3 0 5-4m4-5q2-3 4-3h3m-3-3 3 3-3 3",
+    sound:"M11 4 5 9H2v6h3l6 5zM15 9q3 3 0 6m3-9q6 6 0 12",
+    copy:"M9 8h11v13H9zM15 5V3H4v13h2",
+    out:"M14 4h6v6m0-6-9 9m-1-8H4v15h15v-6",
+    tip:"M9 17c0-3-4-4-4-8a7 7 0 1 1 14 0c0 4-4 5-4 8zm1 4h4",
+    check:"m5 12 5 5L20 7", down:"m5 9 7 7 7-7", arrow:"M4 12h16m-6-6 6 6-6 6"
+  };
+  function icon(name) {
+    return `<svg xmlns="http://www.w3.org/2000/svg" class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[name]}"/></svg>`;
+  }
+  document.querySelectorAll("[data-icon]").forEach(node => node.outerHTML = icon(node.dataset.icon));
+  const esc = escapeHtml;
+  const safeSource = url => /^https?:\/\//i.test(url || "") ? esc(url) : "";
+  const zone = e => Object.keys(e.hits || {}).length;
+  const frequency = e => !zone(e) ? "" : zone(e) >= 9 ? "高频" : zone(e) >= 4 ? "中频" : "低频";
+  const matchesRank = (e, rank) => !rank || (rank === "common" ? zone(e) >= 4 : frequency(e) === rank);
+  const editorial = ["driven by","partially offset by","primarily due to","compared with","capital expenditures","gross margin","as a result of","working capital","operating income","revenue recognition","comparable sales","basis points"];
+  const priority = e => {
+    const i = editorial.indexOf(e.forms?.[0]);
+    return i < 0 ? editorial.length : i;
+  };
+  const plain = s => String(s ?? "").replace(/[–‑−‐—]/g, "-").replace(/’/g,"'");
+  const isTerm = e => e && e.collection && typeof e.term === "string" && e.term.trim();
+  const seed = window.BUSINESS_ENGLISH_SEED;
+  const talks = window.ENGLISH_NEGOTIATION.map(item => ({...item, collection:talk}));
+  const stock = new Map(seed.map(item => [entryKey(item),item]));
+  const lessons = window.ENGLISH_FINANCIAL.map(item => {
+    const key = entryKey({...item,collection:finance});
+    const base = stock.get(key);
+    const hits = counts[item.term];
+    const tickers = [item.ticker, ...Object.keys(hits).filter(t => t !== item.ticker)];
+    // Show a different issuer before repeating one. A filing with a table-only
+    // match counts for coverage even when it has no usable sentence.
+    const examples = [2,3].flatMap(n => tickers.filter(t => hits[t]?.[n] != null).map(t => {
+      const en = reports[t].quotes[hits[t][n]];
+      return { ticker:t, en, zh:window.ENGLISH_GLOSSES[en] || "" };
+    }));
+    const forms = item.forms.slice().sort((a,b) => b.length-a.length);
+    const pattern = new RegExp("\\b(?:" + forms.map(s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")\\b", "gi");
+    const count = Object.values(hits).reduce((sum, hit) => sum+hit[0],0);
+    return {...base,...item,collection:finance, hits, count, examples, pattern};
+  }).sort((a,b)=>priority(a)-priority(b) || zone(b)-zone(a) || b.count-a.count);
+  const library = [...lessons,...talks,...seed.filter(e=>e.collection===show)];
+  const corpusSize = new Set(lessons.flatMap(e=>e.examples.map(q=>q.en))).size;
+  COLLECTION_GROUPS[finance] = [...new Set(lessons.map(e=>e.group))];
+  COLLECTION_GROUPS[talk] = [...new Set(talks.map(e=>e.group))];
+  let publicCatalog = seed;
+  let entries = [];
   let customLocalEntries = readCustomTerms();
   let localMastery = readLocalMastery();
-  let notionSyncedAt = "";
   let liveAuthenticated = false;
   let toastTimer = null;
+  let visible = [];
 
   const state = {
-    collection: "MD&A",
-    mode: "browse", // browse | playbook | flashcard
-    group: "",
-    masteryFilter: "",
-    mask: "none", // none | zh | en
-    showUsage: true,
-    scenario: "revenue",
-    // Flashcard state
-    flashScope: el("flashScope").value,
-    flashGroup: "",
-    flashDir: "en2zh",
-    flashDeck: [],
-    flashIndex: 0,
-    flashRevealed: false,
-    flashStats: { done: 0, review: 0, todo: 0 },
-    grades: new Map(),
+    collection:"MD&A", mode:"browse", group:"", company:"", frequency:"", masteryFilter:"",
+    sort:"study", mask:"none", selected:"", example:0, sample:false, answer:false, scenario:"",
+    flashScope:el("flashScope").value, flashGroup:"", flashCompany:"", flashFrequency:"",
+    flashDir:"en2zh", flashDeck:[], flashIndex:0, flashRevealed:false, grades:new Map(), drillQuote:null,
   };
 
   function entryKey(entry) {
     return `${entry.collection || ""}::${String(entry.term || "").trim().toLowerCase()}`;
+  }
+
+  function combine(catalog) {
+    const byKey = new Map(catalog.filter(isTerm).map(e=>[entryKey(e),e]));
+    const result = library.map(lesson=>{
+      const id = entryKey(lesson), remote = byKey.get(id);
+      byKey.delete(id);
+      if (!remote) return {...lesson, localOnly:true};
+      // Keep the real Notion key, status and page ID even for an enriched card.
+      const row = {...lesson, ...remote};
+      if (lesson.examples || lesson.cue) {
+        if (remote.example && remote.example !== stock.get(id)?.example && remote.example !== lesson.example) row.userExample=remote.example;
+        row.example = lesson.example;
+        row.forms = lesson.forms;
+        row.usage = remote.usage || lesson.usage;
+      }
+      return row;
+    });
+    return [...result,...byKey.values()];
   }
 
   function readLocalMastery() {
@@ -256,7 +327,7 @@
     localMastery[entryKey(entry)] = { mastery: nextMastery, updated };
     entry.mastery = nextMastery;
     saveLocalMastery();
-    window.GaryNotionSync?.push("business-english", {
+    if(!entry.localOnly) window.GaryNotionSync?.push("business-english", {
       id: entry.pageId || `${entry.collection}:${entry.term}`,
       pageId: entry.pageId || "",
       term: entry.term,
@@ -264,18 +335,14 @@
       patch: { mastery: nextMastery },
     });
     if (!silentToast) showToast(`「${entry.term}」→ ${nextMastery}`);
-    renderCurrentView();
+    if(!silentToast) renderCurrentView();
   }
 
-  function cycleMastery(entry) {
-    const cur = effectiveMastery(entry);
-    const next = MASTERY_CYCLE[(MASTERY_CYCLE.indexOf(cur) + 1) % MASTERY_CYCLE.length];
-    setMastery(entry, next, true);
-  }
 
   function showToast(msg) {
-    if (window.GaryNotionSync.hasStorageError()) msg = "本机存储失败，请在离开前导出记录";
+    if (window.GaryNotionSync?.hasStorageError?.()) msg = "本机存储失败，请在离开前导出记录";
     const node = el("toast");
+    (document.querySelector("dialog[open]") || document.body).append(node);
     node.textContent = msg;
     node.hidden = false;
     clearTimeout(toastTimer);
@@ -297,9 +364,9 @@
       ta.style.opacity = "0";
       document.body.appendChild(ta);
       ta.select();
-      document.execCommand("copy");
-      ta.remove();
-      showToast(label);
+      let ok=false;
+      try { ok=document.execCommand("copy"); } finally { ta.remove(); }
+      showToast(ok?label:"未能自动复制，请长按文本选取");
     }
   }
 
@@ -325,28 +392,11 @@
     window.speechSynthesis.speak(utter);
   }
 
-  function formatSyncTime(iso) {
-    if (!iso) return "";
-    const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return "";
-    return new Intl.DateTimeFormat("sv-SE", {
-      timeZone: "Asia/Shanghai",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-    })
-      .format(d)
-      .replace("T", " ");
-  }
 
-  // ---------- Theme ----------
   function applyTheme(theme, persist = true) {
     document.documentElement.dataset.theme = theme;
     const btn = el("btnThemeToggle");
-    btn.textContent = theme === "dark" ? "☀" : "☾";
+    btn.innerHTML = icon(theme === "dark" ? "sun" : "moon");
     btn.title = theme === "dark" ? "切换到期刊纸感浅色模式" : "切换到深夜书桌暗色模式";
     if (persist) {
       try {
@@ -368,277 +418,318 @@
     applyTheme(theme, false);
   }
 
-  // ---------- Masthead & Ledger ----------
-  function updateCollectionChrome() {
-    const all = allEntries();
-    const mdaCount = all.filter((e) => e.collection === "MD&A").length;
-    const succCount = all.filter((e) => e.collection === "继承之战").length;
-    el("colCountMda").textContent = String(mdaCount);
-    el("colCountSucc").textContent = String(succCount);
 
-    const isSucc = state.collection === "继承之战";
-    document.documentElement.dataset.collectionTheme = isSucc ? "succession" : "mda";
-    el("mastheadKicker").textContent = isSucc
-      ? "WAYSTAR ROYCO · BOARDROOM DIALOGUE"
-      : "SEC 10-K · FINANCIAL REPORTING DESK";
-    el("ledgerTitle").textContent = isSucc ? "《继承之战》掌握度" : "MD&A 财务披露掌握度";
-
-    for (const btn of document.querySelectorAll("[data-collection]")) {
-      btn.setAttribute("aria-pressed", String(btn.dataset.collection === state.collection));
-    }
-
-    const inCol = all.filter((e) => e.collection === state.collection);
-    let todo = 0,
-      review = 0,
-      done = 0;
-    for (const e of inCol) {
-      const m = effectiveMastery(e);
-      if (m === "已掌握") done++;
-      else if (m === "复习中") review++;
-      else todo++;
-    }
-    const total = inCol.length;
-    const pct = total ? Math.round((done / total) * 100) : 0;
-    el("masteredCount").textContent = `${done} / ${total}`;
-    el("masteredPct").textContent = `${pct}%`;
-    el("masteredFill").style.width = `${pct}%`;
-    el("pillAll").textContent = String(total);
-    el("pillTodo").textContent = String(todo);
-    el("pillReview").textContent = String(review);
-    el("pillDone").textContent = String(done);
-    const flashMode = state.mode === "flashcard";
-    const badge = el("flashDueBadge");
-    badge.textContent = String(flashMode ? state.flashDeck.length : todo + review);
-    badge.title = flashMode ? "本轮卡片数" : "待学和复习中的词数";
-
-    for (const pill of document.querySelectorAll("[data-mastery-pill]")) {
-      const value = pill.dataset.masteryPill;
-      const selected = flashMode ? (value || "all") === state.flashScope : value === state.masteryFilter;
-      pill.classList.toggle("is-active", selected);
-      pill.setAttribute("aria-pressed", String(selected));
-    }
-
-    const stamp = formatSyncTime(notionSyncedAt);
-    el("syncBannerText").textContent = liveAuthenticated && stamp
-      ? `私人掌握度已同步 Notion（${stamp}）`
-      : stamp
-        ? `公开词库已更新（${stamp}）· 右下角登录后同步个人掌握进度`
-        : "公开词库模式 · 右下角登录后同步个人掌握进度";
+  function issuerMatches(ticker, filter) {
+    if (filter==="retail") return reports[ticker].sector==="零售";
+    if (filter==="watch") return reports[ticker].sector==="美股看板";
+    return ticker===filter;
   }
-
-  function formatUsageHtml(entry) {
-    const raw = cleanDollar(entry.usage || "").trim();
-    if (!raw) return "";
-    if (entry.collection === "继承之战") {
-      const lines = raw
-        .split(/\n+/)
-        .map((s) => s.trim())
-        .filter(Boolean);
-      if (lines.length >= 2) {
-        return `<div class="usage-split">
-          <div><span class="usage-tag">剧中语境</span>${escapeHtml(lines[0])}</div>
-          <div><span class="usage-tag">正式表达 / 用法</span>${escapeHtml(lines.slice(1).join(" "))}</div>
-        </div>`;
-      }
-    }
-    return `<div><span class="usage-tag">${entry.collection === "MD&A" ? "披露口径" : "语境与替换"}</span>${escapeHtml(raw)}</div>`;
+  function content(e, company, query="") {
+    if (!e.examples) return [];
+    if (!company && !query) return e.examples;
+    const score=q=>(issuerMatches(q.ticker,company)?2:0)+Number(
+      !!query && [q.ticker,reports[q.ticker].name,q.en,q.zh].some(s=>s.toLowerCase().includes(query)));
+    return [...e.examples].sort((a,b)=>score(b)-score(a));
   }
-
-  function renderTermCard(entry, { compact = false } = {}) {
-    const m = effectiveMastery(entry);
-    const mClass = m === "已掌握" ? "mastery-done" : m === "复习中" ? "mastery-review" : "mastery-todo";
-    const cardStateCls = m === "已掌握" ? "is-done" : m === "复习中" ? "is-review" : "";
-    const key = entryKey(entry);
-    const maskEn = !compact && state.mask === "en" ? "is-masked" : "";
-    const maskZh = !compact && state.mask === "zh" ? "is-masked" : "";
-    const exampleText = cleanDollar(entry.example || "").trim();
-    const copyPayload = exampleText || entry.term;
-    const usageHtml = formatUsageHtml(entry);
-    const showUsageCls = !compact && !state.showUsage ? "is-collapsed" : "";
-
-    return `<article class="term-card ${cardStateCls}" data-ekey="${escapeHtml(key)}">
-      <div class="card-head">
-        <div class="term-title-wrap">
-          <h3 lang="en" class="${maskEn}" data-reveal>${escapeHtml(cleanDollar(entry.term))}</h3>
-        </div>
-        <div class="card-head-actions">
-          <button type="button" class="icon-mini" data-speak="${escapeHtml(cleanDollar(entry.term))}" title="朗读英文表达" aria-label="朗读 ${escapeHtml(entry.term)}">🔊</button>
-          <button type="button" class="icon-mini" data-copy="${escapeHtml(cleanDollar(entry.term))}" title="复制英文表达" aria-label="复制 ${escapeHtml(entry.term)}">⎘</button>
-          <button type="button" class="mastery ${mClass}" data-cycle-key="${escapeHtml(key)}" title="点击切换：待学 → 复习中 → 已掌握">${escapeHtml(m)}</button>
-        </div>
+  function language(s, lang, className="") {
+    return `<span lang="${lang}" class="${className} ${state.mode==="browse"&&state.mask===lang ? "masked" : ""}" data-reveal>${s}</span>`;
+  }
+  function action(name,text,title) {
+    const attr = name==="sound" ? "speak" : "copy";
+    return `<button type="button" class="circle" data-${attr}="${esc(text)}" title="${title}" aria-label="${title}">${icon(name)}</button>`;
+  }
+  function actions(text,what="例句") {
+    return action("sound",text,"朗读"+what) + action("copy",text,"复制"+what);
+  }
+  function highlight(text,item,blank=false) {
+    if (!text) return "";
+    const re=item.pattern || new RegExp(item.term.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"ig");
+    let cursor=0,html="";
+    for (const m of plain(text).matchAll(re)) {
+      html+=esc(text.slice(cursor,m.index))+(blank?'<span class="blank">_____</span>':`<mark>${esc(text.slice(m.index,m.index+m[0].length))}</mark>`);
+      cursor=m.index+m[0].length;
+    }
+    return html+esc(text.slice(cursor));
+  }
+  const companyName = t => t==="ANET" ? "Arista" : reports[t].name.split(" ").at(-1);
+  function filingLink(t,excerpt) {
+    const r=reports[t];
+    const phrase=excerpt?.replace(/^…|…$/g,"").trim();
+    return esc(r.url+r.anchor+(phrase?":~:text="+encodeURIComponent(phrase).replace(/-/g,"%2D"):""));
+  }
+  function statusTag(e) {
+    const f=frequency(e);
+    if(!f) return esc(e.ref || e.group);
+    return `<button class="frequency band${zone(e)>=9?3:zone(e)>=4?2:1}" data-method>${icon("chart")}${f}</button>
+      <span>${zone(e)} / ${Object.keys(reports).length} 家 · ${e.count} 次</span>`;
+  }
+  function sourceTag(t,s) {
+    return `<a href="${filingLink(t,s)}" class="source" target="_blank" rel="noopener noreferrer" title="${esc(reports[t].name)} · 年报 Item 7"><b>${t}</b> ${esc(companyName(t))} · FY${reports[t].year} 10-K ${icon("out")}</a>`;
+  }
+  function pair(e,en,zh) {
+    return `<div class="english">${language(highlight(en,e),"en")}</div>
+      ${zh?`<div class="translation">${language(esc(zh),"zh")}</div>`:""}`;
+  }
+  const readingQuotes=e=>content(e,state.company,el("search").value.trim().toLowerCase());
+  function compareQuotes() {
+    const e=current(), list=el("otherQuotes");
+    const more=readingQuotes(e).filter((q,i)=>i!==state.example);
+    const start=list.childElementCount;
+    list.insertAdjacentHTML("beforeend",more.slice(start,start+4).map(q=>`
+      <section class="quote">
+        <div class="quote-head">${sourceTag(q.ticker,q.en)}<div class="tools">${actions(q.en)}</div></div>
+        ${pair(e,q.en,q.zh)}
+        ${q.en.includes("…")?'<span class="sub">原文节选</span>':""}
+      </section>`).join(""));
+    el("moreQuotes").hidden=list.childElementCount>=more.length;
+  }
+  function quoteView(e) {
+    const quotes=readingQuotes(e);
+    state.example=Math.min(state.example,quotes.length-1);
+    const quote=quotes[state.example];
+    if (!quote) return "";
+    const missing=state.company && !quotes.some(q=>issuerMatches(q.ticker,state.company));
+    const s=state.sample?e.example:quote.en;
+    const t=state.sample?e.translation:quote.zh;
+    const tag=quote.en.includes("…")?"原文节选":"原文例句";
+    const label = state.sample?"双语仿写 · 教学示例":sourceTag(quote.ticker,s);
+    return `<div class="example-tabs" role="group" aria-label="选择例句类型">
+        <button data-sample="0" aria-pressed="${!state.sample}">财报原文 <small>${quotes.length}</small></button>
+        <button data-sample="1" aria-pressed="${state.sample}">双语仿写</button>
       </div>
-
-      <p class="meaning ${maskZh}" data-reveal>${escapeHtml(cleanDollar(entry.meaning))}</p>
-
-      <div class="meta-row">
-        ${entry.ref ? `<span class="ref-pill">${escapeHtml(entry.ref)}</span>` : ""}
-        <span class="ref-pill" style="background:var(--paper-alt);color:var(--muted)">${escapeHtml(entry.group)}</span>
-      </div>
-
-      ${
-        exampleText
-          ? `<blockquote class="example-quote ${maskEn}" lang="en" data-reveal>${escapeHtml(exampleText)}</blockquote>`
-          : ""
-      }
-
-      ${usageHtml ? `<div class="usage-box ${showUsageCls}">${usageHtml}</div>` : ""}
-
-      <div class="card-foot">
-        <button type="button" class="copy-link" data-copy="${escapeHtml(copyPayload)}">${exampleText ? "复制英文例句" : "复制英文表达"}</button>
-        ${
-          entry.source && /^https?:\/\//i.test(entry.source)
-            ? `<a class="source-link" href="${escapeHtml(entry.source)}" target="_blank" rel="noopener noreferrer">${
-                /sec\.gov/i.test(entry.source) ? "SEC 原始披露 ↗" : "原始来源 ↗"
-              }</a>`
-            : `<span style="color:var(--muted);font-size:.74rem">${entry.collection === "继承之战" ? "Boardroom Script" : "MD&A Desk"}</span>`
-        }
-      </div>
-    </article>`;
+      ${missing&&!state.sample?`<p class="sub">所选公司有词频记录，暂无可用例句。以下为其他公司原文。</p>`:""}
+      <section class="quote">
+        <div class="quote-head">${label}<div class="tools">${actions(s)}</div></div>
+        ${pair(e,s,t)}
+        ${!state.sample?`<div class="quote-bottom">
+          ${quotes.length>1?`<button id="compare" class="link" aria-expanded="false" aria-controls="comparison">多句对照 ${icon("down")}</button>`:`<span class="sub">${tag} · MD&amp;A</span>`}
+          ${quotes.length>1?`<div class="pager">
+            <button class="circle" data-quote="-1" aria-label="上一条例句">${icon("left")}</button>
+            <label class="quote-index">${state.example+1} / ${quotes.length} ${icon("down")}<select aria-label="按公司切换原文例句" id="pickQuote">
+             ${quotes.map((q,i)=>`<option value="${i}" ${i===state.example?"selected":""}>${i+1} · ${q.ticker} ${esc(companyName(q.ticker))} — ${esc(q.en.slice(0,42))}…</option>`).join("")}
+            </select></label>
+            <button class="circle" data-quote="1" aria-label="下一条例句">${icon("right")}</button>
+          </div>`:""}
+        </div>`:""}
+      </section>
+      <div id="comparison" hidden>
+        <div id="otherQuotes"></div>
+        <button id="moreQuotes" class="try">继续读原文 ${icon("down")}</button>
+      </div>`;
   }
-
-  // ---------- MODE 1: Browse ----------
-  function populateGroupSelects() {
-    const inCol = allEntries().filter((e) => e.collection === state.collection);
-    const groups = [...new Set(inCol.map((e) => e.group))];
-    const sel = el("group");
-    const prev = state.group;
-    sel.replaceChildren(new Option("全部主题", ""), ...groups.map((g) => new Option(g, g)));
-    if (groups.includes(prev)) sel.value = prev;
-    else state.group = "";
-
-    const fSel = el("flashGroup");
-    const fPrev = state.flashGroup;
-    fSel.replaceChildren(new Option("全部主题", ""), ...groups.map((g) => new Option(g, g)));
-    if (groups.includes(fPrev)) fSel.value = fPrev;
-    else state.flashGroup = "";
+  function coverage(e) {
+    if(!e.hits)return "";
+    const chips=Object.entries(e.hits).sort((a,b)=>b[1][0]-a[1][0]).map(([ticker,[n,hit]])=>
+      `<a href="${filingLink(ticker,hit)}" target="_blank" rel="noopener noreferrer" title="${esc(reports[ticker].name)} · 查看原文">${ticker} <strong>${n}</strong> ${icon("out")}</a>`);
+    return `<details class="distribution"><summary>按公司查看词频与出处 <span>${zone(e)} 家${icon("down")}</span></summary>
+      <p class="sub">合计统计以下写法，每个数字为该公司 Item 7 中的匹配次数。</p>
+      <p lang="en">${esc(e.forms.join("  ·  "))}</p><div class="sources">${chips.join("")}</div></details>`;
   }
-
-  function renderBrowse() {
-    const inCol = allEntries().filter((e) => e.collection === state.collection);
-
-    // Topic jump rail with per-topic mastery ratio
-    const topicTotals = new Map();
-    const topicDone = new Map();
-    for (const e of inCol) {
-      topicTotals.set(e.group, (topicTotals.get(e.group) || 0) + 1);
-      if (effectiveMastery(e) === "已掌握") {
-        topicDone.set(e.group, (topicDone.get(e.group) || 0) + 1);
-      }
-    }
-    const railHtml = [
-      `<button type="button" class="topic-chip ${state.group === "" ? "is-active" : ""}" data-rail-group="">全部主题 <small>${inCol.length}</small></button>`,
-      ...[...topicTotals.entries()].map(
-        ([g, total]) =>
-          `<button type="button" class="topic-chip ${state.group === g ? "is-active" : ""}" data-rail-group="${escapeHtml(g)}">${escapeHtml(g)} <small>${topicDone.get(g) || 0}/${total}</small></button>`
-      ),
-    ].join("");
-    el("topicRail").innerHTML = railHtml;
-
-    const words = el("search").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    const visible = inCol.filter((entry) => {
-      if (state.group && entry.group !== state.group) return false;
-      if (state.masteryFilter && effectiveMastery(entry) !== state.masteryFilter) return false;
-      if (!words.length) return true;
-      const hay = [entry.term, entry.meaning, entry.ref, entry.usage, entry.example, entry.group]
-        .join(" ")
-        .toLowerCase();
-      return words.every((w) => hay.includes(w));
-    });
-
-    el("status").textContent = visible.length
-      ? `显示 ${visible.length} / ${inCol.length} 条表达`
-      : "当前筛选下没有匹配词条，试试清空搜索词或切换状态。";
-
-    const byGroup = new Map();
-    for (const e of visible) {
-      if (!byGroup.has(e.group)) byGroup.set(e.group, []);
-      byGroup.get(e.group).push(e);
-    }
-
-    if (!visible.length) {
-      el("board").innerHTML = `<div class="empty-state">没有匹配的词条，换个关键词或点「全部」查看完整词集。</div>`;
+  function prompt(e) {
+    return `<div class="cue"><div class="quote-head">对方说<div class="tools">${actions(e.cue,"对话")}</div></div>${pair(e,e.cue,e.cueZh)}</div>`;
+  }
+  function response(e) {
+    return `<div class="quote reply"><div class="quote-head">你可以这样回<div class="tools">${actions(e.example,"回应")}</div></div>${pair(e,e.example,e.translation)}</div>`;
+  }
+  function note(e) {
+    if (!e.usage) return "";
+    const parts=e.usage.trim().split(/\n+/);
+    return `<div class="note">${icon("tip")}<div>
+       ${parts.map((s,i)=>`<p><b>${e.collection===show?(i?"正式场合":"剧中语境"):e.collection===talk?"谈判提示":"读法提示"}</b>${language(esc(s),"zh")}</p>`).join("")}
+    </div></div>`;
+  }
+  function exampleArea(e) {
+    if (e.examples) return quoteView(e);
+    if (e.cue) return prompt(e)+(state.answer?response(e):`<button class="try" data-answer>先说一句，再看参考回应 ${icon("arrow")}</button>`);
+    const url=safeSource(e.source);
+    return (e.example?response(e).replace("你可以这样回","例句"):"")+
+      (url?`<a class="source" href="${url}" target="_blank" rel="noopener noreferrer">查看出处 ${icon("out")}</a>`:"");
+  }
+  function current() { return visible.find(e=>entryKey(e)===state.selected); }
+  function resetExample() {
+    state.example=0;state.sample=false;state.answer=false;
+  }
+  function renderReader(e) {
+    const i=visible.indexOf(e);
+    el("position").textContent=`${i+1} / ${visible.length}`;
+    document.querySelector('[data-step="-1"]').disabled=i<=0;
+    document.querySelector('[data-step="1"]').disabled=!e||i>=visible.length-1;
+    if (!e) {
+      el("reader").innerHTML=`<div class="empty"><h2>没有匹配的词条</h2><button class="solid" data-reset>清空筛选</button></div>`;
       return;
     }
-
-    el("board").innerHTML = [...byGroup.entries()]
-      .map(([group, rows]) => {
-        const gDone = rows.filter((r) => effectiveMastery(r) === "已掌握").length;
-        return `<section class="topic-section">
-          <div class="topic-head">
-            <div class="topic-head-left">
-              <h2>${escapeHtml(group)}</h2>
-              <span class="topic-count">${rows.length}</span>
-            </div>
-            <span class="topic-progress">已掌握 ${gDone} / ${rows.length}</span>
-          </div>
-          <div class="card-grid">${rows.map((r) => renderTermCard(r)).join("")}</div>
-        </section>`;
-      })
-      .join("");
-  }
-
-  // ---------- MODE 2: Playbook (抄作业) ----------
-  function renderPlaybook() {
-    const all = allEntries();
-    el("scenarioTabs").innerHTML = PLAYBOOK_SCENARIOS.map((sc) => {
-      const cnt = all.filter(sc.match).length;
-      return `<button type="button" class="scenario-tab" role="tab" data-scenario="${sc.id}" aria-selected="${sc.id === state.scenario}">
-        <strong>${escapeHtml(sc.title)}</strong>
-        <small>${escapeHtml(sc.subtitle)} · ${cnt} 条</small>
-      </button>`;
-    }).join("");
-
-    const activeSc = PLAYBOOK_SCENARIOS.find((s) => s.id === state.scenario) || PLAYBOOK_SCENARIOS[0];
-    const queryWords = (el("playbookSearch").value || "").trim().toLowerCase().split(/\s+/).filter(Boolean);
-    const pool = queryWords.length
-      ? all.filter((e) => {
-          const hay = [e.term, e.meaning, e.ref, e.usage, e.example, e.group, e.collection].join(" ").toLowerCase();
-          return queryWords.every((w) => hay.includes(w));
-        })
-      : all.filter(activeSc.match);
-
-    const templatesHtml = !queryWords.length
-      ? `<div class="templates-box">
-          <h3><span>可直接套用的句式骨架 · ${escapeHtml(activeSc.title)}</span><small style="color:var(--muted);font-family:sans-serif;font-weight:500">填上方括号里的数字与驱动项即可</small></h3>
-          <div class="template-list">
-            ${activeSc.templates
-              .map(
-                (t) => `<div class="template-item">
-                  <div>
-                    <div class="template-en" lang="en">${escapeHtml(t.en)}</div>
-                    <div class="template-zh">${escapeHtml(t.zh)}</div>
-                  </div>
-                  <button type="button" class="btn-copy-pill" data-copy="${escapeHtml(t.en)}">复制句式</button>
-                </div>`
-              )
-              .join("")}
-          </div>
-        </div>`
-      : "";
-
-    el("playbookContent").innerHTML = `
-      ${templatesHtml}
-      <div class="topic-head" style="margin-top:0.5rem">
-        <div class="topic-head-left">
-          <h2>${queryWords.length ? "跨场景检索结果" : `${escapeHtml(activeSc.title)} · 配套表达与实战例句`}</h2>
-          <span class="topic-count">${pool.length}</span>
-        </div>
-        <span class="topic-progress">点击每张卡片可直接复制例句或标掌握</span>
+    const m=effectiveMastery(e);
+    const word=e.term;
+    const meta=e.ref || e.hits?"<span>"+esc(e.group)+"</span>":"";
+    el("reader").innerHTML=`<div class="reader-head">
+        <div class="metadata">${statusTag(e)}${meta}</div>
+        <label class="mastery grade${MASTERY_CYCLE.indexOf(m)}"><span></span>${m}${icon("down")}
+          <select id="changeMastery" aria-label="修改掌握状态">${MASTERY_CYCLE.map(x=>`<option ${x===m?"selected":""}>${x}</option>`).join("")}</select>
+        </label>
       </div>
-      ${
-        pool.length
-          ? `<div class="card-grid">${pool.map((e) => renderTermCard(e, { compact: true })).join("")}</div>`
-          : '<div class="empty-state">没有匹配的场景表达，换个关键词试试。</div>'
-      }
-    `;
+      <div class="headline"><h2 class="${word.length>35?"long":""}">${language(esc(word),"en")}</h2><div class="tools">${actions(word,"词条")}</div></div>
+      <div class="meaning">${language(esc(e.meaning),"zh")}</div>
+      <div id="examples">${exampleArea(e)}</div>
+      ${e.cue&&!state.answer?"":note(e)}
+      ${e.userExample?`<details><summary>我的词库例句</summary><p>${esc(e.userExample)}</p></details>`:""}
+      ${coverage(e)}
+      <div class="reader-bottom">
+        <span>${e.localOnly?"学习进度保存在本机":liveAuthenticated?"已连接 Notion":"本机进度 · 可登录同步"}</span>
+        <button class="link" data-train>${e.cue?"练习回应":e.examples?"原文填空":"练习这条"} ${icon("arrow")}</button>
+      </div>`;
   }
 
-  // ---------- MODE 3: Flashcards ----------
+  function companyMatches(e,t) {
+    if (!t) return true;
+    return Object.keys(e.hits || {}).some(ticker => issuerMatches(ticker,t));
+  }
+  const onlyTicker = t => Object.hasOwn(reports,t) ? t : "";
+  function matches(e,words) {
+    if(!words.length)return true;
+    const names=Object.keys(e.hits || {}).map(t=>t+" "+reports[t].name);
+    const hay=[e.term,e.meaning,e.usage,e.example,e.ref,e.translation,e.group,e.cue,e.cueZh,...(e.forms||[]),...names,...(e.examples||[]).flatMap(q=>[q.en,q.zh])].join(" ").toLowerCase();
+    return words.every(w=>hay.includes(w));
+  }
+  function listText(e) {
+    const f=frequency(e);
+    const marker=effectiveMastery(e);
+    const detail=onlyTicker(state.company)?e.hits?.[state.company]?.[0]+" 次":state.sort==="frequency"?e.count+" 次":zone(e)+"/"+Object.keys(reports).length;
+    return `<button class="entry" data-select="${esc(entryKey(e))}" aria-current="${entryKey(e)===state.selected}">
+       <span class="entry-text"><strong lang="en">${esc(e.term)}</strong><span>${esc(e.meaning)}</span></span>
+       ${marker==="已掌握"?icon("check"):marker==="复习中"?'<span class="review-dot" title="复习中"></span>':""}
+       <span class="entry-meta">${f?detail:e.collection===show?esc(e.ref?.split(" ")[0]||""):esc(e.group)}</span></button>`;
+  }
+  function directoryPosition() {
+    const active=el("board").querySelector('[aria-current="true"]');
+    if(!active) return;
+    const board=el("board"),y=active.offsetTop;
+    if(y<board.scrollTop || y+active.offsetHeight>board.scrollTop+board.clientHeight)
+      board.scrollTop=y-Math.max(0,(board.clientHeight-active.offsetHeight)/2);
+  }
+  function renderBrowse() {
+    const query=el("search").value.trim().toLowerCase();
+    const words=query.split(/\s+/).filter(Boolean);
+    visible=allEntries().filter(e=>e.collection===state.collection&&
+      (!state.group || e.group===state.group)&&companyMatches(e,state.company)&&
+      matchesRank(e,state.frequency)&&(!state.masteryFilter || effectiveMastery(e)===state.masteryFilter)&&matches(e,words));
+    if(query && state.sort==="study") {
+      // Prefer the expression itself to incidental hits in other companies' examples.
+      const rank=e=>{
+        const term=e.term.toLowerCase();
+        if(term===query)return 0;
+        if(term.startsWith(query))return 1;
+        if(term.includes(query) || e.meaning?.includes(query))return 2;
+        return 3;
+      };
+      visible.sort((a,b)=>rank(a)-rank(b));
+    }
+    if(state.sort==="alpha")visible.sort((a,b)=>a.term.localeCompare(b.term,"en"));
+    if(state.sort==="coverage")visible.sort((a,b)=>zone(b)-zone(a) || (b.count||0)-(a.count||0));
+    if(state.sort==="frequency"){
+      const total=e=>onlyTicker(state.company)?e.hits[state.company][0]:e.count||0;
+      visible.sort((a,b)=>total(b)-total(a));
+    }
+    if(!current()){
+      state.selected=visible.length?entryKey(visible[0]):"";
+      resetExample();
+    }
+    const filters=[state.company,state.frequency,state.masteryFilter,state.group].filter(Boolean).length;
+    el("clearFilters").hidden=!(filters||query);
+    el("filterCount").textContent=filters||"";
+    el("status").textContent=visible.length;
+    el("board").innerHTML=visible.map(listText).join("")||'<div class="empty"><button class="link" data-reset>清空筛选</button></div>';
+    directoryPosition();
+    renderReader(current());
+  }
+  function choose(id) {
+    state.selected=id;
+    resetExample();
+    const items=el("board").querySelectorAll("[data-select]");
+    for(const row of items) row.setAttribute("aria-current",String(row.dataset.select===id));
+    renderReader(current());
+    if(el("indexDialog").open)el("indexDialog").close();
+    directoryPosition();
+    const pos=el("reading").getBoundingClientRect();
+    if(pos.top < -16)el("reading").scrollIntoView({block:"start"});
+  }
+  function options(id, opts, value) {
+    const select=el(id);
+    select.replaceChildren(...opts.map(([name,key])=>new Option(name,key)));
+    select.value=opts.some(o=>o[1]===value)?value:"";
+    return select.value;
+  }
+  function populateGroupSelects(){
+    const col=state.collection;
+    const list=allEntries().filter(e=>e.collection===col);
+    const groups=[...new Set(list.map(e=>e.group).filter(Boolean))];
+    const groupOptions=[[col===talk?"全部场景":"全部主题",""],...groups.map(g=>[g,g])];
+    state.group=options("group",groupOptions,state.group);
+    state.flashGroup=options("flashGroup",groupOptions,state.flashGroup);
+    for(const id of ["company","flashCompany","frequency","flashFrequency"]) el(id).hidden=col!==finance;
+    const issuers=[["全部公司",""],["美股看板 · 13 家","watch"],["零售专题 · 4 家","retail"],
+      ...Object.keys(reports).map(t=>[t+" · "+companyName(t),t])];
+    state.company=options("company",issuers,state.company);
+    state.flashCompany=options("flashCompany",issuers,state.flashCompany);
+    el("flashFrequency").innerHTML=el("frequency").innerHTML;
+    el("flashFrequency").value=state.flashFrequency;
+    el("frequency").value=state.frequency;
+    el("masteryFilter").value=state.masteryFilter;
+    el("search").placeholder=col===finance?"搜索词条、公司、例句…":col===talk?"搜索谈判场景、对话…":"搜索表达、译文或集数…";
+    for (const item of el("sort").options) item.hidden=col!==finance&&["coverage","frequency"].includes(item.value);
+    el("sort").value=state.sort;
+    el("flashDir").lastElementChild.textContent=col===talk?"情景应答":col===finance?"原文填空":"看中想英";
+    el("flashDir").lastElementChild.hidden=col===show;
+    el("flashDir").value=state.flashDir;
+  }
+  function resetFilters() {
+    Object.assign(state,{company:"",group:"",frequency:"",sort:"study",masteryFilter:"",selected:""});
+    el("search").value="";
+    populateGroupSelects();
+    resetExample();
+  }
+  function methods() {
+    el("methodContent").innerHTML=`<p>统计以下 ${Object.keys(reports).length} 家公司各一份 10-K 的 Item 7（管理层讨论与分析），含表格和小标题。样本按财年截止日列示，不代表全美股。</p>
+      <p>按公司覆盖数分档，9–18 家为高频，4–8 家为中频，1–3 家为低频。次数是同一词条列出的写法在各报告中的非重叠匹配总数，不区分大小写。词条之间可能重叠。</p>
+      <p>共选取 ${corpusSize.toLocaleString()} 条去重原文及节选，统一了空白格式，省略号表示节选。部分表格有词频记录但没有完整例句。</p>
+      <p>其中 ${Object.keys(window.ENGLISH_GLOSSES).length} 条附有学习译文，覆盖每组默认首例及全部沃尔玛例句。「双语仿写」是教学示例，可能使用假设数字。</p>
+      <p>点击公司可阅读 SEC 原件。浏览器若无法定位到具体句子，可在 Item 7 内搜索高亮表达。</p>
+      <div class="report-grid">${Object.entries(reports).map(([t,r])=>`<a href="${filingLink(t)}" target="_blank" rel="noopener noreferrer"><b>${t} · ${esc(r.name)} ${icon("out")}</b><small>${esc(r.sector)} · FY${r.year} · 截至 ${r.end}</small></a>`).join("")}</div>`;
+    el("method").showModal();
+  }
+  function updateCollectionChrome(){
+    const col=state.collection;
+    const list=allEntries().filter(e=>e.collection===col);
+    const [kicker,title,theme]=labels[col];
+    document.documentElement.dataset.collectionTheme=theme;
+    document.documentElement.dataset.view=state.mode;
+    el("kicker").textContent=kicker;
+    el("heading").textContent=title;
+    el("about").hidden=col!==finance;
+    const summary=col===finance?`${Object.keys(reports).length} 家公司 · ${lessons.length} 组表达 · ${corpusSize.toLocaleString()} 条原文`:
+      col===talk?`${COLLECTION_GROUPS[talk].length} 大场景 · ${talks.length} 组双语对话`:`${list.length} 组表达 · 剧中语境与正式说法`;
+    el("summary").textContent=summary;
+    const done=list.filter(e=>effectiveMastery(e)==="已掌握").length;
+    el("progress").innerHTML=`已掌握 <b>${done} / ${list.length}</b><progress value="${done}" max="${list.length||1}" aria-label="词集掌握度"></progress>`;
+    el("syncBannerText").textContent=col===talk&&!list.some(e=>!e.localOnly)?"谈判进度保存在本机":
+      (liveAuthenticated?"Notion 已连接":"页底可登录同步原有词库")+(list.some(e=>e.localOnly)?" · 扩展词条的进度保存在本机":"");
+    for (const btn of document.querySelectorAll("[data-collection]"))btn.setAttribute("aria-pressed",String(btn.dataset.collection===col));
+    for (const btn of document.querySelectorAll("button[data-mode]"))btn.hidden=btn.dataset.mode===state.mode;
+  }
+  function renderCurrentView() {
+    updateCollectionChrome();
+    for(const mode of ["browse","playbook","flashcard"]) el("view-"+mode).hidden=state.mode!==mode;
+    if(state.mode==="browse")renderBrowse();
+    else if(state.mode==="playbook")renderPlaybook();
+    else renderFlashcard();
+  }
+
   function rebuildFlashDeck(shuffle = false) {
     el("flashScope").value = state.flashScope;
     const inCol = allEntries().filter((e) => e.collection === state.collection);
     let deck = inCol.filter((e) => {
       if (state.flashGroup && e.group !== state.flashGroup) return false;
+      if (state.flashCompany && !companyMatches(e,state.flashCompany)) return false;
+      if (state.flashFrequency && !matchesRank(e,state.flashFrequency)) return false;
       const m = effectiveMastery(e);
       if (state.flashScope === "due" || state.flashScope === "quick") return m !== "已掌握";
       if (MASTERY_CYCLE.includes(state.flashScope)) return m === state.flashScope;
@@ -659,439 +750,318 @@
     state.flashDeck = deck;
     state.flashIndex = 0;
     state.flashRevealed = false;
-    state.flashStats = { done: 0, review: 0, todo: 0 };
+    state.drillQuote = null;
+  }
+
+
+  function renderPlaybook(){
+    const scenarios=state.collection===talk?COLLECTION_GROUPS[talk].map(group=>({
+      id:group,title:group,match:e=>e.collection===talk&&e.group===group,templates:[]
+    })):PLAYBOOK_SCENARIOS.filter(s=>["deal","boardroom"].includes(s.id)===(state.collection===show));
+    const active=scenarios.find(s=>s.id===state.scenario)||scenarios[0];
+    el("scenarioTabs").innerHTML=scenarios.map(s=>`<button data-scenario="${esc(s.id)}" aria-pressed="${active===s}">${esc(s.title)}</button>`).join("");
+    const words=el("playbookSearch").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const items=allEntries().filter(e=>active.match(e)&&matches(e,words));
+    const templates=active.templates.filter(t=>words.every(w=>(t.en+" "+t.zh).toLowerCase().includes(w)));
+    const text=templates.map(t=>`<section class="template"><div class="quote-head">可替换句型 <div class="tools">${actions(t.en,"句型")}</div></div><div class="english" lang="en">${esc(t.en)}</div><p>${esc(t.zh)}</p></section>`).join("");
+    const links=items.map(e=>`<button class="jump" data-link="${esc(entryKey(e))}">
+        <span><strong lang="en">${esc(e.cue||e.term)}</strong>${esc(e.cueZh||e.meaning)}</span>${icon("arrow")}</button>`).join("");
+    el("playbookContent").innerHTML=text+(items.length?`<h3>${state.collection===talk?"选择对方的提问，练习回应":"配套表达"} · ${items.length}</h3><div class="jump-grid">${links}</div>`:"")||'<div class="empty">本场景中没有匹配内容</div>';
   }
 
   function renderFlashcard() {
-    for (const b of document.querySelectorAll("[data-fdir]")) {
-      b.setAttribute("aria-pressed", String(b.dataset.fdir === state.flashDir));
-    }
-    const deck = state.flashDeck;
-    const stage = el("flashStage");
-
-    if (!deck.length) {
-      el("flashCounter").textContent = "0 / 0";
-      stage.innerHTML = `<div class="empty-state">
-        <h3 style="margin:0 0 8px;font-family:var(--serif)">这个范围内暂无词卡</h3>
-        <p style="margin:0 0 16px">可以切到「当前词集全部」复习巩固，或换一个主题继续刷。</p>
-        <button type="button" class="btn-solid" id="flashSwitchAll">刷当前词集全部</button>
-      </div>`;
-      el("flashSwitchAll")?.addEventListener("click", () => {
-        state.flashScope = "all";
-        rebuildFlashDeck(true);
-        renderCurrentView();
-      });
+    const stage=el("flashStage"), deck=state.flashDeck;
+    const i=state.flashIndex,e=deck[i];
+    el("flashScope").value=state.flashScope;
+    el("flashCounter").textContent=`${Math.min(i+1,deck.length)} / ${deck.length}`;
+    if (!e) {
+      const done=[...state.grades.values()].filter(x=>x==="已掌握").length;
+      stage.innerHTML=deck.length?
+        `<div class="empty"><h2>本轮复习完成</h2><p>已评分 ${state.grades.size} 张 · 跳过 ${deck.length-state.grades.size} 张 · 标为已掌握 ${done} 张</p><button class="solid" id="flashRestartBtn">再来一轮</button></div>`:
+        '<div class="empty"><h2>这个范围暂无词卡</h2><button class="solid" id="flashSwitchAll">复习当前词集全部</button></div>';
       return;
     }
-
-    if (state.flashIndex >= deck.length) {
-      el("flashCounter").textContent = `${deck.length} / ${deck.length}`;
-      stage.innerHTML = `<div class="flashcard" style="text-align:center;justify-content:center">
-        <div>
-          <span class="editorial-tag">SESSION COMPLETE</span>
-          <h3 style="font:700 1.65rem/1.3 var(--serif);margin:6px 0 10px">本轮闪卡自测完成</h3>
-          <p style="color:var(--muted);margin:0 0 18px">本轮已评分 ${state.grades.size} 张 · 跳过 ${deck.length - state.grades.size} 张 · 标为已掌握 ${state.flashStats.done} · 放进复习中 ${state.flashStats.review} · 仍待学 ${state.flashStats.todo}</p>
-          <button type="button" class="btn-solid" id="flashRestartBtn">↻ 再来一轮（随机重排）</button>
+    window.GaryNav?.remember({collection:state.collection,scope:state.flashScope,key:entryKey(e),
+      group:state.flashGroup,company:state.flashCompany,frequency:state.flashFrequency,dir:state.flashDir});
+    const quote=e.examples?.includes(state.drillQuote)?state.drillQuote:content(e,state.flashCompany)[0];
+    const line=quote?.en || e.example;
+    const context=state.flashDir==="context" && (e.cue || (line && e.pattern));
+    const reverse=state.flashDir==="zh2en" || (state.flashDir==="context"&&!context);
+    const front=context ? (e.cue?esc(e.cue):highlight(line,e,true)) : esc(reverse?e.meaning:e.term);
+    const instruction=context?(e.cue?"听对方说，试着用英文回应":"补出空缺的财报表达"):reverse?"回想英文表达":"回想中文释义";
+    const answer=context?esc(e.term)+" · "+esc(e.meaning):esc(reverse?e.term:e.meaning);
+    const read=state.flashRevealed?e.term:e.cue&&context?e.cue:reverse||context?"":e.term;
+    stage.innerHTML=`<div class="drill-card">
+        <div class="quote-head"><span>${esc(e.group)} · ${esc(effectiveMastery(e))}</span>
+          ${read?action("sound",read,"题目"):""}</div>
+        <div id="flashFrontTap">
+          <div class="drill-text ${context?"sentence":""}" lang="${reverse?"zh":"en"}">${front}</div>
+          <p class="sub">${e.cue&&context?esc(e.cueZh):instruction}</p>
         </div>
-      </div>`;
-      el("flashRestartBtn")?.addEventListener("click", () => {
-        rebuildFlashDeck(true);
-        renderCurrentView();
-      });
-      return;
-    }
-
-    const card = deck[state.flashIndex];
-    window.GaryNav?.remember({collection:state.collection, scope:state.flashScope, key:entryKey(card)});
-    const m = effectiveMastery(card);
-    const mClass = m === "已掌握" ? "mastery-done" : m === "复习中" ? "mastery-review" : "mastery-todo";
-    el("flashCounter").textContent = `${state.flashIndex + 1} / ${deck.length}`;
-
-    const isEnFront = state.flashDir === "en2zh";
-    const frontText = isEnFront ? cleanDollar(card.term) : cleanDollar(card.meaning);
-    const backMain = isEnFront ? cleanDollar(card.meaning) : cleanDollar(card.term);
-    const exampleText = cleanDollar(card.example || "").trim();
-
-    stage.innerHTML = `
-      <article class="flashcard">
-        <div class="flash-top">
-          <div class="meta-row" style="margin:0">
-            <span class="ref-pill">${escapeHtml(card.collection)} · ${escapeHtml(card.group)}</span>
-            ${card.ref ? `<span class="ref-pill" style="background:var(--paper-alt);color:var(--muted)">${escapeHtml(card.ref)}</span>` : ""}
-          </div>
-          <div class="card-head-actions">
-            <button type="button" class="icon-mini" data-speak="${escapeHtml(cleanDollar(card.term))}" title="朗读英文 (快捷键 S)">🔊</button>
-            <span class="mastery ${mClass}" style="cursor:default">${escapeHtml(m)}</span>
-          </div>
-        </div>
-
-        <div class="flash-front" id="flashFrontTap">
-          <p class="flash-prompt" ${isEnFront ? 'lang="en"' : ""}>${escapeHtml(frontText)}</p>
-          ${
-            !state.flashRevealed
-              ? `<p class="flash-sub-hint">${isEnFront ? "回想中文释义、披露口径与例句，点击或按 Space 翻面" : "回想地道英文表达，点击或按 Space 核对答案"}</p>`
-              : ""
-          }
-        </div>
-
-        ${
-          state.flashRevealed
-            ? `<div class="flash-answer">
-                <p class="flash-answer-main" ${!isEnFront ? 'lang="en"' : ""}>${escapeHtml(backMain)}</p>
-                ${exampleText ? `<blockquote class="example-quote" lang="en">${escapeHtml(exampleText)}</blockquote>` : ""}
-                <div class="usage-box" style="margin-top:0;border-top:0;padding-top:0">${formatUsageHtml(card)}</div>
-                <div style="display:flex;gap:12px;align-items:center;margin-top:4px">
-                  <button type="button" class="copy-link" data-copy="${escapeHtml(exampleText || card.term)}">⎘ 复制例句/表达</button>
-                  ${card.source ? `<a class="source-link" href="${escapeHtml(card.source)}" target="_blank" rel="noopener noreferrer">查阅原始出处 ↗</a>` : ""}
-                </div>
-              </div>
-              <div class="flash-actions">
-                <button type="button" class="flash-grade g-todo" data-fgrade="待学"><kbd>1</kbd> 仍待学</button>
-                <button type="button" class="flash-grade g-review" data-fgrade="复习中"><kbd>2</kbd> 放进复习中</button>
-                <button type="button" class="flash-grade g-done" data-fgrade="已掌握"><kbd>3</kbd> 已掌握 ✓</button>
-              </div>`
-            : `<button type="button" class="flash-reveal-btn" id="btnFlashReveal">显示答案与用法 (Space)</button>`
-        }
-      </article>
-      <div class="flash-nav-row">
-        <button type="button" class="tool-btn" id="btnFlashPrev" ${state.flashIndex === 0 ? "disabled" : ""}>← 上一张</button>
-        <button type="button" class="tool-btn" id="btnFlashNext">跳过 / 下一张 →</button>
+        ${state.flashRevealed?`<div class="answer"><h3>${answer}</h3>
+           ${line?`<div class="quote"><div class="quote-head">${quote?sourceTag(quote.ticker,line):e.cue?"参考回应":"词库例句"}<div class="tools">${actions(line)}</div></div>${pair(e,line,quote?quote.zh:e.translation)}</div>`:""}
+           ${note(e)}</div>
+           <div class="grade-actions">${MASTERY_CYCLE.map((m,n)=>`<button class="grade${n}" data-fgrade="${m}">${m}</button>`).join("")}</div>`:
+           `<button id="btnFlashReveal" class="solid">显示答案 ${icon("down")}</button>`}
       </div>
-    `;
+      <div class="flash-nav-row"><button class="plain" id="btnFlashPrev" ${i===0?"disabled":""}>${icon("left")} 上一张</button>
+      <button class="link" id="btnFlashNext">跳过 ${icon("right")}</button></div>`;
   }
-
-  function gradeFlashcard(nextMastery) {
-    const card = state.flashDeck[state.flashIndex];
-    if (!card) return;
-    state.grades.set(entryKey(card), nextMastery);
-    const values = [...state.grades.values()];
-    const count = grade => values.filter(v => v === grade).length;
-    state.flashStats = { done:count("已掌握"), review:count("复习中"), todo:count("待学") };
-
-    setMastery(card, nextMastery, true);
-    state.flashIndex++;
-    state.flashRevealed = false;
-    updateCollectionChrome();
+  function moveCard(n){
+    state.flashIndex=Math.max(0,Math.min(state.flashDeck.length,state.flashIndex+n));
+    state.flashRevealed=false;
     renderFlashcard();
+    if(el("flashStage").getBoundingClientRect().y < 0) el("flashStage").scrollIntoView();
   }
-
-  // ---------- View Switcher ----------
-  function renderCurrentView() {
+  function gradeFlashcard(m){
+    const e=state.flashDeck[state.flashIndex];
+    if(!e||!state.flashRevealed)return;
+    state.grades.set(entryKey(e),m);
+    setMastery(e,m,true);
     updateCollectionChrome();
-    el("ledgerSection").hidden = state.mode === "playbook";
-    el("view-browse").hidden = state.mode !== "browse";
-    el("view-playbook").hidden = state.mode !== "playbook";
-    el("view-flashcard").hidden = state.mode !== "flashcard";
-
-    for (const tab of document.querySelectorAll("[data-mode]")) {
-      if (tab.dataset.mode === state.mode) tab.setAttribute("aria-current", "page");
-      else tab.removeAttribute("aria-current");
-    }
-
-    if (state.mode === "browse") renderBrowse();
-    else if (state.mode === "playbook") renderPlaybook();
-    else if (state.mode === "flashcard") renderFlashcard();
+    moveCard(1);
   }
-
-  function setCollection(col) {
-    state.collection = col;
-    state.group = "";
-    state.masteryFilter = "";
-    populateGroupSelects();
-    rebuildFlashDeck(false);
+  function openMode(mode, start) {
+    state.mode=mode;
+    if (mode==="flashcard") {
+      state.flashScope=start?"all":"quick";
+      state.flashGroup=state.group;
+      state.flashCompany=state.company;
+      state.flashFrequency=state.frequency;
+      state.flashDir=start?(state.collection===show?"zh2en":"context"):(state.collection===talk?"context":"en2zh");
+      populateGroupSelects();
+      rebuildFlashDeck();
+      if (start) {
+        state.flashIndex=Math.max(0,state.flashDeck.indexOf(start));
+        state.drillQuote=readingQuotes(start)[state.example];
+      }
+    }
     renderCurrentView();
+    window.scrollTo(0,0);
   }
-
+  function setCollection(col) {
+    Object.assign(state,{collection:col,scenario:"",flashCompany:"",flashGroup:"",flashFrequency:"",flashDir:"en2zh"});
+    el("playbookSearch").value="";
+    resetFilters();
+    openMode("browse");
+  }
   function populateAddGroupOptions(col) {
-    const groups = COLLECTION_GROUPS[col] || COLLECTION_GROUPS["MD&A"];
-    el("addGroupSelect").replaceChildren(...groups.map((g) => new Option(g, g)));
+    const groups = COLLECTION_GROUPS[col];
+    el("addGroupSelect").replaceChildren(...groups.map(g=>new Option(g,g)));
+    el("addHint").textContent=col===talk?"自建谈判词条及其进度保存在此设备。":"保存后加入同步队列，登录后写入 Notion 词库。";
+    el("saveTerm").textContent=col===talk?"保存到本机":"保存并同步";
+  }
+  function showTerm(e) {
+    if(!e)return;
+    state.collection=e.collection;
+    resetFilters();
+    state.selected=entryKey(e);
+    openMode("browse");
+  }
+  function addTerm(event) {
+    event.preventDefault();
+    const item=Object.fromEntries([...new FormData(event.target)].map(([k,v])=>[k,String(v).trim()]));
+    if(!item.term||!item.meaning) return showToast("请填写英文和中文释义");
+    if(allEntries().some(e=>entryKey(e)===entryKey(item)))return showToast("这个词集已有相同表达");
+    if(item.source&&!safeSource(item.source))return showToast("请使用 http 或 https 来源链接");
+    const localOnly=item.collection===talk;
+    const added={...item,updated:new Date().toISOString(),localOnly};
+    customLocalEntries.unshift(added);
+    saveCustomTerms();
+    if(!localOnly) window.GaryNotionSync?.create("business-english", {
+      id:`${item.collection}:${item.term}`,term:item.term,collection:item.collection,item
+    });
+    el("addTermDialog").close();
+    showTerm(added);
+    showToast(localOnly?"已保存到本机":"词条已保存并加入同步队列");
   }
 
-  // ---------- Events ----------
-  function bindEvents() {
-    el("btnThemeToggle").addEventListener("click", () => {
-      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-      applyTheme(next, true);
-    });
-
-    for (const btn of document.querySelectorAll("[data-collection]")) {
-      btn.addEventListener("click", () => setCollection(btn.dataset.collection));
-    }
-
-    for (const tab of document.querySelectorAll("[data-mode]")) {
-      tab.addEventListener("click", () => {
-        state.mode = tab.dataset.mode;
-        if (state.mode === "flashcard") rebuildFlashDeck(false);
-        renderCurrentView();
-      });
-    }
-
-    for (const pill of document.querySelectorAll("[data-mastery-pill]")) {
-      pill.addEventListener("click", () => {
-        if (state.mode === "flashcard") {
-          state.flashScope = pill.dataset.masteryPill || "all";
-          rebuildFlashDeck(false);
-        } else state.masteryFilter = pill.dataset.masteryPill;
-        renderCurrentView();
-      });
-    }
-
-    for (const btn of document.querySelectorAll("[data-mask]")) {
-      btn.addEventListener("click", () => {
-        state.mask = btn.dataset.mask;
-        for (const b of document.querySelectorAll("[data-mask]")) {
-          b.setAttribute("aria-pressed", String(b.dataset.mask === state.mask));
-        }
-        renderBrowse();
-      });
-    }
-
-    el("toggleAllUsage").addEventListener("click", () => {
-      state.showUsage = !state.showUsage;
-      el("toggleAllUsage").setAttribute("aria-pressed", String(state.showUsage));
-      el("toggleAllUsage").textContent = state.showUsage ? "收起用法说明" : "展开用法说明";
-      renderBrowse();
-    });
-
-    el("search").addEventListener("input", renderBrowse);
-    el("group").addEventListener("change", () => {
-      state.group = el("group").value;
-      renderBrowse();
-    });
-    el("playbookSearch").addEventListener("input", renderPlaybook);
-
-    el("flashScope").addEventListener("change", () => {
-      state.flashScope = el("flashScope").value;
-      rebuildFlashDeck(false);
-      renderCurrentView();
-    });
-    el("flashGroup").addEventListener("change", () => {
-      state.flashGroup = el("flashGroup").value;
-      rebuildFlashDeck(false);
-      renderCurrentView();
-    });
-    el("btnFlashShuffle").addEventListener("click", () => {
-      rebuildFlashDeck(true);
-      renderCurrentView();
-      showToast("已随机打乱闪卡顺序");
-    });
-
-    // Add Term Modal
-    el("btnAddTerm").addEventListener("click", () => {
+  function bindEvents(){
+    el("btnThemeToggle").onclick=()=>applyTheme(document.documentElement.dataset.theme==="dark"?"light":"dark");
+    el("about").onclick=methods;
+    el("btnAddTerm").onclick=()=>{
       el("addTermForm").reset();
-      el("addCollectionSelect").value = state.collection;
+      el("addCollectionSelect").value=state.collection;
       populateAddGroupOptions(state.collection);
       el("addTermDialog").showModal();
-    });
-    el("addCollectionSelect").addEventListener("change", (e) => {
-      populateAddGroupOptions(e.target.value);
-    });
-    el("addTermDialog").addEventListener("click", (e) => {
-      if (e.target === el("addTermDialog") || e.target.closest("[data-close]")) {
-        el("addTermDialog").close();
-      }
-    });
-    el("addTermForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const fd = new FormData(e.target);
-      const term = String(fd.get("term") || "").trim();
-      const meaning = String(fd.get("meaning") || "").trim();
-      const collection = String(fd.get("collection") || "MD&A").trim();
-      const group = String(fd.get("group") || "").trim() || "其他";
-      const ref = String(fd.get("ref") || "").trim();
-      const mastery = String(fd.get("mastery") || "待学").trim();
-      const example = String(fd.get("example") || "").trim();
-      const usage = String(fd.get("usage") || "").trim();
-      const source = String(fd.get("source") || "").trim();
-      if (!term || !meaning) return;
-
-      const newItem = {
-        term,
-        meaning,
-        collection,
-        group,
-        ref,
-        usage,
-        example,
-        mastery,
-        ...(source ? { source } : {}),
-        updated: new Date().toISOString(),
+    };
+    el("addCollectionSelect").onchange=e=>populateAddGroupOptions(e.target.value);
+    el("addTermForm").onsubmit=addTerm;
+    const panel=el("indexDialog");
+    el("openDirectory").onclick=()=>{
+      panel.append(el("directory"));panel.showModal();directoryPosition();
+    };
+    panel.onclose=()=>{el("directorySlot").append(el("directory"));directoryPosition();};
+    matchMedia("(min-width: 821px)").addEventListener("change",e=>{if(e.matches)panel.close();});
+    function filters(open) {
+      document.querySelector(".browse-bar").classList.toggle("expanded",open);
+      el("filterToggle").setAttribute("aria-expanded",String(open));
+    }
+    el("filterToggle").onclick=()=>filters(el("filterToggle").getAttribute("aria-expanded")!=="true");
+    el("playbookSearch").oninput=renderPlaybook;
+    el("search").oninput=()=>{state.selected="";resetExample();renderBrowse();};
+    for(const id of ["company","frequency","masteryFilter","group","sort"]){
+      el(id).onchange=e=>{
+        state[id]=e.target.value;state.selected="";resetExample();renderBrowse();
       };
-      customLocalEntries.unshift(newItem);
-      saveCustomTerms();
-
-      window.GaryNotionSync?.create("business-english", {
-        id: `${collection}:${term}`,
-        term,
-        collection,
-        item: newItem,
-      });
-
-      el("addTermDialog").close();
-      setCollection(collection);
-      showToast(`已录入「${term}」并排队写入 Notion`);
+    }
+    for(const id of ["flashScope","flashGroup","flashCompany","flashFrequency","flashDir"]){
+      el(id).onchange=e=>{
+        state[id]=e.target.value;
+        if(id!=="flashDir")rebuildFlashDeck();
+        state.flashRevealed=false;
+        renderFlashcard();
+      };
+    }
+    el("reader").onchange=e=>{
+      if(e.target.id==="changeMastery")setMastery(current(),e.target.value);
+      if(e.target.id==="pickQuote"){
+        state.example=Number(e.target.value);
+        el("examples").innerHTML=quoteView(current());
+      }
+    };
+    document.addEventListener("click", event=>{
+      const target=event.target;
+      const veil=target.closest(".masked");
+      if(veil) {veil.classList.toggle("revealed");return;}
+      if(target.matches("dialog") && (event.clientX<target.getBoundingClientRect().left || event.clientX>target.getBoundingClientRect().right ||
+        event.clientY<target.getBoundingClientRect().top || event.clientY>target.getBoundingClientRect().bottom))return target.close();
+      const btn=target.closest("button");
+      if(!btn) {
+        if(target.closest("#flashFrontTap")&&!window.getSelection()?.toString()) {state.flashRevealed=!state.flashRevealed;renderFlashcard();}
+        return;
+      }
+      const d=btn.dataset;
+      if("close" in d)return btn.closest("dialog")?.close();
+      if(d.speak)return speakEnglish(d.speak);
+      if(d.copy)return copyText(d.copy);
+      if(d.collection)return setCollection(d.collection);
+      if(d.mode)return openMode(d.mode);
+      if(d.select)return choose(d.select);
+      if(d.link)return showTerm(allEntries().find(x=>entryKey(x)===d.link));
+      if(d.step) {
+        const next=visible[visible.indexOf(current())+Number(d.step)];
+        if(next)choose(entryKey(next));
+        return;
+      }
+      if(d.mask){
+        state.mask=d.mask;
+        el("directory").dataset.masked=d.mask;
+        for(const b of document.querySelectorAll("[data-mask]"))b.setAttribute("aria-pressed",String(b.dataset.mask===d.mask));
+        return renderReader(current());
+      }
+      if(btn.id==="compare"){
+        const open=el("comparison").hidden;
+        btn.setAttribute("aria-expanded",String(open));
+        el("comparison").hidden=!open;
+        if(open&&!el("otherQuotes").childElementCount)compareQuotes();
+        return;
+      }
+      if(btn.id==="moreQuotes")return compareQuotes();
+      if(d.quote||d.sample){
+        const e=current();
+        if (d.quote)state.example=(state.example+Number(d.quote)+e.examples.length)%e.examples.length;
+        else state.sample=d.sample==="1";
+        el("examples").innerHTML=quoteView(e);
+        return;
+      }
+      if("answer" in d){state.answer=true;return renderReader(current());}
+      if("method" in d)return methods();
+      if("train" in d)return openMode("flashcard",current());
+      if("reset" in d||btn.id==="clearFilters"){
+        resetFilters();renderBrowse();panel.close();return;
+      }
+      if(d.scenario){
+        state.scenario=d.scenario;el("playbookSearch").value="";return renderPlaybook();
+      }
+      if(d.fgrade)return gradeFlashcard(d.fgrade);
+      if(btn.id==="btnFlashReveal"){state.flashRevealed=true;return renderFlashcard();}
+      if(btn.id==="btnFlashPrev")return moveCard(-1);
+      if(btn.id==="btnFlashNext")return moveCard(1);
+      if(btn.id==="flashSwitchAll"){
+        Object.assign(state,{flashScope:"all",flashGroup:"",flashCompany:"",flashFrequency:""});
+        populateGroupSelects();rebuildFlashDeck();renderFlashcard();
+      }
+      if(btn.id==="btnFlashShuffle"||btn.id==="flashRestartBtn"){rebuildFlashDeck(true);renderFlashcard();}
     });
-
-    // Delegated clicks across modes
-    document.addEventListener("click", (e) => {
-      const masked = e.target.closest("[data-reveal].is-masked");
-      if (masked) {
-        masked.classList.toggle("is-revealed");
+    document.addEventListener("keydown",e=>{
+      if(document.querySelector("dialog[open]")||e.altKey||e.metaKey||e.ctrlKey||e.target.closest("input,select,textarea,[contenteditable]"))return;
+      const step=e.key==="ArrowLeft"?-1:e.key==="ArrowRight"?1:0;
+      if(state.mode==="browse"&&step) {
+        const next=visible[visible.indexOf(current())+step];
+        if(next)choose(entryKey(next));
         return;
       }
-
-      const btn = e.target.closest("button");
-      if (!btn) {
-        if (e.target.closest("#flashFrontTap") && state.mode === "flashcard") {
-          state.flashRevealed = !state.flashRevealed;
-          renderFlashcard();
-        }
-        return;
-      }
-
-      if (btn.dataset.speak) return speakEnglish(btn.dataset.speak);
-      if (btn.dataset.copy) return copyText(btn.dataset.copy);
-      if (btn.dataset.cycleKey) {
-        const target = allEntries().find((x) => entryKey(x) === btn.dataset.cycleKey);
-        if (target) cycleMastery(target);
-        return;
-      }
-      if (btn.dataset.railGroup !== undefined) {
-        state.group = btn.dataset.railGroup;
-        el("group").value = state.group;
-        renderBrowse();
-        return;
-      }
-      if (btn.dataset.scenario) {
-        state.scenario = btn.dataset.scenario;
-        el("playbookSearch").value = "";
-        renderPlaybook();
-        return;
-      }
-      if (btn.dataset.fdir) {
-        state.flashDir = btn.dataset.fdir;
-        state.flashRevealed = false;
-        renderFlashcard();
-        return;
-      }
-      if (btn.id === "btnFlashReveal") {
-        state.flashRevealed = true;
-        renderFlashcard();
-        return;
-      }
-      if (btn.dataset.fgrade) {
-        gradeFlashcard(btn.dataset.fgrade);
-        return;
-      }
-      if (btn.id === "btnFlashPrev" && state.flashIndex > 0) {
-        state.flashIndex--;
-        state.flashRevealed = false;
-        renderFlashcard();
-        return;
-      }
-      if (btn.id === "btnFlashNext" && state.flashIndex < state.flashDeck.length) {
-        state.flashIndex++;
-        state.flashRevealed = false;
-        renderFlashcard();
-      }
-    });
-
-    // Keyboard shortcuts in Flashcard Studio
-    document.addEventListener("keydown", (e) => {
-      if (state.mode !== "flashcard") return;
-      if (el("addTermDialog").open) return;
-      const tag = (e.target?.tagName || "").toLowerCase();
-      if (tag === "input" || tag === "textarea" || tag === "select") return;
-      const card = state.flashDeck[state.flashIndex];
-      if (!card) return;
-
-      if (e.code === "Space") {
-        e.preventDefault();
-        state.flashRevealed = !state.flashRevealed;
-        renderFlashcard();
-      } else if (e.key.toLowerCase() === "s") {
-        speakEnglish(card.term);
-      } else if (e.key === "1" && state.flashRevealed) {
-        gradeFlashcard("待学");
-      } else if (e.key === "2" && state.flashRevealed) {
-        gradeFlashcard("复习中");
-      } else if (e.key === "3" && state.flashRevealed) {
-        gradeFlashcard("已掌握");
-      } else if (e.key === "ArrowLeft" && state.flashIndex > 0) {
-        state.flashIndex--;
-        state.flashRevealed = false;
-        renderFlashcard();
-      } else if (e.key === "ArrowRight" && state.flashIndex < state.flashDeck.length) {
-        state.flashIndex++;
-        state.flashRevealed = false;
-        renderFlashcard();
-      }
+      if(state.mode!=="flashcard")return;
+      const card=state.flashDeck[state.flashIndex];
+      if(!card)return;
+      if(step)moveCard(step);
+      if(e.code==="Space"&&e.target.tagName!=="BUTTON") {e.preventDefault();state.flashRevealed=!state.flashRevealed;renderFlashcard();}
+      if(e.key.toLowerCase()==="s")speakEnglish(!state.flashRevealed&&state.flashDir==="context"&&card.cue?card.cue:card.term);
+      if(["1","2","3"].includes(e.key)&&!e.repeat)gradeFlashcard(MASTERY_CYCLE[+e.key-1]);
     });
   }
-
-  function applyEntriesPayload(data, isLive = false) {
-    if (!data || !Array.isArray(data.entries) || data.entries.length === 0) return;
-    entries = data.entries.map((item) => ({
-      ...item,
-      term: cleanDollar(item.term),
-      meaning: cleanDollar(item.meaning),
-      usage: cleanDollar(item.usage),
-      example: cleanDollar(item.example),
-      mastery: isLive ? item.mastery : "待学",
+  function applyEntriesPayload(data,live=false){
+    if(!Array.isArray(data?.entries)||!data.entries.length)return;
+    if(!live && liveAuthenticated)return;
+    const rows=data.entries.filter(isTerm).map(item=>({
+      ...item,term:cleanDollar(item.term),meaning:cleanDollar(item.meaning),usage:cleanDollar(item.usage),
+      example:cleanDollar(item.example),mastery:live?item.mastery:"待学"
     }));
-    notionSyncedAt = typeof data.syncedAt === "string" ? data.syncedAt : "";
-    if (isLive) {
-      liveAuthenticated = true;
-      // Drop locally created duplicates now present in Notion
-      const remoteKeys = new Set(entries.map(entryKey));
-      customLocalEntries = customLocalEntries.filter((x) => !remoteKeys.has(entryKey(x)));
-      saveCustomTerms();
-    }
+    if(live){
+      liveAuthenticated=true;
+      const keys=new Set(rows.map(entryKey));
+      customLocalEntries=customLocalEntries.filter(e=>!keys.has(entryKey(e)));saveCustomTerms();
+    }else publicCatalog=rows;
+    entries=combine(rows);
     populateGroupSelects();
-    if (state.mode === "flashcard") {
-      if (state.flashDeck.length && (state.flashIndex || state.flashRevealed || state.grades.size)) {
-        const byKey = new Map(allEntries().map(e => [entryKey(e), e]));
-        state.flashDeck = state.flashDeck.map(old => byKey.get(entryKey(old)) || old);
-      } else rebuildFlashDeck(false);
+    if(state.mode==="flashcard"){
+      if(state.flashDeck.length&&(state.flashIndex||state.flashRevealed||state.grades.size||state.drillQuote)){
+        const updated=new Map(allEntries().map(e=>[entryKey(e),e]));
+        state.flashDeck=state.flashDeck.map(e=>updated.get(entryKey(e))||e);
+      }else rebuildFlashDeck();
     }
     renderCurrentView();
   }
-
-  async function loadPublicCatalog() {
-    try {
-      const res = await fetch("./notion-entries.json", { cache: "no-store" });
-      if (!res.ok) return;
-      const data = await res.json();
-      if (!liveAuthenticated) applyEntriesPayload(data, false);
-    } catch {
-      // Static seed fallback already loaded
+  // Deep links select a published lesson, leaving the rest of the list available.
+  function selectLinkedLesson() {
+    const params=new URLSearchParams(location.search);
+    const term=params.get("term")?.trim().toLowerCase();
+    const company=onlyTicker(params.get("company")?.toUpperCase());
+    const lesson=term && library.find(e=>e.term.toLowerCase()===term ||
+      e.forms?.some(form=>form.toLowerCase()===term));
+    if(lesson){
+      state.collection=lesson.collection;
+      state.selected=entryKey(lesson);
     }
+    if(company && (!lesson || companyMatches(lesson,company)))state.company=company;
   }
-
-  // ---------- Boot ----------
+  entries=combine(seed);
+  selectLinkedLesson();
   initTheme();
   populateGroupSelects();
-  populateAddGroupOptions(state.collection);
   bindEvents();
   renderCurrentView();
-  loadPublicCatalog();
-
-  window.GaryNav?.connect(task => {
-    if (!task.key || !allEntries().some(item => entryKey(item) === task.key)) return;
-    state.collection = task.collection;
-    state.mode = "flashcard";
-    if ([...el("flashScope").options].some(option => option.value === task.scope)) {
-      state.flashScope = task.scope;
-    }
-    populateGroupSelects();
-    rebuildFlashDeck();
-    state.flashIndex = Math.max(0, state.flashDeck.findIndex(card => entryKey(card) === task.key));
+  fetch("./notion-entries.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(data=>applyEntriesPayload(data)).catch(()=>{ /* local catalog remains available */ });
+  window.GaryNav?.connect(task=>{
+    if(!task.key||!allEntries().some(e=>entryKey(e)===task.key))return;
+    Object.assign(state,{collection:task.collection,mode:"flashcard",flashGroup:task.group||"",flashCompany:task.company||"",
+      flashFrequency:task.frequency||"",flashDir:task.dir||"en2zh"});
+    if([...el("flashScope").options].some(o=>o.value===task.scope))state.flashScope=task.scope;
+    populateGroupSelects();rebuildFlashDeck();
+    state.flashIndex=Math.max(0,state.flashDeck.findIndex(e=>entryKey(e)===task.key));
     renderCurrentView();
   });
-  window.GaryNotionSync?.register("business-english", {
-    onScopeChange() { customLocalEntries=readCustomTerms(); localMastery=readLocalMastery(); renderCurrentView(); },
-    onDiscard(op) { delete localMastery[entryKey(op)]; saveLocalMastery(); renderCurrentView(); },
-    onLiveState: (payload) => applyEntriesPayload(payload, true),
-    onAuthChange: () => updateCollectionChrome(),
+  window.GaryNotionSync?.register("business-english",{
+    onScopeChange(){
+      customLocalEntries=readCustomTerms();localMastery=readLocalMastery();
+      liveAuthenticated=false;entries=combine(publicCatalog);
+      populateGroupSelects();
+      if(state.mode==="flashcard")rebuildFlashDeck();
+      renderCurrentView();
+    },
+    onDiscard(op){delete localMastery[entryKey(op)];saveLocalMastery();renderCurrentView();},
+    onLiveState:payload=>applyEntriesPayload(payload,true),
+    onAuthChange:updateCollectionChrome
   });
 })();

@@ -1,195 +1,150 @@
 <!doctype html>
 <html lang="zh-CN" data-collection-theme="mda">
 <head>
+  <meta name="robots" content="noindex">
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="金融期刊级 MD&A 财务披露表达与《继承之战》商务英语工作台：期刊词典、闪卡自测与写作/开会抄作业。">
-  <title>商务英语工作台 V2｜MD&amp;A 与继承之战</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23153126'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-size='28' font-family='Georgia,serif' font-weight='700' fill='%23f6f1e7'%3EF%26amp;E%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.css?v=20261219">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="从美股 10-K 原文读懂财报表达，练习报价、让步和账期谈判，在《继承之战》里观察会议用语。">
+  <title>商务英语 · 财报精读与谈判练习</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23102c40'/%3E%3Cpath d='M6 10q8 0 13 5v17q-5-5-13-5zM34 10q-8 0-13 5v17q5-5 13-5z' fill='%23efce86'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css?v=261229b">
+  <script src="../shared/navigation.js?v=1227"></script>
   <script src="entries-seed.js?v=20261219" defer></script>
+  <script src="financial.js?v=261229b" defer></script>
+  <script src="filings.js?v=261229b" defer></script>
+  <script src="glosses.js?v=261229b" defer></script>
+  <script src="negotiation.js?v=261229b" defer></script>
   <script src="../shared/notion-sync.js?v=1227" defer></script>
-  <script src="app.js?v=20261228-quick" defer></script>
-<script src="../shared/navigation.js?v=1227"></script>
+  <script src="app.js?v=261229b" defer></script>
 </head>
 <body>
   <header class="masthead">
-    <div class="masthead-inner">
-      <div class="masthead-brand">
-        <div class="crumb">
-          <a href="../">← 看板导航</a>
-          <span aria-hidden="true">/</span>
-          <span id="mastheadKicker">SEC 10-K · FINANCIAL REPORTING DESK</span>
-        </div>
-        <h1>商务英语工作台</h1>
-        <p class="masthead-sub" id="mastheadSub">
-          梳理美股/港股 MD&amp;A 披露表达与《继承之战》高层实战用语。浏览词典、闪卡自测、按写作与开会场景一键抄作业。
-        </p>
-      </div>
-
-      <div class="masthead-controls">
-        <div class="collection-switch" role="group" aria-label="切换词集">
-          <button type="button" data-collection="MD&amp;A" aria-pressed="true">
-            <span>MD&amp;A 财务披露</span>
-            <small id="colCountMda">100</small>
-          </button>
-          <button type="button" data-collection="继承之战" aria-pressed="false">
-            <span>继承之战商务英语</span>
-            <small id="colCountSucc">86</small>
-          </button>
-        </div>
-        <div class="masthead-tools">
-          <button type="button" class="mast-btn" id="btnAddTerm">+ 录入新词条</button>
-          <button type="button" class="theme-btn" id="btnThemeToggle" aria-label="切换浅色或暗色模式" title="切换浅色 / 暗色模式">☾</button>
-        </div>
-      </div>
-    </div>
-
-    <div class="mode-bar">
-      <div class="mode-bar-inner">
-        <nav class="mode-tabs" aria-label="学习模式">
-          <button type="button" data-mode="browse" aria-current="page">期刊词典</button>
-          <button type="button" data-mode="playbook">写作 / 开会抄作业</button>
-          <button type="button" data-mode="flashcard">闪卡自测 <span class="mode-badge" id="flashDueBadge">0</span></button>
-        </nav>
-        <div class="sync-pill-inline" id="syncBannerText">公开词库模式 · 右下角登录后同步个人掌握进度</div>
+    <div class="shell top">
+      <a class="brand" href="../" title="返回看板首页">
+        <svg viewBox="0 0 42 42" fill="none" aria-hidden="true"><rect width="42" height="42" rx="11" fill="#132f42"/><g stroke="#efcf94" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="M7 12q8 0 14 5 6-5 14-5v17q-8 0-14 4-6-4-14-4zM21 17v16M11 9q5 0 10 4 5-4 10-4"/></g></svg>
+        <span>商务英语<small>BUSINESS ENGLISH</small></span>
+      </a>
+      <nav class="collections" aria-label="学习词集">
+        <button data-collection="MD&amp;A" aria-pressed="true"><i data-icon="chart"></i>财报 MD&amp;A</button>
+        <button data-collection="商务谈判" aria-pressed="false"><i data-icon="chat"></i>商务谈判</button>
+        <button data-collection="继承之战" aria-pressed="false"><i data-icon="crown"></i>继承之战</button>
+      </nav>
+      <div class="top-tools">
+        <button id="btnAddTerm" class="top-add"><i data-icon="plus"></i>录入词条</button>
+        <button class="circle" id="btnThemeToggle" title="切换阅读主题" aria-label="切换阅读主题"></button>
+        <a class="circle" href="../" aria-label="看板首页" title="看板首页"><i data-icon="home"></i></a>
       </div>
     </div>
   </header>
 
   <main class="shell">
-    <!-- Mastery Progress Ledger (shared across browse & flashcard) -->
-    <section class="ledger" id="ledgerSection" aria-label="当前词集掌握进度">
-      <div class="progress-wrap">
-        <div class="progress-text">
-          <span class="progress-kicker" id="ledgerTitle">MD&amp;A 掌握度</span>
-          <div class="progress-nums">
-            <strong id="masteredCount">0 / 0</strong>
-            <span id="masteredPct">0%</span>
+    <section class="cover" aria-labelledby="heading">
+      <div class="cover-illustration"></div>
+      <div class="eyebrow" id="kicker"></div>
+      <h1 id="heading">美股财报精读</h1>
+      <div class="cover-summary">
+        <span id="summary"></span>
+        <button id="about" title="样本与统计口径" aria-label="查看年报样本与频率口径"><i data-icon="info"></i></button>
+      </div>
+      <div class="modes">
+        <button class="gold" data-mode="flashcard"><i data-icon="cards"></i>5 分钟复习</button>
+        <button class="secondary" data-mode="playbook"><i data-icon="book"></i>句型手册</button>
+        <button class="secondary" data-mode="browse" hidden><i data-icon="back"></i>返回精读</button>
+      </div>
+    </section>
+    <section id="view-browse">
+      <div class="browse-bar">
+        <label class="search"><i data-icon="search"></i><input type="search" id="search" aria-label="搜索词条与例句" autocomplete="off" placeholder="搜索词条、释义或例句"></label>
+        <div class="filters">
+          <select id="company" aria-label="按公司筛选"></select>
+          <select id="group" aria-label="按主题筛选"></select>
+          <select id="frequency" aria-label="按频率筛选">
+            <option value="">全部频率</option><option value="common">中高频</option><option value="高频">高频</option><option value="中频">中频</option><option value="低频">低频</option>
+          </select>
+          <select id="masteryFilter" aria-label="按掌握状态筛选">
+            <option value="">全部进度</option><option>待学</option><option>复习中</option><option>已掌握</option>
+          </select>
+          <button id="clearFilters" class="link" hidden>重置</button>
+        </div>
+        <button class="mobile filter-toggle" id="filterToggle" aria-expanded="false"><i data-icon="filter"></i>筛选<span id="filterCount"></span></button>
+      </div>
+      <div class="workspace">
+        <div id="directorySlot">
+          <aside id="directory">
+            <div class="directory-head"><h2>词条目录 <span id="status" role="status"></span></h2>
+              <select id="sort" aria-label="排序方式">
+                <option value="study">推荐顺序</option><option value="coverage">公司覆盖</option>
+                <option value="frequency">出现次数</option><option value="alpha">字母 A–Z</option>
+              </select>
+              <button class="mobile circle" data-close aria-label="关闭目录"><i data-icon="close"></i></button>
+            </div>
+            <div id="board" aria-label="选择词条"></div>
+          </aside>
+        </div>
+        <div class="reading" id="reading">
+          <div class="reader-nav">
+            <button class="mobile" id="openDirectory"><i data-icon="list"></i>目录</button>
+            <div id="position"></div>
+            <div class="mask-switch">
+              <button data-mask="none" aria-pressed="true">双语</button>
+              <button data-mask="zh" aria-pressed="false">遮中文</button>
+              <button data-mask="en" aria-pressed="false">遮英文</button>
+            </div>
+            <button class="circle" data-step="-1" aria-label="上一条"><i data-icon="left"></i></button>
+            <button class="circle" data-step="1" aria-label="下一条"><i data-icon="right"></i></button>
           </div>
+          <article id="reader"></article>
         </div>
-        <div class="progress-track" aria-hidden="true">
-          <div class="progress-fill" id="masteredFill"></div>
-        </div>
-      </div>
-
-      <div class="stat-pills" role="group" aria-label="按掌握状态筛选">
-        <button type="button" class="stat-pill is-active" data-mastery-pill="">全部 <strong id="pillAll">0</strong></button>
-        <button type="button" class="stat-pill" data-mastery-pill="待学">待学 <strong id="pillTodo">0</strong></button>
-        <button type="button" class="stat-pill" data-mastery-pill="复习中">复习中 <strong id="pillReview">0</strong></button>
-        <button type="button" class="stat-pill" data-mastery-pill="已掌握">已掌握 <strong id="pillDone">0</strong></button>
       </div>
     </section>
-
-    <!-- ==================== MODE 1: 期刊词典 ==================== -->
-    <section id="view-browse" class="workspace-view">
-      <div class="topic-rail" id="topicRail" role="group" aria-label="主题快速跳转"></div>
-
-      <div class="toolbar">
-        <label class="field field-search">
-          <span>搜索词条 / 财报公司 / 集数 / 用法</span>
-          <input id="search" type="search" placeholder="输入英文术语、中文释义或出处，如 CapEx / bps / S04E10" autocomplete="off">
-        </label>
-        <label class="field">
-          <span>主题分类</span>
-          <select id="group"></select>
-        </label>
-        <div class="field">
-          <span>速背遮罩</span>
-          <div class="mask-switch" role="group" aria-label="速背遮罩">
-            <button type="button" data-mask="none" aria-pressed="true">双语</button>
-            <button type="button" data-mask="zh" aria-pressed="false">遮中文</button>
-            <button type="button" data-mask="en" aria-pressed="false">遮英文</button>
-          </div>
-        </div>
-        <button type="button" class="tool-btn" id="toggleAllUsage" aria-pressed="true">收起用法说明</button>
-      </div>
-
-      <div class="status-bar">
-        <span id="status" role="status"></span>
-        <span class="hint-inline">点词卡右上角标签切进度 · 点 🔊 朗读 · 点 ⎘ 复制</span>
-      </div>
-
-      <div id="board" class="board" aria-label="按主题分组的词条"></div>
+    <section id="view-playbook" hidden>
+      <div class="work-title"><h2>句型手册</h2><label class="search"><i data-icon="search"></i><input id="playbookSearch" type="search" placeholder="检索场景和句型" aria-label="检索场景和句型"></label></div>
+      <div id="scenarioTabs" class="tabs"></div>
+      <div id="playbookContent"></div>
     </section>
-
-    <!-- ==================== MODE 2: 写作 / 开会抄作业 ==================== -->
-    <section id="view-playbook" class="workspace-view" hidden>
-      <div class="playbook-intro">
-        <div>
-          <span class="editorial-tag">FIELD PLAYBOOK · COPY-READY</span>
-          <h2>财报写作 &amp; 高层沟通抄作业</h2>
-          <p>按高频工作场景重新编排 MD&amp;A 披露表达与《继承之战》会议口语。上方提供填空句式骨架，下方直出可复制的实战例句与跨准则（US GAAP / IFRS / 港股）避坑提示。</p>
-        </div>
-        <label class="playbook-search">
-          <span class="sr-only">在场景库内搜索</span>
-          <input id="playbookSearch" type="search" placeholder="搜场景关键词，如 毛利 / 汇率 / 投票 / 现金流">
-        </label>
+    <section id="view-flashcard" hidden>
+      <div class="work-title"><h2>闪卡自测 <small id="flashCounter"></small></h2>
+        <button id="btnFlashShuffle" class="plain"><i data-icon="shuffle"></i>重新洗牌</button>
       </div>
-
-      <div class="scenario-tabs" id="scenarioTabs" role="tablist" aria-label="工作场景"></div>
-      <div id="playbookContent" class="playbook-content"></div>
+      <div class="drill-settings">
+        <select id="flashScope" autocomplete="off" aria-label="复习范围">
+          <option value="quick">5 分钟复习 · 最多 10 张</option>
+          <option value="due">待学和复习中</option>
+          <option value="待学">仅待学</option>
+          <option value="复习中">仅复习中</option>
+          <option value="已掌握">仅已掌握</option>
+          <option value="all">全部进度</option>
+        </select>
+        <select id="flashGroup" aria-label="复习主题"></select>
+        <select id="flashCompany" aria-label="复习公司"></select>
+        <select id="flashFrequency" aria-label="复习频率"></select>
+        <select id="flashDir" aria-label="自测方向">
+          <option value="en2zh">看英想中</option><option value="zh2en">看中想英</option><option value="context">原文填空</option>
+        </select>
+      </div>
+      <div id="flashStage"></div>
+      <p class="shortcuts">空格翻面　 S 朗读　 1 / 2 / 3 评分　 ← → 翻页</p>
     </section>
-
-    <!-- ==================== MODE 3: 闪卡自测 ==================== -->
-    <section id="view-flashcard" class="workspace-view" hidden>
-      <div class="flash-controls">
-        <div class="flash-control-group">
-          <label class="inline-field">
-            <span>刷词范围</span>
-            <select id="flashScope" autocomplete="off">
-              <option value="quick">5 分钟复习 · 最多 10 张</option>
-              <option value="已掌握">仅已掌握</option>
-              <option value="due">待学 + 复习中（优先）</option>
-              <option value="待学">仅待学</option>
-              <option value="复习中">仅复习中</option>
-              <option value="all">当前词集全部</option>
-            </select>
-          </label>
-          <label class="inline-field">
-            <span>主题</span>
-            <select id="flashGroup"></select>
-          </label>
-          <div class="mask-switch" role="group" aria-label="闪卡方向">
-            <button type="button" data-fdir="en2zh" aria-pressed="true">看英想中</button>
-            <button type="button" data-fdir="zh2en" aria-pressed="false">看中想英</button>
-          </div>
-        </div>
-        <div class="flash-control-group">
-          <button type="button" class="tool-btn" id="btnFlashShuffle">↻ 随机重排</button>
-          <span class="flash-counter" id="flashCounter">0 / 0</span>
-        </div>
-      </div>
-
-      <div class="flash-stage" id="flashStage"></div>
-
-      <div class="flash-shortcuts">
-        <span>快捷键：</span>
-        <kbd>Space</kbd> 翻面
-        <kbd>S</kbd> 朗读
-        <kbd>1</kbd> 待学
-        <kbd>2</kbd> 复习中
-        <kbd>3</kbd> 已掌握
-        <kbd>←</kbd><kbd>→</kbd> 上/下一张
-      </div>
-    </section>
-
-    <noscript>
-      <div class="empty-state">请启用 JavaScript 以使用商务英语工作台。</div>
-    </noscript>
+    <footer><div id="progress"></div><span id="syncBannerText"></span></footer>
+    <noscript>请启用 JavaScript 以使用学习看板。</noscript>
   </main>
+  <dialog id="indexDialog" aria-label="词条目录"></dialog>
+  <dialog id="method" class="modal" aria-labelledby="methodTitle">
+    <div class="modal-head"><h2 id="methodTitle">样本与统计口径</h2><button class="circle" data-close aria-label="关闭"><i data-icon="close"></i></button></div>
+    <div class="modal-body" id="methodContent"></div>
+  </dialog>
 
-  <!-- Add New Term Modal -->
   <dialog id="addTermDialog" class="modal" aria-labelledby="addTermTitle">
     <div class="modal-head">
       <h2 id="addTermTitle">录入新商务英语词条</h2>
       <button type="button" class="modal-close" data-close aria-label="关闭">×</button>
     </div>
     <form id="addTermForm" class="modal-body">
-      <p class="modal-hint">保存后会直接写入你的 Notion <code>Financial English｜商业财务英语</code> 数据库，并立即出现在当前看板中。</p>
+      <p class="modal-hint" id="addHint">保存后会直接写入你的 Notion <code>Financial English｜商业财务英语</code> 数据库，并立即出现在当前看板中。</p>
       <div class="modal-grid-2">
         <label class="modal-field">词集 *
           <select name="collection" id="addCollectionSelect" required>
+            <option value="商务谈判">商务谈判</option>
             <option value="MD&A">MD&amp;A 财务披露</option>
             <option value="继承之战">继承之战商务英语</option>
           </select>
@@ -229,7 +184,7 @@
       </label>
       <div class="modal-footer">
         <button type="button" class="tool-btn" data-close>取消</button>
-        <button type="submit" class="btn-solid">保存并写入 Notion</button>
+        <button type="submit" id="saveTerm" class="btn-solid">保存并写入 Notion</button>
       </div>
     </form>
   </dialog>
