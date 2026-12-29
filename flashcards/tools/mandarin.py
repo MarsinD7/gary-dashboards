@@ -169,6 +169,26 @@ def plan():
     return script
 
 
+def recording_plan():
+    # Add new lessons without charging for or re-encoding the published audio.
+    pending = audio.HERE / "english-next.json"
+    if not pending.exists():
+        return plan(), False
+    book = json.loads(pending.read_text())
+    if set(book) != set(EN_GROUPS):
+        raise ValueError("Expected only English additions")
+    _, cues = read_index(audio.ASSETS / INDEX)
+    seen = set(cues)
+    additions = {group: {} for group in EN_GROUPS}
+    for group, lines in book.items():
+        for text, (kind, _) in lines.items():
+            if text in seen or kind != ("word" if group == "en" else "blank"):
+                raise ValueError("Duplicate or invalid English addition")
+            seen.add(text)
+            additions[group][text] = english_request(text, kind)
+    return additions, True
+
+
 def synthesize(host, key, body):
     # No redirects, no arbitrary endpoints and no response bodies in logs.
     for attempt in range(4):
@@ -264,9 +284,9 @@ def takes(cache, lines):
         yield text, audio.speed_pair(x)
 
 
-def build(script, cache, out):
+def build(script, cache, out, *, append=False):
     out.mkdir(exist_ok=False, parents=True)
-    files, cues = preserve()
+    files, cues = read_index(audio.ASSETS / INDEX) if append else preserve()
     target = set(cues) | {key for lines in script.values() for key in lines}
     audio.pack({g: takes(cache, lines) for g, lines in script.items()}, out, reuse=(files, cues))
     packs, result = read_index(out / INDEX)
@@ -298,7 +318,7 @@ if __name__ == "__main__":
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--generate", action="store_true")
     args = parser.parse_args()
-    script = plan()
+    script, append = recording_plan()
     pending = [body for lines in script.values() for body in lines.values()
                if not (args.cache / (fingerprint(body) + ".wav")).exists()]
     chars = sum(len(s) + len(re.findall(r"[\u4e00-\u9fff]", s)) for s in (body["text"] for body in pending))
@@ -306,4 +326,4 @@ if __name__ == "__main__":
     if args.generate:
         check_order(len(pending), chars)
         render(script, args.cache, args.region)
-        build(script, args.cache, args.out)
+        build(script, args.cache, args.out, append=append)
