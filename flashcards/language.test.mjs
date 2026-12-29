@@ -23,6 +23,7 @@ function lesson() {
   const run = code => runInContext(code, context);
   run(read('./assets/island/narration.js'));
   run(read('./assets/math.js'));
+  run(read('./assets/awake.js'));
   run(read('./assets/voyage.js'));
   run(read('./assets/island.js'));
   // Exercise the same renderers without booting audio, networking or event handlers.
@@ -490,14 +491,14 @@ test('one three-subject day lights one gate, preview and companions stay local',
   run("day='2026-11-05';win('zh');day='2026-11-06';win('math');win('zh');win('en')");
   assert.equal(run("store.voyage.cleared"),2);
   assert.equal(run('store.stamps.pending'),0);
-  run(`for(let n=7;n<=31;n++){
+  run(`for(let n=7;n<=46;n++){
     day=getTodayKeyReal(n);
     win('en');win('zh');win('math');win('en');
   }
   function getTodayKeyReal(n){return new Date(2026,10,n,12).toISOString().slice(0,10)}`);
-  assert.equal(run("store.voyage.cleared"),25);
-  assert.equal(run('todaysQuest().stage'),25);
-  assert.ok(run('canVisit(25)&&!canVisit(26)'));
+  assert.equal(run("store.voyage.cleared"),40);
+  assert.equal(run('todaysQuest().stage'),40);
+  assert.ok(run('canVisit(40)&&!canVisit(41)'));
   run(`store.prefs.gameType='battle';session.started=true;
     const finale=drawQuestion('zh','find');win('zh');store.voyage.buddy='tempest'`);
   assert.equal(run('opponentId()'),'tempest');
@@ -507,7 +508,7 @@ test('one three-subject day lights one gate, preview and companions stay local',
   run("store.prefs.gameType='rescue';session.rescue.buddy=1;win('en');win('en')");
   assert.deepEqual([...run('store.voyage.pets')],[1]);
   run("activeProfile='test';store.voyage=voyageState()");
-  assert.ok(run('canVisit(25)&&!canVisit(26)'));
+  assert.ok(run('canVisit(40)&&!canVisit(41)'));
 });
 
 test('math generates unique, solvable choices and offline prompts at both levels', () => {
@@ -951,4 +952,130 @@ test('a new card uses the original weak-item and five-round theme review policy'
   assert.equal(run('getMasteryRadar("en").themes.length'),0);
   run('pass(word)');
   assert.match(run('getMasteryRadar("en").themes[0]'),/建造工坊.*torch/);
+});
+
+test('only gate 40 has the Storm King, including in a previous 25-gate save',()=>{
+  const {run}=lesson();
+  run(`store.voyage=voyageState({cleared:25,storm:true,buddy:'tempest'});
+    store.prefs.gameType='battle';session.started=true`);
+  assert.equal(run('currentBuddy()'),'tempest');
+  assert.equal(run('todaysQuest().stage'),26);
+  assert.equal(run('WORLDS.map(w=>w.name).join()'),'迷雾森林,熔岩火山,深海王国,冰雪大陆,天空城,机械都市,海底遗迹,星空之城');
+  for(let n=1;n<=40;n++){
+    run(`resetBattleWithNewMonster();session.visit=${n};prepareDuel({})`);
+    assert.equal(run('opponentId()==="tempest"'),n===40);
+    if(n%5===0)assert.equal(run('opponent().speciesId||opponent().id'),run(`WORLDS[worldFor(${n})].guard`));
+  }
+  assert.equal(run('getTotalMuseumItems()'),100);
+  assert.deepEqual([0,1,2,3,4,5,6].map(i=>run(`duelPhase({...session.battle,qCount:${i}})`)),
+    ['armor','armor','armor','summon','summon','awaken','']);
+});
+
+test('skill and buddy progress share first subject wins, while eggs wait for three subjects',()=>{
+  const {run}=lesson();
+  run(`getTodayKey=()=> '2027-01-01';store.prefs.gameType='battle';
+    store.prefs.mathGame='battle';store.defeatedMonsters=['dragon__mc'];store.voyage.buddy='dragon__mc';
+    Object.assign(session.battle,{stage:25,elite:'griffin',skill:'spark'});
+    function win(k){store.prefs.lang=k;stampWin()}win('zh');win('zh')`);
+  assert.equal(run('store.awake.moves.spark'),1);
+  assert.equal(run('store.awake.pals.dragon__mc'),1);
+  assert.equal(run('store.awake.found.griffin'),'2027-01-01');
+  assert.equal(run('store.awake.eggs'),0);
+  run("win('math');win('en');win('math');store.awake=awakeState(JSON.parse(JSON.stringify(store.awake)))");
+  assert.equal(run('moveName("spark")'),'连锁闪电');
+  assert.equal(run('palRank("dragon__mc")'),2);
+  assert.equal(run('store.awake.eggs'),1);
+  assert.ok(run('hatchOne()'));
+  assert.equal(run('hatchOne()'),null);
+  run("getTodayKey=()=> '2027-01-02';win('zh');win('math')");
+  assert.equal(run('moveName("spark")'),'雷霆审判');
+  assert.equal(run('getTotalMuseumItems()'),100);
+});
+
+test('spaced practice runs on days 1/3/7/14, one step per day, hints restart it, weak words first',()=>{
+  const {run}=lesson();
+  run(`let day=1;getTodayKey=()=> '2027-01-'+String(day).padStart(2,'0');
+    session.started=true;const q={itemId:'en_01',lang:'en'}, p=[{id:'en_01'},{id:'en_02'}];
+    noteReview(q,false);`);
+  for(let i=1;i<=16;i++){
+    const due=[2,4,8,15].includes(i);
+    assert.equal(run(`day=${i};!!dueReview(p)`),due);
+    if(due)run('noteReview(q,false);noteReview(q,false)');
+  }
+  run("noteReview(q,true);day=17;store.weakItems.en_02={lastWrongDay:'2027-01-15'}");
+  assert.equal(run('pickWeightedItem(p).id'),'en_02');
+  assert.equal(run('pickWeightedItem(p).id'),'en_01');
+  assert.equal(run('session.reviewId'),'en_02');
+  run("activeProfile='test'");
+  assert.ok(!run('dueReview(p)'));
+});
+
+test('choosing a map battle keeps all three languages on the same gate and leaves the default games intact',()=>{
+  const {run}=lesson();
+  run(`activeProfile='test';Object.assign(store.prefs,{gameType:'race',mathGame:'guard'});
+    SoundFX.unlock=SpeechFX.stop=paintStamps=renderShellChrome=nextQuestion=()=>{};
+    el('voyageOverlay').classList={remove(){}};
+    el('startOverlay').classList={add(){},remove(){}};
+    embark(40,'zh')`);
+  for(const lang of ['zh','en','math']){
+    run(`begin('${lang}');prepareDuel({})`);
+    assert.ok(run("getGameType()==='battle'&&opponentId()==='tempest'"));
+  }
+  run("embark(30,'zh');begin('math');prepareDuel({})");
+  assert.equal(run("opponentId()"),'rhino');
+  run("goHome()");
+  assert.equal(run('getGameType()'),'guard');
+  assert.equal(run('store.prefs.gameType'),'race');
+});
+
+test('every partner has a story, unique combo and safe anniversary, every car has fitted parts',()=>{
+  const {run}=lesson();
+  run(`document.baseURI='https://example.org/';store.defeatedMonsters=VOXEL_MONSTERS.map(m=>m.id);store.voyage.storm=true;
+    NEW_PALS.forEach(m=>store.awake.found[m.id]=getTodayKey());
+    const team=shelfItems('monsters');`);
+  assert.equal(run('team.length'),36);
+  assert.equal(run('new Set(team.map(m=>palTale(m.id)[2])).size'),22);
+  assert.ok(run(`team.every(m=>palDate(m.id)&&palTale(m.id)[0]&&palTale(m.id)[1]&&m.art)`));
+  assert.ok(run(`VOXEL_CARS.length===15&&VOXEL_CARS.every(c=>{
+    store.awake.garage[c.id]=[2,1,2,2];
+    return tunedCar(c.id).includes('jet-2')&&tunedCar(c.id).includes('<circle')&&carFigure(c.id).includes('tuned-car');
+  })`));
+  assert.ok(run('materials().every(p=>p.art)&&!materials().some(p=>p.key.startsWith("gems-"))'));
+  assert.equal(run("store.defeatedDates.dragon__mc='<script>';palDate('dragon__mc')"),'老朋友');
+});
+
+test('one egg per completed day even when saved up, never more than four unique hatchlings',()=>{
+  const {run}=lesson();
+  run(`let day=0;getTodayKey=()=> '2027-03-0'+day;
+    for(day=1;day<=6;day++)for(const lang of ['math','zh','en','en']){store.prefs.lang=lang;stampWin()}
+    store.awake=awakeState(JSON.parse(JSON.stringify(store.awake)));`);
+  assert.equal(run('store.awake.eggs'),4);
+  assert.equal(run('new Set(Array.from({length:4},hatchOne)).size'),4);
+  assert.equal(run('hatchOne()'),null);
+  assert.equal(run("store.stamps.pending"),2);
+  assert.equal(run("store.voyage.cleared"),6);
+});
+
+test('an old Storm King mistake cannot put the final boss in an earlier battle',()=>{
+  const {run}=lesson();
+  run(`store.weakItems.zh_04={opponent:'tempest',lastWrongDay:'2026-12-01'};
+    session.reviewId='zh_04';
+    for(let n=1;n<FINAL_GATE;n++){
+      resetBattleWithNewMonster();session.visit=n;
+      const q={itemId:'zh_04'};prepareDuel(q);
+      if(!q.rematch||opponentId()==='tempest'||q.visitor==='tempest')throw Error('gate '+n);
+    }`);
+});
+
+test('review limits survive across redraws and a late return shifts the next interval',()=>{
+  const {run}=lesson();
+  run(`session.started=true;store.prefs.gameType='battle';let day='2027-01-01';getTodayKey=()=>day;
+    const targets=['en_01','en_02','en_03','en_04'].map(id=>({id}));
+    targets.forEach(x=>noteReview({itemId:x.id},false));
+    noteReview({topic:'add'},false);day='2027-01-06';
+    pickWeightedItem(targets);pickWeightedItem(targets)`);
+  assert.ok(run('challenge().spaced===2&&!dueReview(targets)'));
+  run(`session.budgets={};noteReview({topic:'add'},false);day='2027-01-07'`);
+  assert.ok(run('!dueReview([{id:"math_add"}])'));
+  assert.ok(run('day="2027-01-08";!!dueReview([{id:"math_add"}])'));
 });

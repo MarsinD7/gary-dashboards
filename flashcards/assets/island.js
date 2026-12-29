@@ -477,11 +477,13 @@ function stampWin(){
   else finishMasteryRound();
   if(s.date!==day){s.date=day;s.subjects={}}
   // 同一天再通关可升级本门难度，不重复加章或推进地图。
+  const first=!s.subjects[id];
   if(isHardMode())s.subjects[id]='hard';
   else s.subjects[id]??='normal';
   const finished=s.finished;
   session.newStamp=completeDay(s,day);
   session.newCoin=s.finished!==finished;
+  growTeam(day,first);
   voyageWon(day);
   saveStore();
 }
@@ -528,8 +530,7 @@ function endRound(){
   el('winFlip').hidden=isRescue()||isGuard();
   showQuestWin();
   if(math)showMathWin();
-  if(session.advanced&&store.voyage.cleared===FINAL_GATE)cue('journeyEnd');
-  else if(session.newCoin)cue('guide10');
+  if(session.newCoin)cue('guide10');
   else if(session.newStamp)cue('guide9');
   else if(math)SpeechFX.speak(session.mathBadge?mathLines.newBadge:mathLines.win,'zh');
   else if(isRescue())cue('guide7');
@@ -575,6 +576,7 @@ function begin(lang){
   SpeechFX.stop();
   hidePanel('startOverlay');
   changeLanguage(lang);
+  alignDuel();
   session.started=true;
   renderShellChrome();
   nextQuestion(true);
@@ -745,6 +747,7 @@ function openCard(wing,id){
     <span class="prize-art" aria-hidden="true"></span><b class="prize-name">${name}</b><small>✦　${style||group}　✦</small></span>
     <span class="foil-side back"><span class="foil-top"><b>毛裤的收藏</b> ${number}</span>
     <span class="medal" aria-hidden="true"></span><b>${name}</b><span class="lore">${note}</span>
+    ${wing==='monsters'?'<small>'+palTale(id)[1]+' · 合击「'+palTale(id)[2]+'」</small>':''}
     <small>${dates[id]?'获得于 '+dates[id]:'已收录'}　·　已集齐 ${owned.length}/${items.length}</small></span>`;
   cardPicture(wing,id);
   el('cardNext').hidden=owned.length<2;
@@ -755,7 +758,7 @@ function openCard(wing,id){
 }
 function prize(){
   if(isGuard())return;
-  if(isBattleGame()&&session.battle.storm){baseTab='monsters';openVoyage(true);return}
+  if(isBattleGame()&&(session.battle.storm||session.battle.elite)){openPalBook(opponentId());return}
   if(isRescue())return;
   if(isBuildGame())return openCard('builds',session.buildId);
   if(isBattleGame())return openCard('monsters',session.battle.monsterId);
@@ -987,6 +990,7 @@ function showChallenge(){
 function useHint(){
   const q=session.currentQ,b=challenge();
   if(!isHardMode()||!q||session.locked||q.hinted||!b.hints)return;
+  noteReview(q,true);
   if(isMath()){b.hints--;mathTip(q);showChallenge();return}
   b.hints--;q.hinted=true;recordMasteryResult(q,false);renderQuestion();showChallenge();
   if(['zh_find','zh_listen_char','zh_listen_word'].includes(q.kind))highlightHintTarget();
