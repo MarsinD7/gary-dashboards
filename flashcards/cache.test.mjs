@@ -18,7 +18,7 @@ const art = ['island', 'sprites'].flatMap(dir => {
 // Use actual media bytes with an in-memory CacheStorage and controlled network.
 function worker(scope, stores = new Map()) {
   const events = {}, downloads = [], failures = new Set();
-  const state = { stores, downloads, failures, ready: false };
+  const state = { stores, downloads, failures, ready: false, tabs: [] };
   const key = req => new URL(req.url || req, scope).href;
   const caches = {
     keys: async () => [...stores.keys()],
@@ -45,17 +45,20 @@ function worker(scope, stores = new Map()) {
     return new Response(failures.has(path) ? 'corrupt' : read(path));
   };
   const self = {
-    registration: { scope }, location: new URL(scope), clients: { claim() {} },
+    registration: { scope }, location: new URL(scope),
+    clients: { claim() {}, matchAll: async () => state.tabs },
     skipWaiting() { state.ready = true; },
     addEventListener(type, listener) { events[type] = listener; }
   };
   const ctx = { self, URL, Response, caches, fetch, crypto: webcrypto, importScripts() {},
     Request: class { constructor(url) { this.url = key(url); } } };
   const config = runInNewContext(narration + '\n' + code + '\n;({MEDIA_CACHE,CACHE_NAME,ART_HASHES,media})', ctx);
-  function send(type, path) {
+  async function send(type, path) {
     let result;
-    const accept = value => { result = value; };
-    events[type]({ waitUntil: accept, respondWith: accept, request: { method: 'GET', url: key(path || './') } });
+    const tasks = [];
+    events[type]({ waitUntil: task => tasks.push(task), respondWith: value => { result = value; },
+      request: { method: 'GET', url: key(path || './') } });
+    await Promise.all(tasks);
     return result;
   }
   return Object.assign(state, config, { caches, send });
@@ -117,4 +120,27 @@ test('bad new recording keeps old game installed and retry only fills missing fi
   await w.send('fetch', last);
   await w.send('fetch', last);
   assert.deepEqual(w.downloads, [last, last, last]);
+});
+
+test('a round in progress can still play the previous Mandarin packs until its last tab leaves', async () => {
+  for (const scope of [oldRoot, newRoot]) {
+    const w = worker(scope);
+    const previous = await w.caches.open((scope === oldRoot ? 'voxel-arcade-' : 'brick-island-') + 'previous');
+    const shared = await w.caches.open(w.MEDIA_CACHE);
+    const path = './assets/island/voice-zh-0123456789.mp3';
+    const key = new URL(path, newRoot).href;
+    await shared.put(key, new Response('last release'));
+    await previous.put('./media-keys', new Response(JSON.stringify([key])));
+    w.tabs = [{ id: 'playing', url: scope }, { id: 'album', url: scope + '?saved' }];
+    await w.send('install');
+    await w.send('activate');
+    assert.equal(await (await w.send('fetch', path)).text(), 'last release');
+    w.tabs[0] = { id: 'reloaded', url: scope };
+    await w.send('fetch', './assets/island/narration.js');
+    assert.equal(await (await w.send('fetch', path)).text(), 'last release');
+    w.tabs.pop();
+    await w.send('fetch', './assets/island/narration.js');
+    assert.equal(await shared.match(key), undefined);
+    assert.ok(await shared.match(new URL(voices[0], newRoot).href));
+  }
 });
