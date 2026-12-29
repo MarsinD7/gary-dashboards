@@ -263,12 +263,9 @@ function mathHit(q){
   if(!q.hinted&&!q.misses)stats.clean++;
   saveStore();
 }
-function mathWin(){
-  const m=store.math,day=getTodayKey();
+function mathWin(day){
+  const m=store.math;
   const left=(challenge().topics||[]).filter(k=>!m.badges.includes(k));
-  session.newStamp=false;
-  session.advanced=false;
-  session.newMasters=[];
   session.mathBadge=null;
   if(m.day!==day&&left.length){
     const id=mathPick(left);
@@ -276,8 +273,6 @@ function mathWin(){
     session.mathBadge=id;
   }
   m.played=day;
-  saveCompanions();
-  saveStore();
 }
 const medalIcons=['+','−','▥','⌖','=','△','⑩','◆','↔','?','⬡'];
 function mathMedal(id){
@@ -288,13 +283,9 @@ function mathMedal(id){
 function showMathWin(){
   const id=session.mathBadge,m=store.math;
   const earned=m.day===getTodayKey();
-  el('questMsg').textContent='数学挑战 · 6 / 6';
-  el('stampMsg').innerHTML=id?mathMedal(id)+'获得'+MATH_NAMES[id]+'徽章！':
+  el('celebrateSub').innerHTML=id?mathMedal(id)+'获得'+MATH_NAMES[id]+'徽章！':
     m.badges.length===MATH_TOPICS.length?'数学徽章全部集齐啦！':earned?'今天的徽章已获得，明天再来！':'试试还没拿到徽章的题型吧！';
   el('btnCelebrateMuseum').textContent=`去基地换徽章 · ${m.badges.length} / ${MATH_TOPICS.length} ›`;
-  el('btnNextRound').textContent='再玩一局';
-  el('btnCelebrateChest').textContent='回小岛';
-  SpeechFX.speak(id?mathLines.newBadge:mathLines.win,'zh');
 }
 function resetMathRounds(){
   // 数学难度与语言分开。只清数学局，保留中英文打到一半的进度。
@@ -324,7 +315,7 @@ function mathSettings(){
     <div class="math-modes">${modes}</div></div>
     <div class="setting-row-col"><div class="setting-label">${hard?'进阶':'初级'} · 独立答对 / 完成题数</div>
     <div class="math-records">${records||'还没答题，来试试吧！'}</div>
-    <div class="setting-hint">用过提示或答错后改对只计入完成题数。记录保存在本机当前档案。数学选玩，保留玩法奖励，每天最多得 1 枚新徽章，可在基地佩戴。金币和地图仍按中英文通关计算。</div></div>`;
+    <div class="setting-hint">用过提示或答错后改对只计入完成题数。记录保存在本机当前档案。每天最多得 1 枚数学徽章，可在基地佩戴。</div></div>`;
 }
 
 /* 插图均使用同一坐标系。格子、物品和刻度按题目的原始数值绘制。 */

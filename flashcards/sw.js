@@ -1,19 +1,19 @@
 /* 积木闪卡游乐场 · 离线全缓存 Service Worker */
-importScripts('./assets/island/narration.js?v=10');
+importScripts('./assets/island/narration.js?v=11');
 const CACHE_PREFIX = 'voxel-arcade-';
-const CACHE_NAME = 'voxel-arcade-academy-v10';
+const CACHE_NAME = 'voxel-arcade-daily-v11';
 const CORE_ASSETS = [
   "./assets/family.js?v=4",
-  "./assets/island.css?v=6",
-  "./assets/island.js?v=10",
-  "./assets/voyage.js?v=10",
-  "./assets/math.js?v=10",
-  "./assets/math.css?v=10",
+  "./assets/island.css?v=11",
+  "./assets/island.js?v=11",
+  "./assets/voyage.js?v=11",
+  "./assets/math.js?v=11",
+  "./assets/math.css?v=11",
   "./assets/voyage.css?v=9",
   "./assets/island/worlds.webp",
   "./assets/island/storm.webp",
   "./assets/island/tempest.webp",
-  "./assets/island/narration.js?v=10",
+  "./assets/island/narration.js?v=11",
   "./",
   "./index.html",
   "./manifest.json",
