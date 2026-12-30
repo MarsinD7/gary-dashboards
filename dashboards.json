@@ -148,15 +148,6 @@
       "hidden": false
     },
     {
-      "id": "legobank",
-      "title": "乐高银行",
-      "desc": "管理乐高币和心愿清单，记录每周的小目标与创意挑战",
-      "url": "./legobank/",
-      "category": "family",
-      "badge": "本机记录",
-      "hidden": false
-    },
-    {
       "id": "flashcards",
       "title": "积木闪卡游乐场",
       "desc": "中英文双模离线闪卡小游戏，按学习进度自动同步，默认不展示在首页",

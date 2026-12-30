@@ -52,8 +52,6 @@ jobs:
           cp -R markets/. site/markets/
           mkdir -p site/maoku
           cp maoku/index.html maoku/journal.js maoku/style.css site/maoku/
-          mkdir -p site/legobank
-          cp legobank/index.html site/legobank/index.html
           rm -rf site/flashcards
           mkdir -p site/flashcards
           cp flashcards/index.html flashcards/manifest.json flashcards/icon.svg flashcards/icon-180.png flashcards/icon-512.png flashcards/sw.js site/flashcards/
@@ -71,6 +69,7 @@ jobs:
           test -f site/music/index.html
           test -f site/maoku/index.html
           test ! -e site/maoku/data.js
+          test ! -e site/legobank
           test ! -e site/books/data.json
           test ! -e site/books/data.js
           test ! -e site/books/covers

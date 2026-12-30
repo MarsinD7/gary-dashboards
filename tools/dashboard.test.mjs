@@ -18,7 +18,7 @@ function excerpt(file, from, to) {
 test("visible dashboards load the navigation helper and have valid scripts", () => {
   for (const {id,hidden,url} of JSON.parse(read("dashboards.json")).dashboards) {
     if (hidden || id === "training") continue;
-    if (id === "maoku" || id === "legobank") {
+    if (id === "maoku") {
       assert.match(read(id + "/index.html"), /noindex/);
       continue;
     }
@@ -57,7 +57,7 @@ test("the home page groups all visible dashboards by topic using the same cards"
   assert.deepEqual(groups.entertainment, ["./series/", "./steam/"]);
   assert.deepEqual(groups.music, ["./music/", "./shared/studio/guitar/", "./shared/studio/hifi/"]);
   assert.deepEqual(groups.fitness, ["./training/", "./shared/studio/running/", "./arsenal/"]);
-  assert.deepEqual(groups.family, ["./shared/studio/museum/", "./maoku/", "./legobank/"]);
+  assert.deepEqual(groups.family, ["./shared/studio/museum/", "./maoku/"]);
   assert.doesNotMatch(home, /studio-reading|亲子共读室|shared\/studio\/reading\//);
   assert.doesNotMatch(read("shared/studio/index.html"), /href="\.\/reading\/"/);
   assert.match(read("shared/studio/reading/index.html"), /亲子共读室/);
