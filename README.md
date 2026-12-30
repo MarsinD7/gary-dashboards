@@ -8,14 +8,14 @@
 
 ### 访客预览和账号
 
-首页保留所有可见看板的入口。发布时用 `node tools/build-previews.mjs site` 为每个看板生成五条只读样例，家庭类使用虚构内容。通过 Google 账号和 Cloud Run 账号校验后才启动原看板。公开参考目录和界面模板仍是静态资源，私人状态和文件需由后端逐次验证权限。独立儿童游戏继续使用单独的家长登录。
+首页保留所有可见看板的入口。发布时用 `node tools/build-previews.mjs site` 为每个看板生成五条只读样例，家庭类使用虚构内容。通过 Google 账号和 Cloud Run 账号校验后才启动完整私人看板。完整个人目录、书封、手账正文与作品、私人状态均存于私有后端与 Firestore，由后端逐次验证权限后按需返回。独立儿童游戏公开提供免登录的中性通用题库，个人已学清单仅在家长登录或家庭已授权设备云同步后下发。
 
-手账与生活看板在原 GitHub Pages 网址打开，登录统一使用 Google。手账页面只发布界面代码和虚构预览，正文和作品由已授权的 Cloud Run 接口按需返回，也可在登录后从本机打开专用备份。星标、玩过和随记沿用原浏览器存储，可在「本机记录」中导出或合并。切勿将手账备份、图片或私有部署包提交仓库。
+手账与生活看板在原 GitHub Pages 网址打开，登录统一使用 Google。手账页面只发布界面代码和虚构预览，正文和作品由已授权的 Cloud Run 接口从私有 Firestore 集合按需返回，也可在登录后从本机打开专用备份。星标、玩过和随记沿用原浏览器存储，可在「本机记录」中导出或合并。切勿将手账备份、图片或私有部署包提交仓库。
 
 ### Notion 双向联动与隐私边界
-- **公私彻底分离**：GitHub Pages 公开产物仅保留纯参考目录（百部剧集、游戏库、书库目录、音乐曲库目录与商务英语公开词库，**不包含**个人观看/游玩/阅读/听歌状态、喜欢、评分、进度、笔记、实体书架编号或英语掌握度）。
-- **静态定时同步（公开目录）**：`Publish dashboards` 工作流定时更新（可能存在延迟），运行 `tools/sync-notion.mjs` 与 `tools/sync-apple-music.mjs` 刷新脱敏后的公开参考词库与 Apple Music《All in》在列清单，并写入 `shared/catalog-meta.json` 供页面展示真实更新时间（超过 24 小时未刷新自动提示）。
-- **实时双向同步（登录后加载与写回）**：`cloud-sync/` 为部署在 Google Cloud Run（`us-east1`）上的双向同步后端，配合 `shared/notion-sync.js` 与 Firebase Auth（Google 登录，后端白名单校验本人账号）及 Secret Manager 托管密钥，登录后自动拉取完整私人记录并实时写回 Notion，断网或未登录时自动排队待同步。
+- **公私彻底分离**：GitHub Pages 公开产物只包含界面壳、五条访客只读样例、市场公开数据与中性通用题库，**不包含**完整个人书单/片单/游戏库/歌单/商务英语词库、私人书封、个人状态笔记或儿童个人学习进度快照（`notion-learned.json`）。
+- **私有后端与定时同步**：`cloud-sync/` 为部署在 Google Cloud Run（`us-east1`）上的统一私有后端，配合 `shared/notion-sync.js`、Firebase Auth（Google 登录 + 后端白名单校验）及 Firestore 私有集合（客户端全拒绝规则），登录后实时拉取完整私人目录与记录并双向写回 Notion；Apple Music《All in》歌单同步由 Google Cloud Scheduler 定时触发私有接口，同时支持在音乐看板登录后手动点击「更新歌单」，全过程仅更新 Notion 与私有 Firestore，不写入 GitHub Pages 或公开日志。
+- **公开市场数据刷新**：`Publish dashboards` 工作流仅负责发布静态前端壳、生成五条访客样例、执行隐私门禁检查（`tools/check-privacy-gate.mjs`），并按工作日刷新美债与公开新闻数据，写入 `shared/catalog-meta.json`。
 
 美债数据在工作日定时从美国财政部或 FRED 刷新。遇到数据源错误时，保留可核验的备份及观测日。
 
@@ -42,10 +42,10 @@
 
 [个人阅读书库｜全题材藏书与推书看板](https://marsind7.github.io/gary-dashboards/books/)
 
-静态源码在 `books/` 下，覆盖 Notion `Books｜阅读书库` 全部五大分区藏书与库外精选推荐池，附核验过的豆瓣与 Goodreads 评分及直达页，支持卡片内快捷标状态/喜欢/十分制打分、感想手账、实体书架巡检，以及多选题材双池自动推书。数据校验与打包由 `node books/build-data.mjs` 完成，公开目录由工作流定时更新（可能延迟），个人记录登录后实时同步 Notion 书库。
+前端源码在 `books/` 下，未登录仅展示五条访客样例；登录本人账号后经 Cloud Run 加载完整私有书库、封面与 Notion `Books｜阅读书库` 双向同步，支持卡片内快捷标状态/喜欢/十分制打分、感想手账、实体书架巡检及双池推书。
 
 
 [音乐看板｜All in 曲库与 HiFi 试音台](https://marsind7.github.io/gary-dashboards/music/)
 
-静态源码在 `music/` 下，同步 Apple Music「All in」歌单在列曲目与歌单外精选发现池，支持 30 秒试听预览、六大曲库分区与器乐标签筛选、同曲多版本 A/B 对比、HiFi 试音与吉他谱联动、10 分钟快速表态及双池推歌。登录后通过 Notion `Music Library｜音乐曲库` 双向同步个人状态、评分与听感手记；静态打包校验由 `node music/build-data.mjs` 完成，并由 `tools/sync-apple-music.mjs` 定时增量检查歌单变化（只增标不删笔记，可能延迟）。
+前端源码在 `music/` 下，未登录仅展示五条访客样例；登录本人账号后经 Cloud Run 加载完整私有曲库并与 Notion `Music Library｜音乐曲库` 双向同步，支持 30 秒试听预览、六大曲库分区与器乐标签筛选、同曲多版本 A/B 对比、HiFi 试音与吉他谱联动、10 分钟快速表态及双池推歌。Apple Music《All in》歌单增量同步由 Cloud Scheduler 每 6 小时定时触发私有后端执行，也可在登录后点「更新歌单」即时触发（只增标不删笔记）。
 

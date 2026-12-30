@@ -3446,8 +3446,8 @@
   <script src="./assets/voyage.js?v=14"></script>
   <script src="./assets/story.js?v=2"></script>
   <script src="./assets/island.js?v=19"></script>
-  <script src="./assets/family.js?v=6"></script>
-  <script src="./assets/cloud.js?v=1"></script>
+  <script src="./assets/family.js?v=7"></script>
+  <script src="./assets/cloud.js?v=2"></script>
   <script>
     /* =========================================================================
        1. EXTENSIBLE CONFIGURATION & DATA LAYER
@@ -3530,14 +3530,13 @@
     /* Keep existing profile keys and save format across PWA updates. */
     const CLEAR_TEST_EPOCH = '2026-12-27-clear-test-v1';
     const EXTERNAL_DATA_URL = './flashcards.json';
-    const NOTION_PROGRESS_URL = './notion-learned.json';
 
     const DEFAULT_GAME_DATA = {
 
-      /* 最近一次同步 Notion「Learning Resources｜学习资源」的时间快照 */
+      /* 公开版本不内嵌个人学习进度；家长登录或家庭云同步后自动覆盖 */
       notionSyncMeta: {
-        updatedAt: '2026-12-29 21:05',
-        source: '内置学习进度快照'
+        updatedAt: '',
+        source: '通用公开题库'
       },
 
       /* -------------------- 中文模块：汉字积木实验室（严格纯中文，无拼音无英文） -------------------- */
@@ -4676,35 +4675,35 @@
           /* 长大做什么 */
           {
             id: 'en_96', word: 'artist', zh: '画家', emoji: '🎨', group: 'vol4',
-            learned: false, themeKey: 'jobs-az', mastered: false,
+            learned: false, themeKey: 'jobs-az',
             moreStories: ['The ____ holds a brush and paints!', 'A young ____ draws my face!'],
             story: 'An ____ paints a picture!',
             letter: null
           },
           {
             id: 'en_97', word: 'baker', zh: '面包师', emoji: '🍞', group: 'vol4',
-            learned: false, themeKey: 'jobs-az', mastered: false,
+            learned: false, themeKey: 'jobs-az',
             moreStories: ['A ____ puts loaves in the oven!', 'The ____ kneads dough for bread!'],
             story: 'The ____ makes fresh bread!',
             letter: { mask: 'b_ker', missing: 'a', choices: ['a', 'e', 'i'] }
           },
           {
             id: 'en_98', word: 'chef', zh: '厨师', emoji: '🧑‍🍳', group: 'vol4',
-            learned: false, themeKey: 'jobs-az', mastered: false,
+            learned: false, themeKey: 'jobs-az',
             moreStories: ['The ____ flips a pancake in a pan!', 'Our ____ wears a tall white hat!'],
             story: 'The ____ cooks soup at a restaurant!',
             letter: { mask: 'ch_f', missing: 'e', choices: ['e', 'o', 'u'] }
           },
           {
             id: 'en_99', word: 'doctor', zh: '医生', emoji: '🩺', group: 'vol4',
-            learned: false, themeKey: 'jobs-az', mastered: false,
+            learned: false, themeKey: 'jobs-az',
             moreStories: ['A ____ helps me when I am sick!', 'The ____ listens with a stethoscope!'],
             story: 'The ____ checks my heartbeat!',
             letter: null
           },
           {
             id: 'en_100', word: 'teacher', zh: '老师', emoji: '🧑‍🏫', group: 'vol4',
-            learned: false, themeKey: 'jobs-az', mastered: false,
+            learned: false, themeKey: 'jobs-az',
             moreStories: ['The ____ writes on the classroom board!', 'My ____ reads a story to the class!'],
             story: 'Our ____ helps us learn to read!',
             letter: null
@@ -4712,35 +4711,35 @@
           /* 太空任务 */
           {
             id: 'en_101', word: 'rover', zh: '探测车', emoji: '🛞', group: 'vol2',
-            learned: false, themeKey: 'space-mission', mastered: false,
+            learned: false, themeKey: 'space-mission',
             moreStories: ['A robot ____ rolls over moon rocks!', 'Our ____ explores Mars on six wheels!'],
             story: 'The space ____ drives on Mars!',
             letter: { mask: 'r_ver', missing: 'o', choices: ['o', 'a', 'e'] }
           },
           {
             id: 'en_102', word: 'crater', zh: '陨石坑', emoji: '🌑', group: 'vol2',
-            learned: false, themeKey: 'space-mission', mastered: false,
+            learned: false, themeKey: 'space-mission',
             moreStories: ['We see a round ____ on the moon!', 'A meteor leaves a big ____!'],
             story: 'A space rock makes a deep ____!',
             letter: null
           },
           {
             id: 'en_103', word: 'suit', zh: '太空服', emoji: '🧑‍🚀', group: 'vol2',
-            learned: false, themeKey: 'space-mission', mastered: false,
+            learned: false, themeKey: 'space-mission',
             moreStories: ['My space ____ has a helmet!', 'Zip up your space ____!'],
             story: 'I wear a space ____ on the moon!',
             letter: { mask: 's_it', missing: 'u', choices: ['u', 'a', 'e'] }
           },
           {
             id: 'en_104', word: 'Earth', zh: '地球', emoji: '🌍', group: 'vol2',
-            learned: false, themeKey: 'space-mission', mastered: false,
+            learned: false, themeKey: 'space-mission',
             moreStories: ['The moon goes around ____!', 'Blue oceans cover much of ____!'],
             story: 'Our home planet is ____!',
             letter: null
           },
           {
             id: 'en_105', word: 'Mars', zh: '火星', emoji: '🔴', group: 'vol2',
-            learned: false, themeKey: 'space-mission', mastered: false,
+            learned: false, themeKey: 'space-mission',
             moreStories: ['A rover explores the red dust on ____!', 'We fly to ____ to see the red planet!'],
             story: 'The red planet is ____!',
             letter: null
@@ -4748,42 +4747,42 @@
           /* 字母王国与英雄伙伴 */
           {
             id: 'en_106', word: 'cat', zh: '猫', emoji: '🐈', group: 'vol1',
-            learned: false, themeKey: 'alphabet-friends', mastered: false,
+            learned: false, themeKey: 'alphabet-friends',
             moreStories: ['The little ____ purrs on my lap!', 'My ____ chases a toy mouse!'],
             story: 'Meow! My ____ wants milk!',
             letter: { mask: 'c_t', missing: 'a', choices: ['a', 'e', 'o'] }
           },
           {
             id: 'en_107', word: 'dog', zh: '狗', emoji: '🐕', group: 'vol1',
-            learned: false, themeKey: 'alphabet-friends', mastered: false,
+            learned: false, themeKey: 'alphabet-friends',
             moreStories: ['My ____ wags its tail!', 'The ____ fetches a stick!'],
             story: 'Woof! My ____ barks!',
             letter: { mask: 'd_g', missing: 'o', choices: ['o', 'a', 'i'] }
           },
           {
             id: 'en_108', word: 'fish', zh: '鱼', emoji: '🐟', group: 'vol1',
-            learned: false, themeKey: 'alphabet-friends', mastered: false,
+            learned: false, themeKey: 'alphabet-friends',
             moreStories: ['A little orange ____ lives in a bowl!', 'A ____ breathes with gills!'],
             story: 'A little ____ swims with fins!',
             letter: { mask: 'f_sh', missing: 'i', choices: ['i', 'a', 'e'] }
           },
           {
             id: 'en_109', word: 'book', zh: '书', emoji: '📖', group: 'vol1',
-            learned: false, themeKey: 'alphabet-friends', mastered: false,
+            learned: false, themeKey: 'alphabet-friends',
             moreStories: ['I read a picture ____!', 'The ____ has a cover and pages!'],
             story: 'Turn the page of the ____!',
             letter: { mask: 'b_ok', missing: 'o', choices: ['o', 'i', 'a'] }
           },
           {
             id: 'en_110', word: 'sun', zh: '太阳', emoji: '☀️', group: 'vol1',
-            learned: false, themeKey: 'alphabet-friends', mastered: false,
+            learned: false, themeKey: 'alphabet-friends',
             moreStories: ['The ____ rises in the east!', 'The bright ____ warms my face!'],
             story: 'The ____ shines in the daytime!',
             letter: { mask: 's_n', missing: 'u', choices: ['u', 'a', 'e'] }
           },
           {
             id: 'en_111', word: 'moon', zh: '月亮', emoji: '🌙', group: 'vol1',
-            learned: false, themeKey: 'alphabet-friends', mastered: false,
+            learned: false, themeKey: 'alphabet-friends',
             moreStories: ['We see a crescent ____!', 'The full ____ is round and bright!'],
             story: 'The ____ shines beside the stars!',
             letter: { mask: 'm_on', missing: 'o', choices: ['o', 'a', 'e'] }
@@ -7198,7 +7197,7 @@
         : GAME_DATA.en.words.filter(w => w.learned).length;
       groupStrip.innerHTML = groups.map(grp => {
         const label = grp.id === 'learned'
-          ? `✅ 已学习(${learnedCount})`
+          ? (learnedCount > 0 ? `✅ 已学习(${learnedCount})` : '📚 通用题库')
           : grp.label;
         return `
           <button class="group-chip ${grp.id === activeGroup ? 'active' : ''}" type="button" data-group="${grp.id}">
@@ -8862,9 +8861,15 @@
       const lang = store.prefs.lang;
       const body = document.getElementById('settingsBody');
 
-      const meta = GAME_DATA.notionSyncMeta || { updatedAt: '2026-12-27', source: '内置学习进度快照' };
+      const meta = GAME_DATA.notionSyncMeta || { updatedAt: '', source: '通用公开题库' };
       const zhLearned = GAME_DATA.zh.chars.filter(c => c.learned).length;
       const enLearned = GAME_DATA.en.words.filter(w => w.learned).length;
+      const zhSyncHint = meta.updatedAt && zhLearned > 0
+        ? `${meta.source}（${meta.updatedAt}）· 已学 ${zhLearned} 字`
+        : `${meta.source} · 全部 ${GAME_DATA.zh.chars.length} 字可玩（连接家庭云存档或家长登录后自动同步个人已学清单）`;
+      const enSyncHint = meta.updatedAt && enLearned > 0
+        ? `${meta.source}（${meta.updatedAt}）· 已学 ${enLearned} 词`
+        : `${meta.source} · 全部 ${GAME_DATA.en.words.length} 词可玩（连接家庭云存档或家长登录后自动同步个人已学清单）`;
       const radar = getMasteryRadar(lang);
 
       const profileRow = `
@@ -8985,7 +8990,7 @@
           <div class="setting-row">
             <div class="setting-info">
               <div class="setting-label">已学习同步状态</div>
-              <div class="setting-hint">${meta.source}（${meta.updatedAt}）· 已学 ${zhLearned} 字</div>
+              <div class="setting-hint">${zhSyncHint}</div>
             </div>
             <button type="button" class="parent-link-btn" data-open-museum="1">🏛️ 收藏博物馆</button>
           </div>
@@ -9006,7 +9011,7 @@
           <div class="setting-row">
             <div class="setting-info">
               <div class="setting-label">已学习同步状态</div>
-              <div class="setting-hint">${meta.source}（${meta.updatedAt}）· 已学 ${enLearned} 词</div>
+              <div class="setting-hint">${enSyncHint}</div>
             </div>
             <button type="button" class="parent-link-btn" data-open-museum="1">🏛️ 收藏博物馆</button>
           </div>
@@ -9304,20 +9309,23 @@
     }
 
     /* =========================================================================
-       14. OPTIONAL ASYNC EXTERNAL flashcards.json & notion-learned.json LOADER
+       14. PROTECTED LEARNING PROGRESS OVERLAY & OPTIONAL SELF-HOSTED flashcards.json
        -------------------------------------------------------------------------
-       支持两种免改 HTML 的自动更新方式（并自动写入 localStorage 供离线回退）：
-       1) 同目录放完整 flashcards.json -> 整体替换词库（适合扩充 #20+ 汉字 / #128+ 英文）
-       2) 同目录放轻量 notion-learned.json（由 GitHub Actions 定时从 Notion 导出）：
-          {
-            "updatedAt": "2026-12-27 20:00",
-            "learnedZhChars": ["石", "水", "门", "火", "车", "春", "夏"],
-            "masteredZhChars": ["石"],
-            "learnedEnThemes": ["snowy-treehouse", "steam-train"]
-          }
+       公开静态版本只包含中性全题库，不发布或拉取公开 notion-learned.json。
+       家庭真实学习进度在家长登录或已授权家庭设备云同步后经受控接口下发，
+       并缓存在本机 localStorage（store.cachedNotionProgress）以支持离线游玩；
+       接口失败或返回空列表时绝不覆盖本机已有有效缓存。
        ========================================================================= */
-    function applyNotionProgressOverlay(progress, sourceLabel) {
+    function isValidProgressOverlay(progress) {
       if (!progress || typeof progress !== 'object') return false;
+      const zhCount = Array.isArray(progress.learnedZhChars) ? progress.learnedZhChars.length : 0;
+      const enThemesCount = Array.isArray(progress.learnedEnThemes) ? progress.learnedEnThemes.length : 0;
+      const enWordsCount = Array.isArray(progress.learnedEnWords) ? progress.learnedEnWords.length : 0;
+      return zhCount > 0 || enThemesCount > 0 || enWordsCount > 0;
+    }
+
+    function applyNotionProgressOverlay(progress, sourceLabel) {
+      if (!isValidProgressOverlay(progress)) return false;
       let changed = false;
       if (Array.isArray(progress.learnedZhChars)) {
         const set = new Set(progress.learnedZhChars);
@@ -9344,10 +9352,32 @@
       if (changed) {
         GAME_DATA.notionSyncMeta = {
           updatedAt: progress.updatedAt || formatTimestamp(new Date()),
-          source: sourceLabel || '在线已同步'
+          source: sourceLabel || '受控云同步'
         };
       }
       return changed;
+    }
+
+    function applyProtectedNotionProgress(progress, sourceLabel) {
+      if (!isValidProgressOverlay(progress)) return false;
+      const sanitized = {
+        version: 2,
+        updatedAt: typeof progress.updatedAt === 'string' && progress.updatedAt ? progress.updatedAt : formatTimestamp(new Date()),
+        syncedAt: typeof progress.syncedAt === 'string' ? progress.syncedAt : new Date().toISOString(),
+        learnedZhChars: Array.isArray(progress.learnedZhChars) ? progress.learnedZhChars.filter(c => typeof c === 'string') : [],
+        masteredZhChars: Array.isArray(progress.masteredZhChars) ? progress.masteredZhChars.filter(c => typeof c === 'string') : [],
+        learnedEnThemes: Array.isArray(progress.learnedEnThemes) ? progress.learnedEnThemes.filter(k => typeof k === 'string') : [],
+        masteredEnThemes: Array.isArray(progress.masteredEnThemes) ? progress.masteredEnThemes.filter(k => typeof k === 'string') : [],
+      };
+      if (!applyNotionProgressOverlay(sanitized, sourceLabel || '受控云同步')) return false;
+      if (!isTestProfile()) {
+        store.cachedNotionProgress = sanitized;
+        saveStore();
+      }
+      renderShellChrome();
+      if (el('settingsOverlay')?.classList.contains('open')) renderParentSettings();
+      if (!session.started) nextQuestion(false);
+      return true;
     }
 
     async function fetchJsonQuiet(url, timeoutMs = 1800) {
@@ -9365,30 +9395,25 @@
     }
 
     async function tryLoadExternalData() {
-      /* 旧版快照缺少十套主题。更新后先用内置进度，等完整快照再覆盖。 */
+      /* 旧版快照（version 1）缺少十套主题，跳过以免覆盖中性题库；仅恢复有效 v2 本机离线缓存。 */
       if (store.cachedNotionProgress && store.cachedNotionProgress.version !== 1) {
-        applyNotionProgressOverlay(store.cachedNotionProgress, '离线缓存同步');
-        renderShellChrome();
+        if (applyNotionProgressOverlay(store.cachedNotionProgress, '本机离线缓存')) {
+          renderShellChrome();
+        }
       }
 
       /* file:// 协议直接跳过网络请求，保证零报错 */
       if (window.location.protocol !== 'http:' && window.location.protocol !== 'https:') return;
 
-      // Pages 只发布内置词库和学习进度。自托管环境仍支持外部完整词库。
+      // Pages 只发布中性内置题库；自托管环境仍支持外部完整 flashcards.json。
       const fullData = location.hostname==='marsind7.github.io'?null:await fetchJsonQuiet(EXTERNAL_DATA_URL);
       if (fullData && fullData.zh && Array.isArray(fullData.zh.chars) && fullData.en && Array.isArray(fullData.en.words)) {
         // Legacy external vocabulary files may predate the built-in glue lesson.
         fullData.en.glueWords = DEFAULT_GAME_DATA.en.glueWords;
         GAME_DATA = fullData;
-        renderShellChrome();
-        if (!session.started) nextQuestion(false);
-      }
-
-      const progress = await fetchJsonQuiet(NOTION_PROGRESS_URL);
-      if (progress?.version === 1 && location.hostname === 'marsind7.github.io') return;
-      if (progress && applyNotionProgressOverlay(progress, '在线自动同步')) {
-        store.cachedNotionProgress = progress;
-        saveStore();
+        if (store.cachedNotionProgress && store.cachedNotionProgress.version !== 1) {
+          applyNotionProgressOverlay(store.cachedNotionProgress, '本机离线缓存');
+        }
         renderShellChrome();
         if (!session.started) nextQuestion(false);
       }

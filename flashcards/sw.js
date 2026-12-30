@@ -3,10 +3,10 @@ importScripts('./assets/island/narration.js?v=98b0f7d95647');
 // 新入口与已安装的旧入口共用站点存储，只清理各自旧版本的离线缓存。
 const CACHE_PREFIX = new URL(self.registration.scope).pathname.endsWith('/game-for-sheeran-koo/')
   ? 'brick-island-' : 'voxel-arcade-';
-const CACHE_NAME = CACHE_PREFIX + 'family-v2';
+const CACHE_NAME = CACHE_PREFIX + 'family-v3';
 const CORE_ASSETS = [
-  "./assets/family.js?v=6",
-  "./assets/cloud.js?v=1",
+  "./assets/family.js?v=7",
+  "./assets/cloud.js?v=2",
   "./assets/cloud.css?v=1",
   "./assets/island.css?v=14",
   "./assets/island.js?v=19",
@@ -26,9 +26,7 @@ const CORE_ASSETS = [
   "./icon-180.png",
   "./icon-512.png"
 ];
-const OPTIONAL_ASSETS = [
-  "./notion-learned.json"
-];
+const OPTIONAL_ASSETS = [];
 
 // 两个游戏入口共用大文件。录音文件名自带内容指纹，图片不改原网址，另给缓存键带上指纹。
 const MEDIA_CACHE = 'maoku-island-media-v1';
@@ -264,6 +262,19 @@ self.addEventListener('activate', event => {
     const keys = await caches.keys();
     const retired = keys.filter(k => k.startsWith(CACHE_PREFIX) && k !== CACHE_NAME);
     await Promise.all(retired.map(k => caches.delete(k)));
+    // 清理旧版/同域另一入口游戏缓存里残留的 notion-learned.json，绝不触碰 MEDIA_CACHE、localStorage、IndexedDB 或其他看板缓存。
+    const gameCaches = keys.filter(
+      k => !retired.includes(k) && (k.startsWith('voxel-arcade-') || k.startsWith('brick-island-'))
+    );
+    await Promise.all(gameCaches.map(async name => {
+      const cache = await caches.open(name);
+      const entries = await cache.keys();
+      await Promise.all(
+        entries
+          .filter(req => new URL(req.url).pathname.endsWith('/notion-learned.json'))
+          .map(req => cache.delete(req))
+      );
+    }));
     await self.clients.claim();
   })());
 });
@@ -276,6 +287,7 @@ self.addEventListener('fetch', event => {
 
   const swUrl = new URL('sw.js', self.registration.scope);
   if (url.pathname === swUrl.pathname) return;
+  if (url.pathname.endsWith('/notion-learned.json')) return;
   if (url.pathname === new URL('./assets/island/narration.js', SCOPE).pathname) {
     event.waitUntil(cleanMedia().catch(() => {}));
   }
@@ -308,9 +320,9 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // Notion 进度 JSON：网络优先 + 离线缓存兜底（按规范路径键匹配，不受 no-store 影响）
-  if (url.pathname.endsWith('/notion-learned.json') || url.pathname.endsWith('/flashcards.json')) {
-    const cacheKey = url.pathname.endsWith('/notion-learned.json') ? './notion-learned.json' : './flashcards.json';
+  // 自托管可选完整词库 JSON：网络优先 + 离线缓存兜底
+  if (url.pathname.endsWith('/flashcards.json')) {
+    const cacheKey = './flashcards.json';
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
       try {

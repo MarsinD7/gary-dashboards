@@ -2014,6 +2014,12 @@
         throw Error("请先登录家长账号");
       return apiRequest("POST", "/api/flashcards/album", {profile: "kid"});
     },
+    fetchFlashcardsProgress({ forceFresh = false } = {}) {
+      if (state.dashboard !== "flashcards" || !state.user || state.authorized !== true)
+        throw Object.assign(Error("请先登录家长账号"), { status: 401 });
+      const query = forceFresh ? "?fresh=1" : "";
+      return apiRequest("GET", "/api/flashcards/progress" + query);
+    },
     async approveFlashcards(selection, stillOpen) {
       const owner = state.user;
       const valid = () => state.dashboard === "flashcards" && owner && owner === state.user &&
