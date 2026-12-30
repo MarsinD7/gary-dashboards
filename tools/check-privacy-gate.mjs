@@ -224,6 +224,12 @@ export async function runPrivacyGate(siteDir) {
     }
   }
 
+const FORBIDDEN_FLASHCARD_COMMENT_PATTERNS = [
+  { label: "personal learning-status comment (当前均已勾选)", re: /当前均已勾选/ },
+  { label: "personal learning-status comment (（已学习）)", re: /（已学习）/ },
+  { label: "personal learning-status comment (已学英文闪卡)", re: /已学英文闪卡/ },
+];
+
   // 5. Verify both public flashcards game addresses remain published and contain no embedded child progress snapshot
   for (const gamePath of ["flashcards/index.html", "game-for-sheeran-koo/index.html"]) {
     if (!relSet.has(gamePath)) {
@@ -243,6 +249,11 @@ export async function runPrivacyGate(siteDir) {
     if (/fetch\(\s*['"]\.\/notion-learned\.json/i.test(gameHtml)) {
       errors.push(`Public fetch("./notion-learned.json") detected in ${gamePath}`);
     }
+    for (const { label, re } of FORBIDDEN_FLASHCARD_COMMENT_PATTERNS) {
+      if (re.test(gameHtml)) {
+        errors.push(`Detected ${label} in ${gamePath}`);
+      }
+    }
   }
 
   if (errors.length > 0) {
@@ -254,12 +265,92 @@ export async function runPrivacyGate(siteDir) {
   return { ok: true, filesChecked: files.length };
 }
 
+export async function runRepoPrivacyGate(repoDir = REPO) {
+  const root = path.resolve(repoDir);
+  const errors = [];
+  const forbiddenRepoFiles = [
+    "flashcards/notion-learned.json",
+    "game-for-sheeran-koo/notion-learned.json",
+  ];
+  for (const rel of forbiddenRepoFiles) {
+    try {
+      await readFile(path.join(root, rel));
+      errors.push(`Forbidden personal progress file tracked in repo: ${rel}`);
+    } catch {
+      // Expected missing
+    }
+  }
+
+  const flashHtmlPath = path.join(root, "flashcards/index.html");
+  try {
+    const html = await readFile(flashHtmlPath, "utf8");
+    if (/\blearned\s*:\s*true\b/.test(html)) {
+      errors.push("Embedded learned: true detected in source flashcards/index.html");
+    }
+    if (/\bmastered\s*:\s*true\b/.test(html)) {
+      errors.push("Embedded mastered: true detected in source flashcards/index.html");
+    }
+    if (/fetch\(\s*['"]\.\/notion-learned\.json/i.test(html)) {
+      errors.push('Public fetch("./notion-learned.json") detected in source flashcards/index.html');
+    }
+    for (const { label, re } of [
+      { label: "personal learning-status comment (当前均已勾选)", re: /当前均已勾选/ },
+      { label: "personal learning-status comment (（已学习）)", re: /（已学习）/ },
+      { label: "personal learning-status comment (已学英文闪卡)", re: /已学英文闪卡/ },
+    ]) {
+      if (re.test(html)) {
+        errors.push(`Detected ${label} in source flashcards/index.html`);
+      }
+    }
+  } catch {
+    // Allow synthetic temp repo dirs without full HTML
+  }
+
+  const langTestPath = path.join(root, "flashcards/language.test.mjs");
+  try {
+    const testSrc = await readFile(langTestPath, "utf8");
+    // Guard against re-introducing multi-item personal learning snapshots in public test fixtures
+    for (const m of testSrc.matchAll(/learnedZhChars\s*:\s*\[([^\]]*)\]/g)) {
+      const items = m[1].split(",").map((s) => s.trim()).filter(Boolean);
+      if (items.length > 4) {
+        errors.push(`Oversized learnedZhChars fixture (${items.length} items) in flashcards/language.test.mjs; use tiny synthetic fixtures`);
+      }
+    }
+    for (const m of testSrc.matchAll(/masteredEnThemes\s*:\s*\[([^\]]*)\]/g)) {
+      const items = m[1].split(",").map((s) => s.trim()).filter(Boolean);
+      if (items.length > 2) {
+        errors.push(`Oversized masteredEnThemes fixture (${items.length} items) in flashcards/language.test.mjs; use tiny synthetic fixtures`);
+      }
+    }
+  } catch {
+    // Allow synthetic temp repo dirs
+  }
+
+  if (errors.length > 0) {
+    const err = new Error(`Repo privacy gate failed with ${errors.length} issue(s):\n- ${errors.join("\n- ")}`);
+    err.errors = errors;
+    throw err;
+  }
+  return { ok: true };
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
-  const target = process.argv[2] ? path.resolve(process.argv[2]) : path.join(REPO, "site");
-  runPrivacyGate(target)
-    .then((res) => console.log(`[privacy-gate] PASS (${res.filesChecked} files checked)`))
-    .catch((err) => {
-      console.error(err.message);
-      process.exit(1);
-    });
+  const repoFlag = process.argv.includes("--repo");
+  const posArg = process.argv.slice(2).find((a) => !a.startsWith("--"));
+  if (repoFlag) {
+    runRepoPrivacyGate(posArg ? path.resolve(posArg) : REPO)
+      .then(() => console.log("[privacy-gate] REPO PASS"))
+      .catch((err) => {
+        console.error(err.message);
+        process.exit(1);
+      });
+  } else {
+    const target = posArg ? path.resolve(posArg) : path.join(REPO, "site");
+    runPrivacyGate(target)
+      .then((res) => console.log(`[privacy-gate] PASS (${res.filesChecked} files checked)`))
+      .catch((err) => {
+        console.error(err.message);
+        process.exit(1);
+      });
+  }
 }
