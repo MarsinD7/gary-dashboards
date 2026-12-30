@@ -30,6 +30,7 @@ jobs:
           cp .nojekyll index.html dashboards.json site/
           mkdir -p site/shared
           cp -R shared/. site/shared/
+          rm -rf site/shared/deploy
           mkdir -p site/cosmic/covers site/series site/steam/art
           cp cosmic/index.html cosmic/style.css cosmic/app.js cosmic/carinal-nebula.webp site/cosmic/
           cp -R cosmic/covers/. site/cosmic/covers/
