@@ -60,6 +60,11 @@ const cloudGame=(()=>{
     el('celebrateSub').textContent='收藏点亮啦，翻过来看看吧！';
     if(card.wing==='monsters')el('btnRecruit').hidden=false;
   }
+  function syncProtectedProgress(result){
+    if(result?.notionProgress && typeof applyProtectedNotionProgress==='function'){
+      applyProtectedNotionProgress(result.notionProgress,'家庭云同步');
+    }
+  }
   function apply(result,link){
     const state=result.state,draft=copy(store);
     const {stamps,coins,stars,weakItems,mistakes,masteryStats}=state;
@@ -79,6 +84,7 @@ const cloudGame=(()=>{
     draft.cloudLink={secret:link.secret,device:link.device,own:link.own,epoch:result.epoch,
       rev:result.rev,seq:result.seq||0,base:project(draft),wins:{},prizes:{}};
     commit(draft);
+    syncProtectedProgress(result);
     reveal(card);
     if(home()){
       paintStamps();
@@ -168,8 +174,10 @@ const cloudGame=(()=>{
         commit(draft);
         reveal(card);
       }
+      syncProtectedProgress(result);
       if(changed){queue(250);flash('待同步');return false}
     }else if(!result.unchanged)apply(result,link);
+    else syncProtectedProgress(result);
     const count=packet&&Object.values(packet.wins).reduce((n,row)=>n+Object.keys(row).length,0);
     flash('已同步',count>result.accepted?.length?'重复通关按练习处理，每科只保留一次首胜。':'已同步 · 关卡和印章都保存好了');
     return true;

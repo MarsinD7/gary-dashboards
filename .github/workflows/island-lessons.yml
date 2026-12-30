@@ -1,7 +1,6 @@
 name: 积木岛 · 英文闪卡检查与制卡
 on:
-  schedule:
-    - cron: '30 14 * * *' # 22:30 Singapore, best effort
+  # 定时扫描已关闭，避免公开 Actions 日志周期性输出孩子词卡学习进度；仅保留手动触发或制卡工具变更检查。
   push:
     branches: [main]
     paths: ['.github/workflows/island-lessons.yml', 'flashcards/tools/lessons/**']
@@ -191,9 +190,9 @@ jobs:
         run: |
           set -euo pipefail
           test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
-          git add -- flashcards/index.html flashcards/sw.js flashcards/notion-learned.json \
+          git add -- flashcards/index.html flashcards/sw.js \
             flashcards/assets/island.js flashcards/assets/island/narration.js flashcards/tools/pronunciations.json \
-            cloud-sync/flashcards.mjs tools/sync-notion.mjs
+            cloud-sync/flashcards.mjs
           git ls-files --others --exclude-standard -- flashcards/assets/island/ |
             grep -E '^flashcards/assets/island/(voice-(en|stories)-[0-9a-f]{10}\.mp3|words[0-9]+\.webp)$' |
             xargs -r git add --

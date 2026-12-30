@@ -21,7 +21,7 @@ function entry(card,key,n,group) {
   return [
     '          {',
     "            id: 'en_"+n+"', word: '"+word+"', zh: '"+zh+"', emoji: '', group: '"+group+"',",
-    "            learned: true, themeKey: '"+key+"',",
+    "            learned: false, themeKey: '"+key+"',",
     '            moreStories: '+JSON.stringify(stories.slice(1))+',',
     '            story: '+JSON.stringify(stories[0])+',',
     '            letter: '+JSON.stringify(letter(word)),
@@ -42,8 +42,6 @@ export function sources(set,raw,game=loadGame()) {
   const entries=plan.cards.map((c,i)=>entry(c,key,game.en.words.length+i+1,group));
   const end='\n        ]\n      }\n    };\n\n    let GAME_DATA';
   html=replaceOnce(html,end,',\n          /* Vol.13 · '+(game.en.themeNames[key]||plan.title)+' */\n'+entries.join(',\n')+end);
-  const learned="learned: false, themeKey: '"+key+"'";
-  html=html.replaceAll(learned,"learned: true, themeKey: '"+key+"'");
   if(!Object.hasOwn(game.en.themeNames,key)){
     const tag='\n        },\n        /* 胶水词';
     html=replaceOnce(html,tag,",\n          '"+key+"':'"+plan.title+"'"+tag);
@@ -57,10 +55,8 @@ export function sources(set,raw,game=loadGame()) {
     html=replaceOnce(html,'island.js?v='+v,'island.js?v='+(v+1));
     sw=replaceOnce(sw,'island.js?v='+v,'island.js?v='+(v+1));
   }
-  const snapshot=JSON.parse(read('notion-learned.json'));
-  if(!snapshot.learnedEnThemes.includes(key))snapshot.learnedEnThemes.push(key);
-  const aliases='../tools/sync-notion.mjs',server='../cloud-sync/flashcards.mjs';
-  let registry=read(server),sync=read(aliases);
+  const server='../cloud-sync/flashcards.mjs';
+  let registry=read(server);
   // Keep the legacy release catalog immutable. New entries override it only for active review.
   const marker='export const reviewedLessons = {\n  ...lessons,';
   if(!registry.includes(marker)){
@@ -77,18 +73,15 @@ export function sources(set,raw,game=loadGame()) {
     const hash="import { createHash } from 'node:crypto';\nconst lessonDigest = id => createHash('sha256').update(id).digest('hex');\n";
     if(!registry.includes('const lessonDigest =')){
       registry=hash+replaceOnce(registry,'find(l => l.page === id)','find(l => l.page === id || l.page === lessonDigest(id))');
+      registry=replaceOnce(registry,'find((m) => m.pageId === cleanId)',
+        'find((m) => m.pageId === cleanId || m.pageId === lessonDigest(cleanId))');
     }
-    if(!sync.includes('key: "'+key+'", pageId:')){
-      if(!sync.includes('const lessonDigest =')) {
-        sync=hash+replaceOnce(sync,'find(m => m.pageId === cleanId)',
-          'find(m => m.pageId === cleanId || m.pageId === lessonDigest(cleanId))');
-      }
+    if(!registry.includes('key: "'+key+'", pageId:')){
       const tag='const FLASHCARD_EN_THEME_MATCHERS = [';
-      sync=replaceOnce(sync,tag,tag+'\n  { key: "'+key+'", pageId: "'+page+'", pattern: /(?!)/ },');
+      registry=replaceOnce(registry,tag,tag+'\n  { key: "'+key+'", pageId: "'+page+'", pattern: /(?!)/ },');
     }
   }
-  return {'index.html':html,'sw.js':sw,'assets/island.js':js,
-    'notion-learned.json':JSON.stringify(snapshot,null,2)+'\n',[server]:registry,[aliases]:sync};
+  return {'index.html':html,'sw.js':sw,'assets/island.js':js,[server]:registry};
 }
 
 if(import.meta.main) {
