@@ -87,7 +87,8 @@ jobs:
           test -f site/training/training-offline.html
           test -f site/markets/treasury-yields.json
           node tools/build-home.mjs --check
-          node --test tools/dashboard.test.mjs tools/sync-notion.test.mjs tools/privacy-gate.test.mjs cloud-sync/notion-codec.test.mjs cloud-sync/training-sync.test.mjs cloud-sync/private-catalog.test.mjs cloud-sync/journal.test.mjs cloud-sync/flashcards.test.mjs flashcards/cache.test.mjs
+          node --test tools/dashboard.test.mjs tools/sync-notion.test.mjs tools/privacy-gate.test.mjs cloud-sync/notion-codec.test.mjs cloud-sync/training-sync.test.mjs cloud-sync/private-catalog.test.mjs cloud-sync/journal.test.mjs cloud-sync/flashcards.test.mjs cloud-sync/apple-music-sync.test.mjs flashcards/cache.test.mjs
+          node tools/check-privacy-gate.mjs --repo
           node maoku/build-data.mjs --check
           node scripts/refresh-treasury.mjs
           node tools/refresh-news.mjs

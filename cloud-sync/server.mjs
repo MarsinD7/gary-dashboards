@@ -681,8 +681,8 @@ const server = http.createServer(async (req, res) => {
         patchNotionPage,
         createNotionPage,
       });
-      if (result.changed) invalidateDbCache("music");
-      sendJson(req, res, 200, result);
+      if (result.changed || result.recovered > 0) invalidateDbCache("music");
+      sendJson(req, res, result.ok ? 200 : 502, result);
       return;
     }
     const user = await authenticateRequest(req);
@@ -802,7 +802,7 @@ const server = http.createServer(async (req, res) => {
         patchNotionPage,
         createNotionPage,
       });
-      if (result.changed) invalidateDbCache("music");
+      if (result.changed || result.recovered > 0) invalidateDbCache("music");
       sendJson(req, res, 200, result);
       return;
     }

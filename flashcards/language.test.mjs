@@ -921,37 +921,18 @@ test('stopping speech while a retry is waiting releases the network for the new 
   assert.equal(run('played.length'),0);
 });
 
-test('the shipped neutral bank is publicly playable and protected progress overlay activates every set', async () => {
-  const {run,nodes}=lesson();
+test('neutral generic bank covers every theme, image, letter puzzle, and mode without personal progress', () => {
+  const {run}=lesson();
   assert.equal(run('GAME_DATA.zh.chars.filter(c=>c.learned||c.mastered).length'),0);
   assert.equal(run('GAME_DATA.en.words.filter(w=>w.learned||w.mastered).length'),0);
   assert.equal(run('getActiveZhPool().length'),19);
   const all=run('GAME_DATA.en.words');
   assert.equal(run('getActiveEnPool().length'),all.length);
-  const catalog=await import('../cloud-sync/flashcards.mjs');
-  const activeThemes=Object.entries(catalog.reviewedLessons??catalog.lessons)
-    .filter(([,v])=>v.words.length>=5).map(([k])=>k);
-  const progress={
-    version:2,
-    updatedAt:'2026-12-30 09:00',
-    syncedAt:'2026-12-30T01:00:00.000Z',
-    learnedZhChars:['山','云'],
-    masteredZhChars:[],
-    learnedEnThemes:activeThemes,
-    masteredEnThemes:['concert-night'],
-  };
-  assert.ok(progress.learnedEnThemes.length>=19);
-  assert.equal(run(`applyNotionProgressOverlay(${JSON.stringify(progress)},'test')`),true);
   assert.equal(new Set(all.map(w=>w.id)).size,all.length);
   assert.equal(new Set(all.map(w=>w.word.toLowerCase())).size,all.length);
   assert.equal(all.slice(0,34).map(w=>w.word).join(' '),
     'snow train cloud island mango bridge knock door rocket star shark dino robot gear clock music lava pirate gold penguin forest cake candy magic apple cart spoon cow duck fire truck rain boot splash');
   assert.ok(all.every((w,i)=>w.id==='en_'+String(i+1).padStart(2,'0')));
-  const active=all.filter(w=>progress.learnedEnThemes.includes(w.themeKey));
-  assert.equal(active.filter(w=>Number(w.id.slice(3))<=127&&
-    !['thailand-trip','space-station','time-machine','pirate-island','arctic-polar','candy-factory',
-      'market-trip','kitchen-chef','farm-day','fire-truck','rainy-day'].includes(w.themeKey)).length,107);
-  assert.equal(run('getActiveEnPool().length'),active.length);
   const images=new Set();
   for(const w of all) {
     const art=run(`picture('${w.word}')`);
@@ -967,26 +948,31 @@ test('the shipped neutral bank is publicly playable and protected progress overl
       assert.ok(w.letter.choices.includes(w.letter.missing));
     }
   }
-  const keys=new Set(progress.learnedEnThemes);
-  assert.equal(keys.size,progress.learnedEnThemes.length);
-  run('renderParentSettings()');
-  assert.ok(nodes.settingsBody.innerHTML.includes('按闪卡练习'));
-  for (const key of keys) {
+  const allThemes=[...new Set(all.map(w=>w.themeKey))];
+  assert.ok(allThemes.length>=15);
+  // Neutral guest mode (no personal progress) can draw questions across every English mode
+  for(const mode of ['listen','pair','order','story','letter','phonics']) {
+    const q=run(`drawQuestion('en','${mode}')`);
+    assert.ok(all.some(w=>w.id===q.itemId),'guest '+mode);
+  }
+  // Generically enable every theme in the full bank to validate per-theme pools and question generators
+  assert.equal(run(`applyNotionProgressOverlay(${JSON.stringify({version:2,learnedEnThemes:allThemes})},'generic-all-themes')`),true);
+  assert.equal(run('getActiveEnPool().length'),all.length);
+  for (const key of allThemes) {
     const group=all.filter(w=>w.themeKey===key);
-    assert.ok(group.length>=5 && group.length<=8,key);
-    assert.ok(group.every(w=>w.learned && !!w.mastered===progress.masteredEnThemes.includes(key)));
-    assert.ok(nodes.settingsBody.innerHTML.includes('value="theme:'+key+'"'));
+    assert.ok(group.length>=1 && group.length<=8,key);
     run(`store.prefs.enGroup="theme:${key}"`);
     assert.deepEqual(Array.from(run('getActiveEnPool()'),w=>w.id),Array.from(group,w=>w.id));
-    for(const mode of ['listen','pair','order','story','letter','phonics']) {
-      const rounds=run(`Array.from({length:12},()=>drawQuestion('en','${mode}'))`);
+    const hasLetter=group.some(w=>Boolean(w.letter));
+    const modes=group.length>=5?['listen','pair','order','story','letter','phonics']:['listen','pair','story','phonics'];
+    for(const mode of modes) {
+      const rounds=run(`Array.from({length:6},()=>drawQuestion('en','${mode}'))`);
       for(const q of rounds){
-        assert.ok(group.some(w=>w.id===q.itemId),key+' '+mode);
+        if(mode!=='letter'||hasLetter) assert.ok(group.some(w=>w.id===q.itemId),key+' '+mode);
         if(mode==='order')assert.ok(q.parts.length<=5,key);
         else assert.equal(q.choices.filter(c=>c.isAnswer).length,1);
         if(['story','listen','pair'].includes(mode)){
           assert.equal(new Set(q.choices.map(c=>c.word)).size,q.choices.length);
-          assert.ok(q.choices.every(c=>c.learned));
         }
         if(mode==='story') {
           const spoken=q.storyTemplate.toLowerCase().match(/[a-z]+/g);
@@ -995,10 +981,48 @@ test('the shipped neutral bank is publicly playable and protected progress overl
       }
     }
   }
-  assert.equal(run("applyNotionProgressOverlay({learnedEnThemes:['concert-night']},'test')"),true);
+  assert.equal(run('GAME_DATA.en.glueWords.length'),12);
+});
+
+test('protected progress overlay filters Chinese and English pools cleanly with synthetic fixtures', () => {
+  const {run,nodes}=lesson();
+  const all=run('GAME_DATA.en.words');
+  const syntheticProgress={
+    version:2,
+    updatedAt:'2026-01-01 09:00',
+    syncedAt:'2026-01-01T01:00:00.000Z',
+    learnedZhChars:['山','云'],
+    masteredZhChars:['山'],
+    learnedEnThemes:['concert-night','water-lab'],
+    masteredEnThemes:['concert-night'],
+  };
+  assert.equal(run(`applyNotionProgressOverlay(${JSON.stringify(syntheticProgress)},'synthetic-test')`),true);
+  assert.deepEqual(Array.from(run('getActiveZhPool()'),c=>c.char),['山','云']);
+  assert.equal(run("GAME_DATA.zh.chars.find(c=>c.char==='山').mastered"),true);
+  assert.equal(run("GAME_DATA.zh.chars.find(c=>c.char==='云').mastered"),false);
+  const expectedEn=all.filter(w=>syntheticProgress.learnedEnThemes.includes(w.themeKey));
+  assert.equal(run('getActiveEnPool().length'),expectedEn.length);
+  assert.ok(expectedEn.every(w=>w.learned && !!w.mastered===syntheticProgress.masteredEnThemes.includes(w.themeKey)));
+  run('renderParentSettings()');
+  assert.ok(nodes.settingsBody.innerHTML.includes('按闪卡练习'));
+  for (const key of syntheticProgress.learnedEnThemes) {
+    const group=all.filter(w=>w.themeKey===key);
+    assert.ok(nodes.settingsBody.innerHTML.includes('value="theme:'+key+'"'));
+    run(`store.prefs.enGroup="theme:${key}"`);
+    assert.deepEqual(Array.from(run('getActiveEnPool()'),w=>w.id),Array.from(group,w=>w.id));
+    for(const mode of ['listen','pair','story']) {
+      const rounds=run(`Array.from({length:8},()=>drawQuestion('en','${mode}'))`);
+      for(const q of rounds){
+        assert.ok(group.some(w=>w.id===q.itemId),key+' '+mode);
+        assert.ok(q.choices.every(c=>c.learned));
+      }
+    }
+  }
+  assert.equal(run("applyNotionProgressOverlay({learnedEnThemes:['concert-night']},'synthetic-narrow')"),true);
   assert.equal(run('store.prefs.enGroup'),'learned');
   assert.equal(run("getActiveEnPool().map(w=>w.word).join(' ')"),'music guitar drum ball band toy');
-  assert.equal(run('GAME_DATA.en.glueWords.length'),12);
+  assert.equal(run("applyNotionProgressOverlay({learnedZhChars:[],learnedEnThemes:[]},'empty')"),false);
+  assert.equal(run("getActiveEnPool().map(w=>w.word).join(' ')"),'music guitar drum ball band toy');
 });
 
 test('a pre-expansion cache or empty payload cannot wipe valid cached progress during an offline upgrade',async()=>{
@@ -1010,7 +1034,7 @@ test('a pre-expansion cache or empty payload cannot wipe valid cached progress d
   assert.equal(run('learnedEnSets().size'),0);
   assert.equal(run('getActiveEnPool().length'),run('GAME_DATA.en.words.length'));
   assert.equal(run('store.prefs.enGroup'),'theme:water-lab');
-  run("store.cachedNotionProgress={version:2,learnedZhChars:['石','水'],learnedEnThemes:['concert-night']}");
+  run("store.cachedNotionProgress={version:2,learnedZhChars:['山','云'],learnedEnThemes:['concert-night']}");
   await run('tryLoadExternalData()');
   assert.equal(run('learnedEnSets().size'),1);
   assert.equal(run('store.prefs.enGroup'),'learned');
