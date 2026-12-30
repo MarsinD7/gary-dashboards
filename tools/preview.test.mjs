@@ -13,7 +13,7 @@ const manifest = JSON.parse(readFileSync(new URL("dashboards.json", repo)));
 const list = entries(manifest);
 
 test("all dashboard routes and the Notion-only reading link get exactly five safe guest rows", () => {
-  assert.equal(list.length,17);
+  assert.equal(list.length,16);
   for (const row of manifest.dashboards.filter(row => !row.hidden)) {
     assert.ok(list.some(x => x.config.id === row.id));
   }

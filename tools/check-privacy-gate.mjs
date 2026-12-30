@@ -177,7 +177,7 @@ export async function runPrivacyGate(siteDir) {
     }
   }
 
-  // 4. Verify all 17 preview entries have 5 safe guest rows and pinned layout.json SHA-256
+  // 4. Verify all 16 preview entries have 5 safe guest rows and pinned layout.json SHA-256
   if (!relSet.has("dashboards.json")) {
     errors.push("Missing dashboards.json in build output");
   } else {

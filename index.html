@@ -476,14 +476,6 @@
           <p>一起收集金点子，回看成长故事和方块画作品</p>
           <span class="card-go" aria-hidden="true">打开 →</span>
         </a>
-        <a class="card" href="./legobank/" data-dash-id="legobank">
-          <div class="card-head">
-            <h3>乐高银行</h3>
-            <span class="badge">本机记录</span>
-          </div>
-          <p>管理乐高币和心愿清单，记录每周的小目标与创意挑战</p>
-          <span class="card-go" aria-hidden="true">打开 →</span>
-        </a>
       </div>
     </section>
 
@@ -496,7 +488,7 @@
     </section>
 
     <footer>
-      <span>共 16 个看板 · 私人资料需登录</span>
+      <span>共 15 个看板 · 私人资料需登录</span>
       <a href="./shared/studio/">生活看板总览 →</a>
       <span id="footer-freshness">各看板按来源显示数据时间</span>
     </footer>
@@ -505,7 +497,7 @@
   <script>
   (() => {
     'use strict';
-    const PUBLIC_MAP = {"business-english":{"id":"business-english","title":"商务英语看板","desc":"美股 MD&A 原文精读、商务谈判双语对练与《继承之战》职场表达","url":"./business-english/","category":"学习"},"python-handbook":{"id":"python-handbook","title":"财务 Python 工作台","desc":"200 个代码主题与配套练习，含月结、预算、科目映射和管理报表实战","url":"./python-handbook/","category":"学习"},"books":{"id":"books","title":"个人阅读书库","desc":"五大分区藏书、豆瓣/Goodreads 评分、实体书架与双池推书","url":"./books/","category":"阅读"},"cosmic":{"id":"cosmic","title":"宇宙书房","desc":"硬科幻与文明史诗专题书单、概念图鉴与思想笔记","url":"./cosmic/","category":"阅读"},"series":{"id":"series","title":"百部完结剧集","desc":"百大完结榜单、已看过档案、集数推进与榜单外剧集记录","url":"./series/","category":"娱乐"},"steam":{"id":"steam","title":"Steam 掌机游戏库","desc":"APEX 388 掌机评分、六状态游玩菜单、大作推荐与独立喜好","url":"./steam/","category":"娱乐"},"music":{"id":"music","title":"Apple Music 歌单","desc":"「All in」曲库、30 秒试听、同曲多版本对比与关联吉他谱","url":"./music/","category":"音乐"},"studio-guitar":{"id":"studio-guitar","title":"吉他练习室","desc":"指弹与弹唱曲谱、调音器和节拍器，记录练习时长与进度","url":"./shared/studio/guitar/","category":"音乐"},"studio-hifi":{"id":"studio-hifi","title":"HiFi 试听室","desc":"切换两段录音试听，比较器材搭配，记录听感与评分","url":"./shared/studio/hifi/","category":"音乐"},"training":{"id":"training","title":"力量训练手册","desc":"部位/上下肢双模式、75 动作图示、逐组 kg×次 记录、体重消耗结算与 Notion 日志写回","url":"./training/","category":"运动"},"studio-running":{"id":"studio-running","title":"跑步与装备","desc":"安排跑鞋轮换，记录每次跑步的距离、配速与脚感","url":"./shared/studio/running/","category":"运动"},"arsenal":{"id":"arsenal","title":"枪手观察站","desc":"2026/27 赛季赛程、伤停状态与个人观赛记录","url":"./arsenal/","category":"运动"},"markets":{"id":"markets","title":"AI 美股与美债看板","desc":"AI 产业链行情、美债收益率曲线与资讯追踪","url":"./markets/","category":"市场"},"studio-museum":{"id":"studio-museum","title":"创作博物馆","desc":"按时间浏览作品和创作故事，挑选喜欢的作品制作年度画册","url":"./shared/studio/museum/","category":"亲子生活"},"maoku":{"id":"maoku","title":"毛裤的手账","desc":"一起收集金点子，回看成长故事和方块画作品","url":"./maoku/","category":"亲子生活"},"legobank":{"id":"legobank","title":"乐高银行","desc":"管理乐高币和心愿清单，记录每周的小目标与创意挑战","url":"./legobank/","category":"亲子生活"}};
+    const PUBLIC_MAP = {"business-english":{"id":"business-english","title":"商务英语看板","desc":"美股 MD&A 原文精读、商务谈判双语对练与《继承之战》职场表达","url":"./business-english/","category":"学习"},"python-handbook":{"id":"python-handbook","title":"财务 Python 工作台","desc":"200 个代码主题与配套练习，含月结、预算、科目映射和管理报表实战","url":"./python-handbook/","category":"学习"},"books":{"id":"books","title":"个人阅读书库","desc":"五大分区藏书、豆瓣/Goodreads 评分、实体书架与双池推书","url":"./books/","category":"阅读"},"cosmic":{"id":"cosmic","title":"宇宙书房","desc":"硬科幻与文明史诗专题书单、概念图鉴与思想笔记","url":"./cosmic/","category":"阅读"},"series":{"id":"series","title":"百部完结剧集","desc":"百大完结榜单、已看过档案、集数推进与榜单外剧集记录","url":"./series/","category":"娱乐"},"steam":{"id":"steam","title":"Steam 掌机游戏库","desc":"APEX 388 掌机评分、六状态游玩菜单、大作推荐与独立喜好","url":"./steam/","category":"娱乐"},"music":{"id":"music","title":"Apple Music 歌单","desc":"「All in」曲库、30 秒试听、同曲多版本对比与关联吉他谱","url":"./music/","category":"音乐"},"studio-guitar":{"id":"studio-guitar","title":"吉他练习室","desc":"指弹与弹唱曲谱、调音器和节拍器，记录练习时长与进度","url":"./shared/studio/guitar/","category":"音乐"},"studio-hifi":{"id":"studio-hifi","title":"HiFi 试听室","desc":"切换两段录音试听，比较器材搭配，记录听感与评分","url":"./shared/studio/hifi/","category":"音乐"},"training":{"id":"training","title":"力量训练手册","desc":"部位/上下肢双模式、75 动作图示、逐组 kg×次 记录、体重消耗结算与 Notion 日志写回","url":"./training/","category":"运动"},"studio-running":{"id":"studio-running","title":"跑步与装备","desc":"安排跑鞋轮换，记录每次跑步的距离、配速与脚感","url":"./shared/studio/running/","category":"运动"},"arsenal":{"id":"arsenal","title":"枪手观察站","desc":"2026/27 赛季赛程、伤停状态与个人观赛记录","url":"./arsenal/","category":"运动"},"markets":{"id":"markets","title":"AI 美股与美债看板","desc":"AI 产业链行情、美债收益率曲线与资讯追踪","url":"./markets/","category":"市场"},"studio-museum":{"id":"studio-museum","title":"创作博物馆","desc":"按时间浏览作品和创作故事，挑选喜欢的作品制作年度画册","url":"./shared/studio/museum/","category":"亲子生活"},"maoku":{"id":"maoku","title":"毛裤的手账","desc":"一起收集金点子，回看成长故事和方块画作品","url":"./maoku/","category":"亲子生活"}};
     const LAST_KEY = 'gary.dashboards.lastVisited.v1';
 
     function formatCnTime(iso) {
