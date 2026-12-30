@@ -1,5 +1,5 @@
 
-/* Vol.14 · 冒险手册。只记在当前本机档案，不向家庭收藏或字词审批添加条目。 */
+/* Vol.14 · 冒险手册。跟随游戏档案，不向家庭收藏或字词审批添加条目。 */
 const TRACKS=['海湾公路','熔岩弯道','极光冰原'];
 const FOSSILS=['暴龙','三角龙'];
 const BONE_COUNT=6;
@@ -22,7 +22,7 @@ function storyState(raw){
 /* 两档各记录最近十二题。第一次求助或失误就记入，重试、游戏结束都不再重复计数。 */
 const paceKey=()=>store.prefs.lang+'_'+(isHardMode()?'hard':'normal');
 function notePractice(q,outcome){
-  if(!session.started||isTestProfile()||!store.story.adapt||!q||q.counted)return;
+  if(!session.started||isTestProfile()||practiceOnly()||!store.story.adapt||!q||q.counted)return;
   q.counted=true;
   const list=store.story.trends[paceKey()];
   list.push(outcome);
@@ -179,7 +179,7 @@ function showCup(){
   storySheet('赛车锦标赛',scene,`<div class="route-steps">${steps}</div>
     <p>${parts.length?parts.join(' · '):podium?'三站全胜！':store.equippedCarId?'选一科，答对 6 题冲过终点！':'随机赛车 · 答对 6 题冲线！'}</p>
     <div class="cup-start">${subjects}</div>
-    <small>${podium?'任选一科开启下一届。':'每赢一站自动保存，明天可以接着跑。'}比赛照常计入三科印章。</small>`);
+    <small>每天每科首次通关才保存赛程。已点亮的科目可以自由练习。</small>`);
 }
 
 /* 树屋共读。只读已有练习记录；对照词库中的录音键和插画，不把存档文本当成 HTML。 */

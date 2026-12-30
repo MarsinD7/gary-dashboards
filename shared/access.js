@@ -16,8 +16,10 @@
     login.disabled = nextAction === 'wait';
     action = nextAction;
   }
+  const PRIVATE_CATALOG_BOARDS = new Set(['books','cosmic','music','steam','series','business-english']);
   const retry = () => show('暂时无法验证账号，请检查网络后重试。','重新连接','reload');
   const lock = () => {
+    try { delete window.__GARY_PRIVATE_CATALOG__; } catch { window.__GARY_PRIVATE_CATALOG__ = null; }
     document.documentElement.style.visibility = 'hidden';
     location.reload();
   };
@@ -32,24 +34,34 @@
     const attempt = ++generation;
     show('正在打开完整看板…','已登录','wait');
     try {
-      const response = await fetch('./layout.json', {
-        credentials:'omit', redirect:'error', mode:'same-origin', cache:'no-store',
-        integrity:board.integrity, signal:AbortSignal.timeout(18000)
-      });
+      const needsCatalog = PRIVATE_CATALOG_BOARDS.has(board.id) && typeof client.fetchPrivateCatalog === 'function';
+      const [response, catalogPayload] = await Promise.all([
+        fetch('./layout.json', {
+          credentials:'omit', redirect:'error', mode:'same-origin', cache:'no-store',
+          integrity:board.integrity, signal:AbortSignal.timeout(18000)
+        }),
+        needsCatalog ? client.fetchPrivateCatalog(board.id) : Promise.resolve(undefined),
+      ]);
       if (!response.ok) throw Error('Missing layout');
       const layout = await response.json();
       if (layout.id !== board.id || typeof layout.html !== 'string') throw Error('Wrong layout');
       if (attempt !== generation || !client.isSignedIn()) return;
+      if (needsCatalog) {
+        if (catalogPayload === undefined || catalogPayload === null) throw Error('Missing private catalog');
+        window.__GARY_PRIVATE_CATALOG__ = {[board.id]: catalogPayload};
+      }
       mounted = true;
       document.open();
       document.write(layout.html);
       document.close();
       // Never redisplay an authenticated view restored from browser history.
       addEventListener('pagehide', event => {
+        try { delete window.__GARY_PRIVATE_CATALOG__; } catch { window.__GARY_PRIVATE_CATALOG__ = null; }
         if (event.persisted) document.documentElement.style.visibility='hidden';
       });
       addEventListener('pageshow', event => { if (event.persisted) lock(); });
     } catch {
+      try { delete window.__GARY_PRIVATE_CATALOG__; } catch { window.__GARY_PRIVATE_CATALOG__ = null; }
       if (attempt === generation) show('完整页面暂时无法打开，请刷新重试。','重新加载','reload');
     } finally { opening = false; }
   }

@@ -1,4 +1,4 @@
-/* Vol.13 · 第二章。成长、装扮和复习只跟本机档案走，不进入家庭收藏或兑换账本。 */
+/* Vol.13 · 第二章。成长、装扮和复习跟随游戏档案，不进入家庭收藏或兑换账本。 */
 const NEW_PALS=[
   ['griffin','逐风狮鹫',0],['rhino','发条铁犀',2],['manta','珊瑚鳐王',4],
   ['foxkit','橘子小狐',8],['sprig','薄荷幼龙',9],['bubblecat','泡泡小猫',10],['moonowl','月牙小鸮',11]
@@ -34,7 +34,7 @@ function reviewDelay(r,day){
   return daysSinceKey(r.date,day)-gap;
 }
 function noteReview(q,restart){
-  if(!session.started||isTestProfile()||!q)return;
+  if(!session.started||isTestProfile()||practiceOnly()||!q)return;
   const id=q.topic?'math_'+q.topic:q.itemId;
   if(!id)return;
   const plan=store.awake.reviews,r=plan[id],date=getTodayKey();

@@ -256,6 +256,7 @@ function drawMath(mode){
   if(isGuard()&&!q.step)q.intro='defend';
   if(isBattleGame())prepareDuel(q);
   b.problem=q;
+  if(practiceOnly())return q;
   if(mode==='mix')state.recent=[...state.recent,topic].slice(-32);
   state.seen=[...state.seen,signature].slice(-90);
   saveStore();
@@ -265,6 +266,7 @@ function mathHit(q){
   const b=challenge();
   (b.topics??=[]).push(q.topic);
   b.problem=null;
+  if(practiceOnly())return;
   const key=(q.hard?'hard':'normal')+'_'+q.topic;
   const stats=store.math.skills[key]??={total:0,clean:0};
   stats.total++;
@@ -324,7 +326,7 @@ function mathSettings(){
     <div class="math-modes">${modes}</div></div>
     <div class="setting-row-col"><div class="setting-label">${hard?'进阶':'初级'} · 独立答对 / 完成题数</div>
     <div class="math-records">${records||'还没答题，来试试吧！'}</div>
-    <div class="setting-hint">用过提示或答错后改对只计入完成题数。记录保存在本机当前档案。每天最多得 1 枚数学徽章，可在基地佩戴。</div></div>`;
+    <div class="setting-hint">用过提示或答错后改对只计入完成题数。每天数学首次通关可得 1 枚徽章，可在基地佩戴。再练不计入统计。</div></div>`;
 }
 
 /* 插图均使用同一坐标系。格子、物品和刻度按题目的原始数值绘制。 */
@@ -610,7 +612,7 @@ function guardTurn(){
     foe.classList.add('foe-fall');
     SoundFX.atkNormal();
     if(win){
-      stampWin();store.stars+=6;saveStore();
+      stampWin(6);
     }
     afterAnswer(null,980,()=>{
       renderShellChrome();paintGuard();

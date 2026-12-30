@@ -28,7 +28,7 @@ test("all dashboard routes and the Notion-only reading link get exactly five saf
     assert.ok(!('privateUrl' in config));
     assert.doesNotMatch(html, /chatgpt[.]site/i);
   }
-  for(const file of ["access","preview","notion-sync"]) {
+  for(const file of ["access","preview","notion-sync","private-catalog"]) {
     new vm.Script(readFileSync(new URL("shared/"+file+".js",repo),"utf8"));
   }
 });
@@ -54,17 +54,20 @@ test("public output separates original static layouts, pins their hashes and exc
 
 test("no private content is mounted for a guest, a denied account or a revoked session during load",async()=>{
   let handler, mounted=false, active=false, release;
-  const calls=[];
+  const calls=[], catalogCalls=[];
   const login={}, status={};
   const ctx={
     document:{
+      documentElement:{style:{}},
       getElementById:()=>({textContent:JSON.stringify({id:'books'})}),
       open:()=>{mounted=true},write(){},close(){}
     },
+    location:{reload(){}},
     renderDashboardPreview:()=>({login,status}),
     GaryNotionSync:{
       connectAccess: async cb=>{handler=cb;return {}},
       isSignedIn:()=>active,
+      fetchPrivateCatalog: async board=>{catalogCalls.push(board); return {books:[]};},
     },
     fetch:async url=>{
       calls.push(url);
@@ -77,13 +80,16 @@ test("no private content is mounted for a guest, a denied account or a revoked s
   vm.runInNewContext(readFileSync(new URL("shared/access.js",repo),"utf8"),ctx);
   for(const state of [{ready:true},{ready:true,signedIn:true,denied:true},{ready:true,error:"unavailable"},{authorized:true}])handler(state);
   assert.deepEqual(calls,[]);
+  assert.deepEqual(catalogCalls,[]);
   active=true;
   handler({ready:true,authorized:true});
   assert.deepEqual(calls,['./layout.json']);
+  assert.deepEqual(catalogCalls,['books']);
   handler({ready:true,signedIn:false});
   release();
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(mounted,false);
+  assert.equal(ctx.__GARY_PRIVATE_CATALOG__,undefined);
   assert.equal(login.disabled,false);
 });
 
