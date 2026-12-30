@@ -1,13 +1,20 @@
 import {verifyStudioRequest} from "./studio-bridge.mjs";
 import { ownerAccess } from "./owner-access.mjs";
-import { loadJournal } from "./journal.mjs";
+import { createJournalStore, loadJournal } from "./journal.mjs";
 import {studioRoutes, studioService} from "./studio.mjs";
+import { createHash, timingSafeEqual } from "node:crypto";
 import http from "node:http";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import admin from "firebase-admin";
-import { readAlbum, approveFlashcards } from "./flashcards.mjs";
+import {
+  readAlbum,
+  approveFlashcards,
+  flashcardDb,
+  transformFlashcardsProgress,
+  isNonEmptyFlashcardsProgress,
+} from "./flashcards.mjs";
 import { manageIsland, joinIsland, playIsland } from "./island-save.mjs";
 import {
   PRIVATE_CATALOG_BOARDS,
@@ -17,7 +24,7 @@ import {
   isValidPrivateCatalogBoard,
   loadPrivateCatalog,
 } from "./private-catalog.mjs";
-import { syncPrivateAppleMusic } from "./apple-music-sync.mjs";
+import { getAppleMusicSyncStatus, syncPrivateAppleMusic } from "./apple-music-sync.mjs";
 import {
   DASHBOARD_TO_DB,
   NOTION_DATABASES,
@@ -48,7 +55,7 @@ const PORT = Number(process.env.PORT || 8080);
 const FIREBASE_PROJECT_ID = (process.env.FIREBASE_PROJECT_ID || "bright-insight-0skhn").trim();
 const ALLOWED_EMAIL = (process.env.ALLOWED_EMAIL || "").trim().toLowerCase();
 const ownerPolicy = ownerAccess(ALLOWED_EMAIL, process.env.BACKUP_OWNER_HASHES);
-const journal = await loadJournal();
+const legacyJournal = await loadJournal();
 const ALBUM_SOURCE = (process.env.NOTION_DS_FLASHCARD_ALBUM || "").trim();
 const IN_CLOUD_RUN = Boolean(process.env.K_SERVICE);
 const DEFAULT_ALLOWED_ORIGINS = IN_CLOUD_RUN
@@ -78,6 +85,11 @@ if (!admin.apps.length) {
   admin.initializeApp({ projectId: FIREBASE_PROJECT_ID });
 }
 
+const journalStore = createJournalStore({
+  legacy: legacyJournal,
+  getDb: () => admin.firestore(),
+});
+
 const LOCAL_CATALOG_INDEX_PATH = path.join(HERE, "catalog-index.json");
 async function loadCatalogIndex({ forceFresh = false } = {}) {
   return getCatalogIndex(admin.firestore(), {
@@ -88,6 +100,58 @@ async function loadCatalogIndex({ forceFresh = false } = {}) {
 
 // Per-DB raw pages cache
 const dbCache = new Map(); // dbKey -> { fetchedAt, pages, inFlight }
+let flashcardsProgressCache = { fetchedAt: 0, payload: null, inFlight: null };
+
+async function getFlashcardsProgress({ forceFresh = false } = {}) {
+  const nowMs = Date.now();
+  if (!forceFresh && flashcardsProgressCache.payload && nowMs - flashcardsProgressCache.fetchedAt < CACHE_TTL_MS) {
+    return flashcardsProgressCache.payload;
+  }
+  if (flashcardsProgressCache.inFlight) {
+    return flashcardsProgressCache.inFlight;
+  }
+  const task = queryCollection(flashcardDb)
+    .then((pages) => {
+      const { payload } = transformFlashcardsProgress(pages, new Date().toISOString());
+      if (isNonEmptyFlashcardsProgress(payload)) {
+        flashcardsProgressCache = { fetchedAt: Date.now(), payload, inFlight: null };
+        return payload;
+      }
+      flashcardsProgressCache = {
+        fetchedAt: flashcardsProgressCache.fetchedAt,
+        payload: flashcardsProgressCache.payload,
+        inFlight: null,
+      };
+      const err = new Error("Flashcards learning progress is temporarily empty");
+      err.status = 503;
+      throw err;
+    })
+    .catch((err) => {
+      flashcardsProgressCache = {
+        fetchedAt: flashcardsProgressCache.fetchedAt,
+        payload: flashcardsProgressCache.payload,
+        inFlight: null,
+      };
+      throw err;
+    });
+  flashcardsProgressCache = {
+    fetchedAt: flashcardsProgressCache.fetchedAt,
+    payload: flashcardsProgressCache.payload,
+    inFlight: task,
+  };
+  return task;
+}
+
+async function getFlashcardsProgressSafe() {
+  try {
+    const payload = await getFlashcardsProgress({ forceFresh: false });
+    return isNonEmptyFlashcardsProgress(payload) ? payload : null;
+  } catch {
+    return isNonEmptyFlashcardsProgress(flashcardsProgressCache.payload)
+      ? flashcardsProgressCache.payload
+      : null;
+  }
+}
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -357,6 +421,58 @@ async function authenticateRequest(req) {
   return { uid: decoded.uid, email, authTime: decoded.auth_time, provider: decoded.firebase?.sign_in_provider };
 }
 
+const CRON_TOKEN_CACHE_TTL_MS = 5 * 60_000;
+let appleMusicCronHashCache = { fetchedAt: 0, tokenSha256: "" };
+
+function sha256Hex(value) {
+  return createHash("sha256").update(String(value || ""), "utf8").digest("hex");
+}
+
+async function resolveExpectedAppleMusicCronHash(db) {
+  const envToken = (process.env.APPLE_MUSIC_CRON_TOKEN || "").trim();
+  if (envToken) {
+    return sha256Hex(envToken);
+  }
+  const now = Date.now();
+  if (appleMusicCronHashCache.tokenSha256 && now - appleMusicCronHashCache.fetchedAt < CRON_TOKEN_CACHE_TTL_MS) {
+    return appleMusicCronHashCache.tokenSha256;
+  }
+  if (!db) return "";
+  try {
+    const snap = await db.collection("private_config").doc("apple_music_cron").get();
+    const rawHash = snap?.exists ? String(snap.data()?.tokenSha256 || "").trim().toLowerCase() : "";
+    if (/^[0-9a-f]{64}$/.test(rawHash)) {
+      appleMusicCronHashCache = { fetchedAt: now, tokenSha256: rawHash };
+      return rawHash;
+    }
+  } catch (err) {
+    console.warn("[cron-auth] failed to read cron token hash:", err?.message || err);
+  }
+  return "";
+}
+
+async function verifyAppleMusicCronRequest(req, db) {
+  const provided = String(req.headers["x-cron-token"] || "").trim();
+  if (!provided) {
+    const err = new Error("Missing cron token");
+    err.status = 401;
+    throw err;
+  }
+  const expectedHex = await resolveExpectedAppleMusicCronHash(db);
+  if (!/^[0-9a-f]{64}$/.test(expectedHex)) {
+    const err = new Error("Apple Music cron token is not configured");
+    err.status = 503;
+    throw err;
+  }
+  const providedBuf = Buffer.from(sha256Hex(provided), "hex");
+  const expectedBuf = Buffer.from(expectedHex, "hex");
+  if (providedBuf.length !== expectedBuf.length || !timingSafeEqual(providedBuf, expectedBuf)) {
+    const err = new Error("Invalid cron token");
+    err.status = 401;
+    throw err;
+  }
+}
+
 // ---------- Page Resolution Helper ----------
 
 function resolveExistingMeta(dashboard, transformed, item) {
@@ -545,18 +661,41 @@ const server = http.createServer(async (req, res) => {
       const result=owner ? await manageIsland(db,owner,body)
         : pathname==="/api/island/join" ? await joinIsland(db,body)
         : await playIsland(db,req.headers.authorization,body);
+      const shouldAttachProgress =
+        result?.ok === true &&
+        (pathname === "/api/island/join" ||
+          (pathname === "/api/island/play" && body?.op !== "leave") ||
+          (pathname === "/api/island/parent" && ["status", "bind"].includes(body?.op)));
+      if (shouldAttachProgress) {
+        const notionProgress = await getFlashcardsProgressSafe();
+        if (notionProgress) result.notionProgress = notionProgress;
+      }
       return sendJson(req,res,200,result);
+    }
+    if (req.method === "POST" && pathname === "/api/cron/apple-music") {
+      await verifyAppleMusicCronRequest(req, admin.firestore());
+      const result = await syncPrivateAppleMusic({
+        db: admin.firestore(),
+        musicDb: NOTION_DATABASES.music,
+        queryCollection,
+        patchNotionPage,
+        createNotionPage,
+      });
+      if (result.changed) invalidateDbCache("music");
+      sendJson(req, res, 200, result);
+      return;
     }
     const user = await authenticateRequest(req);
     // BEGIN authenticated family archive
     if (req.method === "GET" && pathname === "/api/maoku/journal") {
-      if (!journal) return sendJson(req, res, 503, {ok:false});
-      return sendJson(req, res, 200, {ok:true, data:journal.data});
+      const data = await journalStore.getData({ forceFresh: url.searchParams.get("fresh") === "1" });
+      if (!data) return sendJson(req, res, 503, { ok: false });
+      return sendJson(req, res, 200, { ok: true, data });
     }
     const art = /^\/api\/maoku\/art\/(0|[1-9]\d{0,3})$/.exec(pathname);
     if (req.method === "GET" && art) {
-      const image = journal?.image(Number(art[1]));
-      if (!image) return sendJson(req, res, 404, {ok:false});
+      const image = await journalStore.getArt(Number(art[1]));
+      if (!image) return sendJson(req, res, 404, { ok: false });
       setCorsHeaders(req,res);
       res.writeHead(200,{"Content-Type":"image/webp","Content-Length":image.length,
         "Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff",
@@ -564,6 +703,11 @@ const server = http.createServer(async (req, res) => {
       return res.end(image);
     }
     // END authenticated family archive
+    if (req.method === "GET" && pathname === "/api/flashcards/progress") {
+      const forceFresh = url.searchParams.get("fresh") === "1";
+      const progress = await getFlashcardsProgress({ forceFresh });
+      return sendJson(req, res, 200, { ok: true, ...progress });
+    }
     if (req.method === "POST" && pathname === "/api/flashcards/album") {
       const body = await readJsonBody(req);
       return sendJson(req, res, 200, await readAlbum(admin.firestore(), user.uid, body));
@@ -578,6 +722,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === "GET" && pathname === "/api/me") {
+      const journalAvailable = await journalStore.hasJournal();
       sendJson(req, res, 200, {
         ok: true,
         email: user.email,
@@ -586,10 +731,11 @@ const server = http.createServer(async (req, res) => {
         studio: studioRoutes,
         studioSync: process.env.STUDIO_VERIFY_KEY ? 2 : 1,
         ownerAccess: ownerPolicy.configured ? 2 : 1,
-        journal: Boolean(journal),
+        journal: journalAvailable,
         trainingSync: true,
         trainingNotionLog: true,
         flashcardReview: ALBUM_SOURCE ? 1 : 0,
+        flashcardProgress: 1,
         islandSave: ALLOWED_EMAIL ? 1 : 0,
         appleMusicSync: Boolean((process.env.APPLE_MUSIC_PLAYLIST_URL || "").trim()),
       });
@@ -633,6 +779,16 @@ const server = http.createServer(async (req, res) => {
       }
       const forceFresh = url.searchParams.get("fresh") === "1";
       const payload = await loadPrivateCatalog(admin.firestore(), board, { forceFresh });
+      if (board === "music") {
+        const appleMusicSync = await getAppleMusicSyncStatus(admin.firestore());
+        if (appleMusicSync) {
+          sendJson(req, res, 200, {
+            ...payload,
+            meta: { ...(payload?.meta || {}), appleMusicSync },
+          });
+          return;
+        }
+      }
       sendJson(req, res, 200, payload);
       return;
     }

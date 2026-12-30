@@ -80,6 +80,35 @@ test("privacy gate passes on clean site and blocks private catalogs, split archi
     await rm(tmpSrc, { recursive: true });
     assert.deepEqual(listZipEntries(await (await import("node:fs/promises")).readFile(badZip)), ["cloud-sync/catalog-index.json"]);
     await assert.rejects(() => runPrivacyGate(dir), /catalog-index\.json/);
+    await rm(badZip);
+
+    // 6. Public flashcards child progress file rejected in both game paths
+    await writeFile(path.join(dir, "flashcards/notion-learned.json"), '{"hanzi":["山"]}');
+    await assert.rejects(() => runPrivacyGate(dir), /notion-learned\.json/);
+    await rm(path.join(dir, "flashcards/notion-learned.json"));
+
+    await writeFile(path.join(dir, "game-for-sheeran-koo/notion-learned.json"), '{"hanzi":["山"]}');
+    await assert.rejects(() => runPrivacyGate(dir), /notion-learned\.json/);
+    await rm(path.join(dir, "game-for-sheeran-koo/notion-learned.json"));
+
+    // 7. Embedded child learning snapshot in flashcards HTML rejected
+    await writeFile(
+      path.join(dir, "flashcards/index.html"),
+      '<!doctype html><html><head><meta name="robots" content="noindex"></head><body><script>const x = { learned: true };</script></body></html>'
+    );
+    await assert.rejects(() => runPrivacyGate(dir), /learned: true/);
+
+    await writeFile(
+      path.join(dir, "flashcards/index.html"),
+      '<!doctype html><html><head><meta name="robots" content="noindex"></head><body><script>const x = { mastered: true };</script></body></html>'
+    );
+    await assert.rejects(() => runPrivacyGate(dir), /mastered: true/);
+
+    await writeFile(
+      path.join(dir, "flashcards/index.html"),
+      '<!doctype html><html><head><meta name="robots" content="noindex"></head><body><script>fetch("./notion-learned.json");</script></body></html>'
+    );
+    await assert.rejects(() => runPrivacyGate(dir), /notion-learned\.json/);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
