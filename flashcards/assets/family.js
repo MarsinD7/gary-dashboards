@@ -256,9 +256,23 @@ const family = (() => {
     merge(album);
     status='主账号已收录 '+Object.values(album).reduce((n,wing)=>n+Object.keys(wing).length,0)+' 件';
   }
+  async function syncProgress(){
+    if(!owner||isTestProfile()||!client?.fetchFlashcardsProgress)return;
+    try{
+      const prog=await client.fetchFlashcardsProgress();
+      if(!owner||isTestProfile())return;
+      if(prog?.ok && typeof applyProtectedNotionProgress==='function'){
+        applyProtectedNotionProgress(prog,'家长云同步');
+      }
+    }catch{
+      // Keep existing local cached progress on transient Notion/network errors.
+    }
+  }
   async function sync(){
-    if(!owner||!cloud||review||isTestProfile())return;
+    if(!owner||review||isTestProfile())return;
     const id=++epoch;
+    syncProgress();
+    if(!cloud)return;
     try{
       const res=await client.readFlashcardAlbum();
       if(id!==epoch||review||isTestProfile())return;
@@ -295,7 +309,7 @@ const family = (() => {
     try{
       if(!window.GaryNotionSync)await new Promise((resolve,reject)=>{
         const script=document.createElement('script');
-        script.src='../shared/notion-sync.js?v=access3';
+        script.src='../shared/notion-sync.js?v=access4';
         script.onload=resolve;script.onerror=reject;
         document.head.appendChild(script);
       });

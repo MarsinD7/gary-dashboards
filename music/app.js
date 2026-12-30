@@ -945,6 +945,87 @@
   }
 
   // ==================== Sync Status UI & Retry ====================
+  let appleMusicSyncing = false;
+
+  function formatAppleSyncLabel() {
+    const status = DATA.meta?.appleMusicSync;
+    if (status?.status === 'error') {
+      return '上次歌单同步异常，可点击更新重试';
+    }
+    const ts = status?.lastSuccessAt || DATA.meta?.syncedAt || '';
+    if (!ts) return '双向同步已就绪';
+    const dt = new Date(ts);
+    if (Number.isNaN(dt.getTime())) return '双向同步已就绪';
+    return `双向同步已就绪 · 歌单检查 ${formatBeijingStamp(dt)}`;
+  }
+
+  function setAppleSyncButtonsState({ visible, disabled, label } = {}) {
+    document.querySelectorAll('[data-sync-apple-music]').forEach((btn) => {
+      if (typeof visible === 'boolean') btn.hidden = !visible;
+      if (typeof disabled === 'boolean') btn.disabled = disabled;
+      if (typeof label === 'string') btn.textContent = label;
+    });
+  }
+
+  async function handleSyncAppleMusic() {
+    if (appleMusicSyncing) return;
+    if (!window.GaryNotionSync?.journalReady?.()) {
+      showToast('请先登录管理员账号后再更新歌单');
+      return;
+    }
+    appleMusicSyncing = true;
+    setAppleSyncButtonsState({ visible: true, disabled: true, label: '正在更新歌单…' });
+    try {
+      const res = await window.GaryNotionSync.syncAppleMusic();
+      const fresh = await window.GaryNotionSync.fetchPrivateCatalog('music', { forceFresh: true });
+      if (Array.isArray(fresh?.tracks)) {
+        DATA.tracks.splice(0, DATA.tracks.length, ...fresh.tracks);
+      }
+      if (Array.isArray(fresh?.discoveryPool)) {
+        DATA.discoveryPool.splice(0, DATA.discoveryPool.length, ...fresh.discoveryPool);
+      }
+      if (fresh?.meta && typeof fresh.meta === 'object') {
+        Object.assign(DATA.meta, fresh.meta);
+      }
+      const checkedAt = res?.checkedAt || res?.syncedAt || new Date().toISOString();
+      DATA.meta.appleMusicSync = {
+        ...(DATA.meta.appleMusicSync || {}),
+        status: 'ok',
+        changed: Boolean(res?.changed),
+        lastAttemptAt: checkedAt,
+        lastSuccessAt: checkedAt,
+        error: '',
+      };
+      try {
+        await window.GaryNotionSync.pullLive({ fresh: true, showFeedback: false });
+      } catch {
+        // Catalog already refreshed; Notion live state will catch up on next pull.
+      }
+      rebuildEffectiveLiveState();
+      renderAll();
+      updateSyncStatusPill();
+      setAppleSyncButtonsState({ visible: true, disabled: false, label: '↻ 更新歌单' });
+      if (res?.changed) {
+        const added = Number(res.added || 0);
+        const removed = Number(res.removed || 0);
+        const readded = Number(res.readded || 0);
+        const parts = [];
+        if (added) parts.push(`新增 ${added} 首`);
+        if (readded) parts.push(`回归 ${readded} 首`);
+        if (removed) parts.push(`移出 ${removed} 首`);
+        showToast(parts.length ? `歌单已更新：${parts.join('、')}` : '歌单顺序已更新');
+      } else {
+        const count = Number(res?.count || DATA.tracks.filter((t) => t.playlistStatus === 'All in 在列').length);
+        showToast(`歌单已是最新（共 ${count} 首）`);
+      }
+    } catch (err) {
+      setAppleSyncButtonsState({ visible: true, disabled: false, label: '↻ 重试更新歌单' });
+      showToast(err?.message || '歌单同步失败，请稍后重试');
+    } finally {
+      appleMusicSyncing = false;
+    }
+  }
+
   function updateSyncStatusPill() {
     const pill = document.getElementById('syncStatusPill');
     const text = document.getElementById('syncStatusText');
@@ -954,6 +1035,10 @@
     const pendingCount = getPendingQueue().length;
     const draftCount = Object.keys(state.drafts || {}).length;
     const errorCount = Object.keys(state.syncMeta.failedById || {}).length;
+
+    if (!appleMusicSyncing) {
+      setAppleSyncButtonsState({ visible: Boolean(ready), disabled: false });
+    }
 
     pill?.classList.remove('is-live', 'is-syncing', 'is-pending', 'is-error');
     if (errorCount > 0) {
@@ -971,13 +1056,13 @@
         ? new Date(state.live.syncedAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
         : '实时';
       if (text) text.textContent = `Notion 已连接 · ${shortDate}`;
-      if (heroTag) heroTag.textContent = '双向同步已就绪';
+      if (heroTag) heroTag.textContent = formatAppleSyncLabel();
     } else if (signedIn) {
       pill?.classList.add('is-syncing');
       if (text) text.textContent = '正在同步 Notion…';
       if (heroTag) heroTag.textContent = '正在拉取个人记录';
     } else {
-      if (text) text.textContent = '公开曲库 · 只读浏览';
+      if (text) text.textContent = '私密曲库 · 请登录';
       if (heroTag) heroTag.textContent = '登录后可实时表态写回 Notion';
     }
   }
@@ -3051,6 +3136,12 @@
       document.documentElement.setAttribute('data-theme', next);
       localStorage.setItem(THEME_KEY, next);
       document.getElementById('themeToggle').textContent = next === 'light' ? '🌙' : '☀';
+    });
+
+    document.querySelectorAll('[data-sync-apple-music]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        handleSyncAppleMusic();
+      });
     });
 
     document.getElementById('mobileHeroToggle')?.addEventListener('click', () => {

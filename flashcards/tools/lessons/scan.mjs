@@ -145,9 +145,7 @@ export async function scan(dir,env=process.env) {
   const batch=await planBatch(inv,game,id=>readIndex(id,b=>children(token,b)));
   const n=inv.pending.length;
   const summary=['### 积木岛 · 只读检查',
-    '已学习英文 '+(inv.ready+n)+' 套，其中 '+inv.ready+' 套已备齐，共 '+inv.readyWords+' 个核心词。',
-    '已学习中文 '+inv.zh+' 套，待人工补字 '+inv.missingZh+' 个。',
-    n===0?'本次没有需要补充的英文词卡。':('待补 '+n+' 套。'+(batch?'下一套可补 '+batch.count+' 词。':'索引不足，请检查英文词卡索引。')),
+    n===0?'本次没有需要补充的英文词卡。':(batch?'检测到可补充的英文词卡批次。':'检测到待补英文词卡，但索引不足，请检查英文词卡索引。'),
     '本步骤没有改动游戏、存档或 Notion。'].join('\n\n')+'\n';
   console.log(summary);
   if(batch)writeFileSync(join(dir,'batch.json'),JSON.stringify(batch),{mode:0o600});

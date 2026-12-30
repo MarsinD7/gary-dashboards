@@ -56,7 +56,7 @@ jobs:
           cp legobank/index.html site/legobank/index.html
           rm -rf site/flashcards
           mkdir -p site/flashcards
-          cp flashcards/index.html flashcards/notion-learned.json flashcards/manifest.json flashcards/icon.svg flashcards/icon-180.png flashcards/icon-512.png flashcards/sw.js site/flashcards/
+          cp flashcards/index.html flashcards/manifest.json flashcards/icon.svg flashcards/icon-180.png flashcards/icon-512.png flashcards/sw.js site/flashcards/
           if [ -d flashcards/assets ]; then mkdir -p site/flashcards/assets && cp -R flashcards/assets/. site/flashcards/assets/; fi
           rm -rf site/training
           mkdir -p site/training/media
@@ -82,27 +82,25 @@ jobs:
           test ! -e site/business-english/entries-seed.js
           test ! -e site/shared/compare.html
           test -f site/flashcards/index.html
-          test -f site/flashcards/notion-learned.json
+          test ! -e site/flashcards/notion-learned.json
           test -f site/training/index.html
           test -f site/training/training-offline.html
           test -f site/markets/treasury-yields.json
           node tools/build-home.mjs --check
-          node --test tools/dashboard.test.mjs tools/sync-notion.test.mjs tools/privacy-gate.test.mjs cloud-sync/notion-codec.test.mjs cloud-sync/training-sync.test.mjs cloud-sync/private-catalog.test.mjs
+          node --test tools/dashboard.test.mjs tools/sync-notion.test.mjs tools/privacy-gate.test.mjs cloud-sync/notion-codec.test.mjs cloud-sync/training-sync.test.mjs cloud-sync/private-catalog.test.mjs cloud-sync/journal.test.mjs cloud-sync/flashcards.test.mjs flashcards/cache.test.mjs
           node maoku/build-data.mjs --check
           node scripts/refresh-treasury.mjs
           node tools/refresh-news.mjs
-      - name: Sync public Notion flashcards progress
-        env:
-          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+      - name: Refresh public catalog metadata
         run: |
           node tools/sync-notion.mjs site
       - name: Publish the game at its new address
         run: |
-          # Mirror only the public files, after the learned-word snapshot has been refreshed.
+          # Mirror only the public neutral game files (never personal learning progress).
           cp -R site/flashcards site/game-for-sheeran-koo
           test -f site/game-for-sheeran-koo/index.html
           test -f site/game-for-sheeran-koo/sw.js
-          cmp site/flashcards/notion-learned.json site/game-for-sheeran-koo/notion-learned.json
+          test ! -e site/game-for-sheeran-koo/notion-learned.json
       - name: Prepare five-item visitor views before publishing
         run: |
           node --test tools/preview.test.mjs

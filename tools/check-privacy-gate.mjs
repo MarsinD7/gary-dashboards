@@ -28,6 +28,8 @@ const FORBIDDEN_PATHS = new Set([
   "shared/compare.html",
   "shared/deploy/gary-sync-release.zip",
   "cloud-sync/catalog-index.json",
+  "flashcards/notion-learned.json",
+  "game-for-sheeran-koo/notion-learned.json",
 ]);
 
 const FORBIDDEN_PREFIXES = [
@@ -40,6 +42,7 @@ const FORBIDDEN_BASENAME_PATTERNS = [
   /^maoku-private/i,
   /^journal\.enc$/i,
   /^catalog-index\.json$/i,
+  /^notion-learned\.json$/i,
   /\.zip\.\d{3}$/i,
   /\.bundle$/i,
   /\.pack$/i,
@@ -48,6 +51,7 @@ const FORBIDDEN_BASENAME_PATTERNS = [
 
 const FORBIDDEN_ZIP_ENTRY_PATTERNS = [
   /(^|\/)catalog-index\.json$/i,
+  /(^|\/)notion-learned\.json$/i,
   /(^|\/)books\/data\.json$/i,
   /(^|\/)music\/data\.json$/i,
   /(^|\/)maoku\/data\./i,
@@ -220,10 +224,24 @@ export async function runPrivacyGate(siteDir) {
     }
   }
 
-  // 5. Verify both public flashcards game addresses remain published
+  // 5. Verify both public flashcards game addresses remain published and contain no embedded child progress snapshot
   for (const gamePath of ["flashcards/index.html", "game-for-sheeran-koo/index.html"]) {
     if (!relSet.has(gamePath)) {
       errors.push(`Expected public flashcards entry missing: ${gamePath}`);
+      continue;
+    }
+    const gameHtml = await readFile(path.join(root, gamePath), "utf8");
+    if (/\blearned\s*:\s*true\b/.test(gameHtml)) {
+      errors.push(`Embedded child learning snapshot (learned: true) detected in ${gamePath}`);
+    }
+    if (/\bmastered\s*:\s*true\b/.test(gameHtml)) {
+      errors.push(`Embedded child mastery snapshot (mastered: true) detected in ${gamePath}`);
+    }
+    if (gameHtml.includes("内置学习进度快照")) {
+      errors.push(`Legacy snapshot label (内置学习进度快照) detected in ${gamePath}`);
+    }
+    if (/fetch\(\s*['"]\.\/notion-learned\.json/i.test(gameHtml)) {
+      errors.push(`Public fetch("./notion-learned.json") detected in ${gamePath}`);
     }
   }
 

@@ -190,3 +190,26 @@ test('new world and guardian artwork must be ready before the offline game can r
   assert.ok(w.downloads.every(path=>path===missing));
   assert.deepEqual(Buffer.from(await (await w.send('fetch',missing)).arrayBuffer()),read(missing));
 });
+
+test('activate purges stale notion-learned.json across game caches without touching MEDIA_CACHE or unrelated caches', async () => {
+  const w = worker(newRoot);
+  const oldSame = await w.caches.open('brick-island-family-v2');
+  await oldSame.put('./notion-learned.json', new Response('{"learnedZhChars":["石"]}'));
+  const sibling = await w.caches.open('voxel-arcade-family-v2');
+  await sibling.put(new URL('./notion-learned.json', oldRoot).href, new Response('{"learnedZhChars":["石"]}'));
+  await sibling.put(new URL('./index.html', oldRoot).href, new Response('sibling-html'));
+  const unrelated = await w.caches.open('other-dashboard-v1');
+  await unrelated.put('https://game.test/other/data.json', new Response('keep-me'));
+
+  await w.send('install');
+  await w.send('activate');
+
+  assert.equal(w.stores.has('brick-island-family-v2'), false);
+  assert.equal(w.stores.has('voxel-arcade-family-v2'), true);
+  assert.equal(await sibling.match(new URL('./notion-learned.json', oldRoot).href), undefined);
+  assert.ok(await sibling.match(new URL('./index.html', oldRoot).href));
+  assert.equal(w.stores.has('other-dashboard-v1'), true);
+  assert.ok(await unrelated.match('https://game.test/other/data.json'));
+  assert.ok(w.stores.has(w.MEDIA_CACHE));
+  assert.equal(await (await w.caches.open(w.CACHE_NAME)).match('./notion-learned.json'), undefined);
+});

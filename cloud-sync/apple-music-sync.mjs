@@ -827,6 +827,38 @@ export function recomputeMusicMeta(data, syncedAt) {
   };
 }
 
+const MUSIC_SYNC_META_COLLECTION = "private_catalog_meta";
+const MUSIC_SYNC_META_DOC = "apple-music";
+
+export async function getAppleMusicSyncStatus(db) {
+  if (!db) return null;
+  try {
+    const snap = await db.collection(MUSIC_SYNC_META_COLLECTION).doc(MUSIC_SYNC_META_DOC).get();
+    if (!snap?.exists) return null;
+    const d = snap.data();
+    return d && typeof d === "object" ? d : null;
+  } catch {
+    return null;
+  }
+}
+
+async function saveAppleMusicSyncStatus(db, patch) {
+  if (!db) return;
+  try {
+    const ref = db.collection(MUSIC_SYNC_META_COLLECTION).doc(MUSIC_SYNC_META_DOC);
+    let prev = {};
+    try {
+      const snap = await ref.get();
+      if (snap?.exists && snap.data()) prev = snap.data();
+    } catch {
+      prev = {};
+    }
+    await ref.set({ ...prev, ...patch });
+  } catch (err) {
+    console.warn("[sync-apple-music] status metadata write skipped:", err.message);
+  }
+}
+
 export async function syncPrivateAppleMusic({
   db,
   playlistUrl = (process.env.APPLE_MUSIC_PLAYLIST_URL || "").trim(),
@@ -841,92 +873,127 @@ export async function syncPrivateAppleMusic({
     err.status = 503;
     throw err;
   }
-  const existing = await loadPrivateCatalog(db, "music", { forceFresh: true });
-  const scraped = await fetchAppleMusicPlaylistTracks(playlistUrl, fetchImpl);
-  const existingIds = new Set((existing.tracks || []).map((t) => String(t.appleId)));
-  const needItunesIds = scraped
-    .filter((s) => !existingIds.has(s.appleId) && (!s.previewUrl || !s.year || !s.genre))
-    .map((s) => s.appleId);
-  const enrichedById = needItunesIds.length ? await lookupItunesTracks(needItunesIds, fetchImpl) : new Map();
-  const { updatedTracks, addedTracks, removedTracks, readdedTracks, orderChanged } = diffPlaylistTracks(
-    existing.tracks,
-    scraped,
-    enrichedById
-  );
-
-  if (!addedTracks.length && !removedTracks.length && !readdedTracks.length && !orderChanged) {
-    return { ok: true, changed: false, count: scraped.length };
-  }
-
-  let notionSummary = { accessible: false, created: 0, updated: 0 };
-  if (addedTracks.length || removedTracks.length || readdedTracks.length) {
-    try {
-      const pages = await queryCollection(musicDb);
-      const findPage = playlistPageResolver(pages);
-      let created = 0;
-      let updated = 0;
-      for (const track of addedTracks) {
-        try {
-          const existingPageId = findPage(track);
-          if (existingPageId) {
-            await patchNotionPage(existingPageId, buildMusicNotionProperties(track, { isNew: false }));
-            track.notionId = existingPageId;
-            updated++;
-          } else {
-            const createdPage = await createNotionPage(musicDb, buildMusicNotionProperties(track, { isNew: true }));
-            if (createdPage?.id) track.notionId = createdPage.id;
-            created++;
-          }
-        } catch (err) {
-          console.warn("[sync-apple-music] failed syncing added track:", track.title, err.message);
-        }
-      }
-      for (const track of [...readdedTracks, ...removedTracks]) {
-        try {
-          const pageId = findPage(track);
-          if (!pageId) continue;
-          await patchNotionPage(pageId, buildMusicNotionProperties(track, { isNew: false }));
-          updated++;
-        } catch (err) {
-          console.warn("[sync-apple-music] failed updating playlist status:", track.title, err.message);
-        }
-      }
-      notionSummary = { accessible: true, created, updated };
-    } catch (err) {
-      console.warn("[sync-apple-music] Notion sync skipped:", err.message);
-    }
-  }
-
-  const syncedAt = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
-  const nextData = {
-    ...existing,
-    tracks: updatedTracks,
-    meta: recomputeMusicMeta({ ...existing, tracks: updatedTracks }, syncedAt),
-  };
-  await savePrivateCatalog(db, "music", nextData, syncedAt);
-
+  const checkedAt = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
   try {
-    const idx = await loadPrivateCatalog(db, "catalog-index", { forceFresh: true });
-    idx.generatedAt = syncedAt;
-    idx.music = updatedTracks.map((t) => ({
-      id: t.id,
-      appleId: t.appleId || "",
-      notionId: t.notionId || "",
-      title: t.title || "",
-      artist: t.artist || "",
-    }));
-    await savePrivateCatalog(db, "catalog-index", idx, syncedAt);
-  } catch (err) {
-    console.warn("[sync-apple-music] catalog-index update skipped:", err.message);
-  }
+    const existing = await loadPrivateCatalog(db, "music", { forceFresh: true });
+    const scraped = await fetchAppleMusicPlaylistTracks(playlistUrl, fetchImpl);
+    const existingIds = new Set((existing.tracks || []).map((t) => String(t.appleId)));
+    const needItunesIds = scraped
+      .filter((s) => !existingIds.has(s.appleId) && (!s.previewUrl || !s.year || !s.genre))
+      .map((s) => s.appleId);
+    const enrichedById = needItunesIds.length ? await lookupItunesTracks(needItunesIds, fetchImpl) : new Map();
+    const { updatedTracks, addedTracks, removedTracks, readdedTracks, orderChanged } = diffPlaylistTracks(
+      existing.tracks,
+      scraped,
+      enrichedById
+    );
 
-  return {
-    ok: true,
-    changed: true,
-    added: addedTracks.length,
-    removed: removedTracks.length,
-    readded: readdedTracks.length,
-    total: updatedTracks.length,
-    notion: notionSummary,
-  };
+    if (!addedTracks.length && !removedTracks.length && !readdedTracks.length && !orderChanged) {
+      await saveAppleMusicSyncStatus(db, {
+        status: "ok",
+        changed: false,
+        lastAttemptAt: checkedAt,
+        lastSuccessAt: checkedAt,
+        count: scraped.length,
+        added: 0,
+        removed: 0,
+        readded: 0,
+        error: "",
+      });
+      return { ok: true, changed: false, count: scraped.length, checkedAt, syncedAt: existing.meta?.syncedAt || checkedAt };
+    }
+
+    let notionSummary = { accessible: false, created: 0, updated: 0 };
+    if (addedTracks.length || removedTracks.length || readdedTracks.length) {
+      try {
+        const pages = await queryCollection(musicDb);
+        const findPage = playlistPageResolver(pages);
+        let created = 0;
+        let updated = 0;
+        for (const track of addedTracks) {
+          try {
+            const existingPageId = findPage(track);
+            if (existingPageId) {
+              await patchNotionPage(existingPageId, buildMusicNotionProperties(track, { isNew: false }));
+              track.notionId = existingPageId;
+              updated++;
+            } else {
+              const createdPage = await createNotionPage(musicDb, buildMusicNotionProperties(track, { isNew: true }));
+              if (createdPage?.id) track.notionId = createdPage.id;
+              created++;
+            }
+          } catch (err) {
+            console.warn("[sync-apple-music] failed syncing added track:", track.title, err.message);
+          }
+        }
+        for (const track of [...readdedTracks, ...removedTracks]) {
+          try {
+            const pageId = findPage(track);
+            if (!pageId) continue;
+            await patchNotionPage(pageId, buildMusicNotionProperties(track, { isNew: false }));
+            updated++;
+          } catch (err) {
+            console.warn("[sync-apple-music] failed updating playlist status:", track.title, err.message);
+          }
+        }
+        notionSummary = { accessible: true, created, updated };
+      } catch (err) {
+        console.warn("[sync-apple-music] Notion sync skipped:", err.message);
+      }
+    }
+
+    const syncedAt = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
+    const nextData = {
+      ...existing,
+      tracks: updatedTracks,
+      meta: recomputeMusicMeta({ ...existing, tracks: updatedTracks }, syncedAt),
+    };
+    await savePrivateCatalog(db, "music", nextData, syncedAt);
+
+    try {
+      const idx = await loadPrivateCatalog(db, "catalog-index", { forceFresh: true });
+      idx.generatedAt = syncedAt;
+      idx.music = updatedTracks.map((t) => ({
+        id: t.id,
+        appleId: t.appleId || "",
+        notionId: t.notionId || "",
+        title: t.title || "",
+        artist: t.artist || "",
+      }));
+      await savePrivateCatalog(db, "catalog-index", idx, syncedAt);
+    } catch (err) {
+      console.warn("[sync-apple-music] catalog-index update skipped:", err.message);
+    }
+
+    await saveAppleMusicSyncStatus(db, {
+      status: "ok",
+      changed: true,
+      lastAttemptAt: syncedAt,
+      lastSuccessAt: syncedAt,
+      count: updatedTracks.length,
+      added: addedTracks.length,
+      removed: removedTracks.length,
+      readded: readdedTracks.length,
+      error: "",
+    });
+
+    return {
+      ok: true,
+      changed: true,
+      checkedAt: syncedAt,
+      syncedAt,
+      added: addedTracks.length,
+      removed: removedTracks.length,
+      readded: readdedTracks.length,
+      total: updatedTracks.length,
+      notion: notionSummary,
+    };
+  } catch (err) {
+    await saveAppleMusicSyncStatus(db, {
+      status: "error",
+      lastAttemptAt: checkedAt,
+      error: String(err?.message || "Sync failed").slice(0, 200),
+    });
+    throw err;
+  }
 }
