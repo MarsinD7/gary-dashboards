@@ -279,3 +279,25 @@ test('the three live reading checkboxes override journal snapshots; page changes
   assert.equal(check.page,4);assert.equal(check.favorite,true);
   await assert.rejects(service.save('reading',{...req,changes:[{...c,value:false}]},owner),{status:400});
 });
+
+test('reading opens a private page-body PDF without following URL properties or arbitrary links', async t => {
+  const rows = {
+    reading:[page({原文件:field('url','https://example.invalid/untrusted.pdf')})],
+    blocks:[
+      {type:'pdf',pdf:{type:'external',external:{url:'https://example.invalid/a.pdf'}}},
+      {type:'pdf',archived:true,pdf:attachment('archived.pdf')},
+      {type:'image',image:attachment('a.png')},
+      {type:'pdf',pdf:{type:'file',file:{url:origin+'read.pdf'}}}
+    ]
+  };
+  const {service}=backend(t,rows);
+  const call=t.mock.method(globalThis,'fetch',async (url,opts)=>{
+    assert.equal(String(url),origin+'read.pdf');
+    assert.equal(opts.redirect,'error');
+    return new Response('%PDF-1.4\n%%EOF',{headers:{'Content-Type':'application/pdf'}});
+  });
+  assert.equal((await service.file('reading',pageId,0)).mime,'application/pdf');
+  await assert.rejects(service.file('reading',pageId,1),{status:404});
+  await assert.rejects(service.file('reading',secondId,0),{status:404});
+  assert.equal(call.mock.callCount(),1);
+});

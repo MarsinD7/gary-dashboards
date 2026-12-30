@@ -49,7 +49,7 @@ jobs:
           mkdir -p site/markets
           cp -R markets/. site/markets/
           mkdir -p site/maoku
-          cp maoku/index.html site/maoku/
+          cp maoku/index.html maoku/journal.js maoku/style.css site/maoku/
           mkdir -p site/legobank
           cp legobank/index.html site/legobank/index.html
           rm -rf site/flashcards

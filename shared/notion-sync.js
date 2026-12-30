@@ -1891,6 +1891,36 @@
       state.handlers = {onAuthChange, hideWidget:true};
       return initFirebase();
     },
+    // The journal shares the verified launcher session. Only numeric image
+    // slots can be requested, never a URL supplied by a document.
+    async journalRequest(slot, signal) {
+      const owner = liveUser;
+      function checkOwner() {
+        if (!owner || owner !== state.user || owner !== liveUser || !state.authorized)
+          throw Object.assign(Error("请重新登录"), {status:401});
+      }
+      checkOwner();
+      if (slot === undefined) {
+        const result = await apiRequest("GET", "/api/maoku/journal");
+        checkOwner();
+        return result;
+      }
+      if (!Number.isInteger(slot) || slot < 0 || slot > 9999) throw Error("未知的作品");
+      for (const refresh of [false, true]) {
+        const token = await getIdToken(refresh);
+        checkOwner();
+        const response = await fetch(API_BASE + "/api/maoku/art/" + slot, {
+          headers: {Authorization: "Bearer " + token}, signal, cache:"no-store",
+          redirect:"error", credentials:"omit", referrerPolicy:"no-referrer"
+        });
+        if (response.status === 401 && !refresh) continue;
+        if (!response.ok || response.headers.get("Content-Type") !== "image/webp")
+          throw Object.assign(Error("作品载入失败"), {status:response.status});
+        const blob = await response.blob();
+        checkOwner();
+        return blob;
+      }
+    },
     // Flashcards draws its own controls in the parent drawer. It needs
     // authentication only, without the generic dashboard widget or journal.
     connectStudio(onAuthChange) {

@@ -1,5 +1,6 @@
 import {verifyStudioRequest} from "./studio-bridge.mjs";
 import { ownerAccess } from "./owner-access.mjs";
+import { loadJournal } from "./journal.mjs";
 import {studioRoutes, studioService} from "./studio.mjs";
 import http from "node:http";
 import { readFile } from "node:fs/promises";
@@ -37,6 +38,7 @@ const PORT = Number(process.env.PORT || 8080);
 const FIREBASE_PROJECT_ID = (process.env.FIREBASE_PROJECT_ID || "bright-insight-0skhn").trim();
 const ALLOWED_EMAIL = (process.env.ALLOWED_EMAIL || "").trim().toLowerCase();
 const ownerPolicy = ownerAccess(ALLOWED_EMAIL, process.env.BACKUP_OWNER_HASHES);
+const journal = await loadJournal();
 const ALBUM_SOURCE = (process.env.NOTION_DS_FLASHCARD_ALBUM || "").trim();
 const ALLOWED_ORIGINS = new Set(
   (process.env.ALLOWED_ORIGINS || "https://marsind7.github.io,http://localhost:8080,http://localhost:4173,http://localhost:3000,http://localhost:5173")
@@ -482,6 +484,7 @@ const server = http.createServer(async (req, res) => {
         studio: studioRoutes,
         studioSync: process.env.STUDIO_VERIFY_KEY ? 2 : 1,
         ownerAccess: ownerPolicy.configured ? 2 : 1,
+        journal: Boolean(journal),
         trainingSync: true,
         trainingNotionLog: true,
         flashcardReview: ALBUM_SOURCE ? 1 : 0,
@@ -515,6 +518,22 @@ const server = http.createServer(async (req, res) => {
 
     // END Studio owner API
     const user = await authenticateRequest(req);
+    // BEGIN authenticated family archive
+    if (req.method === "GET" && pathname === "/api/maoku/journal") {
+      if (!journal) return sendJson(req, res, 503, {ok:false});
+      return sendJson(req, res, 200, {ok:true, data:journal.data});
+    }
+    const art = /^\/api\/maoku\/art\/(0|[1-9]\d{0,3})$/.exec(pathname);
+    if (req.method === "GET" && art) {
+      const image = journal?.image(Number(art[1]));
+      if (!image) return sendJson(req, res, 404, {ok:false});
+      setCorsHeaders(req,res);
+      res.writeHead(200,{"Content-Type":"image/webp","Content-Length":image.length,
+        "Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff",
+        "Content-Security-Policy":"default-src 'none'; sandbox"});
+      return res.end(image);
+    }
+    // END authenticated family archive
     if (req.method === "POST" && pathname === "/api/flashcards/album") {
       const body = await readJsonBody(req);
       return sendJson(req, res, 200, await readAlbum(admin.firestore(), user.uid, body));

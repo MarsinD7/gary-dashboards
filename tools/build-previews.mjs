@@ -8,7 +8,6 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { previews } from './preview-items.mjs';
 
 const repo = fileURLToPath(new URL('../', import.meta.url));
-const privateOrigin = 'https://studio-living-xm7k4.swiftshore3.chatgpt.site';
 const escape = text => text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const json = value => JSON.stringify(value).replaceAll('<', '\\u003c');
 const hash = text => createHash('sha256').update(text).digest('base64');
@@ -24,12 +23,10 @@ export function entries(manifest) {
     if (sample?.rows.length !== 5 || !sample.rows.every(row => row.length === 3 && row.every(s =>
         typeof s === 'string' && s.trim() && !/https?:|[0-9a-f]{32}/i.test(s)))) throw Error('Missing five safe examples for ' + id);
     const room = id.startsWith('studio-') ? id.slice(7) : '';
-    const journal = id === 'maoku';
     const category = manifest.categories.find(c => c.id === item.category)?.label || '';
     return {url,config:{
       id,title,category,description:desc,home:room?'../../../':'../',
-      ...(room ? {privateUrl:privateOrigin+'/'+room+'/'} : {}),
-      ...(journal ? {privateUrl:privateOrigin+'/maoku/'} : {}), ...sample
+      ...sample
     }};
   });
 }
@@ -44,14 +41,14 @@ export function entryHTML(config, integrity) {
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${escape(config.title)}</title>
-<link rel="stylesheet" href="${shared}preview.css?v=1">
+<link rel="stylesheet" href="${shared}preview.css?v=2">
 </head>
 <body>
 <main id="preview"><noscript>请启用 JavaScript 浏览看板。<a href="${config.home}">返回导航</a></noscript></main>
 <script id="preview-config" type="application/json">${json({...config,integrity})}</script>
-<script src="${shared}preview.js?v=1"></script>
-<script src="${shared}notion-sync.js?v=access1"></script>
-<script src="${shared}access.js?v=1"></script>
+<script src="${shared}preview.js?v=2"></script>
+<script src="${shared}notion-sync.js?v=access2"></script>
+<script src="${shared}access.js?v=2"></script>
 </body>
 </html>
 `;
@@ -65,11 +62,9 @@ export async function buildPreviews(target) {
   for (const {url,config} of list) {
     const page = path.join(root,url,'index.html');
     if (config.id === 'maoku') {
-      // The real pages, text and thumbnails are hosted behind owner sign-in.
-      const names = await readdir(path.join(root,url));
-      if (names.some(name => name !== 'index.html')) throw Error('Private journal in public build');
-      await writeFile(page,entryHTML(config));
-      continue;
+      const allowed = new Set(['index.html','journal.js','style.css']);
+      const files = await readdir(path.join(root,url), {withFileTypes:true});
+      if (files.some(file => !file.isFile() || !allowed.has(file.name))) throw Error('Private journal in public build');
     }
     const source = await readFile(page,'utf8');
     if (!/<html\b/i.test(source) || source.includes('id="preview-config"')) throw Error('Unexpected input ' + page);

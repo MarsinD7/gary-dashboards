@@ -8,8 +8,7 @@
     login: document.getElementById('home-login'), status: document.getElementById('home-status')
   };
   const client = window.GaryNotionSync;
-  const journal = board?.id === 'maoku';
-  const label = journal ? '用 Google 登录导出旧版记录' : board ? 'Google 登录查看全部' : 'Google 登录';
+  const label = board ? 'Google 登录查看全部' : 'Google 登录';
   let opening = false, mounted = false, action = 'login', generation = 0;
   function show(message, button, nextAction) {
     status.textContent = message;
@@ -22,35 +21,6 @@
     document.documentElement.style.visibility = 'hidden';
     location.reload();
   };
-
-  // Day-one records live on the old origin. Never send them across an
-  // origin boundary. Offer a local backup only to the verified owner.
-  function openJournal() {
-    let old;
-    try { old = JSON.parse(localStorage.getItem('maoku-board-local-v1')); } catch {
-      show('此浏览器的旧记录暂时无法读取。可直接打开私有手账。','重试','reload');
-      return;
-    }
-    const keys=['played','starred','notes'];
-    if (keys.some(k => Object.keys(old?.[k] || {}).length)) {
-      show('本机有旧记录。下载后可在私有手账的「本机记录」里导入合并。','导出旧版星标和随记','backup');
-    } else {
-      const url=new URL(board.privateUrl);
-      if (['#ideas','#stories','#gallery'].includes(location.hash)) url.hash=location.hash;
-      location.replace(url.href);
-    }
-  }
-  function exportJournal() {
-    if (!client.isSignedIn()) return;
-    try {
-      const {played,starred,notes}=JSON.parse(localStorage.getItem('maoku-board-local-v1'));
-      const blob=new Blob([JSON.stringify({played,starred,notes})],{type:'application/json'});
-      const link=document.createElement('a');
-      link.download='maoku-local-notes.json';
-      link.href=URL.createObjectURL(blob);link.click();
-      setTimeout(()=>URL.revokeObjectURL(link.href),1000);
-    } catch { show('无法导出，请检查浏览器的本地存储。','重试','reload'); }
-  }
 
   // This file contains only a static, same-origin copy of the original UI.
   // Pin the exact bytes during publication, never interpolate data or a URL
@@ -85,7 +55,6 @@
   }
   function auth(state) {
     if (state.authorized && client.isSignedIn()) {
-      if (journal) return openJournal();
       if (board) return void openBoard();
       show('已登录 · 完整看板','退出登录','logout');
       return;
@@ -104,7 +73,6 @@
     }
   }
   login.onclick = async () => {
-    if (action === 'backup') return exportJournal();
     if (action === 'reload') return location.reload();
     if (action === 'wait') return;
     const next = action;
