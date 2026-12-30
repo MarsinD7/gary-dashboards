@@ -524,8 +524,8 @@ ${sectionsHtml}
     }).catch(()=>{ document.getElementById('footer-freshness').textContent = '无法核对目录更新时间'; });
   })();
   </script>
-  <script src="./shared/notion-sync.js?v=access1"></script>
-  <script src="./shared/access.js?v=1"></script>
+  <script src="./shared/notion-sync.js?v=access2"></script>
+  <script src="./shared/access.js?v=2"></script>
 </body>
 </html>
 `;

@@ -251,7 +251,7 @@ async function openBook(b,fromStart=false,preloaded=null){
   if(!b.sample){
     try{
       if(!preloaded){
-        if(!b.local&&b.hasPdf===false)throw Error('no-pdf');
+        // A PDF may be a page block even when the attachment property is empty.
         const blob=b.local?b.file:await Studio.file(b.id);
         if(token!==generation)return;
         preloaded=await loadPdf(blob);
@@ -261,10 +261,10 @@ async function openBook(b,fromStart=false,preloaded=null){
       const doc=await task.promise;
       if(token!==generation)return;
       pdf=doc;count=pdf.numPages; b.pages=count;
-    }catch{
+    }catch(error){
       if(token!==generation)return;
       loading=false;page=1;nav();
-      sheet.innerHTML=`<div class="empty">${b.local?'PDF 无法读取，请检查文件是否加密或损坏。':b.hasPdf===false?'原页暂没有可读取的 PDF。':'暂时无法打开原件，请检查登录和网络。'}<br>${notion(b)}<button class="btn primary" data-action="close">返回书架</button></div>`;
+      sheet.innerHTML=`<div class="empty">${b.local?'PDF 无法读取，请检查文件是否加密或损坏。':error.status===404?'暂未找到 PDF。可在 Notion 原页查看，或返回书架继续打标。':'暂时无法打开原件，请检查登录和网络。'}<br>${notion(b)}<button class="btn primary" data-action="close">返回书架</button></div>`;
       return;
     }
   }

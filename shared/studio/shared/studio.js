@@ -146,7 +146,7 @@
     link.click(); setTimeout(()=>URL.revokeObjectURL(link.href),30000)
   }
   $('#user').onclick=account;
-  const offlineInfo='新同步接口尚未连接。当前修改仅存本机，联网且后端就绪后会重试。可先载入私人目录文件，从条目回到 Notion 查看原件。';
+  const offlineInfo='暂时无法连接 Notion。本机的待同步记录已保留，恢复连接后会重试。';
   const stale='同一份记录已在别处更新，未覆盖任何版本。请先导出本机备份，再刷新并对照云端内容。';
   // Compare against a detached last-confirmed snapshot. Page turns are not tag edits.
   const copy=value=>JSON.parse(JSON.stringify(value));
@@ -176,7 +176,7 @@
     label=mode||'notion';
     if(mode==='site'){
       let why=reason===401?'Google Cloud 尚未接通。':reason===503?'请核对 Notion 的数据库连接及权限。':'Notion 暂时不可用。';
-      status('私有站 · 待同步',why+' 正在使用私有站点记录。改动会先保存到私有站点，连通后打开对应看板即可补传。');
+      status('待同步',why+' 恢复连接后会自动核对。');
     }else status('Notion · 已连接','操作后自动提交并回读。当前看板在前台每 15 秒核对一次，切回页面也会刷新。');
   }
   function takeQueue(res){
@@ -265,7 +265,7 @@
     await init();
     if(!owner){
       // A stale or expired session must never resurrect a local demo.
-      status('登录待重试','请重新验证账号，或从看板入口打开私有版。');
+      status('登录待重试','请用本人 Google 账号重新登录。');
       account();
       return new Promise(()=>{});
     }
@@ -275,13 +275,6 @@
     try{
       const res=await api.studioRequest(room);
       if(!res?.ok||!res.data)throw Error();
-      // Notion URL properties do not expose a PDF via the attachments API.
-      // The owner-only edition combines the same live fields with protected PDFs.
-      if (room==='reading' && !pending && !data.items && res.data.items?.length &&
-          res.data.items.every(item=>item.hasPdf===false)) {
-        location.replace('https://studio-living-xm7k4.swiftshore3.chatgpt.site/reading/');
-        return new Promise(()=>{});
-      }
       data=res.data;versions=res.versions||{};online=true;
       displaySync(res.mode,res.reason);takeQueue(res);
     }catch(e){
@@ -291,11 +284,13 @@
         lock();
         return new Promise(()=>{});
       }
-      // Fall back to the same room on the owner-only Site. No token, local
-      // record, query string or hand-off metadata may cross the origin.
-      if(!pending && !Array.isArray(data.items) && !locked){
-        status('打开私有版…');
-        location.replace('https://studio-living-xm7k4.swiftshore3.chatgpt.site/'+room+'/');
+      // Keep local changes in place. A failed first pull cannot become an empty,
+      // editable catalogue or a redirect away from this origin.
+      if (!Array.isArray(data.items) && !locked) {
+        status('暂未连接','无法载入 Notion 目录，已保留本机待同步记录。请检查网络后重试。');
+        account();
+        const retryOpen = () => { if (!locked) location.reload(); };
+        addEventListener('online',retryOpen,{once:true});
         return new Promise(()=>{});
       }
       status('私人 · 仅本机',offlineInfo)

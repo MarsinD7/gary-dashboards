@@ -1,15 +1,15 @@
-// The owner-private Site hosts the complete journal, including all images.
-// Keep the old Pages URL as a guest preview and a local backup export point.
-import { readFile, writeFile, readdir } from 'node:fs/promises';
-import { entries, entryHTML } from '../tools/build-previews.mjs';
+// A strict allowlist protects both the repository and the built Pages site.
+import {readFile, readdir} from 'node:fs/promises';
+import {Script} from 'node:vm';
 const dir = new URL('./', import.meta.url);
-const manifest = JSON.parse(await readFile(new URL('../dashboards.json', dir), 'utf8'));
-const { config } = entries(manifest).find(e => e.config.id === 'maoku');
-const expected = entryHTML(config);
-const index = new URL('index.html', dir);
-if ((await readdir(dir)).some(name => !['index.html','build-data.mjs'].includes(name))) {
-  throw Error('Unexpected file in the public family journal directory');
+const expected = ['build-data.mjs','index.html','journal.js','style.css'];
+const names = await readdir(dir,{withFileTypes:true});
+if (names.length !== expected.length || names.some(e => !expected.includes(e.name) || !e.isFile()))
+  throw Error('Keep private journal files outside the repository');
+for (const name of expected.slice(1)) {
+  const text = await readFile(new URL(name, dir),'utf8');
+  if (/chatgpt\.site|https?:\/\/(?:www\.)?notion\.|data:image\/(?:webp|png|jpeg)|\b[0-9a-f]{32}\b|\/img\/|data\.json|maoku\/vault/i.test(text))
+    throw Error('Check private content or external links in ' + name);
+  if (name === 'journal.js') new Script(text,{filename:name});
 }
-if (process.argv.includes('--check')) {
-  if (await readFile(index,'utf8') !== expected) throw Error('Regenerate the public preview with node maoku/build-data.mjs');
-} else await writeFile(index, expected);
+console.log('Journal UI only. No private archive in public directory.');

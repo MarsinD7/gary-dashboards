@@ -163,22 +163,31 @@ export function studioService(request,firestore) {
     }
     if(!page)fail(404,"文件不存在");
     let asset;
-    if(room==="museum"){
-      if(flatten(page).片段类型!=="创作")fail(404,"文件不存在");
-      const images=[];
+    const attached = room==="museum" ? [] : files(page, room==="reading"?"原文件":"曲谱");
+    if(room==="museum" || (room==="reading" && !attached.length)){
+      if(room==="museum" && flatten(page).片段类型!=="创作")fail(404,"文件不存在");
+      // The reading library also uses PDF blocks in the body. Only inspect
+      // the already-authorized page and its layout blocks, never URL fields.
+      const assets=[];
       async function scan(id,depth){
         let cursor="";
         do{
           const r=await query("GET","/blocks/"+id+"/children?page_size=100"+(cursor?"&start_cursor="+encodeURIComponent(cursor):""));
           for(const block of r.results){
-            if(block.type==="image"&&block.image.type==="file")images.push(block.image.file);
+            if(block.archived || block.in_trash) continue;
+            const source=block[block.type];
+            if(source?.type==="file" && (room==="museum" ? block.type==="image" :
+                block.type==="pdf" || (block.type==="file" && /\.pdf$/i.test(source.name||""))))
+              assets.push(source.file);
+            if(assets.length>index)return;
             if(block.has_children&&depth<2&&["column_list","column","toggle","callout"].includes(block.type))await scan(block.id,depth+1);
+            if(assets.length>index)return;
           }
           cursor=r.has_more?r.next_cursor:"";
-        }while(cursor&&images.length<=index)
+        }while(cursor&&assets.length<=index)
       }
-      await scan(page.id,0);asset=images[index];
-    }else asset=files(page,room==="reading"?"原文件":"曲谱")[index]?.file;
+      await scan(page.id,0);asset=assets[index];
+    }else asset=attached[index]?.file;
     if(!asset?.url)fail(404,"原件暂不可用");
     const url=new URL(asset.url);
     if(url.protocol!=="https:"||url.port||url.username||url.password||!(/(^|\.)s3([.-][a-z0-9-]+)?\.amazonaws\.com$/.test(url.hostname)||url.hostname==="prod-files-secure.s3.us-west-2.amazonaws.com"||url.hostname.endsWith(".notion-static.com")))fail(403,"未知的文件服务");

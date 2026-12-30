@@ -27,7 +27,7 @@
   };
 
   window.renderDashboardPreview = function renderDashboardPreview(config) {
-    const {id, title, category, description, home, privateUrl, theme, kicker, rows} = config;
+    const {id, title, category, description, home, theme, kicker, rows} = config;
     const root = document.getElementById('preview');
     root.dataset.theme = theme;
     root.dataset.board = id;
@@ -49,15 +49,6 @@
     login.type = 'button';
     login.id = 'preview-login';
     actions.append(login);
-    if (privateUrl) {
-      const link = element('a', '', '私有版 · 使用 ChatGPT 登录 ↗');
-      link.id = 'preview-private';
-      if (id === 'maoku') link.textContent = 'ChatGPT 登录查看完整手账 ↗';
-      link.href = privateUrl;
-      link.rel = 'noreferrer';
-      link.referrerPolicy = 'no-referrer';
-      actions.append(link);
-    }
     const status = element('p');
     status.id = 'preview-status';
     status.setAttribute('role', 'status');

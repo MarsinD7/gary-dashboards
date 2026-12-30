@@ -4,7 +4,13 @@ cloud-sync/node_modules/
 site/
 *.log
 
-# Full family journal belongs to the owner-private site.
+# Never publish a family archive or private assets.
 maoku/data.*
 maoku/img/
 maoku/vault/
+
+maoku/*.zip
+maoku/*.bin
+maoku/*.pack
+maoku-private*.zip
+cloud-sync/journal.enc

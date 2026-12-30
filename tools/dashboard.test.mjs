@@ -24,9 +24,9 @@ test("visible dashboards load the navigation helper and have valid scripts", () 
     }
     if (url.startsWith("./shared/studio/")) {
       const page = read(url + "index.html");
-      assert.match(page, /src="\.\.\/shared\/studio\.js"/);
+      assert.match(page, /src="\.\.\/shared\/studio\.js(?:\?v=\d+)?"/);
       for (const [tag, src] of page.matchAll(/<script [^>]*src="([^"]+)"/g)) {
-        const code = read(url + src);
+        const code = read(url + src.split("?")[0]);
         if (tag.includes('type="module"')) {
           execFileSync(process.execPath, ["--check", "--input-type=module"], {input:code});
         } else new vm.Script(code, {filename:src});

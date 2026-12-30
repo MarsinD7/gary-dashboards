@@ -109,7 +109,6 @@ body { margin:0 }
 }
 #preview #preview-login:hover { box-shadow:0 0 0 4px var(--tint) }
 #preview #preview-login:disabled { cursor:wait; opacity:.74 }
-#preview #preview-private { font-weight:600; font-size:14px; color:var(--accent) }
 #preview-status { font-size:14px }
 #preview-status:not(:empty) { margin-top:10px }
 #preview .list-head { margin-bottom:16px; gap:12px }
@@ -164,7 +163,6 @@ body { margin:0 }
   #preview header { margin:18px 0 20px }
   #preview .actions { display:grid; grid-template-columns:1fr; gap:0 }
   #preview #preview-login { min-height:46px; width:100%; padding:8px 12px }
-  #preview #preview-private { justify-self:center; font-size:13px }
   #preview ol { padding:0 13px; border-radius:14px }
   #preview li { min-height:71px; gap:10px; padding:12px 0 }
   #preview .number { flex-basis:32px; height:32px; font-size:12px }
@@ -179,12 +177,4 @@ body { margin:0 }
 }
 @supports not (color:color-mix(in srgb, black, white)) {
   #preview { --muted:var(--ink); --line:#8887; --tint:#8882 }
-}
-
-#preview[data-board=maoku] #preview-private {
-  order:-1; background:var(--accent); color:var(--on); padding:12px 18px;
-  border-radius:10px; min-height:48px; font-size:15px; text-align:center;
-}
-#preview[data-board=maoku] #preview-login {
-  background:transparent; color:var(--accent); font-size:14px; min-height:44px; padding:8px 0;
 }

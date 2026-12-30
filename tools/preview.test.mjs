@@ -25,19 +25,15 @@ test("all dashboard routes and the Notion-only reading link get exactly five saf
     assert.doesNotMatch(html,/notion\.com|data\.js|app\.js|notion-learned|<iframe|<img\b/);
     assert.equal(config.rows.length,5);
     assert.equal(new Set(config.rows.map(row => row[0])).size,5);
-    if (config.privateUrl) {
-      const url=new URL(config.privateUrl);
-      assert.equal(url.origin,'https://studio-living-xm7k4.swiftshore3.chatgpt.site');
-      assert.equal(url.pathname,'/'+config.id.replace('studio-','')+'/');
-      assert.equal(url.search+url.hash,'');
-    }
+    assert.ok(!('privateUrl' in config));
+    assert.doesNotMatch(html, /chatgpt[.]site/i);
   }
   for(const file of ["access","preview","notion-sync"]) {
     new vm.Script(readFileSync(new URL("shared/"+file+".js",repo),"utf8"));
   }
 });
 
-test("public output separates original static layouts, pins their hashes and excludes the journal",async t=>{
+test("public output separates original static layouts, pins their hashes and excludes private journal data",async t=>{
   const dir=await mkdtemp(path.join(tmpdir(),"dashboard-preview-"));
   t.after(()=>rm(dir,{recursive:true,force:true}));
   await copyFile(new URL("dashboards.json",repo),path.join(dir,"dashboards.json"));
@@ -49,11 +45,6 @@ test("public output separates original static layouts, pins their hashes and exc
   for (const {url,config} of list) {
     const base=path.join(dir,url);
     const html=readFileSync(path.join(base,"index.html"),"utf8");
-    if(config.id==='maoku'){
-      assert.deepEqual(await readdir(base),['index.html']);
-      assert.equal(html,entryHTML(config));
-      continue;
-    }
     const layout=readFileSync(path.join(base,"layout.json"));
     const integrity="sha256-"+createHash("sha256").update(layout).digest("base64");
     assert.equal(html,entryHTML(config,integrity));
@@ -94,4 +85,26 @@ test("no private content is mounted for a guest, a denied account or a revoked s
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(mounted,false);
   assert.equal(login.disabled,false);
+});
+
+test("no journal or Studio navigation hands a visitor off to a hosted site",()=>{
+  for (const name of [
+    'shared/preview.js','shared/access.js','shared/studio/shared/studio.js',
+    'shared/studio/reading/room.js','maoku/journal.js','maoku/index.html'
+  ]) {
+    const js=readFileSync(new URL(name,repo),'utf8');
+    assert.doesNotMatch(js,/chatgpt[.]site|privateUrl|location\.replace\(/i,name);
+  }
+});
+
+test("public journal stage rejects extra files, including private packages",async t=>{
+  const dir=await mkdtemp(path.join(tmpdir(),"journal-build-"));
+  t.after(()=>rm(dir,{recursive:true,force:true}));
+  await copyFile(new URL("dashboards.json",repo),path.join(dir,"dashboards.json"));
+  for (const {url} of list) {
+    await mkdir(path.join(dir,url),{recursive:true});
+    await copyFile(new URL(url+"index.html",repo),path.join(dir,url,"index.html"));
+  }
+  await copyFile(new URL('maoku/index.html',repo),path.join(dir,'maoku','archive.zip'));
+  await assert.rejects(buildPreviews(dir),/Private journal in public build/);
 });
