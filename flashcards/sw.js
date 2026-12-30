@@ -1,9 +1,9 @@
 /* 积木闪卡游乐场 · 离线全缓存 Service Worker */
-importScripts('./assets/island/narration.js?v=98b0f7d95647');
+importScripts('./assets/island/narration.js?v=59ab510a0325');
 // 新入口与已安装的旧入口共用站点存储，只清理各自旧版本的离线缓存。
 const CACHE_PREFIX = new URL(self.registration.scope).pathname.endsWith('/game-for-sheeran-koo/')
   ? 'brick-island-' : 'voxel-arcade-';
-const CACHE_NAME = CACHE_PREFIX + 'family-v3';
+const CACHE_NAME = CACHE_PREFIX + 'voice-59ab510a0325';
 const CORE_ASSETS = [
   "./assets/family.js?v=7",
   "./assets/cloud.js?v=2",
@@ -18,7 +18,7 @@ const CORE_ASSETS = [
   "./assets/math.js?v=14",
   "./assets/math.css?v=11",
   "./assets/voyage.css?v=9",
-  "./assets/island/narration.js?v=98b0f7d95647",
+  "./assets/island/narration.js?v=59ab510a0325",
   "./",
   "./index.html",
   "./manifest.json",
