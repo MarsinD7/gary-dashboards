@@ -9,17 +9,69 @@ function recentDraws(raw){
 function refreshDeck(){
   if(store.recentDraws.at(-1)?.date!==getTodayKey())store.recentDraws=recentDraws(store.recentDraws);
 }
+/* Vol.16 · 听过的核心词在各题型间共用间隔，连故事、胶水词里顺带念出的词也算。 */
+const EN_REST_DAYS=3;
+function englishDeck(){
+  const day=getTodayKey();
+  const draws=store.recentDraws.concat(session.practiceDraws||[]).filter(r=>r.mode?.startsWith('en:')&&r.date<=day);
+  const targets=new Map(),heard=new Map(),names=new Map(),ages=new Map();
+  // 例句只对核心词做整词匹配。常用功能词仍能自然地出现在不同句子里。
+  for(const {word,id} of GAME_DATA.en.words){
+    const name=word.toLowerCase();
+    names.set(name,id);
+    names.set(name+'s',id);
+  }
+  if(names.has('dino'))for(const key of ['dinosaur','dinosaurs'])names.set(key,names.get('dino'));
+  const mentions=line=>(line.toLowerCase().match(/[a-z]+/g)||[]).map(w=>names.get(w)).filter(Boolean);
+  const mark=(map,id,date)=>{
+    if(!date||date>day)return;
+    if(!ages.has(date))ages.set(date,daysSinceKey(date,day));
+    const age=ages.get(date);
+    if(age<30 && age<(map.get(id)??Infinity))map.set(id,age);
+  };
+  // 换手机时还可参考同步过来的复习日期，不上传逐题记录。
+  for(const [id,review] of Object.entries(store.awake.reviews))mark(targets,id,review.date);
+  for(const [id,weak] of Object.entries(store.weakItems||{}))mark(targets,id,weak?.lastWrongDay);
+  for(const r of draws){
+    mark(targets,r.id,r.date);
+    if(r.mode==='en:story'||r.mode==='en:glue'){
+      for(const id of mentions(r.text))mark(heard,id,r.date);
+    }
+  }
+  const ageOf=id=>Math.min(targets.get(id)??Infinity,heard.get(id)??Infinity);
+  const overlaps=line=>mentions(line).some(id=>ageOf(id)<=EN_REST_DAYS);
+  return {draws,targets,overlaps,
+    eligible(pool){
+      // 单套闪卡不足时逐天放宽，只回退到当前题型可用的最早一批。
+      const gap=Math.min(EN_REST_DAYS+1,Math.max(...pool.map(t=>ageOf(t.id))));
+      const available=pool.filter(t=>ageOf(t.id)>=gap);
+      if(session.drawMode==='en:glue'||session.drawMode==='en:story'){
+        const clear=available.filter(t=>(t.sentences||[t.story,...(t.moreStories||[])]).some(s=>!overlaps(s)));
+        if(clear.length)return clear;
+      }
+      return available;
+    },
+    heardRecently:word=>ageOf(names.get(word.toLowerCase()))<=EN_REST_DAYS
+  };
+}
 function rotateTargets(pool){
   // 错题优先级和本局去重由 pickWeightedItem 处理。未见过的搭配之间仍按原权重抽。
+  const deck=session.enDeck;
+  if(deck){
+    const unseen=pool.filter(t=>!deck.targets.has(t.id));
+    if(unseen.length)return unseen;
+  }
   const last=new Map();
-  for(const r of store.recentDraws)if(r.mode===session.drawMode)last.set(r.id,r);
+  const draws=deck?.draws||store.recentDraws;
+  for(const r of draws)if(r.mode===session.drawMode)last.set(r.id,r);
   const fresh=pool.filter(t=>!last.has(t.id));
   if(fresh.length)return fresh;
-  const oldest=store.recentDraws.find(r=>last.get(r.id)===r && pool.some(t=>t.id===r.id));
+  const oldest=draws.find(r=>last.get(r.id)===r && pool.some(t=>t.id===r.id));
   return oldest?pool.filter(t=>t.id===oldest.id):pool;
 }
 function fillText(p){return p.before+p.answer+p.after}
 function questionContext(q){
+  if(q?.kind==='en_letter')return q.mask;
   return q?.fullWord||q?.fullPhrase||q?.storyTemplate||q?.sentence||q?.answerText||q?.speakText||'';
 }
 function freshContext(id,options,text=x=>x){
@@ -27,15 +79,30 @@ function freshContext(id,options,text=x=>x){
   const wrong=store.weakItems[id];
   const skip=wrong && session.reviewId===id ? wrong.context : '';
   const last=new Map();
-  store.recentDraws.forEach((r,i)=>{if(r.id===id)last.set(r.text,i+1)});
+  const deck=session.enDeck;
+  (deck?.draws||store.recentDraws).forEach((r,i)=>{
+    if(r.id!==id)return;
+    // 旧版补字母只记整词。旧记录对应的就是原来的第一个空位。
+    const oldMask=deck&&session.drawMode==='en:letter'&&r.mode==='en:letter'&&!r.text.includes('_');
+    last.set(oldMask?text(options[0]):r.text,i+1);
+  });
+  if(deck && ['en:story','en:glue'].includes(session.drawMode)){
+    const fresh=options.filter(x=>!deck.overlaps(text(x)));
+    if(fresh.length)options=fresh;
+  }
   // 拼词、按顺序组词和听音选词共用同一份记录。
   const score=x=>text(x)===skip ? Infinity : (last.get(text(x))||0);
   return shuffle(options).sort((a,b)=>score(a)-score(b))[0];
 }
 function rememberDraw(q){
-  if(practiceOnly())return;
   const date=getTodayKey();
-  store.recentDraws.push({date,mode:session.drawMode,id:q.itemId,text:questionContext(q)});
+  const draw={date,mode:session.drawMode,id:q.itemId,text:questionContext(q)};
+  if(practiceOnly()){
+    // 只在本次打开期间轮换，再练不写存档、学习记录和云端。
+    if(q.lang==='en')session.practiceDraws=[...(session.practiceDraws||[]),draw].slice(-120);
+    return;
+  }
+  store.recentDraws.push(draw);
   if(store.recentDraws.length>MAX_DRAWS)store.recentDraws.shift();
   saveStore();
 }

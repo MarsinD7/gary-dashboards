@@ -1618,19 +1618,6 @@
       box-shadow: 0 4px 0 var(--success-dark);
       animation: brickSnapIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
-    .phonics-badge {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 68px;
-      height: 68px;
-      border-radius: 20px;
-      background: #eff6ff;
-      border: 3px solid #60a5fa;
-      box-shadow: 0 5px 0 #2563eb;
-      font-size: 38px;
-      line-height: 1;
-    }
     .museum-spotlight {
       display: none;
       align-items: center;
@@ -3036,7 +3023,7 @@
     }
     .seg-grid-5 [data-pref="enMode"][data-val="order"] { grid-column: 1 / -1; }
   </style>
-  <link rel="stylesheet" href="./assets/island.css?v=14">
+  <link rel="stylesheet" href="./assets/island.css?v=15">
   <link rel="stylesheet" href="./assets/voyage.css?v=9">
   <link rel="stylesheet" href="./assets/math.css?v=11">
   <link rel="stylesheet" href="./assets/awake.css?v=1">
@@ -3442,10 +3429,10 @@
   </div>
   <script src="./assets/island/narration.js?v=98b0f7d95647"></script>
   <script src="./assets/math.js?v=14"></script>
-  <script src="./assets/awake.js?v=3"></script>
-  <script src="./assets/voyage.js?v=14"></script>
+  <script src="./assets/awake.js?v=4"></script>
+  <script src="./assets/voyage.js?v=15"></script>
   <script src="./assets/story.js?v=2"></script>
-  <script src="./assets/island.js?v=19"></script>
+  <script src="./assets/island.js?v=20"></script>
   <script src="./assets/family.js?v=7"></script>
   <script src="./assets/cloud.js?v=2"></script>
   <script>
@@ -6616,11 +6603,16 @@
       if (!pool.length) return null;
       let candidates = pool.filter(item => !session.usedIds.has(item.id));
       if (!candidates.length) {
-        session.usedIds.clear();
+        // 一个小题型用尽时，只重开它自己的候选，保留同局其余题的去重。
+        if(session.enDeck)pool.forEach(item=>session.usedIds.delete(item.id));
+        else session.usedIds.clear();
         candidates = pool.slice();
       }
+      // 英文先排除近期已听词，再从可用词中挑错题、到期复习和新题。
+      if(session.enDeck)candidates=session.enDeck.eligible(candidates);
+      const reviewAllowed=!session.enDeck || (!practiceOnly() && (challenge().spaced||0)<2);
       /* 跨天轻间隔回炉：毛裤专属档案下，每局前 3 题优先拉回「昨天或更早答错且尚未连对 2 次」的字词 */
-      if (!isTestProfile() && getCurrentRoundStepNum() < 3 && store.weakItems) {
+      if (reviewAllowed && !isTestProfile() && getCurrentRoundStepNum() < 3 && store.weakItems) {
         const today = getTodayKey();
         const dueWeak = candidates
           .filter(item => {
@@ -6629,12 +6621,16 @@
           })
           .sort((a, b) => (store.weakItems[b.id].count || 0) - (store.weakItems[a.id].count || 0));
         if (dueWeak.length) {
+          if(session.enDeck)challenge().spaced=(challenge().spaced||0)+1;
           session.reviewId = dueWeak[0].id;
           session.usedIds.add(dueWeak[0].id);
           return dueWeak[0];
         }
       }
-      const due = dueReview(candidates);
+      // 混合局每天仅有一道胶水词，先让每个小词都有机会，再安排普通到期复习。
+      const newGlue=session.drawMode==='en:glue' && session.enDeck &&
+        candidates.some(t=>!session.enDeck.targets.has(t.id));
+      const due = reviewAllowed && !newGlue && dueReview(candidates);
       if (due) {
         const budget = challenge();
         budget.spaced = (budget.spaced || 0) + 1;
@@ -7033,7 +7029,7 @@
       let letterPool = pool.filter(w => w.letter);
       if (!letterPool.length) letterPool = allWords.filter(w => w.letter);
       const target = pickWeightedItem(letterPool);
-      const lData = target.letter;
+      const lData = freshContext(target.id,letterVariants(target),v=>v.mask);
       const choices = shuffle(lData.choices).map(ch => ({
         letter: ch.toLowerCase(),
         isAnswer: ch.toLowerCase() === lData.missing.toLowerCase()
@@ -7096,10 +7092,12 @@
       if (session.started && !practiceOnly()) refreshDeck();
       session.drawMode = lang + ':' + (lang === 'zh' && mode === 'listen' && store.prefs.zhWordMode ? 'words' : mode);
       session.reviewId = null;
+      session.enDeck = lang==='en' && session.started ? englishDeck() : null;
       const usedBefore = session.usedIds;
       if (!session.started) session.usedIds = new Set();
       const q=mode==='order'||mode==='pair'?bonusQuestion(mode):
         lang==='zh'?generateZhQuestion(mode):generateEnQuestion(mode);
+      session.enDeck=null;
       if (session.started) {
         rememberDraw(q);
         if (isBattleGame()) prepareDuel(q);
@@ -8085,13 +8083,15 @@
         `;
         boardEl.innerHTML = `
           <div class="puzzle-layout">
-            <div class="scene-box">
+            <div class="scene-box phonics-scene">
               <div class="phonics-badge">${showImg ? questionPicture(q) : '🔊'}</div>
-              <div class="story-sentence">
-                <span id="enPhonicsBlank" class="letter-cell missing ${q.solved ? 'filled' : ''}" style="vertical-align:middle;">${q.solved ? q.missing : '?'}</span>
-                <span style="margin-left:8px;letter-spacing:2px;font-weight:900;font-size:28px;">${q.word.slice(1)}</span>
+              <div class="phonics-copy">
+                <div class="phonics-word" style="--letters:${q.word.length}">
+                  <span id="enPhonicsBlank" class="letter-cell missing ${q.solved ? 'filled' : ''}">${q.solved ? q.missing : '?'}</span>
+                  <span>${q.word.slice(1)}</span>
+                </div>
+                ${showZh ? `<div class="card-gloss" lang="zh-CN">${q.zh}</div>` : ''}
               </div>
-              ${showZh ? `<div class="card-gloss" lang="zh-CN" style="font-size:13px;">${q.zh}</div>` : ''}
             </div>
             <div class="tray-3">
               ${q.choices.map((c, idx) => `

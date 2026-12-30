@@ -1389,3 +1389,139 @@ test('old gates and replay answers are practice, including hints, mistakes, mast
   assert.equal(run('store.voyage.cleared'),1);
   assert.ok(run("activeProfile='test';!practiceOnly()"));
 });
+test('English uses a shared four-date window before weak and scheduled choices, including old draws',()=>{
+  const {run}=recoveryLesson();
+  run(`session.started=true;store.prefs.lang='en';
+    const dino=GAME_DATA.en.words.find(x=>x.word==='dino');
+    store.awake.reviews[dino.id]={date:day,step:0,mode:'en:letter'};
+    store.weakItems[dino.id]={count:4,lastWrongDay:day,cleanStreak:0};
+    store.recentDraws=[{id:dino.id,mode:'en:letter',text:'dino',date:day}];saveStore();reopen();
+    const oldWeak=JSON.stringify(store.weakItems);
+    const days=['2026-12-30','2026-12-31','2027-01-01','2027-01-02'];
+    Math.random=()=>0`);
+  for(const [i,mode] of ['listen','story','letter','phonics','pair','order','glue'].entries()){
+    const q=run(`day=days[${Math.floor(i/2)}];session.budgets={};session.usedIds.clear();drawQuestion('en','${mode}')`);
+    assert.notEqual(q.itemId,run('dino.id'));
+    assert.doesNotMatch((q.storyTemplate||q.speakText).toLowerCase(),/\bdino/);
+    assert.ok(!q.choices.some(c=>c.word==='dino'));
+    assert.equal(run('challenge().spaced||0'),0);
+  }
+  assert.ok(run('JSON.stringify(store.weakItems)===oldWeak'));
+  assert.ok(run(`day='2027-01-03';session.usedIds.clear();session.budgets={};
+    drawQuestion('en','listen').itemId===dino.id && session.reviewId===dino.id`));
+});
+
+test('English context rotation covers audible nouns in both directions and matches whole words',()=>{
+  const {run}=recoveryLesson();
+  run(`session.started=true;store.prefs.lang='en';Math.random=()=>.97;
+    const dino=GAME_DATA.en.words.find(w=>w.word==='dino');
+    const and=GAME_DATA.en.glueWords.find(w=>w.word==='and');
+    const egg=GAME_DATA.en.words.find(w=>w.word==='egg');
+    const context=(mode,text)=>({mode:'en:'+mode,id:mode==='glue'?and.id:egg.id,text,date:day});
+    const spoken=and.sentences.find(s=>s.includes('dino'));`);
+  for(const [mode,text] of [['glue','The shark and dino roar!'],['story','The spotted dino ____ cracks open!'],['story','I can ____ for dinosaur bones!']]){
+    run(`store.recentDraws=[context('${mode}','${text}')]`);
+    assert.ok(run(`!englishDeck().eligible([dino, GAME_DATA.en.words[0]]).includes(dino)`));
+  }
+  run(`store.recentDraws=[{id:dino.id,text:'dino',mode:'en:listen',date:day},
+    context('glue',and.sentences[0]),context('glue',and.sentences[2]),
+    context('story',egg.story),context('story',egg.moreStories[1])];
+    session.enDeck=englishDeck();session.drawMode='en:glue'`);
+  assert.notEqual(run('freshContext(and.id,and.sentences)'),run('spoken'));
+  assert.doesNotMatch(run(`session.drawMode='en:story';freshContext(egg.id,[egg.story,...egg.moreStories])`),/dino/);
+  assert.ok(run(`session.enDeck.overlaps('A dinosaur!')&&!session.enDeck.overlaps('dinomite')`));
+});
+
+test('English mixing reuses learned words across modes only after a break and covers all sight words',()=>{
+  const {run}=lesson();
+  const report=run(`(()=>{
+    let seed=39,day,duplicates=0;Math.random=()=>((seed=seed*16807%2147483647)-1)/2147483646;
+    getTodayKey=()=>day;session.started=true;store.prefs.gameType='build';
+    const themes=[...new Set(GAME_DATA.en.words.map(t=>t.themeKey))].slice(0,18);
+    applyNotionProgressOverlay({learnedEnThemes:themes},'fixture');
+    const pool=new Set(getActiveEnPool().map(w=>w.id)),seen=new Map,glue=new Set,core=new Set;
+    for(let d=0;d<30;d++){
+      day=new Date(Date.UTC(2027,0,1+d)).toISOString().slice(0,10);
+      session.budgets={};session.usedIds.clear();
+      for(let i=0;i<6;i++){
+        session.roundIndex=i;
+        const q=drawQuestion('en',englishMixMode(i));
+        if(d-seen.get(q.itemId)<=3)duplicates++;
+        seen.set(q.itemId,d);
+        if(q.kind==='en_glue')glue.add(q.itemId);
+        else if(pool.has(q.itemId))core.add(q.itemId);
+        else throw Error('outside selected pool');
+        noteReview(q,false);
+      }
+    }
+    return [duplicates,glue.size,core.size,pool.size];
+  })()`);
+  assert.equal(report[0],0);
+  assert.equal(report[1],12);
+  assert.equal(report[2],report[3]);
+});
+
+test('cloud review dates count without local draws and free practice rotates without persisting',()=>{
+  const {run}=recoveryLesson();
+  run(`session.started=true;store.prefs.lang='en';store.stamps.date=day;store.stamps.subjects={en:'normal'};
+    const pool=GAME_DATA.en.words.slice(0,12);getActiveEnPool=()=>pool;
+    store.awake.reviews[pool[0].id]={date:'2026-12-29',step:0,mode:'en:story'};
+    const before=JSON.stringify(store);Math.random=()=>0;
+    const answers=Array.from({length:11},(_,i)=>{
+      session.usedIds.clear();const q=drawQuestion('en','listen');noteReview(q,false);return q.itemId;
+    });`);
+  assert.ok(run('new Set(answers).size===11&&!answers.includes(pool[0].id)'));
+  assert.ok(run('before===JSON.stringify(store)'));
+  assert.ok(run('resetLanguageRounds();session.practiceDraws.length===0'));
+});
+
+test('small English pools fall back to the oldest eligible item and keep other formats in play',()=>{
+  const {run}=recoveryLesson();
+  run(`session.started=true;store.prefs.lang='en';
+    const tiny=GAME_DATA.en.words.slice(0,3);getActiveEnPool=()=>tiny;
+    store.recentDraws=tiny.map((w,i)=>({id:w.id,mode:'en:listen',text:w.word,date:['2026-12-29','2026-12-28',day][i]}));`);
+  assert.equal(run("drawQuestion('en','phonics').itemId"),run('tiny[1].id'));
+  run("session.usedIds.add('glue_and')");
+  for(let i=0;i<15;i++){
+    run("session.currentQ=drawQuestion('en','letter')");
+    assert.ok(run("tiny.some(x=>x.id===session.currentQ.itemId)"));
+    assert.ok(run("session.usedIds.has('glue_and') && session.currentQ.choices.filter(c=>c.isAnswer).length===1"));
+  }
+  run("getActiveEnPool=()=>[tiny[0]]");
+  assert.ok(run("Array.from({length:6},()=>drawQuestion('en','letter')).every(q=>q.itemId===tiny[0].id)"));
+});
+
+test('letter blanks alternate, reuse existing recordings and always reconstruct the original word',()=>{
+  const {run}=lesson();
+  run("session.started=true; const variants=GAME_DATA.en.words.filter(w=>w.letter);");
+  assert.equal(run('Object.keys(otherBlanks).length'),90);
+  const known=new Set(run('GAME_DATA.en.words.map(t=>t.word)'));
+  for (const name of run('Object.keys(otherBlanks)')){
+    const pair=run(`getActiveEnPool=()=>variants.filter(w=>w.word==='${name}');
+      [drawQuestion('en','letter'),drawQuestion('en','letter')]`);
+    assert.notEqual(pair[0].mask,pair[1].mask,name);
+    for(const q of pair){
+      assert.equal(q.mask.replace('_',q.missing),name);
+      assert.equal(q.speakText,name);
+      assert.equal(q.choices.filter(c=>c.isAnswer).length,1);
+      assert.equal(new Set(q.choices.map(c=>c.letter)).size,3);
+      if(q.mask===run(`otherBlanks['${name}']`)){
+        assert.equal(q.choices.filter(c=>known.has(q.mask.replace('_',c.letter))).length,1,name);
+      }
+    }
+  }
+});
+
+test('phonics keeps the clue out of advanced play until a hint and uses the same three choices',()=>{
+  const {run,nodes}=lesson();
+  run(`getActiveEnPool=()=>GAME_DATA.en.words.filter(x=>x.word==='door');
+    session.currentQ=generateEnQuestion('phonics');store.prefs.difficulty='hard';renderQuestion()`);
+  const board=()=>nodes.boardStage.innerHTML;
+  assert.doesNotMatch(board(),/tile-img/);
+  run('session.currentQ.hinted=true;renderQuestion()');
+  assert.match(board(),/phonics-scene/);
+  assert.match(board(),/tile-img/);
+  assert.equal(board().match(/class="brick-choice"/g).length,3);
+  assert.equal(run('session.currentQ.missing'),'d');
+  assert.equal(run("speechLine(session.currentQ.speakText,'en')"),'door');
+});
