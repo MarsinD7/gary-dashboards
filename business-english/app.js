@@ -1155,7 +1155,7 @@
   populateGroupSelects();
   bindEvents();
   renderCurrentView();
-  fetch("./notion-entries.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(data=>applyEntriesPayload(data)).catch(()=>{ /* local catalog remains available */ });
+  // Live Notion entries are fetched exclusively through authenticated GaryNotionSync (/api/state/business-english).
   window.GaryNav?.connect(task=>{
     if(!task.key||!allEntries().some(e=>entryKey(e)===task.key))return;
     Object.assign(state,{collection:task.collection,mode:"flashcard",flashGroup:task.group||"",flashCompany:task.company||"",

@@ -3,6 +3,12 @@
 
   const DATA = window.MUSIC_DATA;
   if (!DATA || !Array.isArray(DATA.tracks)) return;
+  if (DATA.meta?.playlistUrl) {
+    const headerLink = document.getElementById('playlistAppleLink');
+    if (headerLink) headerLink.href = DATA.meta.playlistUrl;
+    const playerLink = document.getElementById('playerAppleLink');
+    if (playerLink) playerLink.href = DATA.meta.playlistUrl;
+  }
 
   const THEME_KEY = 'gary_music_theme_v1';
   const CACHE_KEY = 'gary_music_cache_v1';

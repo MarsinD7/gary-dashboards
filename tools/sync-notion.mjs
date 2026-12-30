@@ -1059,38 +1059,24 @@ async function runSync(siteDir = DEFAULT_SITE_DIR) {
   const metaOut = path.join(siteDir, "shared", "catalog-meta.json");
   const prevMeta = (await readJsonSafe(metaOut)) || {};
   const treasury = await readJsonSafe(path.join(siteDir,"markets","treasury-yields.json"));
-  const library = await readJsonSafe(path.join(siteDir,"books","data.json"));
   prevMeta.sources ||= {};
   prevMeta.sources.markets = {observed: treasury?.rows?.at(-1)?.[0]};
-  prevMeta.sources.books = {generated: library?.meta?.generatedAt};
   const syncedAt = new Date().toISOString();
   const token = (process.env.NOTION_TOKEN || "").trim();
   if (!token) {
     console.log("[sync-notion] NOTION_TOKEN is not set; skipping Notion sync (existing static dashboards remain unchanged).");
-    await writeJson(metaOut, buildCatalogMeta({syncedAt, failed:["business-english"], previousMeta:prevMeta}));
+    await writeJson(metaOut, buildCatalogMeta({syncedAt, failed:["flashcards"], previousMeta:prevMeta}));
     return;
   }
 
   const succeeded = [];
   const failed = [];
 
-  // Privacy boundary: personal state for cosmic, books, series, and steam is NEVER written to public Pages.
-  // It is fetched strictly after Google Sign-In via the authenticated Cloud Run backend.
+  // Privacy boundary: full catalogs and personal state for books, cosmic, music,
+  // series, steam, and business-english are NEVER written to public Pages.
+  // They are served strictly after Google Sign-In via the authenticated Cloud Run backend.
+  // Flashcards game progress remains intentionally public per owner preference.
   const jobs = [
-    {
-      name: "business-english",
-      db: DATABASES.businessEnglish,
-      outputs: [
-        {
-          label: "business-english (public catalog only)",
-          out: path.join(siteDir, "business-english", "notion-entries.json"),
-          transform: (pages) => {
-            const { payload, stats } = transformEnglish(pages, syncedAt);
-            return { payload: sanitizePublicEnglishPayload(payload), stats: { totalPages: stats.totalPages, matched: stats.matched } };
-          },
-        },
-      ],
-    },
     {
       name: "flashcards",
       db: DATABASES.flashcards,

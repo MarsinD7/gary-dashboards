@@ -1,0 +1,25 @@
+/* Vol.15 · 云存档 */
+.cloud-line{display:flex;align-items:center;justify-content:center;gap:7px;width:100%}
+#homeCloud{color:#155789;min-width:67px;white-space:nowrap;background:#e3f5ff;border:1px solid #aed5eb;border-radius:14px;padding:6px 10px;font-weight:900;font-size:14px}
+#homeCloud:before{content:"";display:inline-block;width:16px;height:13px;vertical-align:-1px;margin-right:4px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 18'%3E%3Cpath d='M6 17a5.5 5.5 0 0 1-1.2-10.9A7.2 7.2 0 0 1 19 7.3 4.9 4.9 0 0 1 18.5 17z' fill='%232880c5'/%3E%3C/svg%3E") center/contain no-repeat}
+#cloudOverlay{z-index:165;padding:max(10px,var(--sat)) 13px max(13px,var(--sab))}
+#cloudOverlay .modal-card{background:#fffdf6;gap:12px;max-height:calc(100dvh - 48px);overscroll-behavior:contain}
+#cloudSummary,#cloudActions{font-size:16px}
+.cloud-summary{background:#e3f3ff;border:1px solid #b9dcff;color:#154e86;border-radius:16px;padding:13px 10px;line-height:1.45;text-align:center;font-size:17px}
+#cloudStatus,#cloudRedeem,#cloudActions small{display:block;font-size:14px;color:var(--ink-sub);font-weight:700;line-height:1.5}
+#cloudActions{display:grid;gap:11px;text-align:center;min-width:0}
+#cloudActions p,#cloudActions h3{margin:0;line-height:1.55}
+#cloudActions label,#cloudActions summary{font-weight:900;color:var(--ink-main)}
+#cloudActions button,#cloudActions input{font:inherit;font-weight:850;border:2px solid #d3e3f3;box-shadow:0 3px #c4d4e1;padding:9px;border-radius:15px;color:#254969;background:white;min-height:47px;min-width:0}
+#cloudActions input,.invite-text{font-size:21px;letter-spacing:.05em;text-align:center;user-select:text;-webkit-user-select:text;max-width:100%;width:100%}
+#cloudActions input::placeholder{font-size:16px;color:#75859a}
+#cloudActions input:focus{outline:3px solid #54a0ef}
+#cloudActions .green{font-size:19px;background:#179f58;border-color:#0d904c;box-shadow:0 4px #0c723f;color:white}
+#cloudActions .blue{background:#2172dc;border-color:#1460bf;box-shadow:0 4px #174e9a;color:white}
+#cloudActions .gold{background:#ffdc84;border-color:#f6ba48;box-shadow:0 4px #d99125;color:#5e350e}
+#cloudActions .quiet{background:none;box-shadow:none;border:none;color:#496684;font-size:15px}
+#cloudActions button:disabled{opacity:.56}
+#cloudActions summary{padding:12px}
+.cloud-row{display:flex;align-items:center;text-align:left;justify-content:space-between;gap:9px;border-top:1px solid #dfebf4;padding:8px 2px}
+.cloud-row button{min-width:75px!important}
+@media(max-width:370px),(max-height:515px){#homeNote,#homeCloud{font-size:12px}#homeCloud{padding:5px 6px}.cloud-summary{font-size:15px}#cloudActions{gap:9px}}

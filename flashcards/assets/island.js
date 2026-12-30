@@ -470,23 +470,68 @@ function completeDay(s,day){
   }
   return fresh;
 }
-function stampWin(){
+/* Vol.15 · 一科一天只有一次首胜。旧关和已完成的科目随时可以再练。 */
+function practiceOnly(day=getTodayKey(),id=store.prefs.lang,visit=session.visit){
+  if(isTestProfile())return false;
+  const v=store.voyage;
+  return !!(store.stamps.date===day&&store.stamps.subjects[id])||
+    !!(visit&&visit<=v.cleared&&visit<FINAL_GATE);
+}
+function keepCard(target,card){
+  if(!card)return false;
+  const shelf=albums(target)[card.wing];
+  if(!shelf||!shelf[0].some(item=>item.id===card.id)||shelf[1].includes(card.id))return false;
+  shelf[1].push(card.id);
+  shelf[2][card.id]=card.date;
+  return true;
+}
+function winPrize(day,stars){
+  const b=session.battle,r=session.race,game=getGameType(),award={game,stars};
+  if(game==='build')award.card={wing:'builds',id:session.buildId};
+  if(game==='mine')award.card={wing:'gems',id:session.mine.gemId};
+  if(game==='race'){
+    award.card={wing:'cars',id:r.rewardCarId||r.carId};
+    if(session.cup?.finished)award.cup={index:session.cup.index,car:getActiveRaceCarId()};
+  }
+  if(game==='battle'){
+    if(!b.elite&&!b.storm)award.card={wing:'monsters',id:b.monsterId};
+    else award.guard=opponentId();
+    award.move=b.skill;award.pal=currentBuddy();
+    if(b.premiere)award.reel=store.story.reel;
+  }
+  if(game==='rescue')award.pet=session.rescue.buddy;
+  if(isMath())award.badge=session.mathBadge;
+  if(award.card)award.card.date=day.slice(5);
+  return award;
+}
+function stampWin(stars=0){
   const s=store.stamps,id=store.prefs.lang,day=getTodayKey();
   session.newMasters=[];
+  session.newStamp=session.newCoin=session.advanced=false;
+  session.growth='';session.mathBadge=null;session.prize=null;session.newCard=false;
+  session.practiceWin=practiceOnly(day,id);
+  if(session.practiceWin)return false;
   if(isMath())mathWin(day);
   else finishMasteryRound();
   if(s.date!==day){s.date=day;s.subjects={}}
-  // 同一天再通关可升级本门难度，不重复加章或推进地图。
   const first=!s.subjects[id];
-  if(isHardMode())s.subjects[id]='hard';
-  else s.subjects[id]??='normal';
+  if(first)s.subjects[id]=isHardMode()?'hard':'normal';
   const finished=s.finished;
   session.newStamp=completeDay(s,day);
   session.newCoin=s.finished!==finished;
   recordAdventure(first);
   growTeam(day,first);
   voyageWon(day);
+  // 星星、收藏和科目一起落盘。家庭设备等云端确认首胜后才将卡片收入本机。
+  if(stars){
+    const award=winPrize(day,stars);
+    session.prize=award.card;
+    store.stars+=stars;
+    if(typeof cloudGame!=='undefined'&&cloudGame.linked())cloudGame.win(day,id,s.subjects[id],award);
+    else session.newCard=keepCard(store,award.card);
+  }
   saveStore();
+  return true;
 }
 function stampLabel(){
   const {subjects,count}=dailyProgress();
@@ -517,7 +562,7 @@ function paintStamps(){
   for(const id of SUBJECTS){
     const btn=el({zh:'btnModeZh',en:'btnModeEn',math:'btnModeMath'}[id]);
     btn.classList.toggle('stamped',!!subjects[id]);
-    document.querySelector('[data-begin="'+id+'"] small').textContent=subjects[id]?'已通关 ✓':'出发 ›';
+    document.querySelector('[data-begin="'+id+'"] small').textContent=subjects[id]?'已点亮 · 再练':'出发 ›';
   }
 }
 function endRound(){
@@ -530,7 +575,22 @@ function endRound(){
   el('btnCelebrateChest').textContent=store.stamps.pending?'领金币':math&&next?'回小岛':'看宝箱';
   el('winFlip').hidden=isRescue()||isGuard();
   showQuestWin();
+  if(session.practiceWin){
+    el('celebrateStarsRow').textContent='再练成功 ✓';
+    el('celebrateSub').textContent='这局是练习，星星和收藏保持不变。';
+    el('btnCelebrateMuseum').textContent='看我的收藏';
+    el('questMsg').textContent='自由练习 · 不存档';
+    el('winFlip').hidden=el('btnRecruit').hidden=true;
+    openPanel('celebrateOverlay');
+    return;
+  }
   if(math)showMathWin();
+  if(session.prize){
+    const ready=albums()[session.prize.wing][1].includes(session.prize.id);
+    el('winFlip').hidden=!ready;
+    el('winFlip').textContent=session.newCard?'★ 新收藏已点亮':'看看收藏卡 ↻';
+    if(!ready)el('celebrateSub').textContent='回首页同步后，首胜收藏就能点亮。';
+  }
   if(session.newCoin)cue('guide10');
   else if(session.newStamp)cue('guide9');
   else if(math)SpeechFX.speak(session.mathBadge?mathLines.newBadge:mathLines.win,'zh');
@@ -574,6 +634,7 @@ function goHome(){
   session.started=false;
   paintStamps();
   openPanel('startOverlay');
+  if(typeof cloudGame!=='undefined')cloudGame.flush();
 }
 function begin(lang){
   if(session.cup&&session.cup.lang!==lang)leaveCup();
@@ -617,10 +678,7 @@ function paintRescue(){
 function advanceRescue(btn,speech){
   const r=session.rescue;
   r.step++;
-  store.stars++;
-  if(r.step===6) stampWin();
-  saveStore();
-  animateStarToChest(btn);
+  if(r.step===6&&stampWin(6))animateStarToChest(btn);
   SoundFX.brickSnap();
   renderShellChrome();
   afterAnswer(speech,1300,()=>{
@@ -684,12 +742,12 @@ const albumNotes={
  '长出金翅膀的钻石，能飞多高？','翡翠上的金色藤蔓通向哪里？','这颗红宝石里，藏着一团小火苗。','戴上它，今天你就是矿洞之王。','紫水晶一根根长在一起，像什么？','琥珀里睡着的是谁？给它起个名字吧。','打开宝箱，你最想把哪颗宝石带回家？','转动金色星环，下一站是哪颗星星？','听听贝壳里有没有海浪的声音。','月亮弯弯，藏着几颗小星星？','这根火红的羽毛是谁掉的？','贴近一点，龙蛋里面有声音吗？','指针转呀转，带我们去找下一个宝箱。','蓝色的沙子漏完了，把它翻过来吧。','举起紫晶星杖，你会念什么咒语？'
  ]
 };
-function albums(){
+function albums(data=store){
   return {
-    builds:[VOXEL_BUILDS,store.unlockedBuilds,store.unlockedDates,'积木工坊'],
-    monsters:[VOXEL_MONSTERS,store.defeatedMonsters,store.defeatedDates,'怪兽图鉴'],
-    cars:[VOXEL_CARS,store.unlockedCars,store.carDates,'冠军车库'],
-    gems:[VOXEL_GEMS,store.unlockedGems,store.gemDates,'矿洞珍宝']
+    builds:[VOXEL_BUILDS,data.unlockedBuilds,data.unlockedDates,'积木工坊'],
+    monsters:[VOXEL_MONSTERS,data.defeatedMonsters,data.defeatedDates,'怪兽图鉴'],
+    cars:[VOXEL_CARS,data.unlockedCars,data.carDates,'冠军车库'],
+    gems:[VOXEL_GEMS,data.unlockedGems,data.gemDates,'矿洞珍宝']
   };
 }
 let pickedCard,angle=0,drag=null;
@@ -762,7 +820,7 @@ function openCard(wing,id){
   card.style.transition='';
 }
 function prize(){
-  if(isGuard())return;
+  if(isGuard()||session.practiceWin)return;
   if(isBattleGame()&&(session.battle.storm||session.battle.elite)){openPalBook(opponentId());return}
   if(isRescue())return;
   if(isBuildGame())return openCard('builds',session.buildId);
@@ -986,7 +1044,9 @@ function challenge(){
 function showChallenge(){
   document.body.classList.toggle('pro',isHardMode());
   el('hardHUD').hidden=!isHardMode();
-  el('btnQModeQuick').textContent=`${isMath()?(isHardMode()?'进阶':'初级'):'题型'} ${Math.min(6,getCurrentRoundStepNum()+1)}/6`;
+  const practice=practiceOnly();
+  el('btnQModeQuick').textContent=`${practice?'练习':isMath()?(isHardMode()?'进阶':'初级'):'题型'} ${Math.min(6,getCurrentRoundStepNum()+1)}/6`;
+  el('btnQModeQuick').classList.toggle('practice',practice);
   if(!isHardMode())return;
   const b=challenge();
   el('hintBtn').textContent='提示 '+b.hints;

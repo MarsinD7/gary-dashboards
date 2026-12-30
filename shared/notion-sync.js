@@ -41,6 +41,7 @@
     handlers: null,
     user: null,
     authorized: null, // null = unchecked, true = server verified, false = 403 denied
+    serverInfo: null,
     authReady: false,
     auth: null,
     firebaseMod: null,
@@ -436,6 +437,7 @@
           authorized: state.authorized === true,
           denied: state.authorized === false,
           error: state.lastError,
+          me: state.serverInfo,
         });
       } catch (err) {
         console.warn("[GaryNotionSync] onAuthChange error:", err);
@@ -913,6 +915,7 @@
         }
         state.user = user || null;
         state.authorized = null;
+        state.serverInfo = null;
         state.authReady = true;
         state.lastError = "";
         renderWidget();
@@ -926,6 +929,7 @@
           if (verified?.ok !== true) throw Error("无法确认登录状态");
           if (owner !== state.user) return;
           state.authorized = true;
+          state.serverInfo = verified;
           liveUser = owner;
           if (scoped.has(state.dashboard) && activeOwner !== user.uid) {
             activeOwner = user.uid;
@@ -1921,6 +1925,58 @@
         return blob;
       }
     },
+    async fetchPrivateCatalog(board, { forceFresh = false } = {}) {
+      const owner = liveUser;
+      function checkOwner() {
+        if (!owner || owner !== state.user || owner !== liveUser || state.authorized !== true)
+          throw Object.assign(Error("请重新登录"), { status: 401 });
+      }
+      if (!["books", "cosmic", "music", "steam", "series", "business-english"].includes(board)) {
+        throw Object.assign(Error("未知目录"), { status: 404 });
+      }
+      checkOwner();
+      const query = forceFresh ? "?fresh=1" : "";
+      const payload = await apiRequest("GET", `/api/catalog/${encodeURIComponent(board)}${query}`);
+      checkOwner();
+      return payload;
+    },
+    async fetchPrivateCover(filename, signal) {
+      const owner = liveUser;
+      function checkOwner() {
+        if (!owner || owner !== state.user || owner !== liveUser || state.authorized !== true)
+          throw Object.assign(Error("请重新登录"), { status: 401 });
+      }
+      if (typeof filename !== "string" || !/^[a-z0-9][a-z0-9._-]{0,120}\.webp$/i.test(filename) || filename.includes("..")) {
+        throw Object.assign(Error("无效封面文件名"), { status: 400 });
+      }
+      checkOwner();
+      for (const refresh of [false, true]) {
+        const token = await getIdToken(refresh);
+        checkOwner();
+        const response = await fetch(`${API_BASE}/api/catalog/books/cover/${encodeURIComponent(filename)}`, {
+          headers: { Authorization: "Bearer " + token },
+          signal,
+          cache: "no-store",
+          redirect: "error",
+          credentials: "omit",
+          referrerPolicy: "no-referrer",
+        });
+        if (response.status === 401 && !refresh) continue;
+        if (!response.ok || response.headers.get("Content-Type") !== "image/webp") {
+          throw Object.assign(Error("封面载入失败"), { status: response.status });
+        }
+        const blob = await response.blob();
+        checkOwner();
+        return blob;
+      }
+    },
+    async syncAppleMusic() {
+      if (!liveUser || liveUser !== state.user || state.authorized !== true) {
+        throw Object.assign(Error("请先登录管理员账号"), { status: 401 });
+      }
+      return apiRequest("POST", "/api/sync/apple-music", {});
+    },
+    getServerInfo: () => state.serverInfo,
     // Flashcards draws its own controls in the parent drawer. It needs
     // authentication only, without the generic dashboard widget or journal.
     connectStudio(onAuthChange) {
@@ -1946,6 +2002,12 @@
       state.dashboard = "flashcards";
       state.handlers = { onAuthChange };
       return initFirebase();
+    },
+    async islandParent(action) {
+      const owner = state.user;
+      if (state.dashboard !== "flashcards" || !owner || state.authorized !== true)
+        throw Object.assign(new Error("请先登录家长账号"), {status:401});
+      return apiRequest("POST", "/api/island/parent", {...action,profile:"kid"});
     },
     readFlashcardAlbum() {
       if (state.dashboard !== "flashcards" || !state.user || state.authorized !== true)
