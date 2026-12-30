@@ -33,13 +33,14 @@ function freshContext(id,options,text=x=>x){
   return shuffle(options).sort((a,b)=>score(a)-score(b))[0];
 }
 function rememberDraw(q){
+  if(practiceOnly())return;
   const date=getTodayKey();
   store.recentDraws.push({date,mode:session.drawMode,id:q.itemId,text:questionContext(q)});
   if(store.recentDraws.length>MAX_DRAWS)store.recentDraws.shift();
   saveStore();
 }
 
-/* Vol.13 · 两章八座岛。只记本机冒险，不写入金币、印章或家庭收藏。 */
+/* Vol.13 · 两章八座岛。地图随首胜进度同步，家庭收藏另行审核。 */
 const WORLDS=[
   {name:'迷雾森林',short:'森林',guard:'golem',intro:'forestKing'},
   {name:'熔岩火山',short:'火山',guard:'dragon',intro:'lavaKing'},
@@ -133,6 +134,7 @@ function currentBuddy(){
   return null;
 }
 function recruit(){
+  if(session.practiceWin)return;
   if(session.battle.storm&&!store.voyage.storm){startMovie(true);return}
   store.voyage.buddy=opponentId();
   saveStore();
@@ -147,7 +149,8 @@ function showQuestWin(){
   el('winMove').hidden=!move;
   el('winMove').className=move?'move '+b.skill:'';
   el('winMove').innerHTML=move?skillIcon(b.skill)+'最后一击 · '+moveName(b.skill,b.rank):'';
-  el('btnRecruit').hidden=!isBattleGame();
+  el('btnRecruit').hidden=!isBattleGame()||session.practiceWin||
+    (!!store.cloudLink&&!b.elite&&!b.storm&&!store.defeatedMonsters.includes(b.monsterId));
   if(isBattleGame()){
     el('btnRecruit').textContent=currentBuddy()===opponentId()?'已加入队伍 ✓':'带它出战 ＋';
     if(b.storm||b.elite)el('winFlip').hidden=true;
@@ -209,14 +212,14 @@ function drawMap(){
   }).join('');
   const tabs=WORLDS.slice(start,start+4).map((r,j)=>`<button data-zone="${start+j}" aria-pressed="${i===start+j}">
     <span class="${worldClass(start+j)}"></span>${r.short}</button>`).join('');
-  const label=preview?'家长试玩':n<=v.cleared?'再玩一次':'第 '+n+' 关';
+  const label=preview?'家长试玩':'第 '+n+' 关';
   const buttons=locked?`<button class="to-today" data-gate="${today.stage}">回到第 ${today.stage} 关 ›</button>`:
-    SUBJECTS.map(lang=>`<button data-duel="${lang}">${SUBJECT_NAMES[lang]}${today.subjects[lang]&&!preview?' ✓':''}<small>${label} ›</small></button>`).join('');
+    SUBJECTS.map(lang=>`<button data-duel="${lang}">${SUBJECT_NAMES[lang]}${today.subjects[lang]&&!preview?' ✓':''}<small>${practiceOnly(getTodayKey(),lang,n)?'练习 · 不存档':label} ›</small></button>`).join('');
   drawVoyage(w.name,scene,`<div class="quest-tabs chapters">${chapters}</div><div class="quest-tabs zones">${tabs}</div>
     <div class="quest-count"><b>点亮 ${v.cleared} / ${FINAL_GATE}</b><span>${preview?'家长测试 · 独立存档':locked?'先点亮前面的关卡':questNote()}</span></div>
     <div class="quest-actions">${buttons}</div>
     ${preview||locked?'':storyProgress()}
-    <small>同一天中文、英语、数学各通关一局，点亮一关。</small>`,false);
+    <small>每天每科只记首次通关。集齐三科，点亮一关。</small>`,false);
 }
 const plainName=x=>x.zhName.replace(/^[^一-龥]+/,'');
 const SHELVES={
@@ -251,7 +254,7 @@ function drawBase(){
     if(key!==baseTab)continue;
     const [,help,remove]=SHELVES[key];
     if(!items.length){shelf=`<p>${help}</p>`;continue}
-    const picks=items.map(x=>`<button data-equip="${x.id}" aria-pressed="${active===x}">${x.art}<small>${x.name}</small></button>`);
+    const picks=items.map(x=>`<button data-equip="${x.id}" aria-pressed="${active===x}" aria-label="${x.name}，已点亮">${x.art}<small>${x.name}</small></button>`);
     if(active&&remove)picks.unshift(`<button data-equip="">${remove}</button>`);
     shelf=picks.join('');
   }
@@ -288,7 +291,7 @@ function embark(n,lang){
 }
 function alignDuel(){
   const b=session.battle;
-  if(session.visit&&b.stage&&b.stage!==session.visit){
+  if(b.stage&&b.stage!==(session.visit||todaysQuest().stage)){
     resetBattleWithNewMonster();
     session.usedIds.clear();
     delete session.budgets.battle;
@@ -411,10 +414,7 @@ function resolveBattleAttack(sourceEl,celebrationSpeech,skill){
   let stars=0;
   if(victory){
     stars=BATTLE_CONFIG.winStars+(b.heroHp>=BATTLE_CONFIG.heroMaxHp&&(!isMath()||!challenge().miss)?BATTLE_CONFIG.flawlessBonus:0);
-    stampWin();
-    store.stars+=stars;
-    saveStore();
-    animateStarToChest(sourceEl);
+    if(stampWin(stars))animateStarToChest(sourceEl);
   }
   if(skill){
     const fx=MOVES[skill].effect;

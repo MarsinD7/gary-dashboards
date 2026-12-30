@@ -381,3 +381,20 @@ body[data-game=mine] .mine-layer-cell{min-width:0;min-height:0;height:auto;flex-
 .voice-row .seg-opt{font-size:14px}
 #voiceNotice:empty{display:none}
 #voiceNotice{color:#1754ab;overflow-wrap:anywhere}
+
+/* Vol.15 · 地图和收藏使用同一颗点亮星 */
+.museum-cell,.shelf [data-equip]{position:relative}
+.museum-cell .card-light,.shelf [data-equip]:not([data-equip=""]):after{
+  position:absolute;z-index:2;top:3px;right:3px;pointer-events:none;
+  width:21px;height:21px;border-radius:50%;line-height:19px;text-align:center;
+  color:#fff855;background:linear-gradient(#32bd82,#07815b);border:1px solid #fff;
+  text-shadow:0 1px 1px #804812;box-shadow:0 1px 3px #04275a4d;font-size:15px
+}
+.shelf [data-equip]:not([data-equip=""]):after{content:"★"}
+.museum-cell.locked .card-light{background:#e4eaf2;color:#7d8ea6;box-shadow:none;text-shadow:none}
+.card-light span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#btnQModeQuick.practice{color:#1955a1;background:#dbf2ff;border-color:#8fcaed}
+@media(prefers-reduced-motion:no-preference){
+  .museum-cell:not(.locked) .card-light,.gate.done:before{animation:light-star .42s ease-out}
+}
+@keyframes light-star{0%{transform:scale(.4) rotate(-25deg)}70%{transform:scale(1.22) rotate(5deg)}100%{transform:scale(1)}}

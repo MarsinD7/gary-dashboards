@@ -1,8 +1,8 @@
-// The game stays local. Only the parent's explicit selection can leave the
-// browser. An import code is a list of candidates, never proof of approval.
+// Collection approvals are separate from the optional game save.
+// An import code is a list of candidates, never proof of approval.
 const family = (() => {
   const available = location.hostname==='marsind7.github.io' && !window.islandFiles;
-  let client, loading=false, ready=false, signedIn=false, owner=false, cloud=false;
+  let client, loading=false, ready=false, signedIn=false, owner=false, cloud=false, saves=false;
   let approved=null, review=null, epoch=0, status='本机收藏';
   function snapshot(){
     const data={};
@@ -14,10 +14,10 @@ const family = (() => {
     }
     return data;
   }
-  function merge(data){
+  function includeApproved(target,data){
     if(isTestProfile())return 0;
     let added=0;
-    for(const [wing,[items,owned,dates]] of Object.entries(albums())){
+    for(const [wing,[items,owned,dates]] of Object.entries(albums(target))){
       for(const {id} of items){
         const date=data?.[wing]?.[id];
         if(typeof date!=='string'||(date&&!/^\d\d-\d\d$/.test(date)))continue;
@@ -25,6 +25,10 @@ const family = (() => {
         if(!dates[id]&&date)dates[id]=date;
       }
     }
+    return added;
+  }
+  function merge(data){
+    const added=includeApproved(store,data);
     saveStore();
     if(added){
       renderShellChrome();
@@ -96,7 +100,7 @@ const family = (() => {
     if(isTestProfile())return '';
     return `<div class="setting-row-col family">
       <div class="setting-label">家长 · 收藏审核</div>
-      <div class="setting-hint">其他手机直接玩，复制收藏码给家长即可。收藏码不含星星、印章、金币和学习记录。请只在家长自己的设备上登录。</div>
+      <div class="setting-hint">首页用邀请码接力。首胜收藏点亮后，可复制收藏码给家长审核。收藏码不含星星、印章、金币和学习记录。请只在家长自己的设备上登录。</div>
       <div class="family-buttons"><button data-family="copy">复制收藏码</button><button data-family="paste">预览收藏码</button></div>
       <div role="status" id="portableNote"></div><div id="syncPanel"></div></div>`;
   }
@@ -273,6 +277,7 @@ const family = (() => {
   function connect(api){
     client=api;
     client.connectFlashcards(state=>{
+      cloudGame.auth(client,state,saves);
       owner=state.authorized===true;
       signedIn=state.signedIn;
       ready=state.ready;
@@ -286,7 +291,7 @@ const family = (() => {
     try{
       if(!window.GaryNotionSync)await new Promise((resolve,reject)=>{
         const script=document.createElement('script');
-        script.src='../shared/notion-sync.js?flashcards=review1';
+        script.src='../shared/notion-sync.js?flashcards=cloud1';
         script.onload=resolve;script.onerror=reject;
         document.head.appendChild(script);
       });
@@ -294,8 +299,12 @@ const family = (() => {
       const features=api && await fetchJsonQuiet(api.API_BASE+'/health',9000);
       if(!features?.ok||!api.approveFlashcards)throw Error();
       cloud=features.flashcardReview===1;
+      saves=features.islandSave===1;
       connect(api);
-    }catch{status='云端暂不可用 · 仅本机游玩，可以复制收藏码'}
+    }catch{
+      status='云端暂不可用 · 仅本机游玩，可以复制收藏码';
+      if(typeof cloudGame!=='undefined')cloudGame.auth(null,{},false);
+    }
     finally{loading=false;paint()}
   }
   async function act(action){
@@ -336,5 +345,5 @@ const family = (() => {
     document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!review)(client?sync():load())});
     load();
   }
-  return {bind,reset,paint,panel,sync};
+  return {bind,reset,paint,panel,sync,includeApproved};
 })();

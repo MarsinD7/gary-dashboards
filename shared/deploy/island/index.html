@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow,noarchive,noimageindex">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#133966">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>积木岛 · 家长启用云存档</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#eef7ff;color:#162427;font:15px/1.7 system-ui,"PingFang SC",sans-serif}
+    header{background:#133966;color:#f4eace;padding-top:env(safe-area-inset-top)}
+    header div,main{width:min(680px,calc(100% - 32px));margin:auto}
+    header div{height:58px;display:flex;justify-content:space-between;align-items:center}
+    b{font:600 21px Georgia,serif}small{letter-spacing:.12em;font:600 11px monospace}
+    main{padding:28px 0 calc(30px + env(safe-area-inset-bottom))}
+    h1,h2,p{margin:0}h1{font-size:clamp(24px,5vw,30px);line-height:1.4}
+    h2{display:flex;align-items:center;gap:11px;line-height:1.4;font-size:18px}
+    p{margin-top:9px;color:#526163}
+    i{display:grid;place-items:center;width:27px;height:27px;flex:none;border-radius:50%;background:#dfebe8;color:#104b45;font:600 14px system-ui}
+    article,details{border:1px solid #dee0d9;border-radius:15px;background:#fffefa;padding:20px;margin-top:14px}
+    a,button{font:600 15px system-ui;color:#0e574d;min-height:46px;display:flex;align-items:center;justify-content:center;text-decoration:none}
+    button{cursor:pointer;width:100%;border:0;border-radius:10px;background:#1763bd;color:white;padding:10px 14px;margin-top:13px}
+    button[hidden]{display:none}.final{background:#734319}
+    code,textarea{font:500 14px/1.5 ui-monospace,monospace;overflow-wrap:anywhere}
+    textarea,.hash{display:block;width:100%;margin-top:11px;background:#f0f2ec;border:none;border-radius:8px;color:#1d4741;padding:10px}
+    textarea{min-height:85px;resize:vertical;word-break:break-all;font-size:16px;white-space:pre-wrap}
+    section{padding:13px 15px;border-radius:10px;background:#f1e6cf;color:#694413;margin:18px 0;font-size:14px}
+    output{display:block;color:#145345;font-size:14px;margin-top:6px}
+    summary{cursor:pointer;font-weight:650}details{font-size:14px;padding:13px 18px}strong{color:#133966}
+    .link{display:inline-flex;text-decoration:underline;margin-inline-end:14px}
+    .stamp{font-size:13px;color:#49675e;font-family:monospace}
+    @media(max-width:430px){article{padding:15px}body{font-size:14px}}
+  </style>
+</head>
+<body>
+<header><div><b>毛裤的积木岛</b><small>家长设置</small></div></header>
+<main>
+  <h1>第一次开启家庭云存档</h1>
+  <p>家长用部署过原看板的账号操作一次。公公婆婆、爷爷奶奶拿到邀请码后，直接在游戏里点「云存档」。</p>
+  <section>这一步会更新现有的 Google Cloud Run 服务。沿用原账号权限、Firestore 和其他看板设置。镜像存储和服务使用可能产生少量费用。更新服务不会读取手机存档。</section>
+  <article>
+    <h2><i>1</i>复制命令，打开 Cloud Shell</h2>
+    <p>用手机浏览器打开。如有提示，请使用个人 Google Cloud 管理账号授权终端。请勿发送登录凭证或验证码。</p>
+    <button type="button" data-id="verify" hidden>复制部署命令</button>
+    <output aria-live="polite"></output>
+    <a href="https://shell.cloud.google.com/?project=bright-insight-0skhn" target="_blank" rel="noopener noreferrer">打开 Cloud Shell ↗</a>
+    <details><summary>查看命令或手动复制</summary>
+    <textarea aria-label="下载和校验命令" readonly spellcheck="false" id="verify" rows="4">island_zip=$(mktemp) &amp;&amp; curl --proto '=https' -fsS --retry 2 'https://marsind7.github.io/gary-dashboards/shared/deploy/island/island-cloud.zip' -o "$island_zip" &amp;&amp; printf '%s  %s\n' '02828d1ecab16056bff2e21532ebad2d8e1e27f38c21e58b0232817dc5249d37' "$island_zip" | sha256sum -c - &amp;&amp; python3 "$island_zip" --deploy</textarea>
+    <a class="link" href="./island-cloud.zip" download>下载发布包</a>
+    <a class="link" href="./SHA256SUMS" download>核对 SHA-256</a></details>
+  </article>
+  <article>
+    <h2><i>2</i>粘贴到终端，按回车</h2>
+    <p>脚本先校验三个发布包和线上版本。核对项目 <code>bright-insight-0skhn</code>、服务 <code>gary-dashboards-sync</code> 及区域 <code>us-east1</code> 后，输入 <strong>DEPLOY</strong> 再回车。</p>
+    <p class="stamp">a78bbd074af2-studio → 5dcfae73991d-island</p>
+    <p>请保持终端打开。看到 <code>Verified production health and authentication</code> 或 <code>Already deployed and verified</code> 就成功了。若提示版本不符请保留原版，核对发布记录。</p>
+    <a href="https://garykoo-sync.cloud.run/health" target="_blank" rel="noopener noreferrer">查看服务状态 · 确认 islandSave 为 1 ↗</a>
+  </article>
+  <article>
+    <h2><i>3</i>回到毛裤原来玩的手机</h2>
+    <p>从原来的浏览器或主屏幕图标进入「毛裤专属」。点首页「云存档」→「爸爸登录」→「用 Google 登录」→「查看云存档」。</p>
+    <p>核对关卡和印章后，点「用这台手机的进度建档」。若不符，请先回原入口核对。已有云存档时，换手机点「取回云存档」。</p>
+    <p>看到「已同步」后，点「生成家庭邀请码」。每个码限一台设备，10 分钟有效。家人用完，再给下一台手机生成。</p>
+    <a href="../../game-for-sheeran-koo/">进入毛裤的积木岛 ↗</a>
+  </article>
+</main>
+<script>
+  for(const b of document.querySelectorAll('button[data-id]')){
+    b.hidden=false;
+    b.onclick=async()=>{
+      const box=document.getElementById(b.dataset.id),out=b.nextElementSibling;
+      try{await navigator.clipboard.writeText(box.value);out.textContent='命令已复制。请在 Cloud Shell 内核对后再执行。';}
+      catch{box.parentElement.open=true;box.focus();box.select();box.setSelectionRange(0,box.value.length);out.textContent='请长按选中的命令并复制。';}
+    };
+  }
+</script>
+</body>
+</html>
