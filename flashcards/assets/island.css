@@ -96,7 +96,6 @@ body[data-game=rescue] #rescueField{display:block}
 .card-emoji .tile-img,.scene-big-emoji .tile-img{height:100%;width:auto;max-width:100%}
 .scene-big-emoji{height:min(32cqh,30cqw,135px);min-height:0;display:flex;align-items:center;justify-content:center}
 .story-pick-emoji{width:min(18cqw,15cqh,76px)}
-.phonics-badge .tile-img{width:1.1em}
 .distance-scene{position:relative;overflow:hidden;border-radius:20%;background:linear-gradient(#d5f3ff 0 36%,#ace76e 36% 65%,#7ed24a 65%)}
 .distance-scene .tile-img{position:absolute;left:0;bottom:4%;width:51%;height:auto}
 .distance-scene.near .tile-img:last-child{left:49%;bottom:4%}
@@ -133,7 +132,6 @@ body[data-game=rescue] #rescueField{display:block}
  .choice-card .card-en-word{font-size:20px}
  .choice-card{padding:3px;gap:1px}
  .story-blank-pill{min-width:35px;padding:1px 6px}
- .phonics-badge{font-size:32px;max-height:40px}
 }
 @container (height < 217px){
  .scene-box{flex-flow:row wrap;gap:4px;padding:3px}
@@ -146,6 +144,20 @@ body[data-game=rescue] #rescueField{display:block}
  .choice-card .card-zh-single{font-size:36px}
  .choice-card .card-en-word{font-size:17px}
  .card-gloss{font-size:11px}
+}
+/* Vol.16 · 首音题的插图和单词按题板实际空间排布，给下面三个字母留出整行。 */
+.phonics-scene{container-type:size;flex-flow:row nowrap;gap:clamp(8px,4cqw,25px);padding:5px 9px}
+.phonics-badge{flex:none;display:grid;place-items:center;width:min(44cqw,96cqh,220px);aspect-ratio:1;
+  border-radius:28%;background:radial-gradient(ellipse,#e0f2ff 15%,#eef8ff 62%,#f6fbff 100%);font-size:min(19cqw,48cqh,80px);line-height:1}
+.phonics-badge>.tile-img{width:96%}
+.phonics-copy{display:grid;justify-items:center;gap:4px}
+.phonics-copy .card-gloss{font-size:clamp(14px,4cqw,20px)}
+.phonics-word{display:flex;align-items:center;gap:.17em;font-size:min(54px,36cqh,calc(52cqw / var(--letters)));font-weight:900;line-height:1.15;letter-spacing:.025em}
+.phonics-word .letter-cell{flex:none;width:1.16em;height:1.3em;min-width:34px;min-height:38px;max-height:none;font-size:inherit!important;letter-spacing:normal}
+@container (aspect-ratio < 1) and (height > 320px){
+ .phonics-scene{flex-direction:column;gap:clamp(5px,2cqh,12px)}
+ .phonics-badge{width:min(64cqw,55cqh,228px)}
+ .phonics-word{font-size:min(54px,21cqh,calc(90cqw / var(--letters)))}
 }
 @media (min-width:600px) and (min-aspect-ratio:11/10),(min-width:840px){
  .app-shell{max-width:1200px}

@@ -603,6 +603,7 @@ const languageRounds={};
 const roundKeys=['roundIndex','lives','buildId','battle','mine','race','rescue','usedIds','budgets'];
 function resetLanguageRounds(){
   leaveCup();
+  session.practiceDraws=[];
   session.visit=null;
   session.budgets={};
   delete languageRounds.zh;delete languageRounds.en;delete languageRounds.math;
@@ -952,6 +953,7 @@ function formatControls(lang){
 }
 function preferredOthers(pool,all,target,n){
   const others=gradedOthers(shuffle(pool.filter(x=>x.id!==target.id)),target);
+  if(session.enDeck)others.sort((a,b)=>session.enDeck.heardRecently(a.word)-session.enDeck.heardRecently(b.word));
   if(others.length<n)others.push(...shuffle(all.filter(x=>x.id!==target.id&&!pool.includes(x))));
   return others.slice(0,n);
 }
@@ -978,6 +980,27 @@ function storyOthers(pool,all,target,story){
   return preferredOthers(selected,learned.length>=2?learned:backup,target,2);
 }
 const pairWords=['train rain','gear door','shark star','snow splash','robot rocket','clock knock','cow cloud','cake candy','gold gear','dino door','island forest','mango magic','boot bridge','lava island','duck truck','spoon splash','cart cake','penguin pirate','fire forest'];
+/* Vol.16 · 补字母换一个位置。沿用原词图和整词配音，避开用静音字母考首音。 */
+const otherBlanks={
+  snow:'_now',train:'_rain',cloud:'c_oud',mango:'ma_go',knock:'k_ock',door:'doo_',star:'_tar',shark:'sha_k',dino:'di_o',robot:'ro_ot',
+  gear:'gea_',clock:'c_ock',music:'mu_ic',lava:'la_a',gold:'gol_',cake:'_ake',candy:'ca_dy',magic:'_agic',apple:'app_e',cart:'car_',
+  spoon:'spoo_',cow:'_ow',duck:'_uck',fire:'_ire',truck:'_ruck',rain:'rai_',boot:'boo_',fox:'_ox',scarf:'scar_',sled:'sle_',
+  panda:'pan_a',box:'_ox',owl:'ow_',nest:'nes_',swing:'s_ing',whale:'wha_e',coral:'cora_',ship:'shi_',pearl:'pear_',egg:'e_g',
+  dig:'_ig',camp:'ca_p',fern:'fer_',screw:'sc_ew',drone:'_rone',oil:'oi_',drum:'dru_',ball:'_all',band:'ban_',toy:'_oy',
+  bug:'bu_',stone:'sto_e',rope:'_ope',slide:'s_ide',bed:'be_',tank:'_ank',exit:'exi_',water:'_ater',pour:'_our',drop:'dro_',
+  mix:'_ix',full:'_ull',car:'_ar',tire:'_ire',wheel:'whee_',cave:'ca_e',map:'ma_',coal:'coa_',baker:'ba_er',chef:'che_',
+  rover:'ro_er',suit:'sui_',cat:'ca_',dog:'do_',fish:'_ish',book:'boo_',sun:'su_',moon:'moo_',down:'dow_',left:'le_t',
+  right:'righ_',near:'_ear',far:'_ar',frog:'f_og',lion:'lio_',kite:'ki_e',brick:'b_ick',torch:'_orch',chest:'ches_',ice:'i_e'
+};
+function letterVariants({word,letter}){
+  const mask=otherBlanks[word];
+  if(!Object.hasOwn(otherBlanks,word))return [letter];
+  const missing=word[mask.indexOf('_')];
+  // 避免 _ox 同时能填成 box 和 fox，也避开不适合儿童的拼法。
+  const known=new Set(GAME_DATA.en.words.map(t=>t.word.toLowerCase()));
+  const others=shuffle([...'bdlmnrstw'].filter(c=>c!==missing&&!known.has(mask.replace('_',c)))).slice(0,2);
+  return [letter,{mask,missing,choices:[missing,...others]}];
+}
 function bonusQuestion(mode){
   const zh=chinese(),lang=store.prefs.lang;
   const pool=zh?getActiveZhPool():getActiveEnPool();
@@ -992,7 +1015,8 @@ function bonusQuestion(mode){
   if(mode==='pair'){
     const matches=pairWords.map(p=>p.split(' ')).filter(a=>a.includes(t.word)).flat();
     const others=preferredOthers(pool,all,t,Math.max(1,pool.length-1));
-    const other=others.find(o=>zh?t.confusables?.includes(o.char):matches.includes(o.word))||others[0];
+    const other=others.find(o=>zh?t.confusables?.includes(o.char):
+      matches.includes(o.word)&&!session.enDeck?.heardRecently(o.word))||others[0];
     q.choices=shuffle([t,other].filter(Boolean)).map(x=>({...x,isAnswer:x.id===t.id}));
     q.answerText=q.speakText;
   }else{

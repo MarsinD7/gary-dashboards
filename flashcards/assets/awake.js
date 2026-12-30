@@ -55,8 +55,8 @@ function reviewInfo(){
   if(isTestProfile())return '';
   const plan=store.awake.reviews,day=getTodayKey();
   const count=Object.values(plan).filter(r=>reviewDelay(r,day)>=0).length;
-  return `<div class="setting-row"><div class="setting-info"><div class="setting-label">间隔复习 · 今日待练 ${count} 项</div>
-    <div class="setting-hint">答对后第 1、3、7、14 天再遇见。错题优先，每局最多安排 2 个到期的字词或数学题型，按当前题库出题。答错或用提示会重新计时，掌握审核规则不变。</div></div></div>`;
+  return `<div class="setting-row"><div class="setting-info"><div class="setting-label">间隔复习 · 待复习 ${count} 项</div>
+    <div class="setting-hint">按第 1、3、7、14 天安排复习。英语先避开今天和前三天听过的词，错题也顺延，每局最多优先复习 2 题。单套词少时会提前轮换。答错或用提示会重新计时。</div></div></div>`;
 }
 
 const xpRank=(xp,steps)=>xp>=steps[2]?2:xp>=steps[1]?1:0;
