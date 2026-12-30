@@ -829,6 +829,85 @@ export function recomputeMusicMeta(data, syncedAt) {
 
 const MUSIC_SYNC_META_COLLECTION = "private_catalog_meta";
 const MUSIC_SYNC_META_DOC = "apple-music";
+const MUSIC_SYNC_PENDING_DOC = "apple-music-pending";
+const MUSIC_SYNC_LOCK_DOC = "apple-music-lock";
+const MUSIC_SYNC_LOCK_TTL_MS = 180_000;
+
+const inProcessDbQueues = new WeakMap();
+
+function sanitizeSyncError(err) {
+  const raw = String(err?.message || err || "Sync failed")
+    .replace(/Bearer\s+\S+/gi, "Bearer [redacted]")
+    .replace(/https?:\/\/\S+/gi, "[url]")
+    .trim();
+  return raw.slice(0, 160) || "Sync failed";
+}
+
+function serializeByDb(db, fn) {
+  if (!db || typeof db !== "object") return fn();
+  const prev = inProcessDbQueues.get(db) || Promise.resolve();
+  let releaseCurrent;
+  const current = new Promise((resolve) => {
+    releaseCurrent = resolve;
+  });
+  const chained = prev.then(() => current);
+  inProcessDbQueues.set(db, chained);
+
+  return prev.then(async () => {
+    try {
+      return await fn();
+    } finally {
+      releaseCurrent();
+      if (inProcessDbQueues.get(db) === chained) {
+        inProcessDbQueues.delete(db);
+      }
+    }
+  });
+}
+
+async function acquireFirestoreLease(db) {
+  if (typeof db?.runTransaction !== "function") {
+    return null;
+  }
+  const ref = db.collection(MUSIC_SYNC_META_COLLECTION).doc(MUSIC_SYNC_LOCK_DOC);
+  const lockId = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  const nowMs = Date.now();
+  const expiresAtMs = nowMs + MUSIC_SYNC_LOCK_TTL_MS;
+
+  const acquired = await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    const data = snap?.exists ? snap.data() : null;
+    if (data && typeof data.expiresAtMs === "number" && data.expiresAtMs > nowMs) {
+      return false;
+    }
+    tx.set(ref, {
+      lockId,
+      acquiredAt: new Date(nowMs).toISOString(),
+      expiresAtMs,
+    });
+    return true;
+  });
+
+  if (!acquired) {
+    const err = new Error("歌单同步正在进行中，请稍候片刻再试");
+    err.status = 409;
+    err.code = "SYNC_IN_PROGRESS";
+    throw err;
+  }
+
+  return async function releaseLease() {
+    try {
+      await db.runTransaction(async (tx) => {
+        const snap = await tx.get(ref);
+        if (snap?.exists && snap.data()?.lockId === lockId) {
+          tx.set(ref, { lockId: "", releasedAt: new Date().toISOString(), expiresAtMs: 0 });
+        }
+      });
+    } catch (err) {
+      console.warn("[sync-apple-music] lock release skipped:", sanitizeSyncError(err));
+    }
+  };
+}
 
 export async function getAppleMusicSyncStatus(db) {
   if (!db) return null;
@@ -840,6 +919,29 @@ export async function getAppleMusicSyncStatus(db) {
   } catch {
     return null;
   }
+}
+
+export async function getAppleMusicPendingOps(db) {
+  if (!db) return [];
+  try {
+    const snap = await db.collection(MUSIC_SYNC_META_COLLECTION).doc(MUSIC_SYNC_PENDING_DOC).get();
+    if (!snap?.exists) return [];
+    const data = snap.data();
+    return Array.isArray(data?.ops) ? data.ops.filter((op) => op && op.appleId) : [];
+  } catch {
+    return [];
+  }
+}
+
+async function saveAppleMusicPendingOps(db, ops, updatedAt) {
+  if (!db) return;
+  const ref = db.collection(MUSIC_SYNC_META_COLLECTION).doc(MUSIC_SYNC_PENDING_DOC);
+  await ref.set({
+    version: 1,
+    updatedAt,
+    count: ops.length,
+    ops,
+  });
 }
 
 async function saveAppleMusicSyncStatus(db, patch) {
@@ -855,11 +957,114 @@ async function saveAppleMusicSyncStatus(db, patch) {
     }
     await ref.set({ ...prev, ...patch });
   } catch (err) {
-    console.warn("[sync-apple-music] status metadata write skipped:", err.message);
+    console.warn("[sync-apple-music] status metadata write skipped:", sanitizeSyncError(err));
   }
 }
 
-export async function syncPrivateAppleMusic({
+function compactTrackSnapshot(track) {
+  return {
+    id: track.id,
+    appleId: String(track.appleId || ""),
+    title: String(track.title || ""),
+    artist: String(track.artist || ""),
+    album: String(track.album || ""),
+    partition: String(track.partition || ""),
+    language: String(track.language || ""),
+    version: String(track.version || ""),
+    playlistStatus: String(track.playlistStatus || "All in 在列"),
+    year: track.year ?? null,
+    genre: String(track.genre || ""),
+    durationSec: Number(track.durationSec) || 0,
+    tags: Array.isArray(track.tags) ? track.tags.slice(0, 4) : [],
+    guitarScore: String(track.guitarScore || ""),
+    previewUrl: String(track.previewUrl || ""),
+    appleUrl: String(track.appleUrl || ""),
+    artwork: String(track.artwork || ""),
+    bgColor: String(track.bgColor || "#241d19"),
+    textColor1: String(track.textColor1 || "#f5efe6"),
+    index: track.index != null ? Number(track.index) : null,
+    ...(track.notionId ? { notionId: String(track.notionId) } : {}),
+  };
+}
+
+function mergePendingNotionOps(existingOps, { addedTracks, readdedTracks, removedTracks }, updatedByAppleId, nowIso) {
+  const byAppleId = new Map();
+  for (const op of existingOps || []) {
+    const aid = String(op?.appleId || "").trim();
+    if (!aid) continue;
+    const latest = updatedByAppleId.get(aid);
+    byAppleId.set(aid, {
+      ...op,
+      appleId: aid,
+      index: latest?.index ?? op.index ?? null,
+      track: latest ? compactTrackSnapshot(latest) : op.track,
+    });
+  }
+
+  for (const track of addedTracks || []) {
+    const aid = String(track.appleId || "").trim();
+    if (!aid) continue;
+    const prev = byAppleId.get(aid);
+    byAppleId.set(aid, {
+      appleId: aid,
+      action: "add",
+      targetStatus: "All in 在列",
+      index: track.index ?? null,
+      queuedAt: prev?.queuedAt || nowIso,
+      attempts: prev?.attempts || 0,
+      lastError: prev?.lastError || "",
+      lastAttemptAt: prev?.lastAttemptAt || "",
+      track: compactTrackSnapshot(track),
+    });
+  }
+
+  for (const track of readdedTracks || []) {
+    const aid = String(track.appleId || "").trim();
+    if (!aid) continue;
+    const prev = byAppleId.get(aid);
+    byAppleId.set(aid, {
+      appleId: aid,
+      action: prev?.action === "add" ? "add" : "readd",
+      targetStatus: "All in 在列",
+      index: track.index ?? null,
+      queuedAt: prev?.queuedAt || nowIso,
+      attempts: prev?.attempts || 0,
+      lastError: prev?.lastError || "",
+      lastAttemptAt: prev?.lastAttemptAt || "",
+      track: compactTrackSnapshot(track),
+    });
+  }
+
+  for (const track of removedTracks || []) {
+    const aid = String(track.appleId || "").trim();
+    if (!aid) continue;
+    const prev = byAppleId.get(aid);
+    byAppleId.set(aid, {
+      appleId: aid,
+      action: "remove",
+      targetStatus: "已移出歌单",
+      index: track.index ?? null,
+      queuedAt: prev?.queuedAt || nowIso,
+      attempts: prev?.attempts || 0,
+      lastError: prev?.lastError || "",
+      lastAttemptAt: prev?.lastAttemptAt || "",
+      track: compactTrackSnapshot(track),
+    });
+  }
+
+  return [...byAppleId.values()];
+}
+
+function pageMatchesPlaylistProps(page, track) {
+  if (!page?.properties) return false;
+  const status = page.properties["歌单状态"]?.select?.name || "";
+  const index = page.properties["歌单序号"]?.number ?? null;
+  const wantStatus = track.playlistStatus || "All in 在列";
+  const wantIndex = track.index != null ? Number(track.index) : null;
+  return status === wantStatus && (wantIndex === null || index === wantIndex);
+}
+
+async function runSyncPrivateAppleMusic({
   db,
   playlistUrl = (process.env.APPLE_MUSIC_PLAYLIST_URL || "").trim(),
   musicDb,
@@ -873,127 +1078,317 @@ export async function syncPrivateAppleMusic({
     err.status = 503;
     throw err;
   }
+
+  const releaseLease = await acquireFirestoreLease(db);
   const checkedAt = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
   try {
-    const existing = await loadPrivateCatalog(db, "music", { forceFresh: true });
+    const [existing, prevPendingOps, prevStatus] = await Promise.all([
+      loadPrivateCatalog(db, "music", { forceFresh: true }),
+      getAppleMusicPendingOps(db),
+      getAppleMusicSyncStatus(db),
+    ]);
+
     const scraped = await fetchAppleMusicPlaylistTracks(playlistUrl, fetchImpl);
     const existingIds = new Set((existing.tracks || []).map((t) => String(t.appleId)));
     const needItunesIds = scraped
       .filter((s) => !existingIds.has(s.appleId) && (!s.previewUrl || !s.year || !s.genre))
       .map((s) => s.appleId);
     const enrichedById = needItunesIds.length ? await lookupItunesTracks(needItunesIds, fetchImpl) : new Map();
-    const { updatedTracks, addedTracks, removedTracks, readdedTracks, orderChanged } = diffPlaylistTracks(
-      existing.tracks,
-      scraped,
-      enrichedById
-    );
+    const diff = diffPlaylistTracks(existing.tracks, scraped, enrichedById);
+    const { updatedTracks, addedTracks, removedTracks, readdedTracks, orderChanged } = diff;
 
-    if (!addedTracks.length && !removedTracks.length && !readdedTracks.length && !orderChanged) {
+    const updatedByAppleId = new Map(updatedTracks.map((t) => [String(t.appleId), t]));
+    const pendingBefore = mergePendingNotionOps(prevPendingOps, diff, updatedByAppleId, checkedAt);
+
+    const hasCatalogDiff = Boolean(
+      addedTracks.length || removedTracks.length || readdedTracks.length || orderChanged
+    );
+    const hasPendingNotion = pendingBefore.length > 0;
+    const needsCatalogIndexRepair = Boolean(prevStatus?.catalogIndexError);
+
+    if (!hasCatalogDiff && !hasPendingNotion && !needsCatalogIndexRepair) {
+      const completeAt = prevStatus?.lastNotionCompleteAt || existing.meta?.syncedAt || checkedAt;
       await saveAppleMusicSyncStatus(db, {
         status: "ok",
         changed: false,
         lastAttemptAt: checkedAt,
+        lastCheckedAt: checkedAt,
         lastSuccessAt: checkedAt,
+        lastCatalogSyncAt: prevStatus?.lastCatalogSyncAt || existing.meta?.syncedAt || checkedAt,
+        lastNotionCompleteAt: completeAt,
         count: scraped.length,
         added: 0,
         removed: 0,
         readded: 0,
+        pendingCount: 0,
+        notionAccessible: true,
+        catalogIndexError: false,
         error: "",
       });
-      return { ok: true, changed: false, count: scraped.length, checkedAt, syncedAt: existing.meta?.syncedAt || checkedAt };
+      return {
+        ok: true,
+        partial: false,
+        status: "ok",
+        changed: false,
+        recovered: 0,
+        count: scraped.length,
+        total: updatedTracks.length,
+        added: 0,
+        removed: 0,
+        readded: 0,
+        pendingCount: 0,
+        catalogIndexError: false,
+        checkedAt,
+        syncedAt: existing.meta?.syncedAt || checkedAt,
+        notion: { accessible: true, created: 0, updated: 0, failed: 0, pending: 0 },
+      };
     }
 
-    let notionSummary = { accessible: false, created: 0, updated: 0 };
-    if (addedTracks.length || removedTracks.length || readdedTracks.length) {
+    // Persist pending Notion queue BEFORE writing the updated catalog so a crash
+    // or Notion outage can never leave a diff unrecorded for future retries.
+    if (hasPendingNotion) {
+      await saveAppleMusicPendingOps(db, pendingBefore, checkedAt);
+    }
+
+    let notionSummary = { accessible: true, created: 0, updated: 0, failed: 0, pending: 0 };
+    let remainingPending = [];
+    let notionErrorSummary = "";
+    let notionIdLinked = false;
+    let recoveredCount = 0;
+    const prevPendingIds = new Set(prevPendingOps.map((op) => String(op.appleId)));
+
+    if (hasPendingNotion) {
+      let pages = null;
       try {
-        const pages = await queryCollection(musicDb);
+        pages = await queryCollection(musicDb);
+      } catch (err) {
+        const msg = sanitizeSyncError(err);
+        console.warn("[sync-apple-music] Notion query failed (pending=%d): %s", pendingBefore.length, msg);
+        remainingPending = pendingBefore.map((op) => ({
+          ...op,
+          attempts: (op.attempts || 0) + 1,
+          lastAttemptAt: checkedAt,
+          lastError: msg,
+        }));
+        notionSummary = {
+          accessible: false,
+          created: 0,
+          updated: 0,
+          failed: remainingPending.length,
+          pending: remainingPending.length,
+        };
+        notionErrorSummary = `Notion 查询失败（${remainingPending.length} 首待同步）：${msg}`;
+      }
+
+      if (pages !== null) {
         const findPage = playlistPageResolver(pages);
+        const pageById = new Map(pages.map((p) => [p.id, p]));
         let created = 0;
         let updated = 0;
-        for (const track of addedTracks) {
+        let failed = 0;
+        let firstErr = "";
+
+        for (const op of pendingBefore) {
+          const track = updatedByAppleId.get(op.appleId) || op.track;
+          const targetTrack = {
+            ...track,
+            playlistStatus: op.targetStatus || track.playlistStatus || "All in 在列",
+            index: op.index ?? track.index ?? null,
+          };
           try {
-            const existingPageId = findPage(track);
-            if (existingPageId) {
-              await patchNotionPage(existingPageId, buildMusicNotionProperties(track, { isNew: false }));
-              track.notionId = existingPageId;
-              updated++;
-            } else {
-              const createdPage = await createNotionPage(musicDb, buildMusicNotionProperties(track, { isNew: true }));
-              if (createdPage?.id) track.notionId = createdPage.id;
-              created++;
+            const existingPageId = findPage(targetTrack);
+            if (op.action === "add") {
+              if (existingPageId) {
+                const existingPage = pageById.get(existingPageId);
+                if (!pageMatchesPlaylistProps(existingPage, targetTrack)) {
+                  await patchNotionPage(existingPageId, buildMusicNotionProperties(targetTrack, { isNew: false }));
+                  updated++;
+                }
+                if (track && track.notionId !== existingPageId) {
+                  track.notionId = existingPageId;
+                  notionIdLinked = true;
+                }
+              } else {
+                const createdPage = await createNotionPage(
+                  musicDb,
+                  buildMusicNotionProperties(targetTrack, { isNew: true })
+                );
+                if (!createdPage?.id) {
+                  throw new Error("Notion create returned no page id");
+                }
+                if (track) {
+                  track.notionId = createdPage.id;
+                  notionIdLinked = true;
+                }
+                created++;
+              }
+            } else if (op.action === "readd") {
+              if (existingPageId) {
+                const existingPage = pageById.get(existingPageId);
+                if (!pageMatchesPlaylistProps(existingPage, targetTrack)) {
+                  await patchNotionPage(existingPageId, buildMusicNotionProperties(targetTrack, { isNew: false }));
+                  updated++;
+                }
+                if (track && track.notionId !== existingPageId) {
+                  track.notionId = existingPageId;
+                  notionIdLinked = true;
+                }
+              } else {
+                const createdPage = await createNotionPage(
+                  musicDb,
+                  buildMusicNotionProperties(targetTrack, { isNew: true })
+                );
+                if (!createdPage?.id) {
+                  throw new Error("Notion create returned no page id");
+                }
+                if (track) {
+                  track.notionId = createdPage.id;
+                  notionIdLinked = true;
+                }
+                created++;
+              }
+            } else if (op.action === "remove") {
+              if (existingPageId) {
+                const existingPage = pageById.get(existingPageId);
+                if (!pageMatchesPlaylistProps(existingPage, targetTrack)) {
+                  await patchNotionPage(existingPageId, buildMusicNotionProperties(targetTrack, { isNew: false }));
+                  updated++;
+                }
+                if (track && track.notionId !== existingPageId) {
+                  track.notionId = existingPageId;
+                  notionIdLinked = true;
+                }
+              }
+            }
+            if (prevPendingIds.has(op.appleId)) {
+              recoveredCount++;
             }
           } catch (err) {
-            console.warn("[sync-apple-music] failed syncing added track:", track.title, err.message);
+            const msg = sanitizeSyncError(err);
+            if (!firstErr) firstErr = msg;
+            failed++;
+            remainingPending.push({
+              ...op,
+              attempts: (op.attempts || 0) + 1,
+              lastAttemptAt: checkedAt,
+              lastError: msg,
+              track: compactTrackSnapshot(targetTrack),
+            });
           }
         }
-        for (const track of [...readdedTracks, ...removedTracks]) {
-          try {
-            const pageId = findPage(track);
-            if (!pageId) continue;
-            await patchNotionPage(pageId, buildMusicNotionProperties(track, { isNew: false }));
-            updated++;
-          } catch (err) {
-            console.warn("[sync-apple-music] failed updating playlist status:", track.title, err.message);
-          }
+
+        notionSummary = {
+          accessible: true,
+          created,
+          updated,
+          failed,
+          pending: remainingPending.length,
+        };
+        if (failed > 0) {
+          console.warn(
+            "[sync-apple-music] Notion partial failure: created=%d updated=%d failed=%d",
+            created,
+            updated,
+            failed
+          );
+          notionErrorSummary = `Notion 同步未完成（${failed} 首待重试）：${firstErr}`;
         }
-        notionSummary = { accessible: true, created, updated };
-      } catch (err) {
-        console.warn("[sync-apple-music] Notion sync skipped:", err.message);
       }
+
+      await saveAppleMusicPendingOps(db, remainingPending, checkedAt);
     }
 
     const syncedAt = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
-    const nextData = {
-      ...existing,
-      tracks: updatedTracks,
-      meta: recomputeMusicMeta({ ...existing, tracks: updatedTracks }, syncedAt),
-    };
-    await savePrivateCatalog(db, "music", nextData, syncedAt);
-
-    try {
-      const idx = await loadPrivateCatalog(db, "catalog-index", { forceFresh: true });
-      idx.generatedAt = syncedAt;
-      idx.music = updatedTracks.map((t) => ({
-        id: t.id,
-        appleId: t.appleId || "",
-        notionId: t.notionId || "",
-        title: t.title || "",
-        artist: t.artist || "",
-      }));
-      await savePrivateCatalog(db, "catalog-index", idx, syncedAt);
-    } catch (err) {
-      console.warn("[sync-apple-music] catalog-index update skipped:", err.message);
+    const shouldSaveCatalog = hasCatalogDiff || notionIdLinked;
+    if (shouldSaveCatalog) {
+      const nextData = {
+        ...existing,
+        tracks: updatedTracks,
+        meta: recomputeMusicMeta({ ...existing, tracks: updatedTracks }, syncedAt),
+      };
+      await savePrivateCatalog(db, "music", nextData, syncedAt);
     }
 
+    let catalogIndexError = false;
+    let indexErrorMsg = "";
+    if (shouldSaveCatalog || needsCatalogIndexRepair) {
+      try {
+        const idx = await loadPrivateCatalog(db, "catalog-index", { forceFresh: true });
+        idx.generatedAt = syncedAt;
+        idx.music = updatedTracks.map((t) => ({
+          id: t.id,
+          appleId: t.appleId || "",
+          notionId: t.notionId || "",
+          title: t.title || "",
+          artist: t.artist || "",
+        }));
+        await savePrivateCatalog(db, "catalog-index", idx, syncedAt);
+      } catch (err) {
+        catalogIndexError = true;
+        indexErrorMsg = sanitizeSyncError(err);
+        console.warn("[sync-apple-music] catalog-index update failed:", indexErrorMsg);
+      }
+    }
+
+    const pendingCount = remainingPending.length;
+    const hasPartialFailure = Boolean(pendingCount > 0 || !notionSummary.accessible || catalogIndexError);
+    const status = hasPartialFailure ? "partial" : "ok";
+    const combinedError = [
+      notionErrorSummary,
+      catalogIndexError ? `索引更新失败：${indexErrorMsg}` : "",
+    ]
+      .filter(Boolean)
+      .join("；");
+
     await saveAppleMusicSyncStatus(db, {
-      status: "ok",
-      changed: true,
+      status,
+      changed: hasCatalogDiff,
       lastAttemptAt: syncedAt,
-      lastSuccessAt: syncedAt,
-      count: updatedTracks.length,
+      lastCheckedAt: syncedAt,
+      lastCatalogSyncAt: shouldSaveCatalog ? syncedAt : (prevStatus?.lastCatalogSyncAt || existing.meta?.syncedAt || syncedAt),
+      lastNotionCompleteAt: hasPartialFailure ? (prevStatus?.lastNotionCompleteAt || "") : syncedAt,
+      lastSuccessAt: hasPartialFailure ? (prevStatus?.lastSuccessAt || "") : syncedAt,
+      count: scraped.length,
       added: addedTracks.length,
       removed: removedTracks.length,
       readded: readdedTracks.length,
-      error: "",
+      pendingCount,
+      notionAccessible: notionSummary.accessible,
+      catalogIndexError,
+      error: hasPartialFailure ? combinedError : "",
     });
 
     return {
-      ok: true,
-      changed: true,
+      ok: !hasPartialFailure,
+      partial: hasPartialFailure,
+      status,
+      changed: hasCatalogDiff,
+      recovered: recoveredCount,
       checkedAt: syncedAt,
       syncedAt,
+      count: scraped.length,
       added: addedTracks.length,
       removed: removedTracks.length,
       readded: readdedTracks.length,
+      pendingCount,
       total: updatedTracks.length,
+      catalogIndexError,
       notion: notionSummary,
+      ...(hasPartialFailure ? { error: combinedError } : {}),
     };
   } catch (err) {
     await saveAppleMusicSyncStatus(db, {
       status: "error",
       lastAttemptAt: checkedAt,
-      error: String(err?.message || "Sync failed").slice(0, 200),
+      lastCheckedAt: checkedAt,
+      error: sanitizeSyncError(err),
     });
     throw err;
+  } finally {
+    if (releaseLease) await releaseLease();
   }
+}
+
+export async function syncPrivateAppleMusic(options) {
+  return serializeByDb(options?.db, () => runSyncPrivateAppleMusic(options));
 }

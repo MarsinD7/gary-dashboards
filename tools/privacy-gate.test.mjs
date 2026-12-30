@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { listZipEntries, runPrivacyGate } from "./check-privacy-gate.mjs";
+import { listZipEntries, runPrivacyGate, runRepoPrivacyGate } from "./check-privacy-gate.mjs";
 
 async function makeMinimalValidSite() {
   const dir = await mkdtemp(path.join(os.tmpdir(), "privacy-gate-test-"));
@@ -109,7 +109,56 @@ test("privacy gate passes on clean site and blocks private catalogs, split archi
       '<!doctype html><html><head><meta name="robots" content="noindex"></head><body><script>fetch("./notion-learned.json");</script></body></html>'
     );
     await assert.rejects(() => runPrivacyGate(dir), /notion-learned\.json/);
+
+    await writeFile(
+      path.join(dir, "flashcards/index.html"),
+      '<!doctype html><html><head><meta name="robots" content="noindex"></head><body><!-- 样例（已学习） --></body></html>'
+    );
+    await assert.rejects(() => runPrivacyGate(dir), /已学习/);
   } finally {
     await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("repo privacy gate checks tracked source and test files with synthetic fixtures", async () => {
+  // Real repository must pass
+  const repoOk = await runRepoPrivacyGate();
+  assert.equal(repoOk.ok, true);
+
+  // Synthetic negative tests on an isolated temp repo
+  const tmp = await mkdtemp(path.join(os.tmpdir(), "repo-privacy-gate-test-"));
+  try {
+    await mkdir(path.join(tmp, "flashcards"), { recursive: true });
+    await writeFile(path.join(tmp, "flashcards/index.html"), "<!doctype html><html><body>neutral</body></html>");
+    await writeFile(
+      path.join(tmp, "flashcards/language.test.mjs"),
+      "const fixture = { learnedZhChars: ['甲', '乙'], masteredEnThemes: ['demo-a'] };\n"
+    );
+    assert.equal((await runRepoPrivacyGate(tmp)).ok, true);
+
+    await writeFile(
+      path.join(tmp, "flashcards/language.test.mjs"),
+      "const fixture = { learnedZhChars: ['甲', '乙', '丙', '丁', '戊'], masteredEnThemes: ['demo-a'] };\n"
+    );
+    await assert.rejects(() => runRepoPrivacyGate(tmp), /Oversized learnedZhChars/);
+
+    await writeFile(
+      path.join(tmp, "flashcards/language.test.mjs"),
+      "const fixture = { learnedZhChars: ['甲'], masteredEnThemes: ['demo-a', 'demo-b', 'demo-c'] };\n"
+    );
+    await assert.rejects(() => runRepoPrivacyGate(tmp), /Oversized masteredEnThemes/);
+
+    await writeFile(
+      path.join(tmp, "flashcards/language.test.mjs"),
+      "const fixture = { learnedZhChars: ['甲'], masteredEnThemes: ['demo-a'] };\n"
+    );
+    await writeFile(path.join(tmp, "flashcards/index.html"), "<!-- synthetic 已学英文闪卡 -->");
+    await assert.rejects(() => runRepoPrivacyGate(tmp), /已学英文闪卡/);
+
+    await writeFile(path.join(tmp, "flashcards/index.html"), "<!doctype html><html><body>neutral</body></html>");
+    await writeFile(path.join(tmp, "flashcards/notion-learned.json"), "{}");
+    await assert.rejects(() => runRepoPrivacyGate(tmp), /notion-learned\.json/);
+  } finally {
+    await rm(tmp, { recursive: true, force: true });
   }
 });

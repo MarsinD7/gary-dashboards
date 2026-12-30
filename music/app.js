@@ -947,23 +947,66 @@
   // ==================== Sync Status UI & Retry ====================
   let appleMusicSyncing = false;
 
-  function formatAppleSyncLabel() {
-    const status = DATA.meta?.appleMusicSync;
-    if (status?.status === 'error') {
-      return '上次歌单同步异常，可点击更新重试';
-    }
-    const ts = status?.lastSuccessAt || DATA.meta?.syncedAt || '';
-    if (!ts) return '双向同步已就绪';
-    const dt = new Date(ts);
-    if (Number.isNaN(dt.getTime())) return '双向同步已就绪';
-    return `双向同步已就绪 · 歌单检查 ${formatBeijingStamp(dt)}`;
+  function formatStampSafe(iso) {
+    if (!iso) return '';
+    const dt = new Date(iso);
+    return Number.isNaN(dt.getTime()) ? '' : formatBeijingStamp(dt);
   }
 
-  function setAppleSyncButtonsState({ visible, disabled, label } = {}) {
+  function getAppleMusicPendingCount(status = DATA.meta?.appleMusicSync) {
+    return Math.max(0, Number(status?.pendingCount || 0));
+  }
+
+  function isAppleMusicPartial(status = DATA.meta?.appleMusicSync) {
+    return Boolean(
+      status?.status === 'partial' ||
+        getAppleMusicPendingCount(status) > 0 ||
+        status?.catalogIndexError
+    );
+  }
+
+  function formatAppleSyncLabel() {
+    const status = DATA.meta?.appleMusicSync;
+    const checkStamp = formatStampSafe(status?.lastCheckedAt || status?.lastAttemptAt || DATA.meta?.syncedAt);
+    const notionStamp = formatStampSafe(status?.lastNotionCompleteAt || status?.lastSuccessAt);
+    const pending = getAppleMusicPendingCount(status);
+    if (isAppleMusicPartial(status)) {
+      const parts = [];
+      if (checkStamp) parts.push(`歌单检查 ${checkStamp}`);
+      if (pending > 0) parts.push(`待同步 Notion ${pending} 首`);
+      else if (status?.catalogIndexError) parts.push('索引待补齐');
+      else parts.push('部分曲目待同步 Notion');
+      if (notionStamp) parts.push(`上次完整同步 ${notionStamp}`);
+      return parts.join(' · ');
+    }
+    if (status?.status === 'error') {
+      return checkStamp
+        ? `上次歌单检查异常（${checkStamp}），可点击重试`
+        : '上次歌单同步异常，可点击更新重试';
+    }
+    if (!checkStamp && !notionStamp) return '双向同步已就绪';
+    if (checkStamp && notionStamp && checkStamp !== notionStamp) {
+      return `歌单检查 ${checkStamp} · Notion 完整同步 ${notionStamp}`;
+    }
+    return `歌单检查 ${checkStamp || notionStamp} · Notion 已同步`;
+  }
+
+  function defaultAppleSyncButtonLabel() {
+    const status = DATA.meta?.appleMusicSync;
+    const pending = getAppleMusicPendingCount(status);
+    if (pending > 0) return `↻ 重试同步 Notion (${pending})`;
+    if (status?.catalogIndexError || status?.status === 'partial' || status?.status === 'error') {
+      return '↻ 重试更新歌单';
+    }
+    return '↻ 更新歌单';
+  }
+
+  function setAppleSyncButtonsState({ visible, disabled, label, warn } = {}) {
     document.querySelectorAll('[data-sync-apple-music]').forEach((btn) => {
       if (typeof visible === 'boolean') btn.hidden = !visible;
       if (typeof disabled === 'boolean') btn.disabled = disabled;
       if (typeof label === 'string') btn.textContent = label;
+      if (typeof warn === 'boolean') btn.classList.toggle('is-warn', warn);
     });
   }
 
@@ -974,7 +1017,7 @@
       return;
     }
     appleMusicSyncing = true;
-    setAppleSyncButtonsState({ visible: true, disabled: true, label: '正在更新歌单…' });
+    setAppleSyncButtonsState({ visible: true, disabled: true, label: '正在更新歌单…', warn: false });
     try {
       const res = await window.GaryNotionSync.syncAppleMusic();
       const fresh = await window.GaryNotionSync.fetchPrivateCatalog('music', { forceFresh: true });
@@ -988,14 +1031,25 @@
         Object.assign(DATA.meta, fresh.meta);
       }
       const checkedAt = res?.checkedAt || res?.syncedAt || new Date().toISOString();
-      DATA.meta.appleMusicSync = {
-        ...(DATA.meta.appleMusicSync || {}),
-        status: 'ok',
-        changed: Boolean(res?.changed),
-        lastAttemptAt: checkedAt,
-        lastSuccessAt: checkedAt,
-        error: '',
-      };
+      const resPending = Math.max(0, Number(res?.pendingCount ?? res?.notion?.pending ?? 0));
+      const resPartial = Boolean(
+        res?.partial || res?.ok === false || res?.status === 'partial' || resPending > 0 || res?.catalogIndexError
+      );
+      if (!fresh?.meta?.appleMusicSync) {
+        const prevComplete = DATA.meta?.appleMusicSync?.lastNotionCompleteAt || DATA.meta?.appleMusicSync?.lastSuccessAt || '';
+        DATA.meta.appleMusicSync = {
+          ...(DATA.meta.appleMusicSync || {}),
+          status: resPartial ? 'partial' : 'ok',
+          changed: Boolean(res?.changed),
+          lastAttemptAt: checkedAt,
+          lastCheckedAt: checkedAt,
+          lastNotionCompleteAt: resPartial ? prevComplete : checkedAt,
+          lastSuccessAt: resPartial ? prevComplete : checkedAt,
+          pendingCount: resPending,
+          catalogIndexError: Boolean(res?.catalogIndexError),
+          error: resPartial ? (res?.error || '部分曲目待同步到 Notion') : '',
+        };
+      }
       try {
         await window.GaryNotionSync.pullLive({ fresh: true, showFeedback: false });
       } catch {
@@ -1004,22 +1058,39 @@
       rebuildEffectiveLiveState();
       renderAll();
       updateSyncStatusPill();
-      setAppleSyncButtonsState({ visible: true, disabled: false, label: '↻ 更新歌单' });
-      if (res?.changed) {
+      setAppleSyncButtonsState({
+        visible: true,
+        disabled: false,
+        label: defaultAppleSyncButtonLabel(),
+        warn: isAppleMusicPartial(),
+      });
+      if (resPartial) {
+        if (resPending > 0) {
+          showToast(`歌单已更新，但有 ${resPending} 首曲目待同步到 Notion，请稍后重试`);
+        } else if (res?.catalogIndexError) {
+          showToast('歌单已更新，但索引更新未完成，请点击重试补齐');
+        } else {
+          showToast(res?.error || '歌单已更新，部分曲目待同步到 Notion');
+        }
+      } else if (res?.changed) {
         const added = Number(res.added || 0);
         const removed = Number(res.removed || 0);
         const readded = Number(res.readded || 0);
+        const recovered = Number(res.recovered || 0);
         const parts = [];
         if (added) parts.push(`新增 ${added} 首`);
         if (readded) parts.push(`回归 ${readded} 首`);
         if (removed) parts.push(`移出 ${removed} 首`);
-        showToast(parts.length ? `歌单已更新：${parts.join('、')}` : '歌单顺序已更新');
+        if (recovered) parts.push(`补齐待同步 ${recovered} 首`);
+        showToast(parts.length ? `歌单已更新：${parts.join('、')}（已同步 Notion）` : '歌单顺序已更新');
+      } else if (Number(res?.recovered || 0) > 0) {
+        showToast(`已补齐 ${res.recovered} 首待同步曲目到 Notion`);
       } else {
         const count = Number(res?.count || DATA.tracks.filter((t) => t.playlistStatus === 'All in 在列').length);
-        showToast(`歌单已是最新（共 ${count} 首）`);
+        showToast(`歌单已是最新（共 ${count} 首，Notion 已同步）`);
       }
     } catch (err) {
-      setAppleSyncButtonsState({ visible: true, disabled: false, label: '↻ 重试更新歌单' });
+      setAppleSyncButtonsState({ visible: true, disabled: false, label: '↻ 重试更新歌单', warn: true });
       showToast(err?.message || '歌单同步失败，请稍后重试');
     } finally {
       appleMusicSyncing = false;
@@ -1037,7 +1108,12 @@
     const errorCount = Object.keys(state.syncMeta.failedById || {}).length;
 
     if (!appleMusicSyncing) {
-      setAppleSyncButtonsState({ visible: Boolean(ready), disabled: false });
+      setAppleSyncButtonsState({
+        visible: Boolean(ready),
+        disabled: false,
+        label: defaultAppleSyncButtonLabel(),
+        warn: isAppleMusicPartial() || DATA.meta?.appleMusicSync?.status === 'error',
+      });
     }
 
     pill?.classList.remove('is-live', 'is-syncing', 'is-pending', 'is-error');
