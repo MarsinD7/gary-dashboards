@@ -47,8 +47,8 @@ export function entryHTML(config, integrity) {
 <main id="preview"><noscript>请启用 JavaScript 浏览看板。<a href="${config.home}">返回导航</a></noscript></main>
 <script id="preview-config" type="application/json">${json({...config,integrity})}</script>
 <script src="${shared}preview.js?v=2"></script>
-<script src="${shared}notion-sync.js?v=access2"></script>
-<script src="${shared}access.js?v=2"></script>
+<script src="${shared}notion-sync.js?v=access3"></script>
+<script src="${shared}access.js?v=3"></script>
 </body>
 </html>
 `;

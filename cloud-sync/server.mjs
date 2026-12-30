@@ -10,6 +10,15 @@ import admin from "firebase-admin";
 import { readAlbum, approveFlashcards } from "./flashcards.mjs";
 import { manageIsland, joinIsland, playIsland } from "./island-save.mjs";
 import {
+  PRIVATE_CATALOG_BOARDS,
+  getBookCover,
+  getCatalogIndex,
+  isValidCoverName,
+  isValidPrivateCatalogBoard,
+  loadPrivateCatalog,
+} from "./private-catalog.mjs";
+import { syncPrivateAppleMusic } from "./apple-music-sync.mjs";
+import {
   DASHBOARD_TO_DB,
   NOTION_DATABASES,
   VALID_DASHBOARDS,
@@ -41,13 +50,19 @@ const ALLOWED_EMAIL = (process.env.ALLOWED_EMAIL || "").trim().toLowerCase();
 const ownerPolicy = ownerAccess(ALLOWED_EMAIL, process.env.BACKUP_OWNER_HASHES);
 const journal = await loadJournal();
 const ALBUM_SOURCE = (process.env.NOTION_DS_FLASHCARD_ALBUM || "").trim();
+const IN_CLOUD_RUN = Boolean(process.env.K_SERVICE);
+const DEFAULT_ALLOWED_ORIGINS = IN_CLOUD_RUN
+  ? "https://marsind7.github.io"
+  : "https://marsind7.github.io,http://localhost:8080,http://localhost:4173,http://localhost:3000,http://localhost:5173";
 const ALLOWED_ORIGINS = new Set(
-  (process.env.ALLOWED_ORIGINS || "https://marsind7.github.io,http://localhost:8080,http://localhost:4173,http://localhost:3000,http://localhost:5173")
+  (process.env.ALLOWED_ORIGINS || DEFAULT_ALLOWED_ORIGINS)
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean)
 );
-const ALLOW_LOCALHOST_ANY_PORT = process.env.ALLOW_LOCALHOST_ANY_PORT !== "false";
+const ALLOW_LOCALHOST_ANY_PORT =
+  process.env.ALLOW_LOCALHOST_ANY_PORT === "true" ||
+  (!IN_CLOUD_RUN && process.env.ALLOW_LOCALHOST_ANY_PORT !== "false");
 
 const NOTION_API_BASE = "https://api.notion.com/v1";
 const NOTION_VERSION_NEW = "2025-09-03";
@@ -63,7 +78,13 @@ if (!admin.apps.length) {
   admin.initializeApp({ projectId: FIREBASE_PROJECT_ID });
 }
 
-const catalogIndex = JSON.parse(await readFile(path.join(HERE, "catalog-index.json"), "utf8"));
+const LOCAL_CATALOG_INDEX_PATH = path.join(HERE, "catalog-index.json");
+async function loadCatalogIndex({ forceFresh = false } = {}) {
+  return getCatalogIndex(admin.firestore(), {
+    forceFresh,
+    fallbackPath: LOCAL_CATALOG_INDEX_PATH,
+  });
+}
 
 // Per-DB raw pages cache
 const dbCache = new Map(); // dbKey -> { fetchedAt, pages, inFlight }
@@ -272,7 +293,8 @@ function sendJson(req, res, statusCode, payload) {
   const body = JSON.stringify(payload);
   res.writeHead(statusCode, {
     "Content-Type": "application/json; charset=utf-8",
-    "Cache-Control": "no-store",
+    "Cache-Control": "private, no-store",
+    "X-Content-Type-Options": "nosniff",
   });
   res.end(body);
 }
@@ -378,7 +400,10 @@ async function applySingleSync(dashboard, body) {
   const dbKey = DASHBOARD_TO_DB[dashboard];
   const dbConfig = NOTION_DATABASES[dbKey];
   const hasBefore = Boolean(body?.before && typeof body.before === "object" && !Array.isArray(body.before) && Object.keys(body.before).length > 0);
-  const pages = await getDbPages(dbKey, { forceFresh: dashboard === "python-handbook" || (hasBefore && !body?.force) });
+  const [pages, catalogIndex] = await Promise.all([
+    getDbPages(dbKey, { forceFresh: dashboard === "python-handbook" || (hasBefore && !body?.force) }),
+    loadCatalogIndex(),
+  ]);
   const transformed = transformDashboard(dashboard, pages, catalogIndex, new Date().toISOString());
 
   const existing = resolveExistingMeta(dashboard, transformed, body);
@@ -481,15 +506,6 @@ const server = http.createServer(async (req, res) => {
         ok: true,
         service: "gary-dashboards-sync",
         commit: BUILD_COMMIT,
-        dashboards: VALID_DASHBOARDS,
-        studio: studioRoutes,
-        studioSync: process.env.STUDIO_VERIFY_KEY ? 2 : 1,
-        ownerAccess: ownerPolicy.configured ? 2 : 1,
-        journal: Boolean(journal),
-        trainingSync: true,
-        trainingNotionLog: true,
-        flashcardReview: ALBUM_SOURCE ? 1 : 0,
-        islandSave: ALLOWED_EMAIL ? 1 : 0,
       });
       return;
     }
@@ -566,7 +582,72 @@ const server = http.createServer(async (req, res) => {
         ok: true,
         email: user.email,
         dashboards: VALID_DASHBOARDS,
+        catalogs: PRIVATE_CATALOG_BOARDS,
+        studio: studioRoutes,
+        studioSync: process.env.STUDIO_VERIFY_KEY ? 2 : 1,
+        ownerAccess: ownerPolicy.configured ? 2 : 1,
+        journal: Boolean(journal),
+        trainingSync: true,
+        trainingNotionLog: true,
+        flashcardReview: ALBUM_SOURCE ? 1 : 0,
+        islandSave: ALLOWED_EMAIL ? 1 : 0,
+        appleMusicSync: Boolean((process.env.APPLE_MUSIC_PLAYLIST_URL || "").trim()),
       });
+      return;
+    }
+
+    // GET /api/catalog/books/cover/:name — owner-only private book cover proxy
+    const coverMatch = /^\/api\/catalog\/books\/cover\/([^/]+)$/.exec(pathname);
+    if (req.method === "GET" && coverMatch) {
+      let filename = "";
+      try {
+        filename = decodeURIComponent(coverMatch[1]);
+      } catch {
+        sendJson(req, res, 400, { error: "Invalid cover filename" });
+        return;
+      }
+      if (!isValidCoverName(filename)) {
+        sendJson(req, res, 400, { error: "Invalid cover filename" });
+        return;
+      }
+      const { buf, mime } = await getBookCover(admin.firestore(), filename);
+      setCorsHeaders(req, res);
+      res.writeHead(200, {
+        "Content-Type": mime,
+        "Content-Length": buf.length,
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": "default-src 'none'; sandbox",
+      });
+      res.end(buf);
+      return;
+    }
+
+    // GET /api/catalog/:dashboard — owner-only private full catalog JSON
+    const catalogMatch = /^\/api\/catalog\/([a-z-]+)$/.exec(pathname);
+    if (req.method === "GET" && catalogMatch) {
+      const board = catalogMatch[1];
+      if (!isValidPrivateCatalogBoard(board)) {
+        sendJson(req, res, 404, { error: `Unknown catalog: ${board}` });
+        return;
+      }
+      const forceFresh = url.searchParams.get("fresh") === "1";
+      const payload = await loadPrivateCatalog(admin.firestore(), board, { forceFresh });
+      sendJson(req, res, 200, payload);
+      return;
+    }
+
+    // POST /api/sync/apple-music — owner-only Apple Music playlist sync to Notion + private Firestore catalog
+    if (req.method === "POST" && pathname === "/api/sync/apple-music") {
+      const result = await syncPrivateAppleMusic({
+        db: admin.firestore(),
+        musicDb: NOTION_DATABASES.music,
+        queryCollection,
+        patchNotionPage,
+        createNotionPage,
+      });
+      if (result.changed) invalidateDbCache("music");
+      sendJson(req, res, 200, result);
       return;
     }
 
@@ -678,7 +759,10 @@ const server = http.createServer(async (req, res) => {
       }
       const forceFresh = url.searchParams.get("fresh") === "1";
       const dbKey = DASHBOARD_TO_DB[dashboard];
-      const pages = await getDbPages(dbKey, { forceFresh });
+      const [pages, catalogIndex] = await Promise.all([
+        getDbPages(dbKey, { forceFresh }),
+        loadCatalogIndex({ forceFresh }),
+      ]);
       const syncedAt = new Date().toISOString();
       const { payload } = transformDashboard(dashboard, pages, catalogIndex, syncedAt);
       sendJson(req, res, 200, payload);
@@ -750,6 +834,10 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, "0.0.0.0", () => {
-  console.log(`[gary-dashboards-sync] listening on 0.0.0.0:${PORT} (project=${FIREBASE_PROJECT_ID})`);
-});
+if (process.env.NO_LISTEN !== "1") {
+  server.listen(PORT, "0.0.0.0", () => {
+    console.log(`[gary-dashboards-sync] listening on 0.0.0.0:${PORT} (project=${FIREBASE_PROJECT_ID})`);
+  });
+}
+
+export { server };

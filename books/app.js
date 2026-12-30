@@ -469,7 +469,7 @@
         tags: newBook.tags,
         summary: newBook.summary,
         status: 'want',
-        coverUrl: coverAbs.startsWith('https://marsind7.github.io/') ? coverAbs : '',
+        coverUrl: coverAbs && !coverAbs.startsWith('https://marsind7.github.io/') ? coverAbs : '',
         ...ext,
       },
     });
@@ -548,9 +548,12 @@
         </div>
       </div>
     `;
-    const inner = book.cover
-      ? `<img src="${esc(book.cover)}" alt="${esc(book.title)} 封面" loading="lazy" data-fallback-jacket="1"><div class="jacket-fallback" hidden>${typoHtml}</div>`
-      : typoHtml;
+    const privateCoverName = window.GaryPrivateCatalog?.extractCoverName?.(book.cover) || '';
+    const inner = privateCoverName
+      ? `<img data-private-cover="${esc(privateCoverName)}" alt="${esc(book.title)} 封面" data-fallback-jacket="1"><div class="jacket-fallback" hidden>${typoHtml}</div>`
+      : book.cover
+        ? `<img src="${esc(book.cover)}" alt="${esc(book.title)} 封面" loading="lazy" data-fallback-jacket="1"><div class="jacket-fallback" hidden>${typoHtml}</div>`
+        : typoHtml;
     const attr = clickable ? `data-open-detail="${esc(book.id)}" data-is-discovery="${book.inLibrary === false ? '1' : '0'}"` : '';
     return `<div class="book-jacket" ${attr} title="查看《${esc(book.title)}》详情">${inner}</div>`;
   }
@@ -563,6 +566,7 @@
         if (fb) fb.hidden = false;
       }, { once: true });
     });
+    window.GaryPrivateCatalog?.observeCovers?.(root);
   }
 
   function renderExternalRatingsHtml(book) {
