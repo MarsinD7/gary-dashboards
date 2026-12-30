@@ -6,4 +6,6 @@
 build-catalog-index.mjs
 node_modules/.cache/
 .cache/
+*.map
+*.d.ts
 *.log

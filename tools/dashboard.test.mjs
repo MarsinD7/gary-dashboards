@@ -285,9 +285,24 @@ test("a new edit cannot be removed by an earlier failed request", async () => {
 function englishDesk() {
   const folder = "business-english/";
   const context = vm.createContext({ window: {}, document: {querySelectorAll: () => []} });
-  for (const name of ["entries-seed", "financial", "filings", "glosses", "negotiation"]) {
+  for (const name of ["financial", "filings", "glosses", "negotiation"]) {
     vm.runInContext(read(folder + name + ".js"), context);
   }
+  const lessons = context.window.ENGLISH_FINANCIAL || [];
+  context.window.BUSINESS_ENGLISH_SEED = [
+    ...lessons.slice(0, 100).map((e) => ({
+      term: e.term,
+      meaning: e.meaning || ("示例释义：" + e.term),
+      group: e.group || "收入与利润",
+      collection: "MD&A",
+      example: e.example || ("Example sentence for " + e.term),
+      translation: e.translation || "示例中文翻译",
+      mastery: "待学",
+    })),
+    { term: "synthetic show term 1", meaning: "示例会议词条1", group: "会议讨论", collection: "继承之战", example: "We need alignment.", translation: "我们需要达成一致。", mastery: "待学" },
+    { term: "synthetic show term 2", meaning: "示例会议词条2", group: "会议讨论", collection: "继承之战", example: "Let's circle back.", translation: "我们回头再跟进。", mastery: "待学" },
+    { term: "synthetic show term 3", meaning: "示例会议词条3", group: "会议讨论", collection: "继承之战", example: "Keep it tight.", translation: "保持紧凑。", mastery: "待学" },
+  ];
   return vm.runInContext([
     excerpt(folder + "app.js", "const COLLECTION_GROUPS =", "let publicCatalog"),
     excerpt(folder + "app.js", "function entryKey(", "function readLocalMastery"),
@@ -301,7 +316,7 @@ test("English study cards preserve existing IDs and only a live catalog can conf
   const {seed, lessons, talks, combine} = englishDesk();
   const catalog = seed.map((e, i) => ({...e, pageId: String(i), mastery:"复习中"}));
   const rows = combine(catalog);
-  assert.equal(rows.length, lessons.length + talks.length + 86);
+  assert.equal(rows.length, lessons.length + talks.length + 3);
   assert.equal(combine(catalog,false).filter(e=>e.localOnly).length,0);
   assert.equal(rows.filter(e=>e.localOnly).length, lessons.length - 100 + talks.length);
   for (const old of catalog) {
@@ -321,8 +336,8 @@ test("English study cards preserve existing IDs and only a live catalog can conf
     term,collection,example:examples?.[0].en || example,pageId:"new"+i,mastery:"已掌握"
   }));
   const linked=combine([...catalog,...additions]);
-  assert.equal(linked.length,291);
-  assert.equal(linked.filter(e=>e.mastery==="已掌握").length,105);
+  assert.equal(linked.length, lessons.length + talks.length + 3);
+  assert.equal(linked.filter(e=>e.mastery==="已掌握").length, lessons.length - 100 + talks.length);
   assert.ok(linked.every(e=>e.pageId && !e.localOnly && !e.userExample));
 });
 

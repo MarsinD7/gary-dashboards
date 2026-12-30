@@ -56,7 +56,7 @@
 
       <div class="hero-copy">
         <div class="hero-eyebrow">
-          <a href="https://music.apple.com/cn/playlist/all-in/pl.u-REDACTED" target="_blank" rel="noopener noreferrer" class="apple-pill">
+          <a id="playlistAppleLink" href="https://music.apple.com/" target="_blank" rel="noopener noreferrer" class="apple-pill">
             ♫ Apple Music · All in
           </a>
           <span class="hero-sync-tag" id="heroSyncTag">公开参考曲库</span>
@@ -341,7 +341,7 @@
       <div class="mp-actions">
         <button class="btn-ghost btn-xs" id="playerLikeBtn" type="button" title="快捷标记喜欢">❤ 喜欢</button>
         <button class="btn-ghost btn-xs" id="playerDetailBtn" type="button">表态/记一句</button>
-        <a class="apple-link-xs" id="playerAppleLink" href="https://music.apple.com/cn/playlist/all-in/pl.u-REDACTED" target="_blank" rel="noopener noreferrer">Apple Music ↗</a>
+        <a class="apple-link-xs" id="playerAppleLink" href="https://music.apple.com/" target="_blank" rel="noopener noreferrer">Apple Music ↗</a>
       </div>
     </div>
     <audio id="audioEl" preload="none"></audio>
@@ -463,9 +463,8 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="./data.js?v=819v1"></script>
-  <script src="../shared/notion-sync.js?v=studio3"></script>
+  <script src="../shared/notion-sync.js?v=access3"></script>
   <script src="../shared/journal.js?v=p2sync"></script>
-  <script src="./app.js?v=studio1"></script>
+  <script src="../shared/private-catalog.js?v=1" data-board="music" data-app="./app.js?v=priv1"></script>
 </body>
 </html>

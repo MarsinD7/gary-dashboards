@@ -3048,7 +3048,8 @@ function workbench(groups, escapeHTML, slug, demo) {
       try {
         const client = window.GaryNotionSync;
         const result = await fetch(client.API_BASE+"/health",{cache:"no-store",signal:AbortSignal.timeout(6500)});
-        if (!result.ok || !(await result.json()).dashboards?.includes(dash)) {
+        const info = result.ok ? await result.json() : null;
+        if (!info?.ok || (Array.isArray(info.dashboards) && !info.dashboards.includes(dash))) {
           status.textContent = "同步服务尚未开启 Python。当前只保存在本机，可用进度备份换设备。";
           return;
         }
@@ -3064,9 +3065,11 @@ function workbench(groups, escapeHTML, slug, demo) {
             refreshData();
           },
           onAuthChange(auth) {
-            $("transfer").hidden = !auth.authorized;
-            status.textContent = auth.authorized ? "私人账户模式。仅同步收藏与学习状态，书签和练习详情留在本机。" :
-              auth.error || "请在页面同步面板中登录。原有本机记录将单独保留。";
+            const supported = !auth.me || !Array.isArray(auth.me.dashboards) || auth.me.dashboards.includes(dash);
+            $("transfer").hidden = !(auth.authorized && supported);
+            status.textContent = auth.authorized
+              ? (supported ? "私人账户模式。仅同步收藏与学习状态，书签和练习详情留在本机。" : "同步服务尚未开启 Python。当前只保存在本机，可用进度备份换设备。")
+              : (auth.error || "请在页面同步面板中登录。原有本机记录将单独保留。");
           },
           onLiveState(payload) { applyCloud(payload.records||{}); }
         });

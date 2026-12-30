@@ -277,6 +277,10 @@ const family = (() => {
   function connect(api){
     client=api;
     client.connectFlashcards(state=>{
+      if(state.me){
+        cloud=state.me.flashcardReview===1;
+        saves=state.me.islandSave===1;
+      }
       cloudGame.auth(client,state,saves);
       owner=state.authorized===true;
       signedIn=state.signedIn;
@@ -291,7 +295,7 @@ const family = (() => {
     try{
       if(!window.GaryNotionSync)await new Promise((resolve,reject)=>{
         const script=document.createElement('script');
-        script.src='../shared/notion-sync.js?flashcards=cloud1';
+        script.src='../shared/notion-sync.js?v=access3';
         script.onload=resolve;script.onerror=reject;
         document.head.appendChild(script);
       });
@@ -299,7 +303,7 @@ const family = (() => {
       const features=api && await fetchJsonQuiet(api.API_BASE+'/health',9000);
       if(!features?.ok||!api.approveFlashcards)throw Error();
       cloud=features.flashcardReview===1;
-      saves=features.islandSave===1;
+      saves=features.islandSave===undefined ? true : features.islandSave===1;
       connect(api);
     }catch{
       status='云端暂不可用 · 仅本机游玩，可以复制收藏码';

@@ -30,19 +30,20 @@ jobs:
           cp .nojekyll index.html dashboards.json site/
           mkdir -p site/shared
           cp -R shared/. site/shared/
-          mkdir -p site/cosmic site/series site/steam
-          cp -R cosmic/. site/cosmic/
-          cp -R series/. site/series/
-          cp -R steam/. site/steam/
-          mkdir -p site/books/covers
-          cp books/index.html books/style.css books/app.js books/data.js books/data.json site/books/
-          if [ -d books/covers ]; then cp -R books/covers/. site/books/covers/; fi
+          mkdir -p site/cosmic/covers site/series site/steam/art
+          cp cosmic/index.html cosmic/style.css cosmic/app.js cosmic/carinal-nebula.webp site/cosmic/
+          cp -R cosmic/covers/. site/cosmic/covers/
+          cp series/index.html series/style.css series/app.js site/series/
+          cp steam/index.html steam/styles.css steam/app.js site/steam/
+          cp -R steam/art/. site/steam/art/
+          mkdir -p site/books
+          cp books/index.html books/style.css books/app.js site/books/
           mkdir -p site/music
-          cp music/index.html music/style.css music/app.js music/data.js music/data.json site/music/
+          cp music/index.html music/style.css music/app.js site/music/
           mkdir -p site/arsenal
           cp -R arsenal/. site/arsenal/
           mkdir -p site/business-english
-          cp -R business-english/. site/business-english/
+          cp business-english/index.html business-english/style.css business-english/skyline.svg business-english/app.js business-english/financial.js business-english/filings.js business-english/glosses.js business-english/negotiation.js site/business-english/
           mkdir -p site/python-handbook
           cp python-handbook/index.html python-handbook/offline-training.zip site/python-handbook/
           unzip -p site/python-handbook/offline-training.zip offline-training.html > site/python-handbook/offline-training.html
@@ -64,28 +65,36 @@ jobs:
           test -f site/index.html
           test -f site/dashboards.json
           test -f site/shared/notion-sync.js
+          test -f site/shared/private-catalog.js
           test -f site/books/index.html
           test -f site/music/index.html
           test -f site/maoku/index.html
           test ! -e site/maoku/data.js
+          test ! -e site/books/data.json
+          test ! -e site/books/data.js
+          test ! -e site/books/covers
+          test ! -e site/music/data.json
+          test ! -e site/music/data.js
+          test ! -e site/cosmic/data.js
+          test ! -e site/series/catalog.js
+          test ! -e site/steam/games.js
+          test ! -e site/business-english/entries-seed.js
+          test ! -e site/shared/compare.html
           test -f site/flashcards/index.html
           test -f site/flashcards/notion-learned.json
           test -f site/training/index.html
           test -f site/training/training-offline.html
           test -f site/markets/treasury-yields.json
           node tools/build-home.mjs --check
-          node --test tools/dashboard.test.mjs tools/sync-notion.test.mjs cloud-sync/notion-codec.test.mjs cloud-sync/training-sync.test.mjs
-          node books/build-data.mjs --check
-          node music/build-data.mjs --check
+          node --test tools/dashboard.test.mjs tools/sync-notion.test.mjs tools/privacy-gate.test.mjs cloud-sync/notion-codec.test.mjs cloud-sync/training-sync.test.mjs cloud-sync/private-catalog.test.mjs
           node maoku/build-data.mjs --check
           node scripts/refresh-treasury.mjs
           node tools/refresh-news.mjs
-      - name: Sync Notion dashboards
+      - name: Sync public Notion flashcards progress
         env:
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
         run: |
           node tools/sync-notion.mjs site
-          node tools/sync-apple-music.mjs site
       - name: Publish the game at its new address
         run: |
           # Mirror only the public files, after the learned-word snapshot has been refreshed.
@@ -121,6 +130,9 @@ jobs:
                   page.write_bytes(html[:start] + b"\n" + tag + b"\n" + html[start:])
               print(f"noindex: {page}")
           PY
+      - name: Enforce final pre-publish privacy gate
+        run: |
+          node tools/check-privacy-gate.mjs site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
