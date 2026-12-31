@@ -81,7 +81,11 @@ for(const w of worlds)test(w.id+' · all four tool and companion combinations ha
  for(const approach of [0,1])for(const branch of [0,1]){
   const save=blank(),r=save.runs[w.id]=journey(approach);
   const verify=()=>{
-   for(const text of cinemaPrompt(w,r).filter(Boolean))assert.ok(bank.audio[text],text);
+   for(const text of cinemaPrompt(w,r).filter(Boolean)){
+     assert.ok(bank.audio[text],text);
+     // Two legacy cues are ambiguous by ear. Don't reactivate them without reviewing both speeds.
+     assert.ok(!['你找到小黄鸭了！','听，门里面有声音。'].includes(text),text);
+   }
    if(!bank.worlds||w.id==='station')return;
    const stage=shot(r);
    const html=realmSet({w,r,button:(key,label,inside)=>inside,img:key=>{assert.ok(bank.images[key],key);return ''},icon:()=>''},0);
