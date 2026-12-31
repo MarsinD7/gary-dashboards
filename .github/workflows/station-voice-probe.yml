@@ -1,0 +1,89 @@
+name: Station voice sample
+on:
+  push:
+    branches: [test/station-voice-98eff253]
+    paths: ['.github/workflows/station-voice-probe.yml']
+permissions: {}
+jobs:
+  sample:
+    if: github.repository == 'MarsinD7/gary-dashboards' && github.run_attempt == 1 && github.event.before == 'db0b79eff35fbca31a91edf1ce7dff206f35b7de'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Record a single Mandarin sentence and seal it for the reviewer
+        shell: python
+        env:
+          MINIMAX_API_KEY: ${{ secrets.MINIMAX_API_KEY }}
+        run: |
+          import http.client, io, json, os, pathlib, subprocess, wave
+
+          key = os.environ.pop("MINIMAX_API_KEY", "").strip()
+          if not key or not key.isascii() or any(c.isspace() for c in key):
+              raise SystemExit("Missing or malformed repository secret")
+          payload = {
+              "model": "speech-2.8-hd", "text": "小黄鸭飘走了！你想怎么追？",
+              "stream": False, "language_boost": "Chinese",
+              "voice_setting": {"voice_id": "Chinese (Mandarin)_Gentle_Youth", "vol": 1, "pitch": 1, "speed": 1.03},
+              "audio_setting": {"format": "wav", "sample_rate": 24000, "channel": 1}
+          }
+          recipient = pathlib.Path("recipient.pem")
+          recipient.write_text("""-----BEGIN CERTIFICATE-----
+          MIIEDzCCAnegAwIBAgIUSWEUO7v41zO+ds+lV8543RaKf8AwDQYJKoZIhvcNAQEL
+          BQAwFzEVMBMGA1UEAwwMU3RhdGlvbkF1ZGlvMB4XDTI2MTIzMTEyMDc0NVoXDTI3
+          MDExNDEyMDc0NVowFzEVMBMGA1UEAwwMU3RhdGlvbkF1ZGlvMIIBojANBgkqhkiG
+          9w0BAQEFAAOCAY8AMIIBigKCAYEAp3qIiY1zZuXnjr25oCy+QuyLlN7o9DDbPG+m
+          ApsN5d5i/sddhH9ckwnsDu/drQa6mkO20my9evry18Wla4ZJJKJqmZppM/Gcd6y0
+          JEWaPUapnft4D0aKQVmuekYIisv6m82CS9GDZeYZlET3/OCBuB3DuQi+mk9ceFyH
+          hPpDqaJjjhIc4zoGBpH58Q3jOc35923GztXTqu37i50vt+OVQyF5IW3jPLQMLyoV
+          8hFqAVXUz/qO64D7RVa3ymvfa28XuYe2qC8oljpjQxeXVLyeAy+QMSHs6wxh/6zy
+          OYM3SvstWHQdP08iV1WpBYAGla70PeleE9qnZLU17BZlmqgWh+XOcBX2PtGi7jtR
+          hTO46c0CQi2LFnHaAP4C84vsdrTKsK5g3GhwuRar2u2guBJlIldgp7YeX+pcXusA
+          6joHzcFTR7WCRuIm6j7Uy+OC1nT5i16Gg0T5zSXnMGiZOgDrtOOPGD2K3PNVreMF
+          mZ7RBGDXjemTfrf8F++xsY+xvZgVAgMBAAGjUzBRMB0GA1UdDgQWBBS1RAih76Nr
+          T3Z5UzkvrtsNL3BMbzAfBgNVHSMEGDAWgBS1RAih76NrT3Z5UzkvrtsNL3BMbzAP
+          BgNVHRMBAf8EBTADAQH/MA0GCSqGSIb3DQEBCwUAA4IBgQCjDyPO1a3FsVqLjWhx
+          y02oCI02B2uH7CQk8O+TJt0hduEUey2vNtH6iFUQlnHmxJuREe59ngViAu5Cw2IM
+          /f6VtTBCbhTiypMbK9xhwcBUYjB+LibQexPdINkOlbxQ894Hyti2HJxBo9laGP2b
+          Tj64r0I2WOunaaobAEMjJygCwBW9Tvc6wiCeVE4HU3tb/5bCZYnsxEsTcWPKcitQ
+          ixPstLbCfaMrcuE8ciriv4kUhWUsd97BKWHXZl3XCPPLNLsD9WoQ9o5a6kOFGkqM
+          x0fe6nM/AdjM/HKOyCXPmyvfWEljrTB8yOpCrOrt6wr/tT3sFu2ZkSg56VXJQMcL
+          o5A9nuBc0FUEiLI1hQmWBtEUhCtnt1kotuCAsQ/MLTCed3/ddPoWwZ3BKNLFy/Lt
+          1a97OEJ2a+Q0uT5fzQRO+TKeyhLmEonPUaNmMlSYzUg1Mp44b397Fvo8xUALmmic
+          fAy4XJzsry/O12gqLHQyro7AQhEAWZpyMyQ+N5793Alv4KM=
+          -----END CERTIFICATE-----
+          """, encoding="ascii")
+          seal = ["openssl", "cms", "-encrypt", "-aes-256-gcm", "-binary", "-outform", "DER",
+                  "-recip", str(recipient), "-keyopt", "rsa_padding_mode:oaep", "-keyopt", "rsa_oaep_md:sha256"]
+          subprocess.run(seal, input=b"test", check=True, stdout=subprocess.DEVNULL)
+          conn = http.client.HTTPSConnection("api.minimax.cn", timeout=70)
+          try:
+              conn.request("POST", "/v1/t2a_v2", json.dumps(payload, ensure_ascii=False).encode(),
+                           {"Content-Type":"application/json","Authorization":"Bearer " + key})
+              res = conn.getresponse()
+              if res.status != 200:
+                  raise SystemExit(f"Audio HTTP {res.status}")
+              data = json.loads(res.read(4000000))
+              status = data.get("base_resp", {}).get("status_code")
+              if status != 0:
+                  raise SystemExit(f"Audio response code {int(status or -1)}")
+              clip = bytes.fromhex(data["data"]["audio"])
+              with wave.open(io.BytesIO(clip)) as f:
+                  if f.getnchannels() != 1 or f.getframerate() != 24000 or f.getsampwidth() != 2:
+                      raise SystemExit("Unexpected audio format")
+                  frames = f.readframes(240000)
+                  if not 12000 < len(frames) < 480000 or not any(frames):
+                      raise SystemExit("Invalid sample length or silence")
+          except Exception as exc:
+              raise SystemExit("Audio request or decode failed (" + type(exc).__name__ + ")") from None
+          finally:
+              conn.close()
+          subprocess.run(seal + ["-out","sample.cms"], input=clip, check=True)
+          print("One encrypted clip ready")
+      - name: Keep encrypted output for one day
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: station-sample
+          path: sample.cms
+          retention-days: 1
+          if-no-files-found: error
+          compression-level: 0
