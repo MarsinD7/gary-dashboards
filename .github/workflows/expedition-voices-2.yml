@@ -1,0 +1,167 @@
+name: Private expedition narration
+on:
+  push:
+    branches: [codex/expedition-voices-2-150]
+    paths: ['.github/workflows/expedition-voices-2.yml']
+permissions:
+  contents: read
+jobs:
+  record:
+    if: github.repository == 'MarsinD7/gary-dashboards' && github.run_attempt == 1 && github.event.before == 'c75363fc7701da862ec0d7013f6107b55cf5553b'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Prepare ephemeral input certificate
+        run: |
+          umask 077
+          openssl req -x509 -newkey rsa:3072 -keyout "$RUNNER_TEMP/session.pem" -out receive.crt -days 1 -subj '/CN=Recording' -nodes 2>/dev/null
+      - name: Send the public certificate
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: receiver
+          path: receive.crt
+          retention-days: 1
+          if-no-files-found: error
+      - name: Retrieve only the matching encrypted request
+        shell: python
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          import base64, gzip, hashlib, http.client, os, pathlib, subprocess, time
+          secret = pathlib.Path(os.environ["RUNNER_TEMP"],"session.pem")
+          endpoint = "/repos/MarsinD7/gary-dashboards/contents/.requests/expedition-v2.cms64?ref=codex/expedition-voices-2-150"
+          token = os.environ.pop("GH_TOKEN")
+          for attempt in range(75):
+              conn = http.client.HTTPSConnection("api.github.com", timeout=18)
+              try:
+                  conn.request("GET", endpoint, headers={"User-Agent":"station-receiver",
+                              "Accept":"application/vnd.github.raw+json","Authorization":"Bearer " + token})
+                  res = conn.getresponse()
+                  raw = res.read(120000)
+              except OSError:
+                  time.sleep(9)
+                  continue
+              finally:
+                  conn.close()
+              if res.status == 200:
+                  break
+              if res.status not in (404, 429, 500, 502, 503, 504):
+                  raise SystemExit(f"Input unavailable ({res.status})")
+              if attempt % 6 == 0:
+                  print("Waiting for sealed request", flush=True)
+              time.sleep(9)
+          else:
+              raise SystemExit("No input received")
+          data = subprocess.run(["openssl","cms","-decrypt","-inform","DER","-inkey",str(secret),
+                                 "-recip","receive.crt"],input=base64.b64decode(raw.strip(),validate=True),
+                                 check=True,stdout=subprocess.PIPE).stdout
+          secret.unlink()
+          data = gzip.decompress(data)
+          if hashlib.sha256(data).hexdigest() != "3ee92f16428ec4655c3089b02b106258ebb39c15862451006bccfded5d344d5c":
+              raise SystemExit("Unexpected request")
+          pathlib.Path(os.environ["RUNNER_TEMP"],"requests.json").write_bytes(data)
+      - name: Record reviewed lines and seal clips immediately
+        shell: python
+        env:
+          MINIMAX_API_KEY: ${{ secrets.MINIMAX_API_KEY }}
+        run: |
+          import hashlib, http.client, io, json, os, pathlib, subprocess, time, wave
+
+          key = os.environ.pop("MINIMAX_API_KEY", "").strip()
+          if not key or not key.isascii() or any(c.isspace() for c in key):
+              raise SystemExit("Missing or malformed repository secret")
+          order = pathlib.Path(os.environ["RUNNER_TEMP"],"requests.json")
+          raw = order.read_bytes()
+          order.unlink()
+          if hashlib.sha256(raw).hexdigest() != "3ee92f16428ec4655c3089b02b106258ebb39c15862451006bccfded5d344d5c":
+              raise SystemExit("Unexpected input")
+          requests = json.loads(raw)
+          if len(requests) != 150 or sum(len(v["text"]) for v in requests.values()) > 2500:
+              raise SystemExit("Request outside limits")
+          for name, body in requests.items():
+              if (name != hashlib.sha256(json.dumps(body,sort_keys=True).encode()).hexdigest()
+                  or body["model"] != "speech-2.8-hd"
+                  or body["voice_setting"]["voice_id"] != "Chinese (Mandarin)_Gentle_Youth"):
+                  raise SystemExit("Unapproved preset")
+          recipient = pathlib.Path("receiver.pem")
+          recipient.write_text("""-----BEGIN CERTIFICATE-----
+          MIIECTCCAnGgAwIBAgIUXJZcyjRFJ7uhwxrue13gKfBR9L4wDQYJKoZIhvcNAQEL
+          BQAwFDESMBAGA1UEAwwJUmVjb3JkaW5nMB4XDTI2MTIzMTIzMzY0OFoXDTI3MDEw
+          MTIzMzY0OFowFDESMBAGA1UEAwwJUmVjb3JkaW5nMIIBojANBgkqhkiG9w0BAQEF
+          AAOCAY8AMIIBigKCAYEAlYZUrBaoADeAf2+7SvmHIhnOt5mdVnzbDPfyqmi8L2RJ
+          KBi0xciTVJ/V14xTjSLTvOJ8dVubScrDnmdAmzFM+TBMybPRC3upnCEi8Wi1hUJT
+          xDwR2wso2V2STBIGSQXUUjcqSlRSDvuGORtOQ6oxi3GgA3Nz2KKy3lcHN66tMYnw
+          6lXdY4g8ylghholZLsHC2bJ0G9jj8GUszeAemklMziIo8TZLuRDX/IZlra1FqurD
+          JZjOCCBvivc06CpLQvIvVgo0DgVyWg3EgbqaNHXrtdCBilcOOJFdtC5CtCum6+l/
+          O/7VbEPhA0npMV9cTR2BqfSPFbzfvxq/phYgVxnvUBtjM5Y0ov+fZGrUgIHAmfqJ
+          CKXr172DPHDzfKmoQO967H3WcV8ptFFeINBCpTn1N/boHrvWlOraDBzJVMFyQG0Y
+          mmuxaoh+01ntZ+QNi1IdL9qcVZh3xnuZ6+gFj/qHnVuLX55o79thhM+RqAhoJ3n7
+          Xt/rjg75eknA8QbdLg8LAgMBAAGjUzBRMB0GA1UdDgQWBBQz5Q28fxMcQwQBFOQs
+          vxxDmggqmTAfBgNVHSMEGDAWgBQz5Q28fxMcQwQBFOQsvxxDmggqmTAPBgNVHRMB
+          Af8EBTADAQH/MA0GCSqGSIb3DQEBCwUAA4IBgQBjnBS4wnRlUKpRih3caa8WH9LQ
+          NY2KPLWfxQPVEB4Q6ezb60wDSpvytBHf3GA0WFg1cjs8CJWUuDmb1cX0Oo8QA7YX
+          Ps2rYe7UQNRCq11WazTJrVnjtMvotIQFm5tfxJYpE/WaeLrW9vzCV/dONVjnYZBs
+          hoGTPMaaq3TkJJ/rvaqBjxPYs8zzIfvq8DYOLavzaoLd/cxvISHfMI3Xn0yW9dLR
+          SARaKL18oQIWOsg9rMG+EXduSX/xHKMg4lnhIuHA4Cyd+HEA24anR0KCaUJUJiHM
+          t3tfq0AiJKYfrASLEn+P+sugqqZLeEBWSl1x8tdjj2do+yWCAa5TgHRqdPNfW6di
+          H7N67FMfhc7MI7rVdn8IOCY/Wqpb6ohmR3tSz8YJEhscnkemxHdPwApVoASrNYJM
+          pK1Y5q3qQJKk5fgoc6VPZLbDiFrnhD9TRQeHzoOQ/qcgjMJUu/QGSoffR/d48RUg
+          weNoBp/mh9Lzlfy/1WgcKBM7qI05tO5Sj4Q+OCI=
+          -----END CERTIFICATE-----
+          """, encoding="ascii")
+          seal = ["openssl", "cms", "-encrypt", "-aes-256-gcm", "-binary", "-outform", "DER",
+                  "-recip", str(recipient), "-keyopt", "rsa_padding_mode:oaep", "-keyopt", "rsa_oaep_md:sha256"]
+          subprocess.run(seal, input=b"test", check=True, stdout=subprocess.DEVNULL)
+          output = pathlib.Path("sealed")
+          output.mkdir()
+          def fetch(body):
+              conn = http.client.HTTPSConnection("api.minimax.cn", timeout=75)
+              try:
+                  conn.request("POST", "/v1/t2a_v2", json.dumps(body, ensure_ascii=False).encode(),
+                               {"Content-Type":"application/json","Authorization":"Bearer " + key})
+                  res = conn.getresponse()
+                  if res.status == 429:
+                      return None
+                  if res.status != 200:
+                      raise SystemExit(f"Audio HTTP {res.status}")
+                  data = json.loads(res.read(4000000))
+                  status = data.get("base_resp", {}).get("status_code")
+                  if status in (1002, 1039):
+                      return None
+                  if status != 0:
+                      raise SystemExit(f"Audio response code {int(status or -1)}")
+                  clip = bytes.fromhex(data["data"]["audio"])
+                  with wave.open(io.BytesIO(clip)) as f:
+                      if f.getnchannels() != 1 or f.getframerate() != 24000 or f.getsampwidth() != 2:
+                          raise SystemExit("Unexpected audio format")
+                      frames = f.readframes(360000)
+                      if not 9000 < len(frames) < 720000 or not any(frames):
+                          raise SystemExit("Invalid sample length or silence")
+                  return clip
+              finally:
+                  conn.close()
+          target = 0
+          for i,(name,body) in enumerate(requests.items(),1):
+              time.sleep(max(0,target-time.monotonic()))
+              try:
+                  for attempt in range(3):
+                      target = time.monotonic()+3.25
+                      clip = fetch(body)
+                      if clip is not None:
+                          break
+                      time.sleep(65)
+                  else:
+                      raise SystemExit("Provider rate limit")
+              except Exception as error:
+                  raise SystemExit("Audio request failed ("+type(error).__name__+")") from None
+              subprocess.run(seal + ["-out",str(output/(name+".cms"))], input=clip, check=True)
+              print(f"Sealed {i} of {len(requests)}",flush=True)
+      - name: Preserve completed encrypted clips even after interruption
+        if: always() && hashFiles('sealed/*.cms') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: recordings
+          path: sealed/*.cms
+          retention-days: 1
+          if-no-files-found: error
+          compression-level: 0
