@@ -79,6 +79,7 @@ def check(browser, root):
         assert story.evaluate('Object.keys(JSON.parse(localStorage.getItem("expedition:save:v1")).runs)') == [['station'],['castle']][device]
         story.locator('[data-act=prefs]').first.tap()
         assert '只保存在本机浏览器' in story.locator('dialog').inner_text()
+        assert not story.locator('[data-act=familyJoin]').count()
         assert not story.evaluate("!!localStorage.getItem('sample.observations.v1')")
         ctx.close()
     print('Two profiles, zero initial progress, isolated saves, six viewport sizes, hub routes passed')

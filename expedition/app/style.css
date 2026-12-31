@@ -126,3 +126,14 @@ header{margin:0 0 7px;min-height:46px}.heading{display:flex;gap:12px;align-items
 @media(max-height:470px) and (orientation:landscape){.desk[data-stage=look]{gap:7px}.desk[data-stage=look] .secondary{font-size:14px;padding:0 9px}.photo:has(.motion){min-width:280px}}
 @media(max-width:349px){.desk[data-stage=look] .secondary{padding:0 8px}.motion .way,.motion .jack{min-width:42px;min-height:42px}.jack{width:42px;height:42px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* 家庭档与原来的本机档分开显示，仍给儿童留出完整场景。 */
+.family-strip{display:flex;justify-content:center;margin:clamp(-23px,-2vh,-6px) 0 16px}
+.family-pill{background:#132e50;border:1px solid #5a83a5;border-radius:23px;color:#cde5fb;min-height:44px;padding:6px 16px;font-size:15px}
+.family-pill .is-live,#familySettings b{color:#8bf4dc}
+#familySettings{display:grid;gap:10px}
+#familySettings p{margin:0 0 4px}
+#familySettings .family-note{color:#ffe49a}
+#familySettings .secondary,#familySettings .gold,#familySettings+a{min-height:48px;width:100%;padding:10px;font-size:16px;line-height:1.35;text-align:center}
+#familySettings+a{margin-top:10px}
+#familySettings button:disabled{opacity:.6}

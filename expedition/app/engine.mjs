@@ -88,24 +88,24 @@ export function validState(s,worlds){
    !/<[a-z!/?]/i.test(JSON.stringify(r.q))&&
    Learning.valid(r.q)&&r.q.question_id===Learning.describe(r.q).question_id));
 }
-export function read(disk,worlds){
- const text=disk.getItem(storageKey);
- const prev=disk.getItem(storageKey+'.bak');
+export function read(disk,worlds,key=storageKey){
+ const text=disk.getItem(key);
+ const prev=disk.getItem(key+'.bak');
  if(!text&&!prev)return blank();
  for(const value of [text,prev]){
   try{const s=JSON.parse(value);if(validState(s,worlds)){
-    if(value!==text)disk.setItem(storageKey,value);
+    if(value!==text)disk.setItem(key,value);
     return s;
   }}catch{}
  }
  throw Error('unreadable');
 }
-export function write(disk,state,worlds){
- const text=disk.getItem(storageKey);
+export function write(disk,state,worlds,key=storageKey){
+ const text=disk.getItem(key);
  if((text?JSON.parse(text).revision:0)!==state.revision)throw Error('outdated');
  if(!validState(state,worlds))throw Error('invalid');
- if(text)disk.setItem(storageKey+'.bak',text);
+ if(text)disk.setItem(key+'.bak',text);
  const copy=JSON.stringify({...state,revision:state.revision+1});
- disk.setItem(storageKey,copy);
+ disk.setItem(key,copy);
  state.revision++;
 }

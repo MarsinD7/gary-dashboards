@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {runInThisContext} from 'node:vm';
 import {worlds} from '../app/worlds.mjs';
 import {activity,journey,create,check,advance,room,blank,write,read,storageKey,validState} from '../app/engine.mjs';
+import {activeKey,familyKey,familyRelay,points,packageChanges} from '../app/relay.mjs';
 import {spoken} from '../app/cues.mjs';
 const source=f=>readFileSync('site/play/explore/'+f,'utf8');
 runInThisContext(source('learning.js'));
@@ -135,10 +136,99 @@ test('published story has a separate scope, no sandbox adapter and byte-exact of
  assert.deepEqual(files,actual);
  for(const [i,path] of files.entries()){
    assert.equal(createHash('sha256').update(readFileSync(root+path)).digest('hex'),digests[i],path);
-   if(!path.startsWith('media/'))assert.doesNotMatch(source(path),/islandDemo|notion[.]com|notion-learned|cloudLink|voxel_flashcard_arcade_|\/api\/island|speechSynthesis/i);
+   if(path.startsWith('media/'))continue;
+   assert.doesNotMatch(source(path),/islandDemo|notion[.]com|notion-learned|speechSynthesis|\/api\/island\/(?:join|parent|play)/i);
+   if(path!=='device.mjs')assert.doesNotMatch(source(path),/cloudLink|voxel_flashcard_arcade_|Authorization:/i);
+   if(path==='device.mjs')assert.match(source(path),/credentials:'omit',redirect:'error'/);
  }
  const hub=readFileSync('site/play/index.html','utf8');
  assert.doesNotMatch(hub,/<script|\.mp3|\.mjs|localStorage/i);
  assert.match(hub,/href="explore\/"/);
  assert.match(hub,/href="\.\.\/flashcards\/"/);
+});
+
+function relayFixture({request,own=false}){
+ const store=new Map(),id='fixture';
+ const disk={getItem:k=>store.get(k),setItem:(k,x)=>store.set(k,x),removeItem:k=>store.delete(k)};
+ let home=true,bound=true;
+ const relay=familyRelay({disk,device:()=>bound?{id,own}:null,request,online:()=>true,
+    atHome:()=>home,onReload(){},notify(){}});
+ return {disk,relay,id,go:state=>{home=state},disconnect:()=>{bound=false},
+   save:()=>read(disk,worlds,relay.key()),edit:change=>{
+    const s=read(disk,worlds,relay.key());change(s);write(disk,s,worlds,relay.key());return s;
+   }};
+}
+const snapshot=(worlds={},rev=1,epoch=1)=>({enabled:true,worlds,rev,epoch});
+test('all 180 completed interactions hand off at the next scene without uploading answers or awarding again',()=>{
+ for(const w of worlds)for(const branch of [0,1]){
+  const save=blank(),r=save.runs[w.id]=journey();
+  r.approach=branch;
+  for(let i=0;i<18;i++){
+   if(i===6)r.branch=branch;
+   r.stage='won';r.q=create(w,r,bank,save.prefs);
+   Learning.record(r.q,'explore','2026-01-01',false,'done');
+   const pending=packageChanges(save)[w.id];
+   assert.equal(pending.point.n,i+1);
+   assert.deepEqual(Object.keys(pending.point).sort(),['approach','branch','n','prize','round','stage','step']);
+   advance(save,w);
+   assert.deepEqual(packageChanges(save)[w.id],pending);
+   assert.equal(pending.point.prize,i===17?branch:null);
+  }
+ }
+});
+test('an interrupted request or canceled join never changes the original or silently opts a player in',async()=>{
+ let reply;
+ const f=relayFixture({own:true,request:()=>new Promise(resolve=>reply=resolve)});
+ f.edit(s=>s.runs.mars=journey());
+ const original=f.disk.getItem(storageKey);
+ const join=f.relay.connect(()=>true);
+ f.disconnect();f.relay.refreshIdentity();reply(snapshot());await join;
+ assert.equal(f.relay.active(),false);assert.equal(f.disk.getItem(activeKey),undefined);
+ assert.equal(f.disk.getItem(storageKey),original);
+ const g=relayFixture({request:async()=>snapshot()});
+ await g.relay.connect(()=>false);
+ assert.equal(g.relay.active(),false);
+ assert.equal(g.disk.getItem(familyKey(g.id)),undefined);
+});
+test('late acknowledgement does not overwrite live play or drop work after a restore',async()=>{
+ let reply,server=snapshot();
+ const f=relayFixture({request:async(_,body)=>body.op==='read'?server:new Promise(resolve=>reply=resolve)});
+ await f.relay.connect(()=>true);
+ f.go(false);
+ const start=f.edit(s=>s.runs.ship=journey());
+ const updating=f.relay.sync();
+ f.edit(s=>s.runs.ship.approach=1);
+ reply(snapshot({ship:{point:points(start).ship,rev:1}},2));await updating;
+ assert.equal(f.save().runs.ship.approach,1);
+ assert.equal(packageChanges(f.save()).ship.base,1);
+ f.go(true);
+ const sync=f.relay.sync();
+ server=snapshot({},3,2);reply(server);await sync;
+ assert.equal(f.relay.status().conflict,true);
+ assert.equal(f.save().runs.ship.approach,1);
+ await f.relay.sync(true);
+ assert.deepEqual(f.save().runs,{});
+ assert.equal(JSON.parse(f.disk.getItem(familyKey(f.id)+'.before')).runs.ship.approach,1);
+ f.relay.local();
+});
+test('device test profile, untrusted origin and unbound browser have no authority',async()=>{
+ const {device}=await import('../app/device.mjs');
+ const oldLocation=globalThis.location,oldStorage=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
+ const fake=disk();
+ try{
+  Object.defineProperty(globalThis,'localStorage',{value:fake,configurable:true});
+  globalThis.location={origin:'https://marsind7.github.io'};
+  assert.equal(device(),null);
+  const row={device:'a'.repeat(20),secret:'x'.repeat(43),own:true};
+  fake.setItem('voxel_flashcard_arcade_v1',JSON.stringify({cloudLink:row}));
+  assert.deepEqual(device(),{id:row.device,own:true});
+  globalThis.location.origin='https://localhost';
+  assert.equal(device(),null);
+  globalThis.location.origin='https://marsind7.github.io';
+  fake.setItem('voxel_flashcard_arcade_profile_v1','test');
+  assert.equal(device(),null);
+ }finally{
+  if(oldLocation)globalThis.location=oldLocation;else delete globalThis.location;
+  if(oldStorage)Object.defineProperty(globalThis,'localStorage',oldStorage);else delete globalThis.localStorage;
+ }
 });

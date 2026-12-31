@@ -15,7 +15,7 @@ import {
   transformFlashcardsProgress,
   isNonEmptyFlashcardsProgress,
 } from "./flashcards.mjs";
-import { manageIsland, joinIsland, playIsland } from "./island-save.mjs";
+import { manageIsland, joinIsland, playIsland, playExpedition } from "./island-save.mjs";
 import {
   PRIVATE_CATALOG_BOARDS,
   getBookCover,
@@ -651,13 +651,16 @@ const server = http.createServer(async (req, res) => {
     }
 
     // END Studio owner API
-    // A family device has its own credentials, scoped to these two routes only.
-    if (req.method === "POST" && ["/api/island/join","/api/island/play","/api/island/parent"].includes(pathname)) {
+    // A family device has its own credentials, scoped to game saves only.
+    if (req.method === "POST" && ["/api/island/join","/api/island/play","/api/island/parent","/api/island/expedition"].includes(pathname)) {
       if (!ALLOWED_EMAIL) return sendJson(req,res,503,{error:"Not configured"});
       if (req.headers.origin && !isAllowedOrigin(req.headers.origin)) return sendJson(req,res,403,{error:"Origin denied"});
       const owner=pathname==="/api/island/parent" ? await authenticateRequest(req) : null;
       const body=await readJsonBody(req);
       const db=admin.firestore();
+      // Story requests never fetch lessons, album entries or dashboard data.
+      if(pathname==="/api/island/expedition")
+        return sendJson(req,res,200,await playExpedition(db,req.headers.authorization,body));
       const result=owner ? await manageIsland(db,owner,body)
         : pathname==="/api/island/join" ? await joinIsland(db,body)
         : await playIsland(db,req.headers.authorization,body);

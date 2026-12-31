@@ -13,7 +13,7 @@ newFiles=set(current)-set(original)
 retired=set(original)-set(current)
 tag=re.search("CACHE_NAME = CACHE_PREFIX \\+ '([^']+)'",(src/'sw.js').read_text())[1]
 print('tag',tag,'new',len(newFiles),'removed',len(retired))
-assert tag=='family-v5' and len(newFiles)==0 and len(retired)==0
+assert tag=='family-v6' and len(newFiles)==0 and len(retired)==0
 addedMedia=set()
 print('new media',len(addedMedia))
 log=[];phase=0

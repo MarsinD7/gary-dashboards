@@ -88,7 +88,7 @@ const map='# 场景映射 · 顺序 A · 初级\n\n世界 | 地点 | 顺序 | �
 if(map!==read(join(here,'docs/map.md')))throw Error('Story map changed. Review the mapping before release.');
 const shell=[
  'index.html','manifest.webmanifest','icon.svg','cinema.css','realms.css','station-tasks.css','style.css',
- 'game.mjs','actions.mjs','actors.mjs','cinema.mjs','cues.mjs','engine.mjs','film.mjs','play.mjs',
+ 'game.mjs','device.mjs','relay.mjs','actions.mjs','actors.mjs','cinema.mjs','cues.mjs','engine.mjs','film.mjs','play.mjs',
  'realms.mjs','sound.mjs','station-story.mjs','station-tasks.mjs','station.mjs','worlds.mjs'
 ];
 fs.mkdirSync(out,{recursive:true});

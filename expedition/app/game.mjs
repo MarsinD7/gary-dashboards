@@ -1,7 +1,9 @@
+import {device,request,identityKey} from './device.mjs';
+import {familyRelay,activeKey} from './relay.mjs';
 import {isCinema,cinemaView,cinemaPrompt} from './cinema.mjs';
 import {worlds} from './worlds.mjs';
 import {resumePath} from './film.mjs';
-import {intro,create,advance,check,journey,day,room,place,order,read,write,storageKey} from './engine.mjs';
+import {intro,create,advance,check,journey,day,room,place,order,read,write} from './engine.mjs';
 import {say,stop,unlock} from './sound.mjs';
 import {lines} from './cues.mjs';
 import {play,dock,renderBoard} from './play.mjs';
@@ -19,13 +21,57 @@ const hero=w=>'media/'+bank.backgrounds[w.id];
 let save,w,r,halt=false,message='',drag=null;
 let offlineLabel=navigator.onLine?'正在准备离线包':'联网后可准备离线包';
 const prefs=()=>save.prefs;
+const relay=familyRelay({
+ disk:{getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v),removeItem:k=>localStorage.removeItem(k)},
+ device,request,online:()=>navigator.onLine,atHome:()=>!w&&!halt,notify:renderFamily,
+ onReload(switched,next,atHome){
+   if(switched){
+     history.replaceState({},'','#worlds');
+     restore();
+   }else if(!atHome&&next&&save?.revision===next.revision-1){
+     // An upload finished during a scene. Never destroy a live animation or pending tap.
+     save.relay=next.relay;
+     save.revision=next.revision;
+   }else if(!w){
+     save=read(localStorage,worlds,relay.key());
+     gallery();
+   }else restore();
+ }
+});
+function renderFamily(){
+ const {active,linked,label,detail,working,conflict}=relay.status();
+ for(const el of document.querySelectorAll('[data-relay-badge]')){
+   el.textContent=active?'家庭档 · '+label:linked?'家庭存档':'本机存档';
+   el.classList.toggle('is-live',active);
+ }
+ const host=$('#familySettings');
+ if(!host)return;
+ let note=active?'只同步故事位置、路线和纪念品。换手机从当前互动开始，回地图等「已同步」再换设备。':
+   '本机档只保存在本机浏览器。清除网站数据会丢失进度。';
+ if(linked&&!active)note+=' 这台设备已获授权，接力时本机档会单独保留。';
+ if(!linked)note+=' 换手机时，请先用同一浏览器打开积木岛加入家庭。只想自己玩，直接关闭即可。';
+ const controls=active?
+   button('familySync',conflict?'备份本机并取回家庭档':'立即同步',conflict?'备份本机并取回家庭档':'立即同步','gold')+
+   button('familyLocal','回到本机档','回到本机档','secondary'):
+   linked?button('familyJoin','接着玩家庭档','接着玩家庭档','gold'):'';
+ host.innerHTML='<b>'+(active?'家庭档 · ':'')+esc(label)+'</b><p>'+esc(note)+'</p>'+
+   (detail?'<p role="status" class="family-note">'+esc(detail)+'</p>':'')+
+   (w&&linked?button('familyHome','回到故事地图','保存并回到地图','secondary'):controls)+
+   '<a class="secondary" href="../../flashcards/#family" target="_blank" rel="noopener">积木岛 · 家庭授权</a>';
+ for(const el of host.querySelectorAll('button'))el.disabled=working;
+}
+
 function protect(){
  halt=true;motion?.dispose();stop();panel.close();
  main.innerHTML='<section class="shelf"><h1>先把进度留好</h1><p>本机存档有变化或空间不足。已停止写入，请关闭其他窗口，检查存储后再打开。</p>'+button('refresh','重新查看','重新查看','gold')+'</section>';
 }
 function persist(){
  if(halt)return false;
- try{write(localStorage,save,worlds);return true}catch{protect();return false}
+ try{
+  if(!relay.canWrite()){relay.refreshIdentity();return false}
+  write(localStorage,save,worlds,relay.key());
+  relay.saved(save);return true;
+ }catch{protect();return false}
 }
 function voice(texts){
  return say(texts,prefs(),()=>{
@@ -55,7 +101,8 @@ function gallery(){
   const state=done?'看纪念品':run?'继续 · 第 '+(Math.floor(run.n/3)+1)+' 站':'去探索';
   return button('world-'+i,world.title+' '+state,'<img src="'+hero(world)+'" alt="">'+coverCast(world)+'<div class="caption"><b>'+world.title+'</b><span>'+state+icon('arrow')+'</span></div>'+(save.prizes[world.id]?img(world.icon,'seal'):''),'cover');
  }).join('');
- main.innerHTML='<div class="shelf"><header><a href="../" class="tool" aria-label="回游戏大厅">'+icon('home')+'</a><h1>'+esc(document.title)+'</h1>'+tool('prefs','设置')+'</header><div class="worlds">'+cards+'</div><footer><span>探索纪念品　'+Object.keys(save.prizes).length+' / '+worlds.length+'</span><span id="cache">'+offlineLabel+'</span></footer></div>';
+ main.innerHTML='<div class="shelf"><header><a href="../" class="tool" aria-label="回游戏大厅">'+icon('home')+'</a><h1>'+esc(document.title)+'</h1>'+tool('prefs','设置')+'</header><div class="family-strip"><button class="family-pill" data-act="family" aria-label="家庭存档"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M7 19H6a5 5 0 0 1 0-10 7 7 0 0 1 13 1 4.5 4.5 0 0 1 0 9h-2M12 20v-9m-4 4 4-4 4 4"/></svg><span data-relay-badge></span></button></div><div class="worlds">'+cards+'</div><footer><span>探索纪念品　'+Object.keys(save.prizes).length+' / '+worlds.length+'</span><span id="cache">'+offlineLabel+'</span></footer></div>';
+ renderFamily();
 }
 function marker(i){
  const [name,x,y]=w.chapters[i];
@@ -178,7 +225,14 @@ function settings(){
  function toggle(key,text,values){
   return '<div class="pref"><b>'+text+'</b>'+(values?'<div class="seg-toggle">'+Object.entries(values).map(([k,v])=>'<button class="seg-opt '+(String(prefs()[key])===k?'active':'')+'" data-pref="'+key+'" data-val="'+k+'">'+v+'</button>').join('')+'</div>':Learning.difficulty(key,prefs()[key]==='hard'))+'</div>';
  }
- panel.innerHTML='<header><h2>设置</h2>'+tool('close','关闭')+'</header><h3>学习内容</h3><p>三科穿插探索，共用积木岛通用题库。更改难度从下一项生效。</p>'+toggle('difficulty','中英难度')+toggle('mathDifficulty','数学难度')+toggle('enShowZh','中文释义',{false:'关闭',true:'开启'})+'<h3>声音</h3>'+toggle('muted','语音',{false:'开启',true:'静音'})+'<div class="pref"><b>语速</b><div class="seg-toggle">'+Learning.speed(prefs(),'data-pref="readingPace" data-val')+'</div></div>'+'<h3>家庭与备份</h3><p>探险进度和上一份备份只保存在本机浏览器。换手机从头玩，不影响其他人的进度。清除网站数据会丢失本机进度。积木岛的家庭授权只对积木岛生效。</p><a class="secondary" href="../../flashcards/#settings" target="_blank" rel="noopener">打开积木岛设置</a>';
+ panel.innerHTML='<header><h2>设置</h2>'+tool('close','关闭')+'</header><h3>学习内容</h3><p>三科穿插探索，共用积木岛通用题库。更改难度从下一项生效。</p>'+toggle('difficulty','中英难度')+toggle('mathDifficulty','数学难度')+toggle('enShowZh','中文释义',{false:'关闭',true:'开启'})+'<h3>声音</h3>'+toggle('muted','语音',{false:'开启',true:'静音'})+'<div class="pref"><b>语速</b><div class="seg-toggle">'+Learning.speed(prefs(),'data-pref="readingPace" data-val')+'</div></div>'+'<h3>家庭与备份</h3><section id="familySettings"></section><a class="secondary" href="../../flashcards/#settings" target="_blank" rel="noopener">打开积木岛设置</a>';
+ renderFamily();
+ if(!panel.open)panel.showModal();
+}
+function familyPanel(){
+ stop();
+ panel.innerHTML='<header><h2>家庭存档</h2>'+tool('close','关闭')+'</header><section id="familySettings"></section>';
+ renderFamily();
  if(!panel.open)panel.showModal();
 }
 function choose(act){
@@ -186,6 +240,18 @@ function choose(act){
  if(halt)return;
  unlock();status.textContent='';
  const [name,v]=act.split('-'),i=Number(v);
+ if(name==='family'){familyPanel();return}
+ if(name==='familyHome'){choose('shelf');familyPanel();return}
+ if(name==='familyJoin'){relay.connect(text=>window.confirm(text));return}
+ if(name==='familyLocal'){
+   if(window.confirm('切回原来的本机档？这个浏览器的家庭档会单独保留，积木岛授权不变。'))relay.local('已回到本机档。');
+   return;
+ }
+ if(name==='familySync'){
+   const replace=relay.status().conflict;
+   if(!replace||window.confirm('先保留这份本机副本，再取回最新家庭档？'))relay.sync(replace);
+   return;
+ }
  if(name==='world'){
   w=worlds[i];r=save.runs[w.id]??=journey();
   history.pushState({id:w.id},'','#'+w.id);
@@ -200,7 +266,7 @@ function choose(act){
   panel.showModal();return;
  }
  if(name==='shelf'){
-  panel.close();stop();w=r=null;history.replaceState({},'','#worlds');render();return;
+  panel.close();stop();w=r=null;history.replaceState({},'','#worlds');render();relay.later(50);return;
  }
  if(name==='sound'){
   if(prefs().muted){status.textContent='已静音，在设置中开启声音';return}
@@ -255,7 +321,7 @@ document.addEventListener('pointercancel',release);
 function restore(){
  stop();panel.close();
  try{
-  save=read(localStorage,worlds);
+  save=read(localStorage,worlds,relay.key());
   w=worlds.find(x=>location.hash==='#'+x.id&&(save.runs[x.id]||isCinema(x)));
   r=w&&(save.runs[w.id]??=journey());
   if(isCinema(w))resumePath(w,r);
@@ -263,11 +329,22 @@ function restore(){
   render();
  }catch{protect()}
 }
-addEventListener('popstate',restore);
-addEventListener('storage',e=>{if(e.key===storageKey)restore()});
+addEventListener('popstate',()=>{restore();if(!w)relay.later(80)});
+addEventListener('storage',e=>{
+ if(e.key===null||e.key===activeKey||identityKey(e.key))relay.refreshIdentity();
+ else if(e.key===relay.key())restore();
+});
+function wake(){relay.refreshIdentity();if(!w||relay.active())relay.later(100)}
+addEventListener('pageshow',wake);
+addEventListener('online',wake);
+addEventListener('pagehide',()=>{if(relay.active())relay.sync()});
+setInterval(()=>{if(!document.hidden&&navigator.onLine&&relay.active())relay.sync()},45000);
 addEventListener('pagehide',stop);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
-restore();
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){stop();if(relay.active())relay.sync()}
+ else wake();
+});
+try{relay.start();restore()}catch{protect()}
 // This is a separate install. Never start the island worker from here.
 function cacheStatus(label){
  offlineLabel=label;

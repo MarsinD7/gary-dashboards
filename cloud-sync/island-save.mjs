@@ -1,5 +1,6 @@
 // Private game saves. These documents are separate from the approved album and Notion.
 import { randomBytes, createHash } from 'node:crypto';
+import { manageStories, exchangeStories } from './expedition-save.mjs';
 import { albums, mergeAlbum } from './island-catalog.mjs';
 
 const langs=['zh','en','math'];
@@ -283,7 +284,7 @@ const inviteKey=()=>Array.from(randomBytes(12),v=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456
 // Firebase owner routes only. Creating a save is a create-if-absent transaction, never an upsert.
 export async function manageIsland(db,user,body,now=Date.now()){
   const uid=user?.uid,day=islandDay(now),op=body?.op;
-  valid(body?.profile==='kid'&&['status','bind','invite','revoke','restore','claim','observe'].includes(op));
+  valid(body?.profile==='kid'&&['status','bind','invite','revoke','restore','claim','observe','storyOpen','storyPause','storyRestore'].includes(op));
   if(!uid)fail('Sign in required',401);
   if(!['status','claim'].includes(op))freshOwner(user,now);
   // Only the authenticated, recently reverified account may open this shell.
@@ -292,7 +293,12 @@ export async function manageIsland(db,user,body,now=Date.now()){
   const ref=slot(db,uid);
   return db.runTransaction(async tx=>{
     let root=(await tx.get(ref)).data();
-    if(op==='status')return summary(root);
+    if(op==='status')return root?{...summary(root),story:await manageStories(tx,ref,body,day)}:summary(root);
+    if(op.startsWith('story')){
+      if(!root)fail('No family save',404);
+      const story=await manageStories(tx,ref,body,day);
+      return {...summary(root),story};
+    }
     if(op==='bind'){
       if(!root&&!body.seed)fail('Original phone required',409);
       if(root&&body.seed)fail('Save already exists',409);
@@ -365,7 +371,9 @@ export async function joinIsland(db,body,now=Date.now()){
   });
 }
 
-export async function playIsland(db,auth,body,now=Date.now()){
+export const playIsland=(db,auth,body,now=Date.now())=>withDevice(db,auth,body,now,false);
+export const playExpedition=(db,auth,body,now=Date.now())=>withDevice(db,auth,body,now,true);
+async function withDevice(db,auth,body,now,story){
   if(!/^Island [\w-]{43}$/.test(auth||''))fail('Device authorization required',401);
   const key=digest(auth.slice(7)),ref=link(db,key),day=islandDay(now);
   return db.runTransaction(async tx=>{
@@ -373,7 +381,9 @@ export async function playIsland(db,auth,body,now=Date.now()){
     if(!dev)fail('Device revoked',401);
     const {uid}=dev,home=slot(db,uid);
     const root=(await tx.get(home)).data();
-    if(!root||!root.devices.some(d=>d.key===key))fail('Device revoked',401);
+    const device=root?.devices.find(d=>d.key===key);
+    if(!device)fail('Device revoked',401);
+    if(story)return exchangeStories(tx,home,device,body,day);
     const game=root.game;
     if(body?.op==='leave'){
       root.devices=root.devices.filter(d=>d.key!==key);
