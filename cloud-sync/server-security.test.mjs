@@ -94,6 +94,7 @@ test("production Cloud Run mode blocks localhost CORS, slims /health, and protec
       ["POST", "/api/cron/apple-music"],
       ["POST", "/api/island/parent"],
       ["POST", "/api/island/play"],
+      ["POST", "/api/island/expedition"],
       ["POST", "/api/island/join"],
     ];
     for (const [method, apiPath] of protectedEndpoints) {

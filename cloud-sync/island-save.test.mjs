@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {manageIsland,joinIsland,playIsland,islandDay} from './island-save.mjs';
+import {manageIsland,joinIsland,playIsland,playExpedition,islandDay} from './island-save.mjs';
 import {albums, mergeAlbum} from './island-catalog.mjs';
 import * as review from './flashcards.mjs';
 
@@ -223,4 +223,126 @@ test('retain seven daily backups, never roll back payouts or replay an older epo
   assert.equal(old.state.coins,1);
   assert.equal(old.state.voyage.cleared,5);
   assert.equal((await play(first)).epoch,2);
+});
+
+test('observation shell is owner-only, fresh, disconnected and read-only',async()=>{
+  const {admin,db,docs,play,second}=await setup();
+  const device=await second();
+  const body={profile:'kid',op:'observe'},before=structuredClone(docs);
+  await assert.rejects(manageIsland(db,null,body,now),{status:401});
+  await assert.rejects(manageIsland(db,owner,body,now+301000),{status:403});
+  await assert.rejects(manageIsland(db,{...owner,provider:'anonymous'},body,now),{status:403});
+  await assert.rejects(play(device,body),{status:400});
+  assert.deepEqual(await admin('observe'),{ok:true,enabled:false,records:[]});
+  assert.deepEqual(docs,before);
+});
+test('preserve pre-update game through duplicate sync and rotation, without link keys',async()=>{
+  const {docs,first,push}=await setup();
+  const initial=structuredClone(docs.get('islandSaves/parent').game);
+  const key='islandSaves/parent/backups/before-learning-v1';
+  const next=await push(first,{[today]:full});
+  assert.deepEqual(docs.get(key),{game:initial});
+  await push(first,{[today]:full});
+  await push({...next,secret:first.secret},{},{request:'test2'},now+day);
+  assert.deepEqual(docs.get(key),{game:initial});
+});
+
+const point=(n,branch=n>=6?1:null,extra={})=>({
+  n,branch,round:0,approach:0,step:0,stage:n===18?'end':n%3?'task':'look',prize:n===18?branch:null,...extra
+});
+const change=(value,base=0)=>({base,point:value});
+const stories=(db,d,body={},date=now)=>playExpedition(db,'Island '+d.secret,{op:'read',schema:1,...body},date);
+const relay=(db,d,changes,epoch=1,date=now)=>stories(db,d,{op:'sync',changes,epoch},date);
+
+test('parent opt-in, owner import, separate story rights and revocation on both apps',async()=>{
+  const {first,admin,db,second,docs,play}=await setup();
+  const guest=await second();
+  assert.equal((await stories(db,guest)).enabled,false);
+  const home=structuredClone(docs.get('islandSaves/parent'));
+  await assert.rejects(playExpedition(db,'',{op:'read',schema:1}),{status:401});
+  await assert.rejects(admin('storyOpen',{storyRev:0},now,{...owner,authTime:0}),{status:403});
+  for(const op of ['storyOpen','storyPause','storyRestore','invite','claim','leave','observe']){
+    await assert.rejects(stories(db,guest,{op}),{status:400});
+  }
+  const {story}=await admin('storyOpen',{storyRev:0});
+  assert.deepEqual(story,{enabled:true,rev:1,days:[],started:0,prizes:0});
+  const seed={op:'seed',epoch:1,changes:{station:change(point(9))}};
+  await assert.rejects(stories(db,guest,seed),{status:403});
+  const imported=await stories(db,first,seed);
+  assert.equal(imported.worlds.station.point.n,9);
+  assert.deepEqual(await stories(db,first,seed),imported);
+  await assert.rejects(stories(db,first,{...seed,changes:{mars:change(point(1))}}),{status:409});
+  const other=await stories(db,guest);
+  assert.deepEqual(Object.keys(other).sort(),['enabled','epoch','ok','rev','schema','worlds']);
+  assert.equal(other.worlds.station.point.n,9);
+  assert.deepEqual(docs.get('islandSaves/parent'),home);
+  await admin('revoke',{device:guest.device});
+  await assert.rejects(stories(db,guest),{status:401});
+  await assert.rejects(play(guest),{status:401});
+  assert.deepEqual(await stories(db,first),other);
+});
+
+test('two journeys merge independently, duplicate deliveries and stale writes preserve branch and keepsake',async()=>{
+  const {first,admin,db,second,docs}=await setup();
+  const guest=await second();
+  await admin('storyOpen',{storyRev:0});
+  const a={station:change(point(6,null,{stage:'choice'}))},b={mars:change(point(18,1))};
+  const [x,y]=await Promise.all([relay(db,first,a),relay(db,guest,b)]);
+  assert.equal(x.rev,2);assert.equal(y.rev,3);
+  assert.equal((await relay(db,guest,b)).rev,3);
+  const step=await relay(db,first,{station:change(point(7,0),1)});
+  const stale=await relay(db,guest,{station:change(point(9,1),1)});
+  assert.deepEqual(stale.conflicts,['station']);
+  assert.deepEqual(stale.worlds,step.worlds);
+  for(const stalePoint of [point(3),point(9,1),point(9,0,{approach:1})]){
+    assert.deepEqual((await relay(db,guest,{station:change(stalePoint,2)})).conflicts,['station']);
+  }
+  const replay=await relay(db,first,{mars:change(point(0,null,{round:1,prize:1}),1)});
+  assert.equal(replay.worlds.mars.point.prize,1);
+  assert.equal((await admin('status')).story.prizes,1);
+  assert.equal(docs.get('islandSaves/parent').game.rev,1);
+  assert.equal((await relay(db,guest,{mars:change(point(1,null,{round:1,prize:0}),2)})).rev,replay.rev);
+});
+
+test('story data is allowlisted and the original island game, device secrets and study logs stay out',async()=>{
+  const {first,admin,db,docs}=await setup();
+  await admin('storyOpen',{storyRev:0});
+  const before=structuredClone(docs);
+  for(const changes of [{},{bogus:change(point(0))},{ship:{point:point(3)}},
+    ...[{answer:'x'},{q:{}},{wrong:'x'},{secret:'x'},{n:21},{n:-1},{n:1.1},{step:4},{prize:1},{branch:1},{stage:'won'},{stage:'end'},{stars:10},{round:1}]
+      .map(p=>({ocean:change({...point(0),...p})}))]){
+    await assert.rejects(relay(db,first,changes),{status:400});
+  }
+  await assert.rejects(stories(db,first,{profile:'test'}),{status:400});
+  await assert.rejects(stories(db,first,{op:'read',schema:0}),{status:400});
+  assert.deepEqual(docs,before);
+  await relay(db,first,{castle:change(point(0,null,{step:2}))});
+  for(const [name,data] of docs)if(name.includes('/adventures/')){
+    assert.doesNotMatch(JSON.stringify(data),/secret|stats|cloudLink|observation|notion|album|stamps|coins/i);
+  }
+});
+
+test('story restore and pause isolate offline clients, preserve seven backups and never restore island rewards',async()=>{
+  const {first,admin,db,second,docs}=await setup();
+  const guest=await second();
+  await admin('storyOpen',{storyRev:0});
+  const initial=structuredClone(docs.get('islandSaves/parent'));
+  for(let i=1;i<=9;i++)await relay(db,first,{ship:change(point(i),i-1)},1,now+day*i);
+  const {story}=await admin('status');
+  assert.equal(story.days.length,7);
+  assert.equal([...docs.keys()].filter(k=>k.includes('/history/')).length,7);
+  await assert.rejects(admin('storyRestore',{storyRev:story.rev-1,day:story.days[0]}),{status:409});
+  await admin('storyRestore',{storyRev:story.rev,day:story.days[0]},now+day*10);
+  const stale=await relay(db,guest,{ship:change(point(15),9)});
+  assert.equal(stale.restored,true);
+  assert.equal(stale.worlds.ship.point.n,3);
+  assert.equal(docs.get('islandSaves/parent/adventures/v1/safety/before-restore').worlds.ship.point.n,9);
+  const off=await admin('storyPause',{storyRev:stale.rev});
+  assert.equal((await stories(db,guest)).enabled,false);
+  assert.equal((await relay(db,guest,{ship:change(point(4),3)},2)).enabled,false);
+  await admin('storyOpen',{storyRev:off.story.rev});
+  assert.equal((await relay(db,guest,{ship:change(point(4),3)},2)).restored,true);
+  assert.deepEqual(initial,docs.get('islandSaves/parent'));
+  await playIsland(db,'Island '+guest.secret,{op:'leave'});
+  await assert.rejects(stories(db,guest),{status:401});
 });

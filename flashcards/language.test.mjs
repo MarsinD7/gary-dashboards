@@ -22,6 +22,8 @@ function lesson() {
   });
   const run = code => runInContext(code, context);
   run(read('./assets/island/narration.js'));
+  run(read('./assets/learning.js'));
+  run(read('./assets/practice.js'));
   run(read('./assets/math.js'));
   run(read('./assets/awake.js'));
   run(read('./assets/voyage.js'));
@@ -599,11 +601,28 @@ test('math remembers the current problem and covers all eleven topics over two f
   assert.equal(run("drawQuestion('math','space').topic"),'space');
 });
 
+test('an unbound new browser starts at zero on every reopening, then earns each seal only once',()=>{
+  const {run}=recoveryLesson();
+  run("day='2031-04-01';reopen()");
+  for(const scenario of ["reopen()", "seed({})", "saveStore();reopen()"]){
+    run(scenario);
+    assert.equal(run('store.stamps.days.length + store.stamps.pending + store.coins + store.stars + store.voyage.cleared'),0);
+    assert.equal(run('restoreFirstGate()'),false);
+    assert.equal(run('!!store.cloudLink'),false);
+  }
+  for(let i=1;i<=3;i++){
+    run("day='2031-04-0"+i+"';for(const lang of ['en','math','zh','zh']){store.prefs.lang=lang;stampWin()}saveStore();reopen()");
+    assert.equal(run('store.voyage.cleared'),i);
+    assert.equal(run('store.stamps.pending'),i===3?1:0);
+    assert.equal(run('store.stamps.days.length'),i%3);
+  }
+});
+
 test('initial stamp remains a single day after migration, never in test, reset or paid-out profiles', () => {
   const {run}=lesson();
   run(`const mem={};window.localStorage={getItem:key=>mem[key],setItem:(k,v)=>mem[k]=v};
     function loadKid(raw){mem[STORAGE_KEY]=raw&&JSON.stringify(raw);return loadStore('kid')}
-    const fresh=loadKid();`);
+    const fresh=loadKid({stamps:{zh:["2026-12-28"]}});`);
   assert.equal(run("fresh.stamps.days.join()"),'2026-12-28');
   assert.equal(run("fresh.stamps.pending+fresh.coins"),0);
   assert.equal(run("loadStore('test').stamps.days.length"),0);
@@ -640,6 +659,7 @@ function recoveryLesson() {
 
 test('first gate recovery requires a real Dec 29 seal or a parent, never the initial stamp alone',()=>{
   const {run}=recoveryLesson();
+  run("seed({dayOneApplied:true,stamps:{days:['2026-12-28']}})");
   assert.equal(run('store.voyage.cleared'),0);
   assert.equal(run('store.stamps.days.join()'),'2026-12-28');
   run(`store.stars=42;store.unlockedCars=['phoenix'];store.awake.eggs=1;
@@ -689,6 +709,7 @@ test('repair uses the dated receipt, preserves paid rewards, and skips test and 
 
 test('a stale tab, broken save or failed write cannot replace progress or report recovery',()=>{
   const {run}=recoveryLesson();
+  run("seed({stamps:{days:['2026-12-28']}})");
   run(`const newer=JSON.stringify({voyage:{cleared:3},stars:57});mem[STORAGE_KEY]=newer;`);
   assert.equal(run('restoreFirstGate()'),false);
   assert.equal(run('saveStore()'),false);
@@ -696,7 +717,7 @@ test('a stale tab, broken save or failed write cannot replace progress or report
   run("mem[STORAGE_KEY]='{';reopen()");
   assert.equal(run('saveStore()'),false);
   assert.equal(run('mem[STORAGE_KEY]'),'{');
-  run("delete mem[STORAGE_KEY];reopen();window.localStorage.setItem=()=>{throw Error('quota')}");
+  run("seed({stamps:{days:['2026-12-28']}});window.localStorage.setItem=()=>{throw Error('quota')}");
   assert.equal(run('restoreFirstGate()'),false);
   assert.equal(run('store.voyage.cleared'),0);
   assert.equal(run('store.stamps.days.length'),1);
@@ -1524,4 +1545,88 @@ test('phonics keeps the clue out of advanced play until a hint and uses the same
   assert.equal(board().match(/class="brick-choice"/g).length,3);
   assert.equal(run('session.currentQ.missing'),'d');
   assert.equal(run("speechLine(session.currentQ.speakText,'en')"),'door');
+});
+
+test('shared identifiers and answers cover every format including both difficulty levels',()=>{
+ const {run}=lesson();
+ const failures=run(`(()=>{
+  let failed=[];
+  for(const difficulty of ['normal','hard'])for(const lang of ['zh','en','math']){
+   Object.assign(store.prefs,{difficulty,mathDifficulty:difficulty,lang});
+   for(const mode of (lang==='math'?MATH_TOPICS:Object.keys(formats[lang]).slice(1))){
+    session.usedIds.clear();
+    for(let i=0;i<12;i++){
+     const q=drawQuestion(lang,mode),meta=Learning.describe(q);
+     if(!Learning.valid(q)||!q.title||!q.question_id||!meta.prompt||!meta.answer||
+        !q.knowledge_id||meta.subject!==lang){failed.push([q.kind||mode,mode,meta.form]);break}
+     q.choices?.reverse();
+     if(Learning.describe(q).question_id!==meta.question_id){failed.push(['unstable',mode]);break}
+    }
+   }
+  }
+  return failed;
+ })()`);
+ assert.equal(JSON.stringify(failures),'[]');
+});
+test('one encounter, independent first try, assisted completion and transfer have separate evidence',()=>{
+ const {run}=lesson();
+ const result=run(`(()=>{
+   const rows=[],q={lang:'zh',kind:'zh_build',itemId:'zh_10',fullWord:'高山',answer:'山',speakText:'高山'};
+   function attempt(action,day,word,source='island'){
+    if(word){delete q.observation;q.fullWord=word}
+    rows.push(Learning.record(q,source,day,false,action,'出',Date.parse(day)+rows.length));
+   }
+   attempt('miss','2025-04-01','高山');attempt('hint','2025-04-01');attempt('done','2025-04-01');
+   const first=Learning.summary(rows,'2025-04-01').report.zh;
+   attempt('done','2025-04-02','雪山','explore');
+   const second=Learning.summary(rows,'2025-04-02').report.zh;
+   attempt('done','2025-04-03','高山');attempt('done','2025-04-04','雪山');
+   rows.push(rows.at(-1));
+   const all=Learning.summary(rows,'2025-04-04').report.zh;
+   return [first.done,first.first,first.helped,second.topics[0].state,second.topics[0].errors[0].transfer.prompt,
+    all.done,all.first,all.topics[0].state,Learning.summary(rows,'2025-04-04','explore').report.zh.done,
+    Learning.summary(rows,'2025-05-20').report.zh.topics.length];
+ })()`);
+ assert.deepEqual([...result],[1,0,1,'正在巩固','雪山',4,3,'较稳定掌握',1,0]);
+});
+test('one copy of an old local save, no credentials and no backup of a blank device',()=>{
+ const {run}=lesson();
+ assert.equal(run(`(()=>{
+  const disk=new Map();
+  window.localStorage={getItem:k=>disk.get(k)??null,setItem:(k,v)=>disk.set(k,v)};
+  Study.backup('demo',null);
+  if(disk.size)return false;
+  Study.backup('demo',JSON.stringify({stars:8,stamps:{subjects:{zh:'hard'}},cloudLink:{packet:{}}}));
+  Study.backup('demo',JSON.stringify({stars:0}));
+  const back=JSON.parse([...disk.values()][0]);
+  return disk.size===1&&back.stars===8&&back.stamps.subjects.zh==='hard'&&!back.cloudLink;
+ })()`),true);
+});
+test('same day and snapshot reproduce selections without seeding unrelated gameplay',()=>{
+ const plan=()=>{
+  const {run}=lesson();
+  return run(`(()=>{
+   Object.assign(store.prefs,{lang:'zh',zhMode:'mix',zhGroup:'all'});
+   getTodayKey=()=> '2025-06-03';
+   session.started=true;
+   return Object.keys(formats.zh).slice(1).map((m,i)=>{
+    session.roundIndex=i;
+    const q=drawQuestion('zh',m);
+    return [q.question_id,q.choices?.map(c=>c.char||c.text),session.lessonRandom];
+   });
+  })()`);
+ };
+ assert.equal(JSON.stringify(plan()),JSON.stringify(plan()));
+});
+test('a repeat error returns later with a different word and without an extra task',()=>{
+ const {run}=lesson();
+ assert.equal(run(`(()=>{
+   Object.assign(store.prefs,{lang:'zh',zhGroup:'all'});
+   session.started=true;session.roundIndex=0;
+   const first=session.currentQ=drawQuestion('zh','build');
+   Study.record('miss');Study.record('miss');recordMistake(first.itemId);
+   session.roundIndex++;const next=drawQuestion('zh','listen');
+   session.roundIndex++;const later=drawQuestion('zh','order');
+   return next.itemId!==first.itemId && later.itemId===first.itemId&&later.speakText!==first.fullWord;
+ })()`),true);
 });

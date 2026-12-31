@@ -16,7 +16,7 @@ STUDIO_SHA = '209dd869c79eebc7b49290833939a4c66eff557efa15c2e8a42cb5b22c517b95'
 OUT = DEPLOY/'island'
 NAME = 'island-cloud.zip'
 URL = 'https://marsind7.github.io/gary-dashboards/shared/deploy/'
-FILES = ['server.mjs', 'Dockerfile', 'owner-access.mjs', 'island-catalog.mjs', 'island-save.mjs']
+FILES = ['server.mjs', 'Dockerfile', 'owner-access.mjs', 'island-catalog.mjs', 'island-save.mjs', 'expedition-save.mjs']
 
 
 def sha(raw):
@@ -30,12 +30,12 @@ def once(src, key, value):
 
 
 def overlay(router):
-    # Only add the three game routes, an authentication timestamp and the health flag.
+    # Only add the game routes, an authentication timestamp and the health flag.
     # Other changes in main (including the independent Notion review migration) stay out.
     src = (ROOT/'cloud-sync/server.mjs').read_text()
     server = router.decode()
     for line, anchor in [
-        ('import { manageIsland, joinIsland, playIsland } from "./island-save.mjs";', 'import admin'),
+        ('import { manageIsland, joinIsland, playIsland, playExpedition } from "./island-save.mjs";', 'import admin'),
         ('        islandSave: ALLOWED_EMAIL ? 1 : 0,', '        trainingSync: true,'),
     ]:
         if line not in src:
@@ -68,7 +68,7 @@ def build():
     # Preserve the optional login policy without generating or publishing any owner data.
     auth_only = runpy.run_path(str(ROOT/'tools/build-owner-release.py'))['auth_only']
     sources['server.mjs'] = overlay(auth_only(sources['server.mjs']))
-    for key in ['owner-access.mjs', 'island-catalog.mjs', 'island-save.mjs']:
+    for key in ['owner-access.mjs', 'island-catalog.mjs', 'island-save.mjs', 'expedition-save.mjs']:
         sources[key] = (ROOT/'cloud-sync'/key).read_bytes()
     sources['Dockerfile'] = once(sources['Dockerfile'].decode(), 'RUN npm ci',
         'RUN --mount=type=secret,id=ca_bundle if [ -f /run/secrets/ca_bundle ]; then '

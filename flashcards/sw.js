@@ -3,19 +3,21 @@ importScripts('./assets/island/narration.js?v=98b0f7d95647');
 // 新入口与已安装的旧入口共用站点存储，只清理各自旧版本的离线缓存。
 const CACHE_PREFIX = new URL(self.registration.scope).pathname.endsWith('/game-for-sheeran-koo/')
   ? 'brick-island-' : 'voxel-arcade-';
-const CACHE_NAME = CACHE_PREFIX + 'family-v4';
+const CACHE_NAME = CACHE_PREFIX + 'family-v6';
 const CORE_ASSETS = [
   "./assets/family.js?v=7",
-  "./assets/cloud.js?v=2",
+  "./assets/cloud.js?v=4",
   "./assets/cloud.css?v=1",
-  "./assets/island.css?v=15",
-  "./assets/island.js?v=20",
+  "./assets/island.css?v=16",
+  "./assets/island.js?v=21",
   "./assets/awake.js?v=4",
-  "./assets/story.js?v=2",
+  "./assets/story.js?v=3",
   "./assets/story.css?v=1",
   "./assets/awake.css?v=1",
   "./assets/voyage.js?v=15",
-  "./assets/math.js?v=14",
+  "./assets/learning.js?v=1",
+  "./assets/practice.js?v=1",
+  "./assets/math.js?v=15",
   "./assets/math.css?v=11",
   "./assets/voyage.css?v=9",
   "./assets/island/narration.js?v=98b0f7d95647",
@@ -286,7 +288,7 @@ self.addEventListener('fetch', event => {
   if (url.origin !== self.location.origin) return;
 
   const swUrl = new URL('sw.js', self.registration.scope);
-  if (url.pathname === swUrl.pathname) return;
+  if (url.pathname === swUrl.pathname || url.pathname.startsWith(new URL('./assets/parent/',SCOPE).pathname)) return;
   if (url.pathname.endsWith('/notion-learned.json')) return;
   if (url.pathname === new URL('./assets/island/narration.js', SCOPE).pathname) {
     event.waitUntil(cleanMedia().catch(() => {}));

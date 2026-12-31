@@ -105,6 +105,11 @@ jobs:
         run: |
           node --test tools/preview.test.mjs
           node tools/build-previews.mjs site
+      - name: Build the game hub and the independent story PWA
+        run: |
+          node expedition/build.mjs site
+          node --test expedition/tests/engine.test.mjs
+          node expedition/tests/check-runtime.mjs
       - name: Add noindex to published HTML
         run: |
           python3 - <<'PY'

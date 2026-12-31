@@ -31,6 +31,7 @@ function notePractice(q,outcome){
 }
 function pace(){
   if(isTestProfile()||!store.story.adapt)return 0;
+  if(session.lessonRandom&&challenge().support)return -1;
   const all=store.story.trends[paceKey()],recent=all.slice(-6);
   const clean=list=>list.filter(v=>v==='clean').length;
   if(recent.length<4)return 0;

@@ -67,6 +67,13 @@ const cloudGame=(()=>{
   }
   function apply(result,link){
     const state=result.state,draft=copy(store);
+    if(!state?.voyage||!Number.isSafeInteger(state.voyage.cleared)||!state.stamps?.subjects||
+       !Array.isArray(state.stamps.days)||!Number.isSafeInteger(state.coins)||!Number.isSafeInteger(state.stars)||
+       !Number.isSafeInteger(result.epoch)||!Number.isSafeInteger(result.rev))throw asError(409);
+    const previous=store.cloudLink;
+    if(!previous||previous.epoch!==result.epoch||previous.device!==link.device)draft.continueAt={};
+    else if(result.rev<previous.rev||result.epoch<previous.epoch||
+      (state.voyage.cleared===0&&store.voyage.cleared>0&&state.stamps.days.length===0&&state.stars===0))throw asError(409);
     const {stamps,coins,stars,weakItems,mistakes,masteryStats}=state;
     // Local parent confirmation of glue words stays local.
     for(const [key,item] of Object.entries(masteryStats)){
@@ -232,7 +239,7 @@ const cloudGame=(()=>{
       }else{
         parts.push('<label for="islandCode">第一次用这台手机</label>',
           '<input id="islandCode" type="text" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="24" placeholder="输入爸爸发的邀请码">',
-          button('join','接着玩','green'),'<small>下次用同一个浏览器打开，会自动同步。</small>',
+          button('join','接着玩','green'),'<small>只想自己玩可直接关闭。加入后可在同一浏览器接力积木岛和已开通的探险记。</small>',
           button('parent','爸爸登录 · 设置云存档','quiet'));
       }
     }else{
@@ -259,6 +266,19 @@ const cloudGame=(()=>{
           const time=new Date(d.created+28800000).toISOString().slice(5,16).replace('T',' ');
           parts.push(`<div class="cloud-row"><span>${label}<small>${time} · ${d.id.slice(-4)}</small></span>${d.id===l.device?'':button('revoke-'+d.id,'解除')}</div>`);
         }
+        const a=info.story;
+        if(a){
+          parts.push('<h3>小小探险记 · 家庭接力</h3>',
+            '<small>共用上方已授权设备。探险进度和备份独立保存，不影响积木岛的关卡和奖励。</small>');
+          if(a.enabled){
+            parts.push('<b>已开启 · 探索 '+a.started+' 个世界 · '+a.prizes+' 件纪念品</b>',
+              '<small>请先在原手机打开探险记，点「家庭存档」。其他手机再接着玩。</small>',
+              button('expedition','打开探险记','blue'),
+              button('storyPause','暂停探险接力','quiet'));
+            if(a.days.length)parts.push('<details><summary>探险记备份 · 最近 '+a.days.length+' 个存档日</summary>'+
+              [...a.days].reverse().map(day=>'<div class="cloud-row">'+day+button('storyRestore-'+day,'恢复')+'</div>').join('')+'</details>');
+          }else parts.push(button('storyOpen','开启探险接力','green'));
+        }else parts.push('<small>探险记暂用本机档，家庭接力服务尚未就绪。</small>');
         if(info.pending)parts.push(button('claim','确认已发 1 枚实体金币','gold'));
         parts.push(`<details><summary>每日备份 · 最近 ${info.days.length} 个存档日</summary>${[...info.days].reverse().map(d=>
           `<div class="cloud-row">${d}${button('restore-'+d,'恢复')}</div>`).join('')}</details>`);
@@ -317,6 +337,7 @@ const cloudGame=(()=>{
       catch{window.prompt('长按复制邀请码',invite)}
       return;
     }
+    if(key==='expedition')return window.open('../play/explore/','_blank','noopener');
     if(key==='sync')return flush(true);
     if(key==='join'||key==='bind'){
       if(!safe()||l||!home())return flash(status,'请从首页打开云存档。');
@@ -362,15 +383,26 @@ const cloudGame=(()=>{
         if(!await flush(true))return;
         const r=await manage({op:'invite'});
         invite=r.code.match(/.{4}/g).join('-');
+      }else if(key==='storyOpen'||key==='storyPause'||key.startsWith('storyRestore-')){
+        if(!owner||!l?.own||!info?.story)return;
+        const [op,...date]=key.split('-'),day=date.join('-');
+        const warning=op==='storyOpen'?'允许已授权的家庭设备接力小小探险记？只同步故事位置、选择和纪念品。':
+          op==='storyPause'?'暂停所有设备的探险接力？已有云档保留，各手机可以继续本机游玩。':
+          '只恢复探险记 '+day+' 的进度？其他手机之前的离线进度将不会自动上传。积木岛存档保持原样。';
+        if(!window.confirm(warning))return;
+        info=await manage({op,day,storyRev:info.story.rev});
+        flash(status,op==='storyOpen'?'已开启探险接力。':op==='storyPause'?'已暂停探险接力。':'已恢复探险记备份。');
       }else if(key.startsWith('revoke-')){
-        if(!window.confirm('解除这台手机的授权？它将无法再读写云存档。'))return;
-        info=await manage({op:'revoke',device:key.slice(7)});
+        if(!window.confirm('解除这台手机的授权？它将无法再读写两款游戏的云存档。已下载的离线副本不会被远程擦除。'))return;
+        await manage({op:'revoke',device:key.slice(7)});
+        info=await manage({op:'status'});
         flash(status,'已解除设备授权。');
       }else if(key.startsWith('restore-')){
         const day=key.slice(8);
         if(!window.confirm('恢复 '+day+' 的云存档？所有已授权手机将使用这份进度，旧的离线进度不再合并。已经兑换的金币保留。'))return;
         if(!await flush(true))return;
-        info=await manage({op:'restore',rev:info.rev,day});
+        await manage({op:'restore',rev:info.rev,day});
+        info=await manage({op:'status'});
         invite='';await flush(true);
       }else if(key==='claim'){
         if(!window.confirm('毛裤已经拿到 1 枚实体金币了吗？'))return;
@@ -421,6 +453,10 @@ const cloudGame=(()=>{
       if(dirty(linked(),project())||(home()&&Date.now()-lastCheck>45000))flush();
     },30000);
     profile();
+    if(location.hash==='#family'){
+      if(isTestProfile())flash('','请先退出家长测试模式。');
+      else show();
+    }
   }
   return {bind,auth,win,readLink,profile,linked,saved,flush,show,redeem,active:()=>started&&!!linked(),canClaim:()=>home()&&owner&&linked()?.own};
 })();

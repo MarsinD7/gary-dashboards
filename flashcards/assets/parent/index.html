@@ -1,0 +1,17 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>家长观察室</title><link rel="stylesheet" href="style.css">
+<script src="../learning.js?v=1" defer></script><script src="../../../shared/notion-sync.js?v=access4" defer></script>
+<script src="view.js" defer></script></head><body>
+<main><header><div><div class="mark"><span></span> 家长专属</div><h1>家长观察室</h1></div><button id="leave" hidden>退出</button></header>
+<section id="gate"><h2>请验证家长账号</h2><p id="note">只有经授权的家长可以查看。家庭游戏设备不能打开学习记录。</p><button id="login" class="primary">家长登录</button></section>
+<div id="content" hidden>
+<section id="sample" hidden><b>隔离预览</b>　当前未连接家庭账号。<select id="mode" aria-label="数据来源"><option value="example">虚构示例</option><option value="local">本机试玩</option><option value="empty">空白示例</option></select></section>
+<div class="line"><label>最近 7 天 <select id="app" aria-label="游戏"><option value="all">全部游戏</option><option value="island">积木岛</option><option value="explore">探险记</option></select></label><small id="updated"></small></div>
+<div id="overview"></div>
+<section id="advice"></section><h2>知识点与复习 <small>近 30 天</small></h2>
+<nav id="tabs" aria-label="切换科目"></nav>
+<div id="concepts"></div>
+<details class="help"><summary>这些记录怎么看？</summary><p>同一道题的提示、重试和完成合并成一次。首次正确率只看提示前有独立作答的题。先看提示再作答的题单独列入提示情况。</p><p>第一次独立完成记为接触过。出现错题、用过提示或继续练习后记为正在巩固。最近连续独立完成覆盖至少三天、两种题面才显示较稳定掌握。这里的观察不会改变家长审批或教材状态。</p><p>换场景复习只列换过词语、任务或场景且已完成的例子。旧存档没有逐题证据时不推算记录。时间按新加坡时区显示。</p></details>
+</div></main></body></html>

@@ -1,0 +1,27 @@
+*{box-sizing:border-box}
+:root{font:500 16px/1.6 system-ui,"PingFang SC",sans-serif;background:#f2f5f5;color:#172f43}
+body{margin:0}
+main{max-width:880px;margin:auto;padding:28px 16px 72px}
+header,.line,nav,#overview{display:flex;align-items:center;gap:12px;justify-content:space-between}
+h1,h2,h3,p{margin:0 0 8px}h1{font-size:clamp(26px,5vw,36px);letter-spacing:.04em}h2{font-size:21px;margin:16px 0 12px}h3{font-size:18px}
+.mark{font-size:14px;color:#19695f;letter-spacing:.16em;font-weight:700}.mark span{display:inline-block;width:10px;height:10px;border-radius:50%;background:#239980}
+button,select{font:inherit;cursor:pointer;min-height:45px;border-radius:12px;border:1px solid #c7d5d8;color:#153444;background:white;padding:7px 14px}
+button[aria-pressed=true],.primary{background:#174f57;color:white;border-color:#174f57}nav button{flex:1;font-weight:650}
+section,article,details{border-radius:19px;border:1px solid #d6e0e2;background:white;padding:20px;margin:14px 0}
+#sample{background:#e6f6f2;color:#205756;font-size:15px;padding:11px 15px}#mode{margin-left:3px}
+#overview{align-items:stretch}article{flex:1}article b{font-size:28px}article strong{color:#146559}
+small,.meta,.empty{font-weight:500;font-size:14px;color:#536977}
+#advice{background:#fff9ea;border-color:#ede1bf;margin-top:4px}section h2{margin-top:0}
+ol,ul{margin:0;padding-left:1.45em}li+li{margin-top:12px}
+summary{cursor:pointer;min-height:46px}summary b{font-size:20px}summary .meta{margin-top:6px}
+.pill{font-size:14px;background:#edf1fb;color:#3b5481;border-radius:25px;padding:4px 12px;float:right}
+.steady{color:#156557;background:#e2f7ec}
+.mistake{background:#f4f6f7;border-radius:14px;padding:14px;margin:12px 0;overflow-wrap:anywhere}
+.transfer{color:#146559;border-left:3px solid #68bcb0;padding-left:10px;margin:10px 0 0}
+details{overflow-wrap:anywhere}details[open] summary{margin-bottom:15px}.help{background:none;font-size:15px}
+.help summary{min-height:auto}
+@media(max-width:660px){
+ #overview{display:block;margin:18px 0}article{display:grid;grid-template-columns:auto 1fr;align-items:center;margin:8px 0;padding:14px;gap:3px 12px;font-size:15px}
+ article h3{margin:0}article b{font-size:19px}article>*:nth-child(even){text-align:right}
+ section,details{padding:16px}.line{gap:6px;flex-wrap:wrap}.line small{font-size:13px}select{font-size:16px;padding:4px 6px}
+}
