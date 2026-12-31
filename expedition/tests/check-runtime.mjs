@@ -1,0 +1,86 @@
+// In-memory checks, no server, player data or generated assets required.
+import assert from 'node:assert/strict';
+import {say,stop} from '../app/sound.mjs';
+let starts=[],errors=0,block=false;
+const prefs={readingPace:'normal'},err=()=>errors++;
+globalThis.window={AudioContext:class {
+ state='running';resume(){return Promise.resolve()}
+ async decodeAudioData(){if(block)return new Promise(()=>{});return {}}
+ createBufferSource(){
+  return {connect(){},disconnect(){},start(t,o,l){starts.push([o,l]);this.timer=setTimeout(()=>this.onended?.(),10)},stop(){clearTimeout(this.timer)}}
+ }
+}};
+globalThis.bank={audio:{a:['a.mp3',.1,2,3,4],b:['b.mp3',.2,5,6,7],c:['c.mp3',.1,2,3,4],d:['d.mp3',.1,2,3,4]}};
+let downloads=0;
+globalThis.fetch=async url=>{downloads++;return new Response('OK',{status:url.includes('d.mp3')?404:200})};
+assert.equal(await say(['a','b',null],prefs,err),true);
+assert.deepEqual(starts,[[.1,2],[.2,5]]);
+assert.equal(await say(['b'],{readingPace:'slow'},err),true);
+assert.deepEqual(starts.at(-1),[6,7]);assert.equal(downloads,2);
+const first=say(['a','b'],prefs,err),replacement=say(['b'],prefs,err);
+assert.equal(await first,false);
+assert.equal(await replacement,true);
+assert.equal(await say(['a'],{muted:true},err),false);
+assert.equal(await say([],prefs,err),false);
+block=true;
+const blocked=say(['c'],prefs,err);
+setTimeout(stop,10);
+assert.equal(await blocked,false);
+block=false;
+assert.equal(errors,0);
+assert.equal(await say(['d'],prefs,err),false);
+assert.equal(errors,1);
+assert.equal(await say(['unknown'],prefs,err),false);
+assert.equal(errors,2);
+assert.equal(await say(['a'],prefs,err),true);
+console.log('Playback: sequential, replay, slow, muted, interrupt while playing and decoding, missing + 404, recovery passed');
+
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {runInNewContext} from 'node:vm';
+const entries=new Map(),scope='https://local.test/explore/',url=f=>new URL(f,scope).href;
+const caches={
+ async keys(){return [...entries.keys()]},async delete(key){entries.delete(key)},
+ async open(key){
+  if(!entries.has(key))entries.set(key,new Map());
+  const m=entries.get(key);
+  return {async match(u){return m.get(u)?.clone()},async put(u,res){m.set(u,res.clone())}}
+ }
+};
+let fetched=[];
+const source=readFileSync(new URL('../app/sw.js',import.meta.url),'utf8');
+const register=(version,expected,actual=expected)=>{
+ const handlers={},self={addEventListener(e,h){handlers[e]=h},registration:{scope},clients:{async claim(){}}};
+ const build={version,files:Object.keys(expected),digests:Object.values(expected).map(v=>createHash('sha256').update(v).digest('hex'))};
+ const fetch=async f=>{f=f.slice(scope.length);fetched.push(f);return new Response(actual[f])};
+ runInNewContext(source,{build,crypto,caches,fetch,self,URL});
+ const fire=(type,path)=>{
+  let result;
+  handlers[type]({request:{method:'GET',url:url(path)},waitUntil:p=>result=p,respondWith:p=>result=p});
+  return result;
+ };
+ return fire;
+};
+const unrelated=await caches.open('expedition-v1-aaaaaaaaaaaaaa');
+await unrelated.put('https://local.test/other/index.html',new Response('legacy'));
+const old=register('1',{'index.html':'old','media/n.mp3':'voice','media/art.png':'image'});
+await old('install');await old('activate');assert.equal(fetched.length,3);
+fetched=[];
+const broken=register('2',{'index.html':'new','media/n.mp3':'voice','media/art.png':'image'},{'index.html':'wrong'});
+await assert.rejects(broken('install'));
+assert.deepEqual(fetched,['index.html']);
+assert.equal(await (await old('fetch','')).text(),'old');
+assert.equal((await caches.keys()).length,2);
+fetched=[];
+const next=register('3',{'index.html':'new','media/n.mp3':'voice','media/art.png':'image'});
+await next('install');
+assert.deepEqual(fetched,['index.html']);
+assert.equal(await (await old('fetch','')).text(),'old');
+await next('activate');
+assert.equal((await caches.keys()).length,2);
+assert((await caches.keys()).includes('expedition-v1-aaaaaaaaaaaaaa'));
+assert.equal(await (await next('fetch','')).text(),'new');
+assert.equal(await (await next('fetch','media/n.mp3')).text(),'voice');
+assert.equal(await next('fetch','elsewhere'),undefined);
+assert.equal(fetched.length,1);
+console.log('Worker: install, scope, SHA validation, reject stale response, rollback, recache only changed, old chapter stable, offline passed');

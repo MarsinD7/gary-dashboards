@@ -3023,7 +3023,7 @@
     }
     .seg-grid-5 [data-pref="enMode"][data-val="order"] { grid-column: 1 / -1; }
   </style>
-  <link rel="stylesheet" href="./assets/island.css?v=15">
+  <link rel="stylesheet" href="./assets/island.css?v=16">
   <link rel="stylesheet" href="./assets/voyage.css?v=9">
   <link rel="stylesheet" href="./assets/math.css?v=11">
   <link rel="stylesheet" href="./assets/awake.css?v=1">
@@ -3199,7 +3199,8 @@
         <!-- Prompt Card + Big Replay Speech Button -->
         <div class="prompt-card">
           <div id="promptContent" class="prompt-content"></div>
-          <button id="btnSpeak" class="brick-btn brick-orange speak-btn" type="button">🔊 读一读</button>
+          <div role="status" id="practiceTip" hidden></div>
+          <button id="btnSpeak" class="brick-btn brick-orange speak-btn" type="button">🔊 重听</button>
         </div>
       </section>
 
@@ -3212,6 +3213,7 @@
   <div id="startOverlay" class="overlay open" role="dialog" aria-modal="true">
     <div class="landing">
       <div class="poster"><div class="brand">毛裤的积木岛</div>
+        <a class="game-hub" href="../play/" target="_blank" rel="noopener" aria-label="游戏大厅，打开新窗口"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><rect x="2" y="2" width="9" height="9" rx="3"/><rect x="13" y="2" width="9" height="9" rx="3"/><rect x="2" y="13" width="9" height="9" rx="3"/><rect x="13" y="13" width="9" height="9" rx="3"/></svg>大厅</a>
         <div class="voyage-strip">
           <button id="homeMap">冒险地图</button>
           <button id="homeBase">我的基地</button>
@@ -3428,13 +3430,15 @@
     </section>
   </div>
   <script src="./assets/island/narration.js?v=98b0f7d95647"></script>
-  <script src="./assets/math.js?v=14"></script>
+  <script src="./assets/learning.js?v=1"></script>
+  <script src="./assets/practice.js?v=1"></script>
+  <script src="./assets/math.js?v=15"></script>
   <script src="./assets/awake.js?v=4"></script>
   <script src="./assets/voyage.js?v=15"></script>
-  <script src="./assets/story.js?v=2"></script>
-  <script src="./assets/island.js?v=20"></script>
+  <script src="./assets/story.js?v=3"></script>
+  <script src="./assets/island.js?v=21"></script>
   <script src="./assets/family.js?v=7"></script>
-  <script src="./assets/cloud.js?v=2"></script>
+  <script src="./assets/cloud.js?v=3"></script>
   <script>
     /* =========================================================================
        1. EXTENSIBLE CONFIGURATION & DATA LAYER
@@ -4980,6 +4984,7 @@
     function canRestoreFirstGate(data,profile) {
       const v=data.voyage,s=data.stamps;
       return profile==='kid' && !data.cloudLink && !v.cleared && getTodayKey()>FIRST_GATE_DAY &&
+        !!(s.days.length||s.finished||s.pending||data.coins) &&
         v.clearedOn<=FIRST_GATE_DAY && s.finished<=FIRST_GATE_DAY && s.days.every(d=>d<=FIRST_GATE_DAY);
     }
 
@@ -5033,9 +5038,11 @@
       try {
         const raw = window.localStorage.getItem(storageKey);
         lastSave.set(storageKey,raw);
-        if (raw==null) return restoreFirstDay(structuredCloneFallback(DEFAULT_STORE),profile,false);
+        // Vol.17 · 新浏览器没有历史进度。仅迁移已有旧档的首日补章。
+        if (raw==null) return structuredCloneFallback(DEFAULT_STORE);
         const parsed = JSON.parse(raw);
         if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))throw Error('存档格式异常');
+        if(!Object.keys(parsed).length)return structuredCloneFallback(DEFAULT_STORE);
         const mergedPrefs = Object.assign({}, DEFAULT_STORE.prefs, parsed.prefs || {});
         if (!parsed.prefs || !parsed.prefs.gameType) {
           mergedPrefs.gameType = (parsed.prefs && parsed.prefs.scene === 'battle') ? 'battle' : 'build';
@@ -5072,6 +5079,7 @@
           awake: awakeState(parsed.awake),
           story: storyState(parsed.story),
           recentDraws: recentDraws(parsed.recentDraws),
+          continueAt: parsed.continueAt && typeof parsed.continueAt==='object' ? parsed.continueAt : {},
           stars: typeof parsed.stars === 'number' && parsed.stars >= 0 ? Math.floor(parsed.stars) : 0,
           coins: typeof parsed.coins === 'number' && parsed.coins >= 0 ? Math.floor(parsed.coins) : 0,
           // Preserve old saves without displaying or adding any redemption history.
@@ -5113,6 +5121,7 @@
           saveWarning(STALE_SAVE);
           return false;
         }
+        Study.backup(key,lastSave.get(key));
         data.resetEpoch = CLEAR_TEST_EPOCH;
         const raw=JSON.stringify(data);
         window.localStorage.setItem(key,raw);
@@ -5478,7 +5487,7 @@
        ========================================================================= */
     const SpeechFX = (() => {
       let active, watchdog, loading, retryQuestion, wantedFile, sequence = 0;
-      const replayLabel = () => session.currentQ?.kind === 'en_glue' ? '读一读' : '🔊 读一读';
+      const replayLabel = () => session.currentQ?.kind === 'en_glue' ? '读一读' : '🔊 重听';
       const buffers = new Map();
 
       // Only keep the two most recent decoded packs in memory on a phone.
@@ -5591,6 +5600,7 @@
     // Keep the celebration visible until both the animation and the spoken answer finish.
     function afterAnswer(speech, delay, advance) {
       const q=session.currentQ;
+      if(q?.settled&&getCurrentRoundStepNum()>q.startStep)Study.save('next');
       if(!speech){session.nextTimer=setTimeout(advance,delay);return}
       let done=false;
       const started=Date.now();
@@ -6546,7 +6556,7 @@
     function shuffle(arr) {
       const a = arr.slice();
       for (let i = a.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
+        const j = Math.floor((session.lessonRandom||Math.random)() * (i + 1));
         [a[i], a[j]] = [a[j], a[i]];
       }
       return a;
@@ -6609,7 +6619,12 @@
         candidates = pool.slice();
       }
       // 英文先排除近期已听词，再从可用词中挑错题、到期复习和新题。
+      if(session.drawMode?.startsWith('zh:')&&challenge().revisit&&getCurrentRoundStepNum()>=challenge().revisit.step+2){
+        const pending=pool.find(t=>t.id===challenge().revisit.id);
+        if(pending&&!candidates.includes(pending))candidates.push(pending);
+      }
       if(session.enDeck)candidates=session.enDeck.eligible(candidates);
+      candidates=Study.candidates(candidates);
       const reviewAllowed=!session.enDeck || (!practiceOnly() && (challenge().spaced||0)<2);
       /* 跨天轻间隔回炉：毛裤专属档案下，每局前 3 题优先拉回「昨天或更早答错且尚未连对 2 次」的字词 */
       if (reviewAllowed && !isTestProfile() && getCurrentRoundStepNum() < 3 && store.weakItems) {
@@ -6640,9 +6655,9 @@
       candidates = rotateTargets(candidates);
       /* Prioritize recently missed items softly (weight 1 + mistakeCount * 2.5) */
       const step = pace();
-      const weights = candidates.map(item => (1 + (store.mistakes[item.id] || 0) * 2.5) * wordWeight(item,step));
+      const weights = candidates.map(item => (1 + (store.mistakes[item.id] || 0) * 2.5) * wordWeight(item,step)*Study.allowance(item));
       const total = weights.reduce((s, w) => s + w, 0);
-      let r = Math.random() * total;
+      let r = (session.lessonRandom||Math.random)() * total;
       for (let i = 0; i < candidates.length; i++) {
         r -= weights[i];
         if (r <= 0) {
@@ -7087,7 +7102,10 @@
     }
 
     /* Vol.9 · 隐藏的首屏预排不占用本局名额或跨天记录。 */
-    function drawQuestion(lang, mode) {
+    function drawQuestion(lang,mode){
+      return Study.seeded(lang,mode,()=>Study.decorate(drawFromBank(lang,mode)));
+    }
+    function drawFromBank(lang, mode) {
       if (lang==='math')return drawMath(mode);
       if (session.started && !practiceOnly()) refreshDeck();
       session.drawMode = lang + ':' + (lang === 'zh' && mode === 'listen' && store.prefs.zhWordMode ? 'words' : mode);
@@ -7116,7 +7134,8 @@
       const format=store.prefs[lang+'Mode'];
       const mode = lang==='math'||format !== 'mix' ? format :
         lang === 'en' ? englishMixMode(stepNum) : Object.keys(formats[lang]).slice(1)[stepNum % 6];
-      session.currentQ = drawQuestion(lang, mode);
+      session.currentQ = Study.next(lang,mode);
+      el('practiceTip').hidden=true;
       showChallenge();
 
       renderProgressAndTower();
@@ -7128,6 +7147,7 @@
 
       paintRescue();
       if(isGuard())paintGuard();
+      if(Study.rendered())return;
       if (autoSpeak && session.started && !rescueSetup()) {
         speakQuestion(session.currentQ);
       }
@@ -7829,7 +7849,7 @@
       // The lesson controls the board and speech. The surrounding UI stays Chinese.
       boardEl.lang = q.lang === 'en' ? 'en-US' : 'zh-CN';
 
-      el('btnSpeak').textContent = q.kind === 'en_glue' ? '读一读' : '🔊 读一读';
+      el('btnSpeak').textContent = q.kind === 'en_glue' ? '读一读' : '🔊 重听';
       if (q.topic) {renderMath(q,promptEl,boardEl);return}
       if (q.kind === 'en_glue') { renderGlueQuestion(q, promptEl, boardEl); return; }
       if(q.kind==='pair'||q.kind==='order'){renderBonus(q);return}
@@ -8186,6 +8206,11 @@
     }
 
     function applyWrongFeedback(btnEl) {
+      Study.record('miss',btnEl);
+      wrongTurn(btnEl);
+      Study.scaffold(btnEl);
+    }
+    function wrongTurn(btnEl){
       btnEl.classList.remove('is-wrong');
       void btnEl.offsetWidth;
       btnEl.classList.add('is-wrong');
@@ -8353,7 +8378,10 @@
       const board = document.getElementById('boardStage');
       if (!q || !board) return;
 
-      if (q.kind === 'zh_find') {
+      if(q.kind==='order'){
+        const i=q.choices.findIndex(c=>!c.used&&c.char===q.parts[q.progress]);
+        board.querySelector('[data-idx="'+i+'"]')?.classList.add('is-hint');
+      }else if (q.kind === 'zh_find') {
         const idx = q.cells.findIndex(c => c.isTarget && !c.found);
         const targetBtn = board.querySelector(`[data-idx="${idx}"]`);
         if (targetBtn) targetBtn.classList.add('is-hint');
@@ -8365,12 +8393,15 @@
     }
 
     function completeCurrentRound(sourceEl, celebrationSpeech) {
+      if(session.currentQ?.settled)return;
+      session.currentQ.settled=true;
       session.locked = true;
+      Study.record('done');
       notePractice(session.currentQ, session.wrongStreak ? 'miss' : session.currentQ.hinted || session.currentQ.audioFallback ? 'hint' : 'clean');
       noteReview(session.currentQ, session.wrongStreak > 0 || session.currentQ.hinted);
       if(isMath()){
         mathHit(session.currentQ);
-        if(isGuard()){guardTurn();return}
+        if(isGuard()){Study.save('tower');guardTurn();return}
       }else{
         reduceMistake(session.currentQ.itemId);
         recordWeakCleanHit(session.currentQ.itemId, session.wrongStreak > 0 || session.currentQ.hinted);
@@ -8383,6 +8414,7 @@
       if (isBattleGame()) {
         const hit = session.battle.qCount + 1;
         if (hit === 3 || hit === 6) {
+          Study.save('skill');
           afterAnswer(celebrationSpeech, 300, () => {
             offerSkill(hit, skill => resolveBattleAttack(sourceEl, null, skill));
           });
@@ -8507,7 +8539,12 @@
       }, 180);
     }
 
-    function handleBoardClick(e) {
+    function handleBoardClick(e){
+      if(!session.started)return;
+      processBoardClick(e);
+      if(!session.locked&&session.currentQ&&(session.currentQ.foundCount||session.currentQ.progress))Study.save();
+    }
+    function processBoardClick(e) {
       const btn = e.target.closest('[data-idx]');
       if (!btn || session.locked || !session.currentQ) return;
 
@@ -8807,6 +8844,7 @@
     }
 
     function resetCurrentGameProgress() {
+      Study.clear();
       delete session.budgets[getGameType()];
       if(isGuard()){session.usedIds.clear();return}
       if (isRescue()) session.rescue={step:0,buddy:null,route:null};
@@ -8929,10 +8967,7 @@
             <div class="setting-label">挑战难度</div>
             <div class="setting-hint">中文和英语共用难度。初级有图，进阶无图，每局可提示 3 次，错 3 次结束。切换难度会重开本局。</div>
           </div>
-          <div class="seg-toggle">
-            <button class="seg-opt ${!isHardMode() ? 'active' : ''}" type="button" data-pref="difficulty" data-val="normal">初级</button>
-            <button class="seg-opt ${isHardMode() ? 'active' : ''}" type="button" data-pref="difficulty" data-val="hard">进阶</button>
-          </div>
+          ${Learning.difficulty('difficulty',isHardMode())}
         </div>
       `;
 
@@ -9459,6 +9494,7 @@
         leaveCup();
         session.visit=null;
         store.prefs[isMath()?'mathGame':'gameType'] = g;
+        Study.resume(store.prefs.lang,false);
         saveStore();
         renderShellChrome();
         renderProgressAndTower();
@@ -9911,6 +9947,7 @@
     family.bind();
     tryLoadExternalData();
     registerOfflineSw();
+    if(location.hash==='#settings')el('btnSettings').click();
   </script>
 </body>
 </html>

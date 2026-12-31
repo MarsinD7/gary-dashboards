@@ -1,0 +1,301 @@
+import {isCinema,cinemaView,cinemaPrompt} from './cinema.mjs';
+import {worlds} from './worlds.mjs';
+import {resumePath} from './film.mjs';
+import {intro,create,advance,check,journey,day,room,place,order,read,write,storageKey} from './engine.mjs';
+import {say,stop,unlock} from './sound.mjs';
+import {lines} from './cues.mjs';
+import {play,dock,renderBoard} from './play.mjs';
+import {coach,demos} from './actions.mjs';
+const $=s=>document.querySelector(s),main=$('#main'),panel=$('#panel'),status=$('#status');
+const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let motion;
+const img=(key,cls='')=>'<span class="sprite '+cls+'">'+bank.images[key]+'</span>';
+const drawings={home:'M3 11 12 3 21 11M5 10V21H10V14H14V21H19V10',sound:'M3 9H7L12 5V19L7 15H3ZM16 8Q20 12 16 16M19 5Q25 12 19 19',hint:'M9 21H15M9 17C9 14 5 13 5 9A7 7 0 0 1 19 9C19 13 15 14 15 17ZM9 17H15',arrow:'M4 12H20M13 5 20 12 13 19',ok:'M4 12 10 18 21 6',back:'M20 12H4M11 5 4 12 11 19',pause:'M8 5V19M16 5V19',close:'M5 5 19 19M5 19 19 5',prefs:'M4 7H9M14 7H20M4 17H13M18 17H20M14 7A2.5 2.5 0 1 1 9 7A2.5 2.5 0 1 1 14 7M18 17A2.5 2.5 0 1 1 13 17A2.5 2.5 0 1 1 18 17',plus:'M4 12H20M12 4V20',minus:'M5 12H19',star:'M12 2 15 9 22 10 17 15 18 22 12 18 6 22 7 15 2 10 9 9Z'};
+const icon=k=>'<svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="'+drawings[k]+'"/></svg>';
+const button=(key,label,inside,cls='')=>'<button type="button" data-act="'+key+'" aria-label="'+esc(label)+'" class="'+cls+'">'+inside+'</button>';
+const tool=(key,label,pic=key)=>button(key,label,icon(pic),'tool');
+const primary=text=>button('next',text,text+icon('arrow'),'gold');
+const hero=w=>'media/'+bank.backgrounds[w.id];
+let save,w,r,halt=false,message='',drag=null;
+let offlineLabel=navigator.onLine?'正在准备离线包':'联网后可准备离线包';
+const prefs=()=>save.prefs;
+function protect(){
+ halt=true;motion?.dispose();stop();panel.close();
+ main.innerHTML='<section class="shelf"><h1>先把进度留好</h1><p>本机存档有变化或空间不足。已停止写入，请关闭其他窗口，检查存储后再打开。</p>'+button('refresh','重新查看','重新查看','gold')+'</section>';
+}
+function persist(){
+ if(halt)return false;
+ try{write(localStorage,save,worlds);return true}catch{protect();return false}
+}
+function voice(texts){
+ return say(texts,prefs(),()=>{
+  status.textContent='录音暂时没有准备好，可以再点一次重听。';
+  if(r?.stage==='task'&&!r.q.topic&&!r.q.hinted)showHint(false);
+ });
+}
+function prompt(){
+ if(isCinema(w))return cinemaPrompt(w,r);
+ switch(r.stage){
+  case 'look':return [r.n===0?w.opening:null,room(w,r)[3],demos[w.id][0]];
+  case 'task':return [intro(w,r),lines[r.q.action],r.q.topic?null:r.q.speakText];
+  case 'choice':return [w.choice[4]];
+  case 'won':return [lines.ok,r.q.topic?null:r.q.fullWord||r.q.speakText];
+  case 'end':return [w.results[r.branch],w.closing];
+ }
+}
+function coverCast(world){
+ if(!isCinema(world))return '';
+ if(world.id==='station')return '<img class="cover-duck" src="media/ducky.webp" alt="">';
+ const key={castle:'cart',mars:'rover',ship:'robot',ocean:'turtle'}[world.id];
+ return '<img class="cover-companion" decoding="async" alt="" src="media/prop-'+key+'.webp">';
+}
+function gallery(){
+ const cards=worlds.map((world,i)=>{
+  const run=save.runs[world.id],done=run?.stage==='end';
+  const state=done?'看纪念品':run?'继续 · 第 '+(Math.floor(run.n/3)+1)+' 站':'去探索';
+  return button('world-'+i,world.title+' '+state,'<img src="'+hero(world)+'" alt="">'+coverCast(world)+'<div class="caption"><b>'+world.title+'</b><span>'+state+icon('arrow')+'</span></div>'+(save.prizes[world.id]?img(world.icon,'seal'):''),'cover');
+ }).join('');
+ main.innerHTML='<div class="shelf"><header><a href="../" class="tool" aria-label="回游戏大厅">'+icon('home')+'</a><h1>'+esc(document.title)+'</h1>'+tool('prefs','设置')+'</header><div class="worlds">'+cards+'</div><footer><span>探索纪念品　'+Object.keys(save.prizes).length+' / '+worlds.length+'</span><span id="cache">'+offlineLabel+'</span></footer></div>';
+}
+function marker(i){
+ const [name,x,y]=w.chapters[i];
+ const attr='style="left:'+x+'%;top:'+y+'%"';
+ if(r.stage==='choice')return '<div class="marker" '+attr+'>'+button('route-'+(i-2),name,String(i-1),'hot')+'</div>';
+ return '';
+}
+function vista(){
+ const [name,x,y]=room(w,r),zoom=['task','won'].includes(r.stage);
+ const items=order(r).slice(0,Math.floor(r.n/3)).map((k,i)=>{
+  const [,left,top,,,]=w.chapters[k];
+  const item=w.chapters[k][4].find(([mode])=>mode==='hear'||mode==='pair');
+  return '<span class="discovery" style="left:'+left+'%;top:'+top+'%">'+img(item[1])+'</span>';
+ }).join('');
+ const lead=(w.clues||['garden','cat'])[r.branch];
+ const finish=r.stage==='end'?'<div class="finish">'+img(lead)+img(w.token)+'</div>':'';
+ const photo='<img alt="'+w.title+'，'+name+'" src="'+hero(w)+'" style="transform-origin:'+x+'% '+y+'%" class="'+(zoom?'zoom':'')+'">';
+ const marks=r.stage==='choice'?marker(2)+marker(3):r.stage==='look'?renderBoard(w,r):zoom?dock(w,r):'';
+ const cargo=r.branch==null?'':'<span class="pickup">'+icon('star')+w.choice[r.branch+2]+'</span>';
+ return '<section class="vista"><div class="photo">'+photo+(r.stage==='end'?items:'')+marks+finish+'</div><div class="track">'+order(r).map((k,i)=>'<span class="'+(i===Math.floor(r.n/3)?'on':i<r.n/3?'done':'')+'">'+(i+1)+'</span>').join('')+cargo+'</div></section>';
+}
+function choices(q){
+ const join=q.action==='join',en=q.lang==='en',hint=q.hinted;
+ let title='';
+ if(join)title='<div class="slots dock">'+q.parts.map((p,j)=>'<span>'+(j<q.progress?esc(p):'')+'</span>').join('')+'</div>';
+ if(q.action==='pair')title='<div class="dock tray">'+icon('plus')+' 把图片拖到这里，也可以点一下</div>';
+ if(q.action==='sign')title='<div class="sign">'+esc(q.fullWord.replace(q.targetChar,'□'))+'</div>';
+ if(en&&hint)title+='<b class="answer">'+esc(q.speakText)+'</b>';
+ const options=q.choices.map((c,i)=>{
+  if(c.used)return '<span class="tile used"></span>';
+  const glow=hint&&Learning.hintIndex(q)===i;
+  const art=en?img(c.word):esc(c.char??c.value);
+  const label=en?(q.hard&&!hint?'':esc(c.word)):null;
+  const zh=en&&prefs().enShowZh&&!q.hard?'<small>'+esc(bank.en.find(t=>t.name===c.word).zh)+'</small>':'';
+  return button('pick-'+i,en?'图片 '+(i+1):c.char??c.value,art+(en?'<b>'+label+'</b>'+zh:''),'tile '+(en?'english ':'')+(glow?'glow ':'')+(join||q.action==='pair'?'lift':''));
+ }).join('');
+ return title+'<div class="options">'+options+'</div>';
+}
+function math(q){
+ const hint=q.hinted,ans=q.answer;
+ const thumb=(w.objects||{})[q.object]||({氧气瓶:'tank',水滴:'drop',小碗:'cat',灯泡:'star'})[q.object]||w.token;
+ if(q.action==='count')return '<div class="fruits">'+q.d.fruits.map((t,i)=>button('fruit-'+i,t==='apple'?'苹果':'梨',t==='apple'?img('apple'):'<svg viewBox="0 0 64 72" width="52" height="58"><path fill="#b3d653" stroke="#78a849" stroke-width="3" d="M32 12Q43 12 45 28C50 37 59 43 56 55C51 73 12 73 8 55C4 40 17 36 19 28Q21 12 32 12"/><path d="M32 15Q29 7 35 2" stroke="#703f15" fill="none" stroke-width="4"/><path fill="#308f4e" d="M32 10Q37 -3 52 6Q46 13 32 10"/></svg>','fruit '+(q.selected.includes(i)?'gathered':hint&&t==='apple'?'glow':''))).join('')+'</div>'+button('submit','收好','收好 '+q.selected.length+' 个 '+icon('ok'),'gold');
+ if(q.action==='pack'){
+  const qty=q.progress+q.given;
+  const tray='<div class="rack dock">'+Array.from({length:Math.max(qty,q.hard&&!hint?q.given+1:q.total)},(_,i)=>'<span class="'+(i<q.given?'given':'')+'">'+(i<qty?img(thumb):'')+'</span>').join('')+'</div>';
+  return tray+'<div class="controls">'+button('remove','拿回一个',icon('minus'),'tool')+button('add','放入一个'+q.object,img(thumb)+icon('plus'),'lift add')+'<b>'+qty+'</b>'+button('submit','放好了','放好了'+icon('ok'),'gold')+'</div>'+(hint?'<small>放进去 '+ans+' 个'+q.object+'</small>':'');
+ }
+ if(q.action==='shape'){
+  const pts=Array.from({length:ans},(_,i)=>[70+55*Math.cos((i*2+1)*Math.PI/ans),68+55*Math.sin((i*2+1)*Math.PI/ans)]);
+  return '<svg class="shape" viewBox="0 0 140 140"><polygon fill="#2098ac" stroke="#84ffef" stroke-width="6" stroke-linejoin="round" points="'+pts.join(' ')+'"/>'+pts.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="6" fill="#ffda79"/>'+(hint?'<text fill="white" x="'+((x+70)*.5)+'" y="'+((y+68)*.5+5)+'" text-anchor="middle">'+(i+1)+'</text>':'')).join('')+'</svg>'+choices(q);
+ }
+ return '<div class="rack">'+Array.from({length:q.d.total},(_,i)=>'<span>'+(i<q.d.a?img(thumb):'')+'</span>').join('')+'</div>'+choices(q);
+}
+function controls(){
+ const [name,,,text]=room(w,r);
+ const q=r.q;
+ switch(r.stage){
+ case 'look':return '<div class="instruction"><small>第 '+(r.n/3+1)+' 站 · '+name+'</small><span class="action-progress" aria-label="本段探索"></span></div><h2>'+(r.n===0?w.opening:text)+'</h2><p class="guide">'+demos[w.id][0]+'</p><div class="controls">'+button('help','帮帮我',icon('hint')+'帮帮我','secondary')+button('discover','直接进入房间','直接进房间'+icon('arrow'),'secondary')+'</div>';
+ case 'choice':return '<h2>'+w.choice[4]+'</h2><div class="routes">'+[0,1].map(i=>button('route-'+i,w.choice[i],(i+1)+'　'+w.choice[i],'gold')).join('')+'</div>';
+ case 'task':return '<h2>'+intro(w,r)+'</h2><div class="instruction"><span>'+(message||lines[q.action])+'</span>'+button('hint','提示',icon('hint')+'提示','hint')+'</div>'+(q.topic?math(q):choices(q));
+ case 'won':return '<div class="answer">'+(q.lang==='en'?img(q.speakText):img(w.token))+'<b>'+esc(q.fullWord||Learning.describe(q).answer)+'</b></div><h2>'+lines.ok+'</h2>'+primary(r.n===17?'去看看':'继续');
+ case 'end':return '<div class="memento">'+img(w.icon)+'<div><small>探索纪念品</small><h2>'+w.prize+'</h2></div></div><p>'+w.results[r.branch]+'</p><details><summary>一起发现 · 真的和想象的</summary><p>'+w.fact+'</p></details><div class="controls">'+button('again','再探索','再探索','secondary')+button('shelf','挑个新故事','挑个新故事'+icon('arrow'),'gold')+'</div>';
+ }
+}
+function render(speak=false){
+ motion?.dispose();motion=null;
+ if(halt)return;
+ document.body.classList.toggle('in-cinema',!!isCinema(w));
+ if(!w)return gallery();
+ if(isCinema(w)){
+  const original=r.q;
+  const pick=i=>{if(!halt&&r?.stage==='task'&&r.q===original&&!panel.open)answer(i)};
+  motion=cinemaView(main,{w,r,prefs:prefs(),img,icon,button,tool,pick,message,
+   save:persist,enter,choose,voice,paused:()=>halt||document.hidden||panel.open});
+  if(speak)motion.narrate();
+  return;
+ }
+ const [name]=room(w,r),label=r.stage==='choice'?'岔路口':r.stage==='end'?'纪念品':name;
+ main.innerHTML='<div class="journey"><header>'+tool('shelf','故事地图','back')+'<div class="heading"><small>'+w.title+'</small><h1>'+label+'</h1></div>'+tool('sound','重听')+tool('pause','暂停')+tool('prefs','设置')+'</header><div class="stage">'+vista()+'<section class="desk" data-step="'+r.n+'" data-stage="'+r.stage+'">'+controls()+'</section></div></div>';
+ if(r.stage==='look'){
+  motion=play($('.motion'),w,r,{save:persist,paused:()=>document.hidden||panel.open,muted:()=>prefs().muted,done(){
+   r.stage='task';message='';
+   r.q=create(w,r,bank,prefs());
+   if(persist()){render();voice([demos[w.id][1],...prompt()])}
+  }});
+ }
+ if(speak)voice(prompt());
+}
+function enter(){
+ message='';
+ if(isCinema(w))resumePath(w,r);
+ if(r.stage==='task'&&!r.q)r.q=create(w,r,bank,prefs());
+ if(persist())render(true);
+}
+function record(action,value){
+ const q=r.q;
+ Learning.record(q,'explore',day(),q.hard,action,value);
+ persist();
+}
+function showHint(audio=true){
+ const q=r.q;
+ q.hinted=true;message=lines.help;
+ record('hint');render();
+ if(audio)voice([lines.help,q.topic?intro(w,r):q.speakText]);
+}
+function answer(i){
+ const q=r.q,result=check(q,i);
+ if(result==='partial'){persist();render();return}
+ if(result){
+  r.stage='won';record('done');
+  render(true);return;
+ }
+ const c=q.choices[i];
+ const wrong=c?.word??c?.char??c?.value??(q.action==='count'?q.selected.length+' 个'+(q.selected.some(n=>q.d.fruits[n]!=='apple')?'（含梨）':''):q.progress);
+ record('miss',wrong);
+ if(q.observation.errors>=2)return showHint();
+ message=lines.again;render();voice([message,q.topic?intro(w,r):q.speakText]);
+}
+function settings(){
+ function toggle(key,text,values){
+  return '<div class="pref"><b>'+text+'</b>'+(values?'<div class="seg-toggle">'+Object.entries(values).map(([k,v])=>'<button class="seg-opt '+(String(prefs()[key])===k?'active':'')+'" data-pref="'+key+'" data-val="'+k+'">'+v+'</button>').join('')+'</div>':Learning.difficulty(key,prefs()[key]==='hard'))+'</div>';
+ }
+ panel.innerHTML='<header><h2>设置</h2>'+tool('close','关闭')+'</header><h3>学习内容</h3><p>三科穿插探索，共用积木岛通用题库。更改难度从下一项生效。</p>'+toggle('difficulty','中英难度')+toggle('mathDifficulty','数学难度')+toggle('enShowZh','中文释义',{false:'关闭',true:'开启'})+'<h3>声音</h3>'+toggle('muted','语音',{false:'开启',true:'静音'})+'<div class="pref"><b>语速</b><div class="seg-toggle">'+Learning.speed(prefs(),'data-pref="readingPace" data-val')+'</div></div>'+'<h3>家庭与备份</h3><p>探险进度和上一份备份只保存在本机浏览器。换手机从头玩，不影响其他人的进度。清除网站数据会丢失本机进度。积木岛的家庭授权只对积木岛生效。</p><a class="secondary" href="../../flashcards/#settings" target="_blank" rel="noopener">打开积木岛设置</a>';
+ if(!panel.open)panel.showModal();
+}
+function choose(act){
+ if(act==='refresh')return location.reload();
+ if(halt)return;
+ unlock();status.textContent='';
+ const [name,v]=act.split('-'),i=Number(v);
+ if(name==='world'){
+  w=worlds[i];r=save.runs[w.id]??=journey();
+  history.pushState({id:w.id},'','#'+w.id);
+  enter();return;
+ }
+ if(name==='close'){panel.close();if(w)motion?.narrate?motion.narrate():voice(prompt());return}
+ if(name==='prefs'){stop();if(isCinema(w)&&r.stage==='task')render();settings();return}
+ if(!w)return;
+ if(name==='pause'){
+  if(isCinema(w)&&r.stage==='task')render();
+  stop();panel.innerHTML='<img class="mini" src="'+hero(w)+'" alt=""><h2>先歇一会儿</h2><p>已经记住刚才玩到的地方。</p><div class="controls">'+button('shelf','故事地图','故事地图','secondary')+button('close','接着玩','接着玩','gold')+'</div>';
+  panel.showModal();return;
+ }
+ if(name==='shelf'){
+  panel.close();stop();w=r=null;history.replaceState({},'','#worlds');render();return;
+ }
+ if(name==='sound'){
+  if(prefs().muted){status.textContent='已静音，在设置中开启声音';return}
+  if(motion?.narrate)motion.narrate();else voice(prompt());return;
+ }
+ if(name==='again'&&r.stage==='end'){r=save.runs[w.id]=journey(r.round+1);enter();return}
+ if(motion?.act?.(name,i))return;
+ if(name==='help'&&motion){voice([coach]);motion.help();return}
+ if(name==='discover'&&r.stage==='look'){r.stage='task';enter();return}
+ if(name==='route'&&r.stage==='choice'){r.branch=i;r.stage='look';enter();return}
+ if(name==='next'&&r.stage==='won'){advance(save,w);enter();return}
+ if(r.stage!=='task')return;
+ const q=r.q;
+ if(name==='hint')return showHint();
+ if(name==='pick'||name==='submit')return answer(i);
+ if(name==='fruit')q.selected=q.selected.includes(i)?q.selected.filter(n=>n!==i):[...q.selected,i];
+ if(name==='add')q.progress=Math.min(q.progress+1,10-q.given);
+ if(name==='remove')q.progress=Math.max(0,q.progress-1);
+ if(persist())render();
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b||!b.isConnected)return;
+ if(b.dataset.pref){
+  const {pref,val}=b.dataset;
+  prefs()[pref]=['true','false'].includes(val)?val==='true':val;
+  if(persist()){settings();render()}return;
+ }
+ if(b.dataset.act)choose(b.dataset.act);
+});
+document.addEventListener('pointerdown',e=>{
+ const b=e.target.closest('.lift');
+ if(!b||!e.isPrimary)return;
+ b.setPointerCapture(e.pointerId);
+ drag={b,x:e.clientX,y:e.clientY};
+});
+document.addEventListener('pointermove',e=>{
+ if(!drag||!e.isPrimary)return;
+ drag.b.style.transform='translate('+(e.clientX-drag.x)+'px,'+(e.clientY-drag.y)+'px)';
+ drag.b.style.zIndex=4;
+});
+function release(e){
+ if(!drag||!e.isPrimary)return;
+ const {b,x,y}=drag;drag=null;b.removeAttribute('style');
+ if(e.type==='pointercancel'||Math.hypot(e.clientX-x,e.clientY-y)<12)return;
+ const dock=$('.dock')?.getBoundingClientRect();
+ // Replace the dragged node before its synthetic click can be dispatched.
+ if(dock&&e.clientY>=dock.top-18&&e.clientY<dock.bottom+18&&e.clientX>=dock.left-10&&e.clientX<=dock.right+10)choose(b.dataset.act);
+ else render();
+}
+document.addEventListener('pointerup',release);
+document.addEventListener('pointercancel',release);
+function restore(){
+ stop();panel.close();
+ try{
+  save=read(localStorage,worlds);
+  w=worlds.find(x=>location.hash==='#'+x.id&&(save.runs[x.id]||isCinema(x)));
+  r=w&&(save.runs[w.id]??=journey());
+  if(isCinema(w))resumePath(w,r);
+  if(r?.stage==='task'&&!r.q)r.q=create(w,r,bank,prefs());
+  render();
+ }catch{protect()}
+}
+addEventListener('popstate',restore);
+addEventListener('storage',e=>{if(e.key===storageKey)restore()});
+addEventListener('pagehide',stop);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+restore();
+// This is a separate install. Never start the island worker from here.
+function cacheStatus(label){
+ offlineLabel=label;
+ if($('#cache'))$('#cache').textContent=label;
+}
+let preparing=false;
+async function prepareOffline(){
+ if(!('serviceWorker' in navigator)){cacheStatus('当前浏览器需联网游玩');return}
+ if(preparing)return;
+ preparing=true;
+ try{
+  const reg=await navigator.serviceWorker.register('./sw.js');
+  if(!reg.active&&reg.installing){
+   const worker=reg.installing;
+   await new Promise((resolve,reject)=>{
+    const check=()=>{
+     if(worker.state==='activated')resolve();
+     else if(worker.state==='redundant')reject();
+     else return;
+     worker.removeEventListener('statechange',check);
+    };
+    worker.addEventListener('statechange',check);check();
+   });
+  }
+  if(!reg.active)throw Error('Offline package unavailable');
+  cacheStatus('已离线保存');
+ }catch{cacheStatus('离线包未就绪，联网后再试')}
+ finally{preparing=false}
+}
+prepareOffline();
+addEventListener('online',prepareOffline);

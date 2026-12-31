@@ -244,6 +244,12 @@ const doc=(db,group,key)=>db.collection('island'+group).doc(key);
 const slot=(db,uid)=>doc(db,'Saves',uid);
 const snapshot=(db,uid,day)=>slot(db,uid).collection('days').doc(day);
 const link=(db,key)=>doc(db,'Links',key);
+// A one-time, pre-migration copy, separate from the seven rotating daily snapshots.
+function protectOriginal(db,tx,uid,root){
+  if(root.beforeLearning)return;
+  tx.set(slot(db,uid).collection('backups').doc('before-learning-v1'),{game:structuredClone(root.game)});
+  root.beforeLearning=1;
+}
 function remember(db,tx,uid,root,day){
   const dates=unique(root.days,[day]).sort();
   while(dates.length>7)tx.delete(snapshot(db,uid,dates.shift()));
@@ -276,10 +282,13 @@ const inviteKey=()=>Array.from(randomBytes(12),v=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456
 
 // Firebase owner routes only. Creating a save is a create-if-absent transaction, never an upsert.
 export async function manageIsland(db,user,body,now=Date.now()){
-  const {uid}=user,day=islandDay(now),op=body?.op;
-  valid(body?.profile==='kid'&&['status','bind','invite','revoke','restore','claim'].includes(op));
+  const uid=user?.uid,day=islandDay(now),op=body?.op;
+  valid(body?.profile==='kid'&&['status','bind','invite','revoke','restore','claim','observe'].includes(op));
   if(!uid)fail('Sign in required',401);
   if(!['status','claim'].includes(op))freshOwner(user,now);
+  // Only the authenticated, recently reverified account may open this shell.
+  // There is no consent for reading, collecting or backfilling production observations.
+  if(op==='observe')return {ok:true,enabled:false,records:[]};
   const ref=slot(db,uid);
   return db.runTransaction(async tx=>{
     let root=(await tx.get(ref)).data();
@@ -319,12 +328,14 @@ export async function manageIsland(db,user,body,now=Date.now()){
     if(op==='claim'){
       const {stamps,coins}=current(game);
       if(!stamps.pending||body.coins!==coins)fail('Already claimed',409);
+      protectOriginal(db,tx,uid,root);
       game.claimed++;game.rev++;
     }else{
       valid(validDay(body.day)&&root.days.includes(body.day));
       const backup=(await tx.get(snapshot(db,uid,body.day))).data()?.game;
       if(!backup)fail('Backup not found',404);
       // Never roll back physical payouts or replay offline writes from before restoration.
+      protectOriginal(db,tx,uid,root);
       root.game={...backup,claimed:Math.max(game.claimed,backup.claimed),epoch:game.epoch+1,rev:game.rev+1};
       if(root.invite){tx.delete(doc(db,'Invites',root.invite));delete root.invite}
     }
@@ -381,6 +392,7 @@ export async function playIsland(db,auth,body,now=Date.now()){
       if(body.seq===dev.seq&&body.request!==dev.request)fail('Other tab is syncing',409);
       if(body.seq===dev.seq+1){
         valid(id(body.request));
+        protectOriginal(db,tx,uid,root);
         dev.accepted=apply(game,body,day,dev.since);
         game.rev++;
         dev.seq=body.seq;dev.request=body.request;

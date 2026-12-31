@@ -239,7 +239,7 @@ function voicePanel(){
       <button type="button" class="parent-link-btn" data-preview="${lang}" aria-label="试听${title}">试听</button>
     </div>`).join('')}
     <div class="voice-row"><span>语速</span><div class="seg-toggle">
-      ${[['normal','自然'],['slow','慢一点']].map(([pace,label])=>`<button type="button" class="seg-opt ${(store.prefs.readingPace||'normal')===pace?'active':''}" data-pace="${pace}">${label}</button>`).join('')}
+      ${Learning.speed(store.prefs)}
     </div></div>
     <div id="voiceNotice" class="setting-hint" role="status"></div>
   </div>`;
@@ -384,6 +384,7 @@ function audibleHint() {
   if(!sub||session.locked)return;
   // A written substitute for an audio-only instruction is practice, not proof.
   q.audioFallback=true;
+  Study.record('hint');Study.save();
   recordMasteryResult(q,false);
   sub.classList.add('audio-fallback');
   sub.lang=q.lang==='en'?'en-US':'zh-CN';
@@ -511,6 +512,7 @@ function stampWin(stars=0){
   session.growth='';session.mathBadge=null;session.prize=null;session.newCard=false;
   session.practiceWin=practiceOnly(day,id);
   if(session.practiceWin)return false;
+  if(typeof Study!=='undefined')Study.clear(true);
   if(isMath())mathWin(day);
   else finishMasteryRound();
   if(s.date!==day){s.date=day;s.subjects={}}
@@ -562,7 +564,8 @@ function paintStamps(){
   for(const id of SUBJECTS){
     const btn=el({zh:'btnModeZh',en:'btnModeEn',math:'btnModeMath'}[id]);
     btn.classList.toggle('stamped',!!subjects[id]);
-    document.querySelector('[data-begin="'+id+'"] small').textContent=subjects[id]?'已点亮 · 再练':'出发 ›';
+    const resume=!subjects[id]&&!isTestProfile()&&Study.find(id);
+    document.querySelector('[data-begin="'+id+'"] small').textContent=subjects[id]?'已点亮 · 再练':resume?'继续 '+(resume.step+1)+'/6':'出发 ›';
   }
 }
 function endRound(){
@@ -629,6 +632,9 @@ function changeLanguage(lang) {
   saveStore();
 }
 function goHome(){
+  if(session.started&&!session.locked)Study.save();
+  if(session.nextTimer)clearTimeout(session.nextTimer);
+  session.finishRead=null;
   leaveCup();
   session.visit=null;
   SpeechFX.stop();
@@ -642,7 +648,9 @@ function begin(lang){
   SoundFX.unlock();
   SpeechFX.stop();
   hidePanel('startOverlay');
+  const home=!session.started;
   changeLanguage(lang);
+  Study.resume(lang,home);
   alignDuel();
   session.started=true;
   renderShellChrome();
@@ -869,16 +877,16 @@ function bindIsland(){
       if(session.roundIndex||session.locked)return;
       if(plan==='random')session.buildId=pickNextBuildId(session.buildId,b.dataset.style);
       else if(store.unlockedBuilds.includes(plan))session.buildId=plan;
-      renderProgressAndTower();
+      renderProgressAndTower();Study.save();
     }
     if(hero!==undefined && HEROES[+hero]){
       store.prefs.hero=+hero;saveStore();renderBattleArena();
     }
-    if(buddy!==undefined){session.rescue.buddy=+buddy;paintRescue();}
+    if(buddy!==undefined){session.rescue.buddy=+buddy;paintRescue();Study.save()}
     if(route){
       session.rescue.route=route;
       paintRescue();
-      nextQuestion(false);
+      Study.save();
       cue(route==='bridge'?'guide5':'guide6',()=>{if(!session.locked)speakQuestion(session.currentQ)});
       return;
     }
@@ -1051,7 +1059,7 @@ function renderBonus(q){
 function handleBonus(q,btn,idx){
   const v=q.choices[idx];
   if(v.used)return;
-  const right=q.kind==='pair'?v.isAnswer:v.char===q.parts[q.progress];
+  const right=Learning.correct(q,idx);
   if(!right){applyWrongFeedback(btn);return}
   if(q.kind==='order'){
     el('boardStage').querySelectorAll('.order-slot span')[q.progress++].textContent=v.char;
@@ -1080,10 +1088,11 @@ function showChallenge(){
 function useHint(){
   const q=session.currentQ,b=challenge();
   if(!isHardMode()||!q||session.locked||q.hinted||!b.hints)return;
+  Study.record('hint');
   notePractice(q,'hint');
   noteReview(q,true);
-  if(isMath()){b.hints--;mathTip(q);showChallenge();return}
-  b.hints--;q.hinted=true;recordMasteryResult(q,false);renderQuestion();showChallenge();
+  if(isMath()){b.hints--;mathTip(q);showChallenge();Study.save();return}
+  b.hints--;q.hinted=true;recordMasteryResult(q,false);renderQuestion();showChallenge();Study.save();
   if(['zh_find','zh_listen_char','zh_listen_word'].includes(q.kind))highlightHintTarget();
   if(q.kind==='order'){
     const sub=el('promptContent').querySelector('.prompt-sub');

@@ -224,3 +224,25 @@ test('retain seven daily backups, never roll back payouts or replay an older epo
   assert.equal(old.state.voyage.cleared,5);
   assert.equal((await play(first)).epoch,2);
 });
+
+test('observation shell is owner-only, fresh, disconnected and read-only',async()=>{
+  const {admin,db,docs,play,second}=await setup();
+  const device=await second();
+  const body={profile:'kid',op:'observe'},before=structuredClone(docs);
+  await assert.rejects(manageIsland(db,null,body,now),{status:401});
+  await assert.rejects(manageIsland(db,owner,body,now+301000),{status:403});
+  await assert.rejects(manageIsland(db,{...owner,provider:'anonymous'},body,now),{status:403});
+  await assert.rejects(play(device,body),{status:400});
+  assert.deepEqual(await admin('observe'),{ok:true,enabled:false,records:[]});
+  assert.deepEqual(docs,before);
+});
+test('preserve pre-update game through duplicate sync and rotation, without link keys',async()=>{
+  const {docs,first,push}=await setup();
+  const initial=structuredClone(docs.get('islandSaves/parent').game);
+  const key='islandSaves/parent/backups/before-learning-v1';
+  const next=await push(first,{[today]:full});
+  assert.deepEqual(docs.get(key),{game:initial});
+  await push(first,{[today]:full});
+  await push({...next,secret:first.secret},{},{request:'test2'},now+day);
+  assert.deepEqual(docs.get(key),{game:initial});
+});

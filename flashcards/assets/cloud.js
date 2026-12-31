@@ -67,6 +67,13 @@ const cloudGame=(()=>{
   }
   function apply(result,link){
     const state=result.state,draft=copy(store);
+    if(!state?.voyage||!Number.isSafeInteger(state.voyage.cleared)||!state.stamps?.subjects||
+       !Array.isArray(state.stamps.days)||!Number.isSafeInteger(state.coins)||!Number.isSafeInteger(state.stars)||
+       !Number.isSafeInteger(result.epoch)||!Number.isSafeInteger(result.rev))throw asError(409);
+    const previous=store.cloudLink;
+    if(!previous||previous.epoch!==result.epoch||previous.device!==link.device)draft.continueAt={};
+    else if(result.rev<previous.rev||result.epoch<previous.epoch||
+      (state.voyage.cleared===0&&store.voyage.cleared>0&&state.stamps.days.length===0&&state.stars===0))throw asError(409);
     const {stamps,coins,stars,weakItems,mistakes,masteryStats}=state;
     // Local parent confirmation of glue words stays local.
     for(const [key,item] of Object.entries(masteryStats)){

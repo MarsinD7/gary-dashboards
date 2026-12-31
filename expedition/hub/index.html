@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'"><title>游戏小天地</title><link rel="icon" href="covers/icon.svg">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#102647">
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100dvh;color:white;display:grid;place-items:center;background:radial-gradient(ellipse at 0 0,#154872,transparent 64%),radial-gradient(ellipse at 98% 80%,#343562,transparent 55%),radial-gradient(#8cdaff80 1px,transparent 1.2px) 0 0/57px 57px,#0b1936;font:600 17px/1.4 system-ui,"PingFang SC",sans-serif}
+main{width:min(1100px,92vw);padding:3vh 0 calc(3vh + env(safe-area-inset-bottom))}header{display:flex;gap:12px;align-items:center;justify-content:center;margin-bottom:4vh}h1{font-size:clamp(26px,4vw,44px);margin:0;letter-spacing:.035em}header img{width:clamp(47px,6vw,77px)}
+section{display:grid;grid-template-columns:1fr 1fr;gap:clamp(18px,3vw,34px)}
+a{position:relative;border:3px solid #b7f0ff;box-shadow:0 6px #5686a8,0 22px 42px #03081980;min-width:0;border-radius:clamp(20px,3vw,35px);overflow:hidden;text-decoration:none;color:white;background:#0a4457;transition:transform .2s}
+a+a{border-color:#ffde7d;box-shadow:0 6px #99632b,0 22px 42px #03081980;background:#302856}
+a:hover{transform:translateY(-5px)}a:active{transform:scale(.97)}
+a img{width:100%;aspect-ratio:1.39;object-fit:cover;display:block;object-position:50% 62%}a+a img{object-position:center}
+div{display:flex;align-items:center;justify-content:space-between;padding:clamp(14px,2.4vw,24px);gap:8px}
+span{display:grid;gap:4px;font-size:clamp(22px,3vw,33px);font-weight:800}small{font-weight:500;font-size:clamp(14px,1.6vw,17px);color:#cae4f5}
+svg{flex:none;border-radius:50%;padding:10px;background:#ffda69;box-shadow:0 4px #ce821d;width:clamp(48px,6vw,66px);height:auto}
+@media(max-width:660px) and (orientation:portrait){section{grid-template-columns:1fr}a img{height:clamp(140px,26dvh,245px);aspect-ratio:auto}header{margin-bottom:2.5vh}}
+@media(orientation:landscape) and (max-height:580px){a img{height:43dvh}header{margin-bottom:2vh}header img{width:40px}div{padding:11px 14px}main{padding:2vh 0}}
+a+a img.peek{position:absolute;left:60%;top:18%;width:14%;height:auto;aspect-ratio:auto;pointer-events:none}</style></head><body><main>
+<header><img src="covers/icon.svg" alt=""><h1>今天想去哪儿？</h1></header>
+<section><a href="../flashcards/" target="_blank" rel="noopener"><img src="covers/island.webp" alt=""><div><span>积木岛<small>搭积木 · 赛车 · 收集宝藏</small></span><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 5 27 16 9 27Z" fill="#633618"/></svg></div></a>
+<a href="explore/" target="_blank" rel="noopener"><img src="covers/story.webp" alt=""><img class="peek" src="covers/duck.webp" alt=""><div><span>小小探险记<small>找线索 · 选路线 · 探索世界</small></span><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 5 27 16 9 27Z" fill="#633618"/></svg></div></a></section>
+</main></body></html>

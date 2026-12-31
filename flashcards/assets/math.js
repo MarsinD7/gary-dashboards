@@ -56,7 +56,7 @@ const mathLines={
 };
 const isMath=()=>store.prefs.lang==='math';
 const isGuard=()=>getGameType()==='guard';
-const mathInt=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const mathInt=(a,b)=>a+Math.floor((session.lessonRandom||Math.random)()*(b-a+1));
 const mathPick=arr=>arr[mathInt(0,arr.length-1)];
 const sequence=(n,fn)=>Array.from({length:n},(_,i)=>fn(i));
 const repeatArt=(n,fn)=>sequence(n,fn).join('');
@@ -86,7 +86,7 @@ function mathProblem(topic,hard){
       const total=cross?rand(11,17):rand(hard?11:2,limit);
       const b=cross?rand(total-9,9):rand(1,minus?total:total-1);
       d={a:minus?total:total-b,b,op:minus?'−':'+'};
-      answer=minus?total-b:total;
+      answer=Learning.operation(topic,d.a,b);
       tip=minus?'tipSub':'tipAdd';
       break;
     }
@@ -124,7 +124,7 @@ function mathProblem(topic,hard){
         return plus?(x-v)+' + '+v:(x+v)+' − '+v;
       };
       d={a,b,left:expr(a),right:expr(b)};
-      answer=mathSign(a,b);values=['<','=','>'];tip='tipCompare';
+      answer=Learning.operation(topic,a,b);values=['<','=','>'];tip='tipCompare';
       break;
     }
     case 'shape':{
@@ -151,7 +151,7 @@ function mathProblem(topic,hard){
       const total=task==='ten'?10:hard?rand(11,20):rand(4,10);
       const a=rand(1,total-1);
       d={total,a,reverse:hard&&task==='missing'&&!!rand(0,1)};
-      answer=total-a;values=mathNumberOptions(answer,0,total);
+      answer=Learning.operation(topic,total,a);values=mathNumberOptions(answer,0,total);
       break;
     }
     case 'pattern':{
@@ -243,15 +243,20 @@ function drawMath(mode){
   }
   const level=pace();
   let q,signature,count=0;
-  for(let i=0;i<15;i++){
+  const history=session.learningRows||[];
+  for(let i=0;i<18;i++){
     const option=mathProblem(topic,hard);
-    const key=JSON.stringify([option.task,option.d,option.answer]);
-    if(state.seen.includes(key)&&i<14)continue;
-    if(!count||(!state.seen.includes(key)&&level*(mathLoad(option)-mathLoad(q))>0)){
+    const original=JSON.stringify([option.task,option.d,option.answer]);
+    const key=Learning.describe(option).question_id;
+    if(!Learning.valid(option))continue;
+    if((state.seen.includes(original)||state.seen.includes(key))&&i<17)continue;
+    const delta=q?Learning.rank(q,history)-Learning.rank(option,history):0;
+    if(!count||delta>0||(!delta&&!state.seen.includes(key)&&level*(mathLoad(option)-mathLoad(q))>0)){
       q=option;signature=key;
     }
-    if(++count>=(level?3:1))break;
+    if(++count>=(level||history.length?3:1))break;
   }
+  if(!q)throw Error('Missing verified math variant');
   q.step=getCurrentRoundStepNum();
   if(isGuard()&&!q.step)q.intro='defend';
   if(isBattleGame())prepareDuel(q);
@@ -320,8 +325,7 @@ function mathSettings(){
   }).join('');
   return `<div class="setting-row"><div class="setting-info"><div class="setting-label">数学难度</div>
     <div class="setting-hint">${hard?'20 以内进退位、路线、读图与推理。每局可提示 3 次，答错 3 次结束。':'10 以内看图计算、数边和找规律。连错两次会有提示，可以一直试。'}只影响数学，切换难度或题型会重开数学挑战。</div></div>
-    <div class="seg-toggle"><button class="seg-opt ${hard?'':'active'}" data-pref="mathDifficulty" data-val="normal">初级</button>
-    <button class="seg-opt ${hard?'active':''}" data-pref="mathDifficulty" data-val="hard">进阶</button></div></div>
+    ${Learning.difficulty('mathDifficulty',hard)}</div>
     <div class="setting-row-col"><div class="setting-label">数学题型</div><div class="setting-hint">混合每局 6 种，优先轮到没练过的题型。也可以选一项单练。</div>
     <div class="math-modes">${modes}</div></div>
     <div class="setting-row-col"><div class="setting-label">${hard?'进阶':'初级'} · 独立答对 / 完成题数</div>
@@ -536,12 +540,13 @@ function mathChoiceName(q,v,i){
 }
 function mathTip(q){
   q.hinted=true;
+  Study.record('hint');
   renderQuestion();
   SpeechFX.speak(mathLines[q.tip],'zh');
 }
 function answerMath(q,btn,idx){
   if(!q.choices[idx])return;
-  if(!q.choices[idx].isAnswer){
+  if(!Learning.correct(q,idx)){
     q.misses=(q.misses||0)+1;
     applyWrongFeedback(btn);
     return;

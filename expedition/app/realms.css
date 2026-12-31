@@ -1,0 +1,162 @@
+/* Wide shot, isolated foreground and a light/weather layer between the two. */
+.cinema.realm {--light:#ffe475;--halo:#e9741a;--ink:#432448}
+.realm[data-world=mars] {--ink:#3a2447;--halo:#f67927;--light:#fff1a4}
+.realm[data-world=ship] {--ink:#0a305b;--halo:#14b6f8;--light:#abfcff}
+.realm[data-world=ocean] {--ink:#00345a;--halo:#04f0c7;--light:#baffee}
+.realm[data-stage=opening] .frame {inset:0;width:100%;height:100%;margin:0}
+.realm[data-stage=opening] .frame .plate {object-fit:cover}
+.realm .frame .plate {transform-origin:50% 55%}
+.realm.arrive[data-stage=opening] .plate {animation:move-in 2.6s cubic-bezier(.17,.81,.13,1) both}
+.realm:after {background:linear-gradient(#08132e8f,transparent 18%,transparent 70%,#071c3833 77%,#011538e8)}
+.realm[data-stage=opening] .subtitle,.realm .subtitle {inset:auto 4% max(var(--low),4%);max-width:92%}
+.realm .subtitle {font-size:clamp(18px,3.1vmin,30px)}
+.scenery,.sunbeams,.airborne {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.scenery {isolation:isolate}
+.scenery button {pointer-events:auto}
+.sunbeams {inset:-30%;width:170%;height:160%;background:linear-gradient(121deg,transparent 31%,#ffe49d26 38%,transparent 41%,#fff1bf18 43%,transparent 49%);animation:sunbeams 9s ease-in-out infinite alternate;mix-blend-mode:screen}
+.realm[data-world=ocean] .sunbeams {background:repeating-linear-gradient(109deg,transparent 0% 12%,#73f9ff31 16%,transparent 17%,#d3fbff22 19%,transparent 23%);mask-image:linear-gradient(black,transparent 78%);animation-duration:5s}
+.realm[data-world=ship] .sunbeams {background:radial-gradient(ellipse at center,transparent 45%,#9befff47 72%,transparent);animation-duration:2.4s}
+.realm[data-stage=task] .sunbeams {display:none}
+.scenery .airborne {z-index:3}
+@keyframes sunbeams {from{translate:-4% -4%;opacity:.33}to{translate:8% 4%;opacity:.9}}
+.realm .cue {display:grid;width:clamp(91px,25vmin,246px);isolation:isolate;filter:drop-shadow(1px 8px 10px #0815296e)}
+.actor,.figure {pointer-events:none;display:grid;place-items:center;aspect-ratio:1;position:relative}
+.actor {width:100%;height:100%;z-index:1}
+.actor .sprite,.figure .sprite {width:92%}
+.actor:before,.figure:before {content:"";position:absolute;inset:15%;z-index:-1;box-shadow:0 0 5vmin 2vmin var(--halo);background:var(--halo);border-radius:50%;opacity:.46;filter:blur(10px)}
+.realm .cue .glint,.realm .cue .glint:before {box-shadow:0 0 10px var(--light),inset 0 0 18px var(--halo);border-width:1.5px}
+.realm .cue .glint {z-index:0}
+.realm .start,.realm .fork {top:60%;width:clamp(98px,27vmin,250px)}
+.realm .way-0 {left:25%}
+.realm .way-1 {left:75%}
+.realm .start .actor,.realm .fork .actor,.shimmer .actor,.deliver .actor {animation:lift-in .68s both,object-drift 3.2s ease-in-out .7s infinite alternate}
+.realm .way-1 .actor {animation-delay:.14s,1.32s}
+.realm .cue b {z-index:2;top:102%;font-size:clamp(16px,2.4vmin,23px);background:linear-gradient(150deg,var(--ink),#071b3def);border:1.5px solid var(--light);color:#fffdf5;box-shadow:0 4px 10px #05173157;padding:6px 15px}
+.realm .start b:before,.realm .fork b:before {content:"";display:inline-block;width:.4em;height:.4em;margin-right:.4em;border-radius:50%;background:var(--light);box-shadow:0 0 9px var(--light);vertical-align:.15em}
+.realm .way-0 .crystal,.realm .way-1 .fish {--halo:#32cfff}
+.realm .way-1 .gear img {animation:spin-clockwise 14s linear infinite}
+.realm .cue:hover b {color:var(--light)}
+.realm .shimmer {top:var(--y);left:var(--x);width:clamp(91px,23vmin,220px)}
+.realm .fork {top:53%}
+.realm .portal {width:56%;height:100%;inset:0 auto auto 0;mask-image:linear-gradient(90deg,#000 78%,transparent);animation:branch-in .82s ease-out both}
+.realm .portal.room-1 {inset:0 0 auto auto;mask-image:linear-gradient(-90deg,#000 78%,transparent);--offset:10%}
+.realm .portal:after {content:"";position:absolute;inset:0;background:linear-gradient(transparent 45%,#00183d4a)}
+.realm[data-stage=choice] .plate {filter:brightness(.36) blur(10px)}
+@keyframes lift-in {from{translate:0 24%;scale:.57;opacity:0}65%{scale:1.06}to{translate:0 0;scale:1;opacity:1}}
+@keyframes object-drift {from{transform:translateY(-3%) rotate(-2deg)}to{transform:translateY(4%) rotate(3deg)}}
+@keyframes spin-clockwise {to{rotate:360deg}}
+@keyframes branch-in {from{opacity:0;translate:var(--offset,-10%) 0}to{opacity:1;translate:0}}
+/* The trail is anchored to the path; the character can be grabbed and pulled a step. */
+.voyage {--x0:20%;--x1:41%;--x2:61%;--x3:78%;--y0:64%;--y1:49%;--y2:59%;--y3:41%}
+.voyage.drive {--y0:72%;--y1:65%;--y2:58%;--y3:50%;--x3:69%}
+.voyage.ascent {--y0:73%;--y1:58%;--y2:44%;--y3:31%}
+.voyage.swim {--y0:53%;--y1:64%;--y2:46%;--y3:61%}
+.voyage.turn {--y0:54%;--y1:54%;--y2:54%;--y3:54%}
+.realm .voyage .cue {left:var(--x0);top:var(--y0);transition:left .48s,top .48s,opacity .39s .16s,scale .48s;cursor:grab}
+.realm .voyage .cue:active {cursor:grabbing}
+.voyage .stop {position:absolute;translate:-50% -50%;width:clamp(46px,10vmin,86px);aspect-ratio:1;touch-action:manipulation}
+.voyage .beacon {pointer-events:none;width:clamp(22px,5vmin,42px);aspect-ratio:1;border-radius:28%;rotate:45deg;box-shadow:0 0 12px var(--halo),inset 0 0 9px #fff8;border:2px solid white;background:var(--light);animation:beacon 1.45s ease-in-out infinite alternate}
+.realm[data-world=castle] .voyage .beacon {border-radius:11%;width:69%;rotate:25deg;transform:skew(-20deg);background:linear-gradient(140deg,#fff,#38efffa8 24%,#42b3ffa8 70%,#3df8ff);box-shadow:0 0 20px #2afffc,4px 4px 0 #3c77c4}
+.realm[data-world=castle] .voyage .mark-2 .beacon {filter:hue-rotate(104deg)}
+.realm[data-world=castle] .voyage .mark-3 .beacon {filter:hue-rotate(206deg)}
+.realm[data-world=mars] .voyage .beacon {rotate:0deg;clip-path:polygon(50% 0,64% 30%,100% 38%,74% 64%,80% 100%,50% 81%,20% 100%,26% 64%,0 38%,36% 30%);width:82%;background:linear-gradient(110deg,#fffdbb,#ffae12);border:0}
+.realm[data-world=mars] .stop {filter:drop-shadow(0 0 8px orange)}
+.voyage.swim .beacon {border-radius:50%;width:76%;background:radial-gradient(circle at 23% 42%,white 0 5%,transparent 7%),#7afded55;box-shadow:0 0 10px #30fdff,inset 0 0 8px white}
+.voyage.turn .beacon {border-radius:50%;border:4px dashed var(--light);background:#072448}
+.realm .voyage[data-step="1"] .cue,.voyage .mark-1 {left:var(--x1);top:var(--y1)}
+.realm .voyage[data-step="2"] .cue,.voyage .mark-2 {left:var(--x2);top:var(--y2)}
+.realm .voyage[data-step="3"] .cue,.voyage .mark-3 {left:var(--x3);top:var(--y3)}
+.voyage .mark-2 .beacon {animation-delay:-.5s}
+.voyage .mark-3 .beacon {animation-delay:-1s}
+.voyage:not([data-step="0"]) .mark-1,.voyage:is([data-step="2"],[data-step="3"]) .mark-2,.voyage[data-step="3"] .mark-3 {visibility:hidden;pointer-events:none}
+.voyage.turn img {rotate:calc(120deg * var(--pull));transition:rotate .5s}
+.voyage.swim .fish img {scale:-1 1}
+.voyage.swim .actor {animation:object-drift 1.65s ease-in-out infinite alternate}
+.voyage.drive .actor {animation:roll .4s infinite alternate;scale:calc(1 - var(--pull)*.09)}
+.voyage.ascent .actor:before {inset:58% 29% -3% 19%;border-radius:100%;rotate:35deg;background:linear-gradient(white,var(--light),#ff9200);opacity:.96;animation:beacon .2s infinite alternate}
+.realm.reveal .plate {transition:scale .85s;scale:1.14}
+@keyframes beacon {from{scale:.75;opacity:.7}to{scale:1.09;opacity:1}}
+@keyframes roll {to{translate:0 -2%;rotate:2deg}}
+.figure {position:absolute;z-index:1;translate:-50% -50%;width:clamp(98px,24vmin,265px);filter:drop-shadow(0 6px 12px #0115317a)}
+.destination {left:65%;top:44%;transition:scale .64s ease .22s;animation:object-drift 2s infinite alternate}
+.realm .cue.deliver {left:29%;top:63%;transition:opacity .54s .43s,left .75s,top .75s,scale .6s}
+.realm.reveal .deliver {left:65%;top:44%;scale:.6}
+.realm.reveal .destination {scale:1.4}
+.realm.reveal .destination:before {background:white;opacity:.8}
+.realm .keepsake .sprite {width:clamp(45px,9vmin,84px)}
+.realm .figure.companion {left:35%;top:47%;animation:swim-in 1.6s ease-out both}
+.realm .figure.treasure {left:64%;top:44%;animation:lift-in .8s both,object-drift 2s .8s infinite alternate}
+.realm[data-world=ship] .treasure {animation:liftoff 2.8s cubic-bezier(.33,.05,.4,1) both}
+.realm[data-world=mars][data-path="1"] .treasure img {filter:hue-rotate(140deg)}
+.realm[data-world=castle][data-path="0"] .sunbeams {background:radial-gradient(ellipse at center,#7ef5ff7a,transparent 52%)}
+.realm .credits p {font-size:clamp(16px,2.5vmin,22px);text-wrap:balance}
+.realm .credits h2 {top:17%}
+.realm .credits {background:linear-gradient(transparent 42%,#031c38b5 74%,#02122ae8)}
+.realm .cut {pointer-events:auto}
+@keyframes swim-in {from{transform:translate(-145%,25%) rotate(16deg)}to{transform:none}}
+@keyframes liftoff {from{transform:translate(-24%,48%) rotate(-28deg)}to{transform:translate(6%,-14%) rotate(9deg)}}
+@media(max-aspect-ratio:4/5) {
+ .realm .start,.realm .fork {width:34vw;top:62%}
+ .realm .fork {top:52%}
+ .realm .shimmer,.realm .cue.deliver,.realm .destination,.realm .voyage .cue {width:31vw}
+ .realm .figure {width:34vw}
+ .realm .figure.companion {left:31%}
+ .realm .figure.treasure {left:69%}
+ .realm .credits h2 {top:22%}
+ .realm .credits {gap:12px}
+ .realm .cue b {font-size:clamp(14px,4.1vw,20px);padding:7px 12px}
+ .realm .subtitle {bottom:max(var(--low),6%);font-size:clamp(17px,4.6vw,27px)}
+}
+@media(max-height:500px) {
+ .realm .start,.realm .fork {top:51%;width:24vmin}
+ .realm .subtitle {bottom:var(--low);font-size:16px}
+ .realm .cue b {padding:4px 10px}
+ .realm .credits p {font-size:14px}
+ .realm .credits h2 {top:17%;font-size:20px}
+ .realm .figure.companion,.realm .figure.treasure {top:42%;width:19vmin}
+ .realm .keepsake .sprite {width:32px}
+ .realm .credits {padding-bottom:var(--low)}
+}
+@media(max-width:440px) {
+ .realm .room-name {max-width:calc(100vw - 286px);white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+}
+@media(prefers-reduced-motion:reduce) {
+ .realm .flight .beacon {opacity:.85}
+ .realm.reveal .plate {scale:1}
+}
+
+/* On wide screens the guide waits beside the scenery, clear of the play area. */
+.scenery .guide-friend {display:none}
+@media(min-aspect-ratio:5/4) {
+ .scenery .guide-friend {
+  display:grid;position:absolute;left:15%;top:58%;translate:-50% -50%;width:min(20vw,36dvh,260px);
+  aspect-ratio:1;filter:drop-shadow(0 8px 12px #0113336b);z-index:3;
+ }
+ .guide-friend img {animation:object-drift 3.7s ease-in-out infinite alternate}
+ .guide-friend:before {content:"";position:absolute;inset:84% 2% 3%;border-radius:50%;background:#0b1539ad;filter:blur(6px)}
+ .guide-friend svg {
+  position:absolute;right:0;top:0;width:clamp(34px,6vmin,57px);padding:5px;aspect-ratio:1;
+  border:2px solid var(--light);background:var(--ink);border-radius:50%;stroke:white;stroke-linecap:round;stroke-width:3;
+ }
+}
+.realm .figure.found-pearl {width:clamp(52px,10vmin,110px);left:64%;top:34%;animation:pearl-rise 1.2s ease-in-out both;filter:drop-shadow(0 0 18px white);--halo:#fd86fa}
+.realm[data-world=ocean] .figure.treasure {top:52%}
+@keyframes pearl-rise {0%{transform:translateY(118%) scale(0)}75%{transform:translateY(-17%) scale(1.1)}100%{transform:none}}
+.river {position:absolute;left:50%;bottom:0;translate:-50%;width:100%;height:53%;background:linear-gradient(transparent,#44e8ff66,#1f66ffd1);
+ clip-path:polygon(49% 0,51% 0,47% 10%,66% 22%,69% 31%,45% 39%,37% 51%,48% 62%,81% 78%,100% 100%,20% 100%,42% 82%,30% 63%,25% 47%,42% 35%,62% 27%,43% 10%);
+ transform-origin:top center;animation:river 1.9s both}
+[data-path="1"] .river {filter:hue-rotate(145deg)}
+@keyframes river {from{scale:1 0;opacity:.25}to{scale:1;opacity:1}}
+@media(max-height:500px) {
+ .realm[data-world=ocean] .figure.treasure {top:46%}
+ .realm .figure.found-pearl {top:34%;width:10vmin}
+}
+
+
+.realm[data-stage=task] .frame:after {pointer-events:none}
+.cover img.cover-companion {
+ position:absolute;left:62%;top:27%;width:32%;aspect-ratio:1;object-fit:contain;
+ pointer-events:none;filter:drop-shadow(1px 6px 5px #0317326b)
+}
+.cover[data-act="world-4"] img.cover-companion {left:11%;top:25%}
+.cover:hover .cover-companion {animation:object-drift 2.4s ease-in-out infinite alternate}
