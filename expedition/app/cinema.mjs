@@ -1,5 +1,5 @@
 // The camera owns no score or quiz state. Every successful interaction goes through engine.check.
-import {place,room,intro} from './engine.mjs';
+import {place,room,intro,taskLines} from './engine.mjs';
 import {shot,film} from './film.mjs';
 import {phrases as line} from './station-story.mjs';
 import {effect} from './sound.mjs';
@@ -19,7 +19,7 @@ export function cinemaPrompt(w,r){
   case 'find':return [[null,line.feather,line.wheat,line.kitten,line.wheel,line.floatDown][loc]];
   case 'choice':return [line.decide];
   case 'rescue':return [film.station.use[r.branch][2]];
-  case 'task':return [r.n===3||r.n===12?room(w,r)[3]:null,intro(w,r),
+  case 'task':return [r.n===3||r.n===12?room(w,r)[3]:null,...taskLines(w,r),
     q.action==='shape'?line.tapEdges:q.action==='code'?line.lights:q.object==='氧气瓶'?lines.pack:null,q.topic?null:q.speakText];
   case 'won':return q.topic?[[lines.done,line.next,r.n===11?line.wind:lines.done,line.catLeads,line.star,line.safe][loc]]:[q.fullWord||q.speakText];
   case 'end':return [r.branch?line.catEnd:line.wheatEnd,w.closing];

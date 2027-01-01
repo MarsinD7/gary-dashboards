@@ -112,8 +112,36 @@ def inspect(browser, url):
       await Promise.all(media);
       return [clips.size, names.size, refs.length, !!bank.worlds, navigator.onLine];
     }""")
-    assert results[0] == 425 and results[2:] == [546, True, False], results
+    assert results[0] == 440 and results[2:] == [657, True, False], results
     print('Offline browser decode, all speech windows and gallery art passed', results[:3], flush=True)
+    for turn, pace in [(1, 'normal'), (2, 'slow')]:
+        expected = p.evaluate("""async ([key,round,pace])=>{
+          const {blank,journey,create,taskLines}=await import('./engine.mjs');
+          const {worlds}=await import('./worlds.mjs'), w=worlds[0];
+          const save=blank(),r=save.runs.station={...journey(round),n:2,stage:'task',approach:0};
+          save.prizes.station={branch:0};
+          save.prefs.readingPace=pace;
+          r.q=create(w,r,bank,save.prefs);
+          localStorage.setItem(key,JSON.stringify(save));
+          history.replaceState({},'','#station');
+          const keys=taskLines(w,r);
+          if(keys.length!==2)throw Error('Expected a new replay prompt');
+          return {text:keys.join(''),times:keys.map(k=>bank.audio[k].slice(pace==='slow'?3:1,pace==='slow'?5:3))};
+        }""", [SAVE,turn,pace])
+        p.reload()
+        p.locator('.st-cargo').wait_for()
+        assert expected['text'] in p.locator('.subtitle').inner_text()
+        p.evaluate('window.cues=[]')
+        p.locator('main [data-act=sound]').tap()
+        wait(p,'window.cues.length>=2')
+        assert p.evaluate('window.cues.slice(0,2)') == expected['times']
+        p.locator('main [data-act=add]').tap()
+        p.reload()
+        p.locator('.st-cargo').wait_for()
+        assert expected['text'] in p.locator('.subtitle').inner_text()
+        assert p.evaluate('k=>JSON.parse(localStorage.getItem(k)).runs.station.q.progress',SAVE) == 1
+        intact(p)
+    print('Replay narration, both speeds and unfinished packing passed offline', flush=True)
     for world in ['castle', 'mars', 'ship', 'ocean']:
         # Legacy in-flight state should resume without creating a scored attempt.
         p.evaluate("""async ([world,key])=>{

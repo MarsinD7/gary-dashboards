@@ -8,7 +8,7 @@ import {familyRelay,activeKey} from './relay.mjs';
 import {isCinema,cinemaView,cinemaPrompt} from './cinema.mjs';
 import {worlds} from './worlds.mjs';
 import {resumePath} from './film.mjs';
-import {intro,create,advance,check,journey,day,room,place,order,read,write,cargo} from './engine.mjs';
+import {intro,taskLines,create,advance,check,journey,day,room,place,order,read,write,cargo} from './engine.mjs';
 import {say,stop,unlock} from './sound.mjs';
 import {lines} from './cues.mjs';
 import {play,dock,renderBoard} from './play.mjs';
@@ -88,7 +88,7 @@ function prompt(){
  if(isCinema(w))return cinemaPrompt(w,r);
  switch(r.stage){
   case 'look':return [r.n===0?w.opening:null,room(w,r)[3],demos[w.id][0]];
-  case 'task':return [intro(w,r),lines[r.q.action],r.q.topic?null:r.q.speakText];
+  case 'task':return [...taskLines(w,r),lines[r.q.action],r.q.topic?null:r.q.speakText];
   case 'choice':return [w.choice[4]];
   case 'won':return [lines.ok,r.q.topic?null:r.q.fullWord||r.q.speakText];
   case 'end':return [w.results[r.branch],w.closing];
@@ -244,7 +244,7 @@ function showHint(audio=true){
  const q=r.q;
  q.hinted=true;message=q.action==='pack'?lines.count:lines.help;
  record('hint');render();
- if(audio)voice([message,q.topic?intro(w,r):q.speakText]);
+ if(audio)voice([message,...(q.topic?taskLines(w,r):[q.speakText])]);
 }
 function answer(i){
  const q=r.q,result=check(q,i);
@@ -257,7 +257,7 @@ function answer(i){
  const wrong=c?.word??c?.char??c?.value??(q.action==='count'?q.selected.length+' 个'+(q.selected.some(n=>q.d.fruits[n]!=='apple')?'（含梨）':''):q.progress);
  record('miss',wrong);
  if(q.observation.errors>=2)return showHint();
- message=lines.again;render();voice([message,q.topic?intro(w,r):q.speakText]);
+ message=lines.again;render();voice([message,...(q.topic?taskLines(w,r):[q.speakText])]);
 }
 function settings(){
  function toggle(key,text,values){

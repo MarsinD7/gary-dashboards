@@ -4,6 +4,7 @@ import {script} from './film.mjs';
 import {phrases} from './station-story.mjs';
 import {demos,coach} from './actions.mjs';
 import {taskCue} from './engine.mjs';
+import {packingClips} from './packing.mjs';
 export const lines={
   again:'没关系，慢慢来。',help:'看一看，亮起来的地方。',listen:'再听一次。',ok:'你找到了！',room:'点一点发光的地方。',route:'想先去哪里呢？',
   sign:'点一下，找到这个字。',join:'按顺序，把两个字拼起来。',hear:'听一听，找一找。',pair:'听单词，把图片送回去。',
@@ -12,11 +13,13 @@ export const lines={
 };
 // Each sentence can pause naturally before the explanation continues.
 export const facts=w=>w.fact.match(/[^。！？]+[。！？]?/g);
+export const replayLines=w=>w.chapters.flatMap(([,,,,tasks])=>
+ tasks.flatMap(task=>task[0]==='pack'?packingClips(task):[]));
 export function spoken(worlds){
  const voices=new Set([...Object.values(lines),coach,...Object.values(afterwords),...roamCues(worlds)]);
  for(const w of worlds){
    const film=w.id==='station'?[...script(w),...Object.values(phrases)]:[...script(w),...facts(w)];
-   for(const t of [...demos[w.id],...film,w.opening,w.closing,w.choice[4],...(w.results||[])])voices.add(t);
+   for(const t of [...demos[w.id],...film,w.opening,w.closing,w.choice[4],...(w.results||[]),...replayLines(w)])voices.add(t);
    for(const [,,,intro,tasks] of w.chapters){
     voices.add(intro);
     for(const task of tasks)voices.add(taskCue(task));

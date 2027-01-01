@@ -1,5 +1,5 @@
 // The director only places objects. The shared engine owns answers and progress.
-import {place,room,intro,activity} from './engine.mjs';
+import {place,room,taskLines,activity} from './engine.mjs';
 import {film,shot} from './film.mjs';
 import {lines} from './cues.mjs';
 import {frontierScripts} from './frontiers.mjs';
@@ -40,7 +40,7 @@ const actors=new Set(['crystal','cart','rover','rocket','gear','robot','drum','d
 const feature=(w,r)=>film[w.id].ways[r.approach||0];
 const travelling=(w,r)=>r.n?film[w.id].trail[place(r)]:feature(w,r)[0];
 // A repeat visit can swap the approved sign and word-order exercises.
-const instruction=(w,r)=>frontierScripts[w.id]&&r.q.action!==activity(w,r)[0]?lines[r.q.action]:intro(w,r);
+const instruction=(w,r)=>frontierScripts[w.id]&&r.q.action!==activity(w,r)[0]?[lines[r.q.action]]:taskLines(w,r);
 const progressLine=(w,r)=>frontierScripts[w.id]&&r.q.action==='shape'?lines.ok:lines.done;
 export function realmPrompt(w,r){
  const m=film[w.id],loc=place(r),q=r.q;
@@ -54,7 +54,7 @@ export function realmPrompt(w,r){
    // In the middle rooms the opening shot has already spoken this line.
    const tell=r.n%3===0&&(!frontierScripts[w.id]||loc===0||loc===5);
    const tapNumber=frontierScripts[w.id]&&q.action==='code';
-   return [tell?room(w,r)[3]:null,instruction(w,r),tapNumber?lines.code:q.topic?null:q.speakText];
+   return [tell?room(w,r)[3]:null,...instruction(w,r),tapNumber?lines.code:q.topic?null:q.speakText];
   }
   case 'won':return q.topic?[loc===5?m.resolve[r.branch]:progressLine(w,r)]:[q.fullWord||q.speakText];
   case 'end':return [w.closing];
@@ -73,7 +73,7 @@ export function realmCaption(w,r,message){
   case 'find':return s.search[loc];
   case 'choice':return w.choice[4];
   case 'rescue':return m.use[r.branch][2];
-  case 'task':return (message?message+' ':'')+instruction(w,r);
+  case 'task':return (message?message+' ':'')+instruction(w,r).join('');
   case 'won':return r.q.topic?(loc===5?m.resolve[r.branch]:progressLine(w,r)):r.q.fullWord||r.q.speakText;
   default:return '';
  }

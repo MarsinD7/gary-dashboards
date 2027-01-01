@@ -7,7 +7,7 @@ import {createHash} from 'node:crypto';
 import {runInThisContext} from 'node:vm';
 import {worlds} from './app/worlds.mjs';
 import {create,journey,blank,room} from './app/engine.mjs';
-import {spoken} from './app/cues.mjs';
+import {spoken,replayLines} from './app/cues.mjs';
 
 const here=fileURLToPath(new URL('./',import.meta.url));
 const assets=join(here,'../flashcards/assets'), media=join(here,'media');
@@ -91,7 +91,7 @@ const shell=[
  'roam.css','postlude.mjs','odyssey.css','travel.mjs',
  'index.html','manifest.webmanifest','icon.svg','cinema.css','realms.css','station-tasks.css','style.css',
  'game.mjs','device.mjs','relay.mjs','actions.mjs','actors.mjs','cinema.mjs','cues.mjs','engine.mjs','film.mjs','play.mjs',
- 'realms.mjs','sound.mjs','station-story.mjs','station-tasks.mjs','station.mjs','worlds.mjs'
+ 'packing.mjs','realms.mjs','sound.mjs','station-story.mjs','station-tasks.mjs','station.mjs','worlds.mjs'
 ];
 fs.mkdirSync(out,{recursive:true});
 const stage=fs.mkdtempSync(join(out,'.games-')), app=join(stage,'explore');
@@ -130,8 +130,9 @@ for(const w of worlds){
  bundles[w.id]=[...ids].sort((a,b)=>a-b);
 }
 if(new Set(Object.values(bundles).flat()).size!==files.length)throw Error('Orphan media file');
-const worker=read(join(here,'app/sw.js')),version=hash(JSON.stringify({files,digests,bundles})+worker);
-put(join(app,'sw.js'),'const build='+JSON.stringify({version,files,digests,bundles,sizes})+';\n'+worker);
+const replay=[...new Set(worlds.flatMap(replayLines).map(line=>files.indexOf('media/'+bank.audio[line][0])))];
+const worker=read(join(here,'app/sw.js')),version=hash(JSON.stringify({files,digests,bundles,replay})+worker);
+put(join(app,'sw.js'),'const build='+JSON.stringify({version,files,digests,bundles,replay,sizes})+';\n'+worker);
 
 for(const file of ['index.html','covers/duck.webp','covers/icon.svg','covers/story.webp','covers/island.webp']){
  cp(join(here,'hub',file),join(stage,file));

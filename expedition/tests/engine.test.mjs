@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInThisContext} from 'node:vm';
 import {worlds} from '../app/worlds.mjs';
-import {activity,journey,create,check,advance,room,blank,write,read,storageKey,validState,cargo} from '../app/engine.mjs';
+import {activity,journey,create,check,advance,room,blank,write,read,storageKey,validState,cargo,intro,place} from '../app/engine.mjs';
 import {activeKey,familyKey,familyRelay,points,packageChanges} from '../app/relay.mjs';
 import {spoken} from '../app/cues.mjs';
 const source=f=>readFileSync('site/play/explore/'+f,'utf8');
@@ -62,12 +62,61 @@ test('packing always leaves room, accepts only the requested quantity and limits
  }
  assert.equal(ids.size,25);
 });
+test('replay varies both quantities and the answer, never the active challenge or the knowledge point',async()=>{
+ const {cinemaPrompt}=await import('../app/cinema.mjs');
+ let tested=0;
+ for(const w of worlds){
+  const offline=new Set(spoken([w]));
+  for(let n=0;n<18;n++){
+   const base={...journey(),n,branch:0,stage:'task'};
+   if(activity(w,base)[0]!=='pack')continue;
+   tested++;
+   const otherN=Array.from({length:18},(_,i)=>i).find(i=>i%3===n%3&&place({branch:1,n:i})===place(base));
+   const ids=new Set(),pairs=new Set();
+   let last;
+   for(let round=0;round<40;round++){
+    const r={...base,round};
+    const q=r.q=create(w,r,bank,blank().prefs,[],'day-a');
+    const again=create(w,{...base,n:otherN,round,branch:1},bank,{mathDifficulty:'hard'},[],'day-b');
+    assert.equal(q.question_id,again.question_id);
+    assert.deepEqual(q.d,again.d);
+    assert.ok(q.total<cargo(q).slots&&q.answer>=1);
+    assert.equal(q.total,q.given+q.answer);
+    const numbers=[q.d.a,q.d.b].join('/');
+    if(last){
+     assert.equal(q.knowledge_id,last.knowledge_id);
+     assert.notEqual(q.answer,last.answer);
+     assert.notEqual(q.d.a,last.d.a);
+     assert.notEqual(q.d.b,last.d.b);
+     assert.notEqual(q.total,last.total);
+    }
+    if(round%10===0){ids.clear();pairs.clear()}
+    assert.ok(!ids.has(q.question_id)&&!pairs.has(numbers));
+    ids.add(q.question_id);pairs.add(numbers);
+    const prompt=cinemaPrompt(w,r).filter(Boolean);
+    assert.ok(prompt.join('').includes(intro(w,r)));
+    for(const key of prompt)assert.ok(offline.has(key)&&bank.audio[key]?.length===5,key);
+    assert.equal(intro(w,r),q.speakText.replace(/^装满/,''));
+    // Some cues also contain 一共, so check the quantities with their measure words.
+    const quantities=[...intro(w,r).matchAll(/([一两三四五六])(?=[瓶滴只颗辆个块张根面])/g)].map(m=>'零一两三四五六'.indexOf(m[1]));
+    assert.deepEqual(quantities,q.given?[q.total,q.given]:[q.d.a,q.d.b],intro(w,r));
+    for(let i=0;i<=cargo(q).slots-q.given;i++){
+     q.progress=i;
+     assert.equal(check(q,NaN),i===q.answer);
+    }
+    last=q;
+   }
+  }
+ }
+ assert.equal(tested,25);
+});
 test('the original oxygen checkpoint still opens, including a rack above the new capacity',async()=>{
  const {cinemaPrompt}=await import('../app/cinema.mjs');
  const w=worlds[0],save=blank(),d=disk();
  const r=save.runs.station={...journey(),approach:1,n:2,stage:'task'};
  const q=r.q=create(w,r,bank,save.prefs);
  assert.equal(q.question_id,'math_add.add.1rjz0mh-1qjl5jz');
+ r.round=3; // Before rotation, every round used this same question.
  q.progress=8;
  write(d,save,worlds);
  const restored=read(d,worlds).runs.station;
@@ -197,6 +246,25 @@ function relayFixture({request,own=false}){
    }};
 }
 const snapshot=(worlds={},rev=1,epoch=1)=>({enabled:true,worlds,rev,epoch});
+test('a new device reconstructs replay quantities but never receives taps, attempts or the answer',async()=>{
+ const w=worlds[0],s=blank(),r=s.runs.station={...journey(3),n:2,stage:'task',approach:1};
+ s.prizes.station={branch:0};
+ const q=r.q=create(w,r,bank,s.prefs,[],'day-one');
+ q.progress=1;
+ Learning.record(q,'explore','2026-01-01',false,'hint');
+ const point=packageChanges(s).station.point;
+ assert.deepEqual(point,{round:3,n:2,stage:'task',branch:null,approach:1,step:0,prize:0});
+ const f=relayFixture({request:async()=>snapshot({station:{point,rev:1}})});
+ await f.relay.connect(()=>true);
+ const next=f.save().runs.station;
+ assert.equal(next.q,null);
+ const fresh=next.q=create(w,next,bank,{mathDifficulty:'hard'},[],'another-day');
+ assert.equal(fresh.question_id,q.question_id);
+ assert.equal(intro(w,next),intro(w,r));
+ assert.equal(fresh.answer,q.answer);
+ assert.equal(fresh.progress,0);
+ assert.equal(fresh.observation,undefined);
+});
 test('all 180 completed interactions hand off at the next scene without uploading answers or awarding again',()=>{
  for(const w of worlds)for(const branch of [0,1]){
   const save=blank(),r=save.runs[w.id]=journey();
