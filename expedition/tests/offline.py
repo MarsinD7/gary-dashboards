@@ -57,7 +57,7 @@ def inspect(browser, url):
     p.set_default_timeout(15000)
     p.goto(url)
     wait(p, '!!navigator.serviceWorker.controller', 180)
-    assert p.locator('.cover').count() == 5
+    assert p.locator('.cover').count() == 11
     assert not p.evaluate('!!window.islandDemo || !!localStorage.length')
     p.locator('[data-act=world-0]').tap()
     p.locator('.cinema[data-stage=opening]').wait_for()
@@ -68,7 +68,7 @@ def inspect(browser, url):
     guest.route('**/*', lambda r: r.continue_() if r.request.url.startswith(url) else r.abort())
     second = guest.new_page()
     second.goto(url)
-    assert second.locator('.cover').count() == 5 and not second.evaluate('localStorage.length')
+    assert second.locator('.cover').count() == 11 and not second.evaluate('localStorage.length')
     second.locator('[data-act=world-2]').click()
     second.locator('.cinema[data-stage=opening]').wait_for()
     assert second.evaluate('key=>Object.keys(JSON.parse(localStorage.getItem(key)).runs)', SAVE) == ['mars']
@@ -77,6 +77,11 @@ def inspect(browser, url):
     print('Two independent browser saves passed', flush=True)
     p.go_back()
     p.locator('.shelf').wait_for()
+    p.locator('[data-act=packs]').tap()
+    p.locator('[data-act=download-all]:enabled').wait_for(timeout=120000)
+    p.locator('[data-act=download-all]').tap()
+    p.locator('[data-act=download-all][data-ready=yes]').wait_for(timeout=240000)
+    p.locator('dialog [data-act=close]').tap()
     ctx.set_offline(True)
     p.reload()
     p.evaluate('store=>Object.entries(store).forEach(([k,v])=>localStorage.setItem(k,v))', ISLAND)
@@ -107,7 +112,7 @@ def inspect(browser, url):
       await Promise.all(media);
       return [clips.size, names.size, refs.length, !!bank.worlds, navigator.onLine];
     }""")
-    assert results[0] == 275 and results[2:] == [340, True, False], results
+    assert results[0] == 425 and results[2:] == [546, True, False], results
     print('Offline browser decode, all speech windows and gallery art passed', results[:3], flush=True)
     for world in ['castle', 'mars', 'ship', 'ocean']:
         # Legacy in-flight state should resume without creating a scored attempt.

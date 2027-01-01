@@ -18,14 +18,16 @@ export function device(){
 export async function request(id,body){
   const l=binding();
   if(!l||l.device!==id)throw Object.assign(Error('Device changed'),{status:401});
+  const schema=body.schema??2;
+  if(![1,2].includes(schema))throw Error('Unexpected version');
   const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),12500);
   try{
     const res=await fetch(endpoint,{method:'POST',cache:'no-store',credentials:'omit',redirect:'error',
       referrerPolicy:'no-referrer',signal:ctl.signal,headers:{'Content-Type':'application/json',Authorization:'Island '+l.secret},
-      body:JSON.stringify({...body,schema:1})});
+      body:JSON.stringify({...body,schema})});
     if(!res.ok)throw Object.assign(Error('Family service unavailable'),{status:res.status});
     const data=await res.json();
-    if(!data?.ok||data.schema!==1||typeof data.enabled!=='boolean')throw Error('Unexpected version');
+    if(!data?.ok||data.schema!==schema||typeof data.enabled!=='boolean')throw Error('Unexpected version');
     return data;
   }finally{clearTimeout(timer)}
 }

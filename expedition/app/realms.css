@@ -1,3 +1,4 @@
+@import url('./frontiers.css');
 /* Wide shot, isolated foreground and a light/weather layer between the two. */
 .cinema.realm {--light:#ffe475;--halo:#e9741a;--ink:#432448}
 .realm[data-world=mars] {--ink:#3a2447;--halo:#f67927;--light:#fff1a4}

@@ -1,3 +1,4 @@
+import {frontierFilms} from './frontiers.mjs';
 // A choice changes both the tool in the next scene and the way the story resolves.
 export const film={
  station:{
@@ -39,7 +40,8 @@ export const film={
   peek:['海面上喷起了一朵水花。','地图藏在手套旁。','海豚在水面等你。','海星带我们去看海龟。','大家都来野餐啦。','宝箱在海草后面！'],
   use:[['dolphin','呼唤海豚','碰一碰海豚，跟着歌声找宝箱。'],['pearl','摆好珍珠','把珍珠放到贝壳里，照亮宝箱。']],
   resolve:['海豚带我们游过了一条蓝色的隧道。','小海龟发现了珍珠照亮的路。']
- }
+ },
+ ...frontierFilms
 };
 export function script(w){
  const m=film[w.id];

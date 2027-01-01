@@ -87,6 +87,8 @@ for(const w of worlds){
 const map='# 场景映射 · 顺序 A · 初级\n\n世界 | 地点 | 顺序 | 动作 | 知识点 | 原分组或主题 | 题目 | 情境 | 答案\n---|---|---|---|---|---|---|---|---\n'+rows.join('\n')+'\n';
 if(map!==read(join(here,'docs/map.md')))throw Error('Story map changed. Review the mapping before release.');
 const shell=[
+ 'afterwords.mjs','frontiers.mjs','frontiers-art.mjs','frontiers.css','roam.mjs','roam-scenes.mjs','roam-art.mjs',
+ 'roam.css','postlude.mjs','odyssey.css','travel.mjs',
  'index.html','manifest.webmanifest','icon.svg','cinema.css','realms.css','station-tasks.css','style.css',
  'game.mjs','device.mjs','relay.mjs','actions.mjs','actors.mjs','cinema.mjs','cues.mjs','engine.mjs','film.mjs','play.mjs',
  'realms.mjs','sound.mjs','station-story.mjs','station-tasks.mjs','station.mjs','worlds.mjs'
@@ -101,8 +103,35 @@ for(const file of shell)cp(join(here,'app',file),join(app,file));
 for(const [name,src] of res)cp(src,join(app,'media',name));
 const files=[...shell,'learning.js','bank.js',...[...res.keys()].map(f=>'media/'+f)].sort();
 const digests=files.map(f=>digest(fs.readFileSync(join(app,f))));
-const worker=read(join(here,'app/sw.js')),version=hash(JSON.stringify({files,digests})+worker);
-put(join(app,'sw.js'),'const build='+JSON.stringify({version,files,digests})+';\n'+worker);
+// A world is a set of content-addressed entries, not another copy of the bank.
+// Images for distractors can come from any English lesson, even when offline.
+const sizes=files.map(f=>fs.statSync(join(app,f)).size);
+const core=[],bundles={core},covers=new Set(Object.values(bank.backgrounds));
+const thumbnails=/^(ducky|prop-(cart|rover|robot|turtle))\.webp$/;
+for(const [i,f] of files.entries()){
+ if(!f.startsWith('media/')||covers.has(f.slice(6))||thumbnails.test(f.slice(6)))core.push(i);
+}
+const shared=files.flatMap((f,i)=>!core.includes(i)&&/^media\/(?:words\d+|prop-[a-z-]+)\.webp$/.test(f)?[i]:[]);
+for(const w of worlds){
+ const ids=new Set(shared);
+ function requireMedia(name){
+  const i=files.indexOf('media/'+name);
+  if(i<0)throw Error('Pack missing '+name);
+  if(!core.includes(i))ids.add(i);
+ }
+ for(const line of spoken([w]))requireMedia(bank.audio[line][0]);
+ for(const [,,,,tasks] of w.chapters)for(const [action,ref,word] of tasks){
+  if(['sign','join','hear','pair'].includes(action))requireMedia(bank.audio[ref][0]);
+  if(['sign','join'].includes(action))requireMedia(bank.audio[word][0]);
+ }
+ if(w.id==='station'){
+  for(const item of ['deck','lab','garden','habitat','ring','pool','airlock','grain','kitten','spaceboot','tall'])requireMedia(item+'.webp');
+ }else for(let i=1;i<6;i++)requireMedia(w.id+'-'+i+'.webp');
+ bundles[w.id]=[...ids].sort((a,b)=>a-b);
+}
+if(new Set(Object.values(bundles).flat()).size!==files.length)throw Error('Orphan media file');
+const worker=read(join(here,'app/sw.js')),version=hash(JSON.stringify({files,digests,bundles})+worker);
+put(join(app,'sw.js'),'const build='+JSON.stringify({version,files,digests,bundles,sizes})+';\n'+worker);
 
 for(const file of ['index.html','covers/duck.webp','covers/icon.svg','covers/story.webp','covers/island.webp']){
  cp(join(here,'hub',file),join(stage,file));

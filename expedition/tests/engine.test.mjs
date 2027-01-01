@@ -7,8 +7,8 @@ import {activity,journey,create,check,advance,room,blank,write,read,storageKey,v
 import {activeKey,familyKey,familyRelay,points,packageChanges} from '../app/relay.mjs';
 import {spoken} from '../app/cues.mjs';
 const source=f=>readFileSync('site/play/explore/'+f,'utf8');
-runInThisContext(source('learning.js'));
-const bank=runInThisContext(source('bank.js')+'bank');
+if(typeof Learning==='undefined')runInThisContext(source('learning.js'));
+const bank=runInThisContext('(()=>{'+source('bank.js')+'return bank})()');
 const disk=()=>{const m=new Map();return {getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)}};
 for(const w of worlds)test(w.id+' · routes, cues, interaction variants and exactly six activities per subject',()=>{
  const stories=[];

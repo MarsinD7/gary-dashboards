@@ -44,20 +44,24 @@ const caches={
  async open(key){
   if(!entries.has(key))entries.set(key,new Map());
   const m=entries.get(key);
-  return {async match(u){return m.get(u)?.clone()},async put(u,res){m.set(u,res.clone())}}
+  return {async match(u){return m.get(u)?.clone()},async put(u,res){m.set(u,res.clone())},
+    async keys(){return Array.from(m.keys(),url=>({url}))}}
  }
 };
 let fetched=[];
 const source=readFileSync(new URL('../app/sw.js',import.meta.url),'utf8');
-const register=(version,expected,actual=expected)=>{
+const register=(version,expected,actual=expected,bundles)=>{
  const handlers={},self={addEventListener(e,h){handlers[e]=h},registration:{scope},clients:{async claim(){}}};
- const build={version,files:Object.keys(expected),digests:Object.values(expected).map(v=>createHash('sha256').update(v).digest('hex'))};
+ const build={version,files:Object.keys(expected),sizes:Object.values(expected).map(v=>v.length),bundles,
+   digests:Object.values(expected).map(v=>createHash('sha256').update(v).digest('hex'))};
  const fetch=async f=>{f=f.slice(scope.length);fetched.push(f);return new Response(actual[f])};
  runInNewContext(source,{build,crypto,caches,fetch,self,URL});
  const fire=(type,path)=>{
   let result;
-  handlers[type]({request:{method:'GET',url:url(path)},waitUntil:p=>result=p,respondWith:p=>result=p});
-  return result;
+  let response;
+  handlers[type]({request:{method:'GET',url:url(path)},waitUntil:p=>result=p,respondWith:p=>result=p,
+   data:{type:'offline',id:path},ports:[{postMessage(data){response=data}}]});
+  return type==='message'&&result?result.then(()=>response):result;
  };
  return fire;
 };
@@ -84,3 +88,25 @@ assert.equal(await (await next('fetch','media/n.mp3')).text(),'voice');
 assert.equal(await next('fetch','elsewhere'),undefined);
 assert.equal(fetched.length,1);
 console.log('Worker: install, scope, SHA validation, reject stale response, rollback, recache only changed, old chapter stable, offline passed');
+
+// Simulate the production five-world worker's unscoped cache name.
+const current=(await caches.keys()).find(k=>k.endsWith('-3'));
+entries.set('expedition-v1-00000000000003',entries.get(current));
+entries.delete(current);
+const data={'index.html':'newer','media/n.mp3':'voice','media/art.png':'image','media/dino.webp':'green'};
+const packs={core:[0],station:[1,2],dino:[1,3]};
+const actual={...data,'media/dino.webp':'stale'};
+fetched=[];
+const split=register('4',data,actual,packs);
+await split('install');
+await split('activate');
+assert.deepEqual(fetched,['index.html']);
+assert.deepEqual({...(await split('message','status')).sizes},{core:0,station:0,dino:5,all:5});
+assert.equal(await split('message','unknown'),undefined);
+assert.equal((await split('message','dino')).error,true);
+assert.equal((await split('message','status')).sizes.dino,5);
+actual['media/dino.webp']='green';
+assert.equal((await split('message','dino')).sizes.all,0);
+assert.deepEqual(fetched,['index.html','media/dino.webp','media/dino.webp']);
+assert((await caches.keys()).includes('expedition-v1-aaaaaaaaaaaaaa'));
+console.log('Worker: upgrade v1 in scope, reuse, selective world, reject corrupted map, recover passed');

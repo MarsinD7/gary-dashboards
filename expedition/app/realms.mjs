@@ -1,9 +1,12 @@
 // The director only places objects. The shared engine owns answers and progress.
-import {place,room,intro} from './engine.mjs';
+import {place,room,intro,activity} from './engine.mjs';
 import {film,shot} from './film.mjs';
 import {lines} from './cues.mjs';
+import {frontierScripts} from './frontiers.mjs';
+import {frontierArt,frontierRoute} from './frontiers-art.mjs';
 
 const scripts={
+ ...frontierScripts,
  castle:{
   search:['','点亮桥灯','找找蓝水晶','轻推小矿车','找花园里的水滴',''],
   left:['crystal','蓝色的桥'],right:['cart','金色的桥'],
@@ -36,6 +39,9 @@ const scripts={
 const actors=new Set(['crystal','cart','rover','rocket','gear','robot','drum','dog','fish','turtle','dolphin','chest']);
 const feature=(w,r)=>film[w.id].ways[r.approach||0];
 const travelling=(w,r)=>r.n?film[w.id].trail[place(r)]:feature(w,r)[0];
+// A repeat visit can swap the approved sign and word-order exercises.
+const instruction=(w,r)=>frontierScripts[w.id]&&r.q.action!==activity(w,r)[0]?lines[r.q.action]:intro(w,r);
+const progressLine=(w,r)=>frontierScripts[w.id]&&r.q.action==='shape'?lines.ok:lines.done;
 export function realmPrompt(w,r){
  const m=film[w.id],loc=place(r),q=r.q;
  switch(shot(r)){
@@ -44,8 +50,13 @@ export function realmPrompt(w,r){
   case 'find':return [m.peek[loc],lines.room];
   case 'choice':return [w.choice[4]];
   case 'rescue':return [m.use[r.branch][2]];
-  case 'task':return [r.n%3===0?room(w,r)[3]:null,intro(w,r),q.topic?null:q.speakText];
-  case 'won':return q.topic?[loc===5?m.resolve[r.branch]:lines.done]:[q.fullWord||q.speakText];
+  case 'task':{
+   // In the middle rooms the opening shot has already spoken this line.
+   const tell=r.n%3===0&&(!frontierScripts[w.id]||loc===0||loc===5);
+   const tapNumber=frontierScripts[w.id]&&q.action==='code';
+   return [tell?room(w,r)[3]:null,instruction(w,r),tapNumber?lines.code:q.topic?null:q.speakText];
+  }
+  case 'won':return q.topic?[loc===5?m.resolve[r.branch]:progressLine(w,r)]:[q.fullWord||q.speakText];
   case 'end':return [w.closing];
  }
 }
@@ -54,21 +65,27 @@ export function realmCaption(w,r,message){
  const m=film[w.id],s=scripts[w.id],loc=place(r);
  switch(shot(r)){
   case 'opening':return m.ask;
-  case 'steer':return s.move[r.n?2:r.approach||0]+'，点一点或拖一拖';
+  case 'steer':{
+   const index=frontierScripts[w.id]&&loc>=2?loc:2;
+   const move=r.n?s.move[index]||s.move[2]:s.move[r.approach||0];
+   return move+'，点一点或拖一拖';
+  }
   case 'find':return s.search[loc];
   case 'choice':return w.choice[4];
   case 'rescue':return m.use[r.branch][2];
-  case 'task':return (message?message+' ':'')+intro(w,r);
-  case 'won':return r.q.topic?(loc===5?m.resolve[r.branch]:lines.done):r.q.fullWord||r.q.speakText;
+  case 'task':return (message?message+' ':'')+instruction(w,r);
+  case 'won':return r.q.topic?(loc===5?m.resolve[r.branch]:progressLine(w,r)):r.q.fullWord||r.q.speakText;
   default:return '';
  }
 }
 export function realmSet({r,w,button,icon,img},step){
  const s=scripts[w.id],m=film[w.id],stage=shot(r),loc=place(r),b=r.branch;
- const art=key=>actors.has(key)?'<img class="stage-prop" draggable="false" alt="" src="media/prop-'+key+'.webp">':img(key);
- const anchor=(action,[key,label],cls,show=true)=>button(action,label,
-  '<span class="actor '+key+'">'+art(key)+'</span><i class="glint"></i>'+(show?'<b>'+label+'</b>':''),'cue '+cls);
- const layer=(key,cls)=>'<div aria-hidden="true" class="figure '+cls+'">'+art(key)+'</div>';
+ const frontier=frontierScripts[w.id];
+ const art=(key,instance='actor')=>(frontier&&frontierArt(key,instance))||
+  (actors.has(key)?'<img class="stage-prop" draggable="false" alt="" src="media/prop-'+key+'.webp">':img(key));
+ const anchor=(action,[key,label],cls,show=true,cargo='')=>button(action,label,
+  '<span class="actor '+key+'">'+art(key)+cargo+'</span><i class="glint"></i>'+(show?'<b>'+label+'</b>':''),'cue '+cls);
+ const layer=(key,cls)=>'<div aria-hidden="true" class="figure '+cls+'">'+art(key,cls)+'</div>';
  const [x,y]=s.points[loc];
  const atmosphere='<div class="sunbeams"></div><canvas class="airborne" aria-hidden="true"></canvas>';
  function stagecraft(){
@@ -79,6 +96,13 @@ export function realmSet({r,w,button,icon,img},step){
     anchor('route-'+i,obj,'fork way-'+i)).join('');
    case 'find':return anchor('discover',[s.discover[loc],s.search[loc]],'shimmer',false);
    case 'steer':{
+    const path=frontierRoute(w.id,r);
+    if(path){
+     const stops=[0,1,2].map(i=>button('target-'+i,path.label+' '+(i+1),path.marker,'stop mark-'+(i+1))).join('');
+     const cargo=r.n?'<span class="fr-cargo">'+art(m.trail[loc],'cargo')+'</span>':'';
+     const ride=anchor('steer',[feature(w,r)[0],path.label],'lever',false,cargo);
+     return '<div class="flight voyage '+path.type+'" data-step="'+step+'">'+stops+ride+'</div>';
+    }
     const key=travelling(w,r),type=key==='gear'?'turn':key==='rocket'?'ascent':key==='rover'||key==='cart'?'drive':w.id==='ocean'?'swim':'hop';
     const mark={castle:'铺彩色玻璃',ship:'接好插孔',mars:'跟着星星',ocean:'碰一碰泡泡'}[w.id];
     const lamps=Array.from({length:3},(_,i)=>button('target-'+i,mark+' '+(i+1),'<i class="beacon"></i>','stop mark-'+(i+1))).join('');
@@ -93,28 +117,32 @@ export function realmSet({r,w,button,icon,img},step){
     return button('companion','听伙伴再说一次',art(friend)+wave,'guide-friend');
    }
    case 'rescue':{
-    const goal={castle:'diamond',mars:b?'dog':'crystal',ship:b?'robot':'gear',ocean:'chest'}[w.id];
+    const goal=s.goal||{castle:'diamond',mars:b?'dog':'crystal',ship:b?'robot':'gear',ocean:'chest'}[w.id];
     return layer(goal,'destination')+anchor('use',m.use[b],'deliver');
    }
    case 'won':{
     const q=r.q;
     const token=loc===5?s.friend[b]:m.trail[loc];
-    const face=q.lang==='zh'?'<strong>'+q.fullWord+'</strong>':art(q.lang==='en'?q.speakText:token);
+    const face=q.lang==='zh'?'<strong>'+q.fullWord+'</strong>':q.lang==='en'&&frontier?img(q.speakText):art(q.lang==='en'?q.speakText:token);
     return button('next','继续','<span class="reaction">'+face+'</span>','cut');
    }
    case 'end':return layer(s.friend[b],'companion')+
-    layer(({castle:b?'gold':'diamond',mars:b?'crystal':'drop',ship:'rocket',ocean:'chest'})[w.id],'treasure')+
+    layer(s.treasure||({castle:b?'gold':'diamond',mars:b?'crystal':'drop',ship:'rocket',ocean:'chest'})[w.id],'treasure')+
     (w.id==='ocean'?layer('pearl','found-pearl'):w.id==='mars'?'<i class="river"></i>':'')+
-    '<div class="credits"><h2>'+s.final[b]+'</h2><p>'+w.results[b]+'</p><div class="keepsake">'+art(w.icon)+' 纪念品 · '+w.prize+
+    '<div class="credits"><h2>'+s.final[b]+'</h2><p>'+w.results[b]+'</p><div class="keepsake">'+art(w.icon,'keepsake')+' 纪念品 · '+w.prize+
     '</div><div class="controls">'+button('again','再探索','再探索','secondary')+
-    button('shelf','其他故事','其他故事'+icon('arrow'),'gold')+'</div></div>';
+    button('gift','送礼物','送礼物'+icon('arrow'),'gold')+'</div></div>';
    default:return '';
   }
  }
- return '<div class="scenery" style="--x:'+x+'%;--y:'+y+'%">'+
+ return '<div class="scenery'+(frontier?' frontier':'')+'" style="--x:'+x+'%;--y:'+y+'%">'+
   stagecraft()+atmosphere+'</div>';
 }
 
+const sceneryColors={
+ dino:['#f3ff92','#90ffcf'],city:['#7affff','#ffdd87'],train:['#fdfdba','#e4bcff'],
+ sky:['#fffaff','#fce690'],ice:['#f7ffff','#b8ebff'],valley:['#ebff81','#ffcf5d']
+};
 // One low-density canvas. The same emitter responds to touch, gravity and the chosen ending.
 export function weather(root,w,r,paused,still){
  const {id}=w,sea=id==='ocean',space=id==='ship',mars=id==='mars',stage=shot(r);
@@ -125,7 +153,8 @@ export function weather(root,w,r,paused,still){
  let frame,last=0,clock=0,W=0,H=0;
  const ending=stage==='end'||stage==='won';
  const reduced=stage==='task',dust=[],spark=[];
- const palette=sea?['#f8ffff','#98f7ff']:space?['#fffbd2','#7befff']:mars?['#ffd8a2','#ffe7be']:['#ffe6a6','#ffbd58'];
+ const palette=sceneryColors[id]||(sea?['#f8ffff','#98f7ff']:space?['#fffbd2','#7befff']:mars?['#ffd8a2','#ffe7be']:['#ffe6a6','#ffbd58']);
+ const snow=id==='ice'&&place(r)!==1,wind=id==='sky'||id==='train',glowing=id==='valley';
  function resize(){
   W=canvas.clientWidth;H=canvas.clientHeight;
   const d=Math.min(1.35,devicePixelRatio||1);
@@ -162,11 +191,11 @@ export function weather(root,w,r,paused,still){
   let [x,y]=spot(actor);
   for(let i=step;i<paths.length;i++){
    const [u,v]=spot(paths[i]);
-   pen.globalAlpha=i===step ? .78 : .38;pen.strokeStyle=space?'#79fffd':'#fff7be';
+   pen.globalAlpha=i===step ? .78 : .38;pen.strokeStyle=sceneryColors[id]?.[0]||(space?'#79fffd':'#fff7be');
    pen.lineCap='round';pen.lineWidth=space?4:3;
    pen.setLineDash(space?[11,6]:[2,12]);pen.lineDashOffset=-clock*26;
    pen.beginPath();pen.moveTo(x,y);
-   if(sea)pen.quadraticCurveTo((x+u)*.5,Math.min(y,v)-H*.12,u,v);
+   if(sea||actor.parentElement.classList.contains('fr-leap'))pen.quadraticCurveTo((x+u)*.5,Math.min(y,v)-H*.12,u,v);
    else if(space)pen.bezierCurveTo((x+u)*.5,y,(x+u)*.5,v,u,v);
    else pen.lineTo(u,v);
    pen.stroke();[x,y]=[u,v];
@@ -182,9 +211,10 @@ export function weather(root,w,r,paused,still){
   const glow=ending||root.classList.contains('reveal');
   for(const p of dust){
    const {i,z}=p,idx=i%2;
-   p.y-=dt*(sea?25+z*41:12+18*z);
-   p.x+=dt*(mars?30+z*50:8*Math.sin(clock+z*9));
+   p.y-=dt*(snow?-21-z*43:sea?25+z*41:12+18*z);
+   p.x+=dt*(wind?-30-z*57:mars?30+z*50:8*Math.sin(clock+z*9));
    if(p.y< -12)p.y=H+12;
+   if(p.y>H+12)p.y=-12;
    if(p.x>W+10)p.x=-6;
    if(p.x< -10)p.x=W+6;
    const a=(.6+.32*Math.sin(clock*1.8+i))*(reduced ? .44 : .89);
@@ -194,7 +224,11 @@ export function weather(root,w,r,paused,still){
     const dx=Math.cos(angle)*W*.77,dy=Math.sin(angle)*H*.77;
     pen.strokeStyle=palette[idx];pen.lineWidth=1+z*2;pen.beginPath();
     pen.moveTo(.5*W+dx*d,.47*H+dy*d);pen.lineTo(.5*W+dx*d*1.14,.47*H+dy*d*1.14);pen.stroke();
-   }else dot(p.x+7*Math.sin(clock*z+i),p.y,(sea?2+7*z:.8+2.25*z),palette[idx],a,sea);
+   }else{
+    const x=p.x+(glowing?24:7)*Math.sin(clock*z+i);
+    if(glowing&&!reduced)dot(x,p.y,4+6*z,palette[idx],a*.18,false);
+    dot(x,p.y,(sea?2+7*z:.8+2.25*z),palette[idx],a,sea);
+   }
   }
   if(glow&&id==='castle'&&place(r)===5){
    const rise=Math.min(225,H*.31);

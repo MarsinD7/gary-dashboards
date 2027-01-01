@@ -96,7 +96,7 @@ function makeSet(r,{button,icon,w,img}){
    return button('next','继续','<span class="reaction">'+glyph+'</span>','cut');
   }
   case 'end':return '<div class="chase-duck home-duck">'+picture('ducky')+'</div><div class="helper">'+(r.branch?picture('kitten'):wheat)+'</div>'+
-   '<div class="credits"><h2>小黄鸭回家了！</h2><p>'+w.results[r.branch]+'</p><div class="keepsake">'+picture('spaceboot')+' 纪念品 · '+w.prize+'</div><div class="controls">'+button('again','再探索','再探索','secondary')+button('shelf','其他故事','其他故事'+icon('arrow'),'gold')+'</div></div>';
+   '<div class="credits"><h2>小黄鸭回家了！</h2><p>'+w.results[r.branch]+'</p><div class="keepsake">'+picture('spaceboot')+' 纪念品 · '+w.prize+'</div><div class="controls">'+button('again','再探索','再探索','secondary')+button('gift','送礼物','送礼物'+icon('arrow'),'gold')+'</div></div>';
  }
 }
 

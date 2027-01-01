@@ -1,5 +1,5 @@
 // A stop names a situation, never an independent vocabulary list.
-export const blank=()=>({v:1,revision:0,runs:{},prizes:{},prefs:{muted:false,readingPace:'normal',enShowZh:false,redHint:true,difficulty:'normal',mathDifficulty:'normal'}});
+export const blank=()=>({v:1,revision:0,runs:{},prizes:{},memories:{},prefs:{muted:false,readingPace:'normal',enShowZh:false,redHint:true,difficulty:'normal',mathDifficulty:'normal'}});
 export const journey=(round=0)=>({round,branch:null,n:0,stage:'look',q:null});
 export const day=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Singapore'}).format();
 export const order=r=>r.branch===1?[0,1,3,2,4,5]:[0,1,2,3,4,5];
@@ -76,8 +76,16 @@ export function advance(save,w){
 }
 // Optimistic local writes, protecting the last good save and never using the island key.
 export const storageKey='expedition:save:v1';
+const memoryLimits={endings:15,seen:65535,visits:9999,finds:65535,tasks:65535,pairs:65535,tools:65535,room:5};
+const record=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
+export function validMemory(m){
+ return record(m)&&Object.keys(m).length===Object.keys(memoryLimits).length&&
+  Object.entries(memoryLimits).every(([k,limit])=>Object.hasOwn(m,k)&&Number.isSafeInteger(m[k])&&m[k]>=0&&m[k]<=limit);
+}
 export function validState(s,worlds){
  if(!s||s.v!==1||!Number.isSafeInteger(s.revision)||!s.runs||!s.prefs||!s.prizes)return false;
+ if(s.memories!==undefined&&(!record(s.memories)||!Object.entries(s.memories).every(([id,m])=>
+   worlds.some(w=>w.id===id)&&validMemory(m))))return false;
  return Object.entries(s.runs).every(([id,r])=>worlds.some(w=>id===w.id)&&Number.isInteger(r.n)&&r.n>=0&&r.n<=18&&
   [null,0,1].includes(r.branch)&&['look','task','choice','won','end'].includes(r.stage)&&
   (r.approach==null||[0,1].includes(r.approach))&&
@@ -95,15 +103,19 @@ export function read(disk,worlds,key=storageKey){
  for(const value of [text,prev]){
   try{const s=JSON.parse(value);if(validState(s,worlds)){
     if(value!==text)disk.setItem(key,value);
+    s.memories??={};
     return s;
   }}catch{}
  }
  throw Error('unreadable');
 }
 export function write(disk,state,worlds,key=storageKey){
- const text=disk.getItem(key);
- if((text?JSON.parse(text).revision:0)!==state.revision)throw Error('outdated');
+ const text=disk.getItem(key),prior=text?JSON.parse(text):null;
+ if((prior?prior.revision:0)!==state.revision)throw Error('outdated');
  if(!validState(state,worlds))throw Error('invalid');
+ // Keep the exact last five-world save, even after the rotating backup advances.
+ if(prior&&!Object.hasOwn(prior,'memories')&&!disk.getItem(key+'.before-v2'))
+   disk.setItem(key+'.before-v2',text);
  if(text)disk.setItem(key+'.bak',text);
  const copy=JSON.stringify({...state,revision:state.revision+1});
  disk.setItem(key,copy);

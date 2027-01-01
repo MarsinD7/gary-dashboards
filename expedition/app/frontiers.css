@@ -1,0 +1,156 @@
+/* Every new room keeps the station's hit targets and uses local materials. */
+.cinema.realm[data-world=dino] {
+ --ink:#0d4f52;--halo:#74e65a;--light:#ffef92;
+ --fr-base:#1a4d47;--fr-top:#369164;--fr-rim:#493129;
+ --fr-shell:linear-gradient(150deg,#ffefbc 4%,#d49142 21%,#ffd286 39%,#916134 65%,#f8b465 89%,#bb7836);
+ --fr-edge:linear-gradient(155deg,#feef8a,#6fc141 36%,#d6fb68 49%,#318859 85%,#ffe77b);
+ --fr-shape:46% 22% 47% 29%;
+}
+.cinema.realm[data-world=city] {
+ --ink:#134764;--halo:#22e2ff;--light:#aaffff;
+ --fr-base:#052c51;--fr-top:#008f9a;--fr-rim:#04385b;
+ --fr-shell:linear-gradient(145deg,#f7ffff,#339bb0 17%,#e2fff8 41%,#73b4bf 52%,#376983 84%,#a9effa);
+ --fr-edge:linear-gradient(155deg,#fff1a5,#fb972a 18%,#ffd75f 43%,#fff08b 48%,#c35117 82%,#fe9a4f);
+ --fr-shape:16% 31%;
+}
+.cinema.realm[data-world=train] {
+ --ink:#342965;--halo:#ffba32;--light:#ffefaf;
+ --fr-base:#18194c;--fr-top:#525089;--fr-rim:#522231;
+ --fr-shell:linear-gradient(135deg,#fff4a6,#dc7336 18%,#fee98b 29%,#932d27 42%,#e34639 70%,#9b3326 83%,#fba635);
+ --fr-edge:linear-gradient(125deg,#fff6c3,#fa942b 13%,#ffe798 47%,#b0783a 72%,#ffd677);
+ --fr-shape:50% 50% 15% 15%;
+}
+.cinema.realm[data-world=sky] {
+ --ink:#12567a;--halo:#86f4f2;--light:#fff6cb;
+ --fr-base:#0b416e;--fr-top:#25789c;--fr-rim:#4f3670;
+ --fr-shell:linear-gradient(147deg,#f9fdff,#91edf4 20%,#faf4ff 36%,#b1bcff 56%,#8470cf 86%,#e4a9e8);
+ --fr-edge:linear-gradient(130deg,#ffe791,#ff9062 25%,#ffd986 47%,#f984ad 60%,#956edf 78%,#4cc7e2);
+ --fr-shape:45% 45% 26% 26%;
+}
+.cinema.realm[data-world=ice] {
+ --ink:#0d426f;--halo:#5ae1ff;--light:#f1fffa;
+ --fr-base:#07346a;--fr-top:#0683be;--fr-rim:#37427a;
+ --fr-shell:linear-gradient(148deg,#fff 10%,#b2faff 21%,#5fb6ed 26%,#e9fdff 56%,#3899cc 67%,#76d0ec 80%,#f6feff);
+ --fr-edge:linear-gradient(155deg,#fff,#b7ffff 28%,#599aff 37%,#9deefc 55%,#e5f6ff 77%,#75b6ff);
+ --fr-shape:29% 13% 36% 19%;
+}
+.cinema.realm[data-world=valley] {
+ --ink:#343657;--halo:#fdad49;--light:#fff788;
+ --fr-base:#321d52;--fr-top:#705184;--fr-rim:#4d2c46;
+ --fr-shell:linear-gradient(158deg,#ffeec6 6%,#b06c4f 20%,#f3bd85 32%,#88523d 63%,#ffc69b 74%,#a95630 92%);
+ --fr-edge:linear-gradient(146deg,#ffe9cd,#f4afad 21%,#ffdf77 48%,#a95a70 69%,#f5c4c5 90%);
+ --fr-shape:42%;
+}
+.cinema .st-tasks:is([data-region=dino],[data-region=city],[data-region=train],[data-region=sky],[data-region=ice],[data-region=valley]) {
+ --lamp:radial-gradient(ellipse at 43% 7%,var(--fr-top),var(--fr-base) 68%,#111b3b);
+ --shell:var(--fr-shell);--glass:var(--fr-base);--rim:var(--fr-rim);--lit:var(--light);
+ --field:linear-gradient(167deg,var(--fr-base),var(--fr-top) 80%,var(--fr-base));
+ --edge-paint:var(--fr-edge);--bevel:var(--fr-shape);
+}
+.cinema .st-tasks:is([data-region=city],[data-region=ice]) :is(.st-cargo,.st-airlock,.st-airlock span) {border-radius:16px}
+.cinema .st-tasks[data-region=train] .st-airlock {border-radius:20px;border-bottom:5px solid #ffd65b}
+.cinema .st-tasks[data-region=valley] .st-basket {border-radius:25% 25% 45% 45% / 35% 35% 55% 55%}
+.cinema .st-tasks[data-region=dino] .st-sole {color:#c2ffd0}
+.cinema .st-tasks[data-region=dino] .st-sole .st-lit {color:#ffdb5e}
+.cinema .st-tasks[data-region=city] .st-sole .fr-clock-petals {transform-origin:50% 50%;animation:fr-spin 20s linear infinite}
+
+/* The animation layers never intercept the finger or a keyboard click. */
+.fr-art {display:grid;width:100%;aspect-ratio:1;place-items:center;pointer-events:none}
+.fr-art>svg,.guide-friend .fr-art>svg {
+ display:block;position:static;width:100%;height:100%;background:none;border:0;padding:0;
+ border-radius:0;stroke:none;stroke-width:1;pointer-events:none;
+}
+.cover span.cover-companion {
+ position:absolute;left:60%;top:20%;width:32%;aspect-ratio:1;
+ filter:drop-shadow(1px 5px 3px #03173280);pointer-events:none;
+}
+.frontier .guide-friend>.fr-art,.frontier .guide-friend>.sprite {width:94%;animation:object-drift 3.7s ease-in-out infinite alternate}
+.frontier .reaction>.fr-art {width:32vmin}
+.frontier .keepsake .fr-art {width:clamp(45px,9vmin,84px)}
+.frontier .fr-cargo {
+ position:absolute;right:-4%;bottom:0;width:46%;aspect-ratio:1;display:grid;place-items:center;
+ isolation:isolate;pointer-events:none;filter:drop-shadow(0 4px 4px #00174d5c);
+}
+.fr-cargo:before {
+ content:"";position:absolute;inset:1%;border:2px solid #ffef9d;border-radius:50%;
+ background:radial-gradient(ellipse at 36% 13%,#fbffff,#9af1ff65 44%,#f7e19ab5);z-index:-1;
+}
+.frontier .fr-cargo .sprite {width:92%}
+.frontier .fr-cargo .stage-prop {width:90%;height:90%}
+.fr-art .fr-blink {transform-box:fill-box;transform-origin:center;animation:fr-blink 5.2s infinite}
+.fr-art .fr-wing {transform-box:fill-box;transform-origin:75% 25%;animation:fr-wing .97s ease-in-out infinite alternate}
+.fr-bug .fr-wing {animation-duration:.26s}
+.fr-art .fr-wave,.fr-art .fr-tail {transform-box:fill-box;transform-origin:83% 88%;animation:fr-wag 2.1s ease-in-out infinite alternate}
+.fr-art .fr-wave {animation-duration:.8s}
+.fr-art .fr-ears {transform-origin:50% 49%;animation:fr-wag 5.1s ease-in-out infinite alternate}
+.fr-art .fr-mill {transform-origin:51% 44%;animation:fr-spin 5.5s linear infinite}
+.fr-art .fr-clock-hand {transform-origin:50% 50%;animation:fr-spin 12s steps(60) infinite}
+.fr-art .fr-wheel {transform-origin:0 0;animation:fr-spin 5.4s linear infinite}
+.fr-art .fr-steam {animation:fr-steam 2s infinite}
+.fr-art .fr-glow {animation:fr-light 1.5s ease-in-out infinite alternate}
+.fr-art .fr-ribbon {transform-origin:53% 54%;animation:fr-wing 1.4s ease-in-out infinite alternate}
+.fr-art .fr-stride {transform-origin:50% 68%;animation:fr-wag 1.6s ease-in-out infinite alternate}
+.fr-art.fr-sleepy {transform-origin:50% 85%;animation:fr-breathe 3.9s ease-in-out infinite}
+@keyframes fr-spin {to{rotate:1turn}}
+@keyframes fr-wag {from{rotate:-6deg}to{rotate:7deg}}
+@keyframes fr-wing {from{rotate:-15deg}to{rotate:14deg}}
+@keyframes fr-blink {0%,83%,89%,100%{scale:1 1}86%{scale:1 .09}}
+@keyframes fr-steam {0%{translate:6% 7%;opacity:0}25%{opacity:.96}100%{translate:-12% -10%;opacity:0}}
+@keyframes fr-light {from{filter:drop-shadow(0 0 2px #f5ff3b70)}to{filter:drop-shadow(0 0 9px #ffe22e)}}
+@keyframes fr-breathe {0%,100%{scale:1.02 .96}50%{scale:.97 1.04}}
+
+/* Paths remain well clear of the top tools and lower caption in both orientations. */
+.frontier .voyage {--x0:17%;--x1:40%;--x2:62%;--x3:82%}
+.frontier .voyage.fr-walk {--y0:66%;--y1:59%;--y2:66%;--y3:57%}
+.frontier .voyage.fr-leap {--y0:65%;--y1:58%;--y2:65%;--y3:53%}
+.frontier .voyage.fr-drive {--y0:68%;--y1:63%;--y2:58%;--y3:53%}
+.frontier .voyage.fr-fly {--y0:69%;--y1:53%;--y2:38%;--y3:46%}
+.frontier .voyage.fr-glide {--y0:51%;--y1:37%;--y2:57%;--y3:35%}
+.frontier .voyage.fr-slope {--y0:35%;--y1:44%;--y2:55%;--y3:67%}
+.frontier .voyage .cue {width:clamp(85px,23vmin,224px)}
+.frontier .voyage .stop {
+ width:clamp(48px,12vmin,108px);border-radius:50%;background:#14355770;border:2px solid #fff3c8bd;
+ box-shadow:0 0 15px var(--halo),0 3px 6px #05204991;
+}
+.frontier .voyage .stop>svg {width:95%;height:95%;filter:drop-shadow(0 1px 4px #1228418a);pointer-events:none}
+.frontier .voyage[data-step="0"] .mark-1>svg,.frontier .voyage[data-step="1"] .mark-2>svg,.frontier .voyage[data-step="2"] .mark-3>svg {
+ animation:beacon .94s infinite alternate;
+}
+.frontier .fr-drive .fr-wheel {animation-duration:1.45s}
+.frontier .fr-walk .actor {animation:fr-wag .53s ease-in-out infinite alternate}
+.frontier .fr-walk .fr-stride {animation-duration:.49s}
+.frontier .fr-drive .actor {animation:roll .4s infinite alternate}
+.frontier :is(.fr-fly,.fr-glide) .actor {animation:object-drift 1.6s ease-in-out infinite alternate}
+.frontier .fr-slope .actor {rotate:12deg}
+.frontier .fr-leap:is([data-step="1"],[data-step="3"]) .actor {animation:fr-hop .46s ease-out}
+.frontier .fr-leap[data-step="2"] .fr-art:first-child {animation:fr-hop .46s ease-out}
+@keyframes fr-hop {0%,100%{translate:0 0}45%{translate:0 -9dvh}85%{scale:1.06 .94}}
+@media(max-aspect-ratio:4/5) {
+ .frontier .voyage .cue {width:27vw}
+ .frontier .voyage .stop {width:14vw}
+}
+@media(max-height:500px){
+ .frontier .keepsake .fr-art {width:34px}
+}
+
+/* Each object reacts between the tap and the camera cut. */
+.realm[data-world=ice] .sunbeams {background:linear-gradient(113deg,transparent 36%,#6bffe33d 44%,#9576f558 48%,transparent 57%);mask-image:linear-gradient(black,transparent 75%)}
+.realm[data-world=train] .sunbeams {background:radial-gradient(ellipse at 58% 13%,#ffc68145,transparent 51%)}
+.realm[data-world=valley] .sunbeams {background:radial-gradient(ellipse at 32% 45%,#beff7044,transparent 38%)}
+.realm[data-world=city] .sunbeams {background:linear-gradient(128deg,transparent 30%,#84fff831 34%,transparent 42%)}
+.realm[data-world=city] .frontier .gear img {animation:fr-spin 13s linear infinite}
+.realm[data-world=city] .destination .fr-clock-hand,.realm[data-world=city][data-step="0"] .fr-clock-hand {animation:none}
+.realm[data-world=city] .destination .fr-clock-petals {transform-origin:50% 50%;scale:.63;transition:scale .6s .35s}
+.realm[data-world=city].reveal .destination .fr-clock-petals {scale:1}
+.realm[data-world=city].reveal .destination .fr-clock-hand {animation:fr-spin 1s ease-in}
+.realm.reveal .frontier :is(.fern,.guitar,.drum) {animation:fr-wing .22s ease-in-out infinite alternate}
+.realm.reveal .frontier :is(.fossil,.gear,.fr-mill) {animation:fr-spin .65s ease-in-out}
+.realm.reveal .frontier .fr-switch>svg .fr-switch {transform-origin:center;scale:1 -1}
+.realm[data-world=sky].reveal .destination {animation:fr-lift .9s ease-out both}
+.realm[data-world=ice] .destination .fr-scarf {opacity:0;transition:opacity .24s .51s}
+.realm[data-world=ice].reveal .destination .fr-scarf {opacity:1}
+.realm[data-world=valley].reveal .destination .fr-ears {animation:fr-wag .4s 2 alternate}
+@keyframes fr-lift {to{translate:-78% -92%;rotate:17deg}}
+@media(prefers-reduced-motion:reduce){
+ .fr-art,.fr-art * {animation:none!important;transition:none!important}
+}
