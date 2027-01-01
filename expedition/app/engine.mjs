@@ -7,12 +7,22 @@ export const place=r=>order(r)[Math.min(5,Math.floor(r.n/3))];
 export const room=(w,r)=>w.chapters[place(r)];
 export const activity=(w,r)=>room(w,r)[4][r.n%3];
 export const scene=(w,r)=>w.title+' · '+room(w,r)[0];
-export function intro(w,r){
- const [kind,...args]=activity(w,r);
- return args[{sign:2,join:2,hear:1,pair:1,pack:3,count:3,shape:3,code:3,compare:3}[kind]];
+export function taskCue([kind,...args]){
+ const text=args[{sign:2,join:2,hear:1,pair:1,pack:3,count:3,shape:3,code:3,compare:3}[kind]];
+ // The original lesson text identifies existing attempts. The clip skips “装满”.
+ return text==='装满四瓶氧气，已经有两瓶。'?'四瓶氧气，已经有两瓶。':text;
+}
+export const intro=(w,r)=>taskCue(activity(w,r));
+
+// A rack has the same size across lessons, including after asking for help.
+// An older save may already hold more. Keep it visible and allow undo.
+export function cargo(q){
+ const count=q.given+q.progress,capacity=q.hard?7:6;
+ const limit=q.topic==='sub'?Math.min(capacity,q.d.a):capacity;
+ return {count,slots:Math.max(capacity,count),canAdd:count<limit};
 }
 export function create(w,r,bank,prefs,records=[],date=day()){
- const [kind,ref,a,b,,object,initial]=activity(w,r);
+ const [kind,ref,a,b,lesson,object,initial]=activity(w,r);
  const sceneName=scene(w,r);
  const zh=kind==='sign'||kind==='join',en=kind==='pair'||kind==='hear';
  const lang=zh?'zh':en?'en':'math';
@@ -50,7 +60,7 @@ export function create(w,r,bank,prefs,records=[],date=day()){
   const options=shuffle([answer-1,answer+1,answer+2,answer-2].filter(n=>n>0&&n<=10)).slice(0,q.hard?3:2);
   // Packing asks for the missing group; count the complete set when nothing is provided.
   Object.assign(q,{kind:'math',topic:ref,task:ref,d,object,given,total:value,answer,
-   speakText:intro(w,r),choices:choices('value',answer,options)});
+   speakText:lesson,choices:choices('value',answer,options)});
  }
  if(!Learning.valid(q)||(lang!=='math'&&!bank.audio[q.speakText]))throw Error('Unplayable activity '+w.id+' '+r.n);
  const identity=Learning.describe(q);

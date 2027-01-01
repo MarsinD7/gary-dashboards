@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInThisContext} from 'node:vm';
 import {worlds} from '../app/worlds.mjs';
-import {activity,journey,create,check,advance,room,blank,write,read,storageKey,validState} from '../app/engine.mjs';
+import {activity,journey,create,check,advance,room,blank,write,read,storageKey,validState,cargo} from '../app/engine.mjs';
 import {activeKey,familyKey,familyRelay,points,packageChanges} from '../app/relay.mjs';
 import {spoken} from '../app/cues.mjs';
 const source=f=>readFileSync('site/play/explore/'+f,'utf8');
@@ -42,6 +42,40 @@ for(const w of worlds)test(w.id+' · routes, cues, interaction variants and exac
  assert.equal(Object.keys(save.prizes).length,1);
  for(const text of spoken([w]))assert.ok(bank.audio[text]);
  assert.ok(events.some(q=>q.form==='order'));
+});
+test('packing always leaves room, accepts only the requested quantity and limits finite supplies',()=>{
+ const ids=new Set();
+ for(const w of worlds)for(let n=0;n<18;n++){
+   const r={...journey(),n,branch:0};
+   if(activity(w,r)[0]!=='pack')continue;
+   for(const hard of [false,true]){
+     const q=create(w,r,bank,{mathDifficulty:hard?'hard':'normal'});
+     ids.add(q.question_id);
+     const slots=hard?7:6,limit=q.topic==='sub'?q.d.a:slots;
+     assert.ok(q.total<limit&&limit<=slots);
+     for(const hinted of [false,true])for(let count=q.given;count<=slots;count++){
+       q.hinted=hinted;q.progress=count-q.given;
+       assert.deepEqual(cargo(q),{count,slots,canAdd:count<limit});
+       assert.equal(check(q,NaN),count===q.total);
+     }
+   }
+ }
+ assert.equal(ids.size,25);
+});
+test('the original oxygen checkpoint still opens, including a rack above the new capacity',async()=>{
+ const {cinemaPrompt}=await import('../app/cinema.mjs');
+ const w=worlds[0],save=blank(),d=disk();
+ const r=save.runs.station={...journey(),approach:1,n:2,stage:'task'};
+ const q=r.q=create(w,r,bank,save.prefs);
+ assert.equal(q.question_id,'math_add.add.1rjz0mh-1qjl5jz');
+ q.progress=8;
+ write(d,save,worlds);
+ const restored=read(d,worlds).runs.station;
+ assert.deepEqual(cargo(restored.q),{count:10,slots:10,canAdd:false});
+ assert.deepEqual(cinemaPrompt(w,restored).filter(Boolean),['四瓶氧气，已经有两瓶。','还差多少？把它们送过去。']);
+ restored.q.progress=2;
+ assert.deepEqual(cargo(restored.q),{count:4,slots:6,canAdd:true});
+ assert.ok(check(restored.q,NaN));
 });
 test('reject unknown media, incorrect word links and inaccessible scenes',()=>{
  const w=structuredClone(worlds[0]),r=journey();

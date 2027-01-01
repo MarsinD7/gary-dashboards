@@ -8,7 +8,7 @@ import {familyRelay,activeKey} from './relay.mjs';
 import {isCinema,cinemaView,cinemaPrompt} from './cinema.mjs';
 import {worlds} from './worlds.mjs';
 import {resumePath} from './film.mjs';
-import {intro,create,advance,check,journey,day,room,place,order,read,write} from './engine.mjs';
+import {intro,create,advance,check,journey,day,room,place,order,read,write,cargo} from './engine.mjs';
 import {say,stop,unlock} from './sound.mjs';
 import {lines} from './cues.mjs';
 import {play,dock,renderBoard} from './play.mjs';
@@ -182,9 +182,10 @@ function math(q){
  const thumb=(w.objects||{})[q.object]||({氧气瓶:'tank',水滴:'drop',小碗:'cat',灯泡:'star'})[q.object]||w.token;
  if(q.action==='count')return '<div class="fruits">'+q.d.fruits.map((t,i)=>button('fruit-'+i,t==='apple'?'苹果':'梨',t==='apple'?img('apple'):'<svg viewBox="0 0 64 72" width="52" height="58"><path fill="#b3d653" stroke="#78a849" stroke-width="3" d="M32 12Q43 12 45 28C50 37 59 43 56 55C51 73 12 73 8 55C4 40 17 36 19 28Q21 12 32 12"/><path d="M32 15Q29 7 35 2" stroke="#703f15" fill="none" stroke-width="4"/><path fill="#308f4e" d="M32 10Q37 -3 52 6Q46 13 32 10"/></svg>','fruit '+(q.selected.includes(i)?'gathered':hint&&t==='apple'?'glow':''))).join('')+'</div>'+button('submit','收好','收好 '+q.selected.length+' 个 '+icon('ok'),'gold');
  if(q.action==='pack'){
-  const qty=q.progress+q.given;
-  const tray='<div class="rack dock">'+Array.from({length:Math.max(qty,q.hard&&!hint?q.given+1:q.total)},(_,i)=>'<span class="'+(i<q.given?'given':'')+'">'+(i<qty?img(thumb):'')+'</span>').join('')+'</div>';
-  return tray+'<div class="controls">'+button('remove','拿回一个',icon('minus'),'tool')+button('add','放入一个'+q.object,img(thumb)+icon('plus'),'lift add')+'<b>'+qty+'</b>'+button('submit','放好了','放好了'+icon('ok'),'gold')+'</div>'+(hint?'<small>放进去 '+ans+' 个'+q.object+'</small>':'');
+  const {count,slots,canAdd}=cargo(q);
+  const tray='<div class="rack dock">'+Array.from({length:slots},(_,i)=>'<span class="'+(i<q.given?'given':'')+'">'+(i<count?img(thumb):'')+'</span>').join('')+'</div>';
+  const add=button('add','放入一个'+q.object,img(thumb)+icon('plus'),'lift add');
+  return tray+'<div class="controls">'+button('remove','拿回一个',icon('minus'),'tool')+(canAdd?add:'')+(hint?'<b>'+count+'</b>':'')+button('submit','放好了','放好了'+icon('ok'),'gold')+'</div>';
  }
  if(q.action==='shape'){
   const pts=Array.from({length:ans},(_,i)=>[70+55*Math.cos((i*2+1)*Math.PI/ans),68+55*Math.sin((i*2+1)*Math.PI/ans)]);
@@ -241,9 +242,9 @@ function record(action,value){
 }
 function showHint(audio=true){
  const q=r.q;
- q.hinted=true;message=lines.help;
+ q.hinted=true;message=q.action==='pack'?lines.count:lines.help;
  record('hint');render();
- if(audio)voice([lines.help,q.topic?intro(w,r):q.speakText]);
+ if(audio)voice([message,q.topic?intro(w,r):q.speakText]);
 }
 function answer(i){
  const q=r.q,result=check(q,i);
@@ -330,7 +331,7 @@ function choose(act){
  if(name==='hint')return showHint();
  if(name==='pick'||name==='submit')return answer(i);
  if(name==='fruit')q.selected=q.selected.includes(i)?q.selected.filter(n=>n!==i):[...q.selected,i];
- if(name==='add')q.progress=Math.min(q.progress+1,10-q.given);
+ if(name==='add'&&cargo(q).canAdd)q.progress++;
  if(name==='remove')q.progress=Math.max(0,q.progress-1);
  if(persist())render();
 }
