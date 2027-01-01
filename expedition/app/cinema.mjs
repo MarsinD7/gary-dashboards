@@ -20,7 +20,7 @@ export function cinemaPrompt(w,r){
   case 'choice':return [line.decide];
   case 'rescue':return [film.station.use[r.branch][2]];
   case 'task':return [r.n===3||r.n===12?room(w,r)[3]:null,intro(w,r),
-    q.action==='shape'?line.tapEdges:q.action==='code'?line.lights:null,q.topic?null:q.speakText];
+    q.action==='shape'?line.tapEdges:q.action==='code'?line.lights:q.object==='氧气瓶'?lines.pack:null,q.topic?null:q.speakText];
   case 'won':return q.topic?[[lines.done,line.next,r.n===11?line.wind:lines.done,line.catLeads,line.star,line.safe][loc]]:[q.fullWord||q.speakText];
   case 'end':return [r.branch?line.catEnd:line.wheatEnd,w.closing];
  }
@@ -46,7 +46,7 @@ function discover(loc){
 function caption(w,r,message){
  const loc=place(r);
  switch(shot(r)){
-  case 'task':return (message?message+' ':'')+intro(w,r);
+  case 'task':return (message?message+' ':'')+intro(w,r)+(r.q.object==='氧气瓶'?'还差几瓶？':'');
   case 'opening':return '小黄鸭飘走了！怎么追上它呢？';
   case 'find':return ['','碰一碰这根黄羽毛','找一找，哪一束麦穗在发光？','找找那双小耳朵','转动把手，启动旋转环'][loc];
   case 'steer':return {rope:'拉一拉黄绳，让小黄鸭靠过来',cube:'踩着发光的方块，跳过去',garden:'跟着麦穗，追到旋转环',habitat:'跟着小猫，点点它的脚印',ring:'转动把手，启动旋转环'}[routeTool(r)];

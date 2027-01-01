@@ -194,6 +194,11 @@ class Journey:
         mode = q['action']
         self.modes.add(mode)
         if mode == 'pack':
+            wells = self.page.locator('.st-well')
+            slots = 7 if q['hard'] else 6
+            assert wells.count() == slots > q['total']
+            assert self.page.locator('.st-well.st-fixed').count() == q['given']
+            assert not self.page.locator('.st-cargo output:visible, .st-pack .st-help').count()
             if not self.dragged:
                 self.control('add').drag_to(self.page.locator('.st-tasks .st-dock'))
                 assert self.run()['q']['progress'] == 1
@@ -201,8 +206,34 @@ class Journey:
                 self.tap('remove')
                 assert self.run()['q']['progress'] == 0
                 self.dragged = True
+            if self.world == 'station' and q['object'] == '氧气瓶':
+                assert '装满' not in self.page.locator('.subtitle').inner_text()
+                # Filling every space must fail. Both hints and undo leave the rack intact.
+                for _ in range(slots-q['given']):
+                    self.tap('add')
+                assert self.control('add').is_disabled()
+                self.tap('submit')
+                self.phase('task')
+                assert self.run()['q']['observation']['errors'] == 1
+                assert not self.page.locator('.st-cargo output:visible').count()
+                self.tap('submit')
+                self.phase('task')
+                assert self.run()['q']['hinted'] and wells.count() == slots
+                assert self.control('remove').evaluate('el=>el.classList.contains("st-help")')
+                assert self.page.locator('.st-cargo output').inner_text() == str(slots)
+                self.resume('task')
+                for _ in range(slots-q['given']):
+                    self.tap('remove')
+                assert self.control('remove').is_disabled()
+            elif q['object'] == '水滴' and q['topic'] == 'sub':
+                self.tap('hint')
+                assert self.page.locator('.st-cargo output').inner_text() == '0'
+                assert wells.count() == slots
             for _ in range(q['answer']):
                 self.tap('add')
+            assert self.page.locator('.st-well:not(:empty)').count() == q['total']
+            assert self.page.locator('.st-well:empty').count() == slots-q['total']
+            assert self.control('add').is_enabled()
             self.tap('submit')
         elif mode == 'count':
             fruits = q['d']['fruits']

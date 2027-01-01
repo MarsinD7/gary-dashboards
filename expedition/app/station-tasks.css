@@ -184,7 +184,7 @@
 .st-tasks .st-bulb.st-lit{color:#ffda4c;filter:drop-shadow(0 0 10px #ffab1f)}
 .st-tasks .st-bulb.st-lit.st-help:before{display:none}
 
-/* Keep each cargo change visible. Slot count never discloses the hard answer. */
+/* Keep a full rack in view. Only a hint turns on the quantity display. */
 .st-tasks .st-cargo,.st-tasks .st-basket{
  display:grid;place-items:center;
  top:26%;min-height:60px;
@@ -192,6 +192,7 @@
  border-radius:22% / 45%;
 }
 .st-tasks .st-cargo{
+ width:clamp(254px,.86 * var(--span),525px);
  padding:5% 4% 3%;
 }
 .st-tasks .st-wells{
@@ -210,7 +211,7 @@
  background:#a4fff9;box-shadow:0 0 7px #36fff8;
 }
 .st-tasks .st-well.st-fixed:before{background:#ffdc74;box-shadow:0 0 7px #ffc74a}
-.st-tasks .st-well:empty{border-radius:40%;border:2px dashed #cbfaff85}
+.st-tasks .st-well:empty{border-radius:40%;border:2px solid #cbfaff42;box-shadow:inset 0 3px 6px #03183755}
 .st-tasks .st-well:empty:before{background:transparent;box-shadow:none}
 .st-tasks .st-well>*{grid-area:1/1;min-width:0;min-height:0;object-fit:contain}
 .st-tasks .st-well .sprite,.st-tasks .st-well svg{position:absolute;width:min(115%,.156 * var(--span),91px);height:auto;aspect-ratio:1}

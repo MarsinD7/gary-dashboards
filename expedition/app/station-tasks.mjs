@@ -1,4 +1,5 @@
 import {frontierSeals,frontierWindows} from './frontiers-art.mjs';
+import {cargo} from './engine.mjs';
 // Scene props only. The voyage owns the question, grading, narration and save.
 const esc=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
 const svg=(body,view='0 0 100 100')=>'<svg aria-hidden="true" viewBox="'+view+'">'+body+'</svg>';
@@ -97,21 +98,21 @@ function receivingArea(layer){
 }
 
 function packing(q,art,w){
- const count=q.given+q.progress;
+ const {count,slots,canAdd}=cargo(q);
  const kind=w.objects?.[q.object]||({氧气瓶:'oxygen',小碗:'bowl',水滴:'drop'})[q.object];
  const piece={oxygen:tank,bowl,cart:oreCart}[kind]||art(kind);
- const n=Math.max(count,q.hard&&!q.hinted?q.given+1:q.total);
- const rack=Array.from({length:n},(_,i)=>'<span class="st-well '+(i<q.given?'st-fixed':'')+'">'+(i<count?piece:'')+'</span>').join('');
+ const rack=Array.from({length:slots},(_,i)=>'<span class="st-well '+(i<q.given?'st-fixed':'')+'">'+(i<count?piece:'')+'</span>').join('');
+ const counter=q.hinted?'<output aria-label="已经放了">'+count+'</output>':'';
  const hint=q.hinted&&count<q.total?' st-help':'';
- let supply=button('add','放入一个'+q.object,'<span class="st-float">'+piece+'<i>'+icon('M50 20v60M20 50h60')+'</i></span>','st-refill st-move'+hint,count>=10?'disabled':'');
+ let supply=button('add','放入一个'+q.object,'<span class="st-float">'+piece+'<i>'+icon('M50 20v60M20 50h60')+'</i></span>','st-refill st-move'+hint,canAdd?'':'disabled');
  // In subtraction scenes the physical supply is finite. Only the retained
  // group counts. Legacy saves may exceed the supply and can always undo.
  if(w.id!=='station'&&q.topic==='sub'){
   const left=Math.max(0,q.d.a-count);
   supply='<div class="st-supply" style="--amount:'+q.d.a+'">'+Array.from({length:left},(_,i)=>
-   button(i?'keep-'+i:'add','留下'+q.object+' '+(i+1),'<span class="st-float">'+piece+'</span>','st-one st-move'+(!i?hint:''))).join('')+'</div>';
+   button(i?'keep-'+i:'add','留下'+q.object+' '+(i+1),'<span class="st-float">'+piece+'</span>','st-one st-move'+(!i?hint:''),canAdd?'':'disabled')).join('')+'</div>';
  }
- return '<div class="st-dock st-cargo st-'+kind+'" style="--places:'+n+'"><div class="st-wells">'+rack+'</div><output aria-label="已放好">'+count+'</output></div>'+supply+
+ return '<div class="st-dock st-cargo st-'+kind+'" style="--places:'+slots+'"><div class="st-wells" role="img" aria-label="'+esc(q.object)+'，已放入 '+count+'">'+rack+'</div>'+counter+'</div>'+supply+
    button('remove','拿回一个',icon('M18 49 42 25M18 49 42 71M21 49H59Q84 49 81 78'),'st-take'+(q.hinted&&count>q.total?' st-help':''),q.progress?'':'disabled')+
    confirm('放好了');
 }
@@ -244,7 +245,10 @@ export function mountTask(root,{q,w={id:'station'},prefs,art,pick,submit,save,re
   }
   const keyboard=document.activeElement===b;
   if(action==='fruit')q.selected=q.selected.includes(i)?q.selected.filter(n=>n!==i):[...q.selected,i];
-  else if(action==='add'||action==='keep')q.progress=Math.min(q.progress+1,10-q.given);
+  else if(action==='add'||action==='keep'){
+   if(!cargo(q).canAdd)return;
+   q.progress++;
+  }
   else if(action==='remove')q.progress=Math.max(q.progress-1,0);
   else return;
   if(save()===false||dead||!layer.isConnected)return;
