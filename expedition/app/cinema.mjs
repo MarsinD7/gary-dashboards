@@ -2,7 +2,8 @@
 import {place,room,intro,taskLines} from './engine.mjs';
 import {shot,film} from './film.mjs';
 import {phrases as line} from './station-story.mjs';
-import {effect} from './sound.mjs';
+import {effect,quietEffects} from './sound.mjs';
+import {onWin,speaker,tint} from './feedback.mjs';
 import {mountTask} from './station-tasks.mjs';
 import {lines,facts} from './cues.mjs';
 import {realmPrompt,realmCaption,realmSet,weather} from './realms.mjs';
@@ -79,7 +80,7 @@ function makeSet(r,{button,icon,w,img}){
   case 'choice':return '<div class="portal plants"></div><div class="portal pets"></div>'+
     anchor('route-0','跟着麦穗',wheat,'plants',true)+anchor('route-1','跟着小猫',picture('kitten'),'pets',true);
   case 'rescue':return '<div class="chase-duck swim">'+picture('ducky')+'</div>'+anchor('use',r.branch?'跟着脚印':'撒麦穗',prop,'watermark');
-  case 'task':return '';
+  case 'task':return r.q.object==='氧气瓶'?button('companion','听伙伴再说一次',picture('ducky'),'hatch-duck'):'';
   case 'won':{
    const q=r.q,answer=q.lang==='en'?q.speakText:null;
    const special={duck:'ducky',boot:'spaceboot',cat:'kitten'};
@@ -146,16 +147,17 @@ export function cinemaView(main,ctx){
  const dust=Array.from({length:19},(_,i)=>'<i style="left:'+(6+i*31%89)+'%;top:'+(11+i*47%72)+'%;animation-delay:-'+(i*.61)+'s;--size:'+(i%4+2)+'px"></i>').join('');
  const science=other?'小发现':'太空小发现';
  const fact=stage==='end'?button('science','一起发现',science,'st-fact'):'';
- main.innerHTML='<section class="cinema'+(other?' realm':'')+(again?'':' arrive')+'" data-world="'+w.id+'" data-path="'+(r.branch??r.approach??0)+'" data-stage="'+stage+'" data-step="'+r.n+'" data-set="'+set+'" style="--plate:url(media/'+set+'.webp)">'+
+ main.innerHTML='<section class="cinema'+(other?' realm':'')+(again?'':' arrive')+'" data-world="'+w.id+'" data-path="'+(r.branch??r.approach??0)+'" data-stage="'+stage+'" data-step="'+r.n+'" data-set="'+set+'" style="--tint:'+tint(w.id)+';--plate:url(media/'+set+'.webp)">'+
   '<div class="cinema-back"></div><div class="frame">'+plate+
   (other?realmSet(ctx,track(r)):'<div class="dust" aria-hidden="true">'+dust+'</div>'+makeSet(r,ctx))+'</div>'+
   '<div class="task-mount"></div><div class="trim">'+header+'</div>'+fact+
-  '<p class="subtitle" aria-live="polite">'+text+'</p></section>';
+  '<p class="subtitle" aria-live="polite">'+(text?speaker(w.id,stage==='task'&&r.q.lang==='en'):'')+
+  '<span class="guide-text">'+text+'</span></p></section>';
  const root=main.firstElementChild,$=sel=>root.querySelector(sel);
  const clean=[],pending=new Set();
  if(other)clean.push(weather(root,w,r,paused,still));
  let dead=false,busy=false,sequence=0,autoplay=false,tip=0;
- const chime=(id='pop')=>{if(!prefs.muted)effect(id)};
+ const chime=(id='pop')=>{if(!prefs.muted&&!paused())effect(id,w.id)};
  function later(action,delay){
   const timer=setTimeout(()=>{
    pending.delete(timer);
@@ -166,8 +168,8 @@ export function cinemaView(main,ctx){
  }
  function notice(label){
   const t=++tip;
-  $('.subtitle').textContent=label;
-  later(()=>{if(t===tip)$('.subtitle').textContent=text},2350);
+  $('.guide-text').textContent=label;
+  later(()=>{if(t===tip)$('.guide-text').textContent=text},2350);
  }
  function open(){
   if(dead)return;
@@ -191,7 +193,16 @@ export function cinemaView(main,ctx){
   chime();
   if(autoplay)later(pull,520);
  }
+ let departing=false,departed=false;
  function act(name,i){
+  if(name==='next'&&stage==='won'&&$('.mine-ready')&&!still&&!departed){
+   // Auto-advance, a tap and a second tap must share a single departure.
+   if(!departing){
+    departing=true;root.classList.add('depart');chime('land');
+    later(()=>{departed=true;choose('next')},585);
+   }
+   return true;
+  }
   if(stage==='task'&&name==='companion'){choose('sound');return true}
   if(stage==='end'&&name==='science'){
    const panel=document.querySelector('#panel');
@@ -205,7 +216,7 @@ export function cinemaView(main,ctx){
    chime();return true;
   }
   if(stage==='opening'&&name==='approach'&&(i===0||i===1)){
-   r.approach=i;chime();enter();return true;
+   r.approach=i;enter();chime();return true;
   }
   if(stage==='steer'){
    if(name==='help'){if(!autoplay){autoplay=true;pull()}return true}
@@ -217,14 +228,20 @@ export function cinemaView(main,ctx){
  function narrate(){
   const stamp=++sequence;
   const done=voice(cinemaPrompt(w,r));
-  if(stage==='won')done.then(played=>{
+  if(stage==='won'&&!departing)done.then(played=>{
    if(dead||sequence!==stamp)return;
    later(()=>{if(sequence===stamp)choose('next')},played?650:1450);
   });
  }
- if(stage==='task')clean.push(mountTask($('.task-mount'),{q:r.q,w,r,prefs,pick,submit:()=>pick(NaN),save,art:img,notice,replay:()=>choose('sound')}));
+ if(stage==='task')clean.push(mountTask($('.task-mount'),{q:r.q,w,r,prefs,pick,chime,submit:()=>pick(NaN),save,art:img,notice,replay:()=>choose('sound')}));
  if(stage==='won'){
-  chime('land');
+  const cut=$('.cut');
+  cut.insertAdjacentHTML('beforeend',onWin(w.id,r.q,icon));
+  if($('.gold-ride')){
+   cut.classList.add('mine-ready');
+   cut.setAttribute('aria-label','矿车出发');
+  }
+  chime($('.gold-ride')?'pop':'land');
   // A reload in between beats has no gesture to unlock audio.
   later(()=>{if(!sequence)choose('next')},1800);
  }
@@ -260,7 +277,7 @@ export function cinemaView(main,ctx){
   lever.addEventListener('pointerdown',()=>{delete lever.dataset.dragged});
  }
  return {act,narrate,dispose(){
-  dead=true;
+  dead=true;quietEffects();
   for(const t of pending)clearTimeout(t);
   for(const fn of clean)fn?.();
  }};

@@ -45,7 +45,7 @@ export function postlude(main,ctx){
  let phase=screen,a=r?.approach??0,b=r?.branch??save.prizes[id].branch,k=0,spoken,dead=false,stars=0;
  const options=(opts)=>buttons(button,opts);
  const speak=()=>{if(!dead&&spoken)voice(spoken)};
- const ping=()=>{if(!muted)effect('pop')};
+ const ping=()=>{if(!muted)effect('pop',w.id)};
  function view(title,words,mid,foot,loc=5,sub=''){
   stop();spoken=words;
   // The reunion can play with any one saved map. Its backdrop lives in the shell.

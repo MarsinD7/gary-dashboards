@@ -78,7 +78,7 @@ export function play(root,w,r,{save,done,paused,muted}){
  let stop=false,now=0,frame,last=0,finish=0,auto=false,routeIndex=state.position??state.count;
  const ways=all('[data-way]'),links=all('.jack');
  const next=()=>points[Math.min(3,state.count+1)];
- const tone=k=>{if(!muted())effect(k)};
+ const tone=k=>{if(!muted())effect(k,w.id)};
  function move(){
   const a=wire?50:x,b=wire?54:y;
   pilot.style.left=a+'%';pilot.style.top=b+'%';

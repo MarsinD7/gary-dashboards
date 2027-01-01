@@ -1,4 +1,5 @@
 import {frontierSeals,frontierWindows} from './frontiers-art.mjs';
+import {unlock} from './sound.mjs';
 import {cargo} from './engine.mjs';
 // Scene props only. The voyage owns the question, grading, narration and save.
 const esc=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
@@ -173,7 +174,7 @@ function instruments(q,world){
  return '<div class="st-dock st-wire st-wire-'+kind+'" style="--lights:'+q.d.total+'">'+bulbs+'</div>';
 }
 
-function trace(button,event,notice,q,save){
+function trace(button,event,notice,q,save,chime){
  const rect=button.getBoundingClientRect();
  const x=100*(event.clientX-rect.left)/rect.width,y=100*(event.clientY-rect.top)/rect.height;
  const edges=[...button.querySelectorAll('[data-edge]')],points=outline(q);
@@ -190,12 +191,12 @@ function trace(button,event,notice,q,save){
  side.dataset.seen='1';
  side.classList.add('st-lit');
  q.traced=edges.filter(e=>e.dataset.seen).map(e=>Number(e.dataset.edge));
- save();
+ if(save()!==false)chime();
  const n=q.traced.length;
  notice(n===points.length?(n===3?'三条边都亮啦！':'四条边都亮啦！'):'第 '+n+' 条边');
 }
 
-export function mountTask(root,{q,w={id:'station'},prefs,art,pick,submit,save,replay=()=>{},notice=()=>{}}){
+export function mountTask(root,{q,w={id:'station'},prefs,art,pick,submit,save,chime=()=>{},replay=()=>{},notice=()=>{}}){
  const layer=document.createElement('div');
  layer.className='st-tasks st-'+q.action+' st-'+q.lang;
  layer.dataset.items=q.choices.length;
@@ -219,7 +220,7 @@ export function mountTask(root,{q,w={id:'station'},prefs,art,pick,submit,save,re
    const on=b.classList.toggle('st-lit');
    b.setAttribute('aria-pressed',String(on));
    q.bulbs=[...layer.querySelectorAll('.st-bulb.st-lit:not(:disabled)')].map(e=>Number(e.dataset.act.split('-')[1]));
-   save();
+   if(save()!==false)chime(on?'pop':'undo');
    const unit={宝石:'颗宝石',晶石:'颗晶石',珍珠:'颗珍珠',齿轮:'个齿轮'}[q.object];
    notice(unit?'装好了 '+q.bulbs.length+' '+unit:'又点亮了 '+q.bulbs.length+' 盏灯');
    return;
@@ -253,10 +254,12 @@ export function mountTask(root,{q,w={id:'station'},prefs,art,pick,submit,save,re
   else return;
   if(save()===false||dead||!layer.isConnected)return;
   draw();
+  chime(action==='remove'||(action==='fruit'&&!q.selected.includes(i))?'undo':'pop');
   const next=layer.querySelector('[data-act="'+b.dataset.act+'"]')||layer.querySelector('[data-act="add"]')||layer.querySelector('[data-act="submit"]');
   if(keyboard&&next)next.focus({preventScroll:true});
   const moving=action==='add'||action==='keep'?layer.querySelector('.st-well:nth-child('+(q.progress+q.given)+')'):next;
   if(!reduce&&moving?.animate){
+   if(moving.matches('.st-well'))moving.classList.add('locked-in');
    const [a,z]=center(from),[x,y]=center(moving.getBoundingClientRect());
    moving.animate([{translate:(a-x)+'px '+(z-y)+'px',scale:'1.18'},{translate:'0 0',scale:'1'}],{duration:225,easing:'ease-out'});
   }
@@ -275,15 +278,16 @@ export function mountTask(root,{q,w={id:'station'},prefs,art,pick,submit,save,re
   if(!b||b.disabled||!e.isPrimary||e.button!==0||active||busy)return;
   if(!b.matches('.st-move,.st-sole'))return;
   e.stopPropagation();
+  if(!prefs.muted)unlock();
   delete b.dataset.skip;
   b.setPointerCapture(e.pointerId);
   active={b,id:e.pointerId,x:e.clientX,y:e.clientY};
-  if(b.matches('.st-sole'))trace(b,e,notice,q,save);
+  if(b.matches('.st-sole'))trace(b,e,notice,q,save,chime);
  }
  function move(e){
   if(e.pointerId!==active?.id)return;
   const {b,x,y}=active;
-  if(b.matches('.st-sole')){trace(b,e,notice,q,save);return}
+  if(b.matches('.st-sole')){trace(b,e,notice,q,save,chime);return}
   const dx=e.clientX-x,dy=e.clientY-y;
   if(!active.drag&&Math.hypot(dx,dy)<10)return;
   active.drag=true;
@@ -308,13 +312,14 @@ export function mountTask(root,{q,w={id:'station'},prefs,art,pick,submit,save,re
  }
  function click(e){
   e.stopPropagation();
+  if(!prefs.muted)unlock();
   if(e.target.closest('.st-ear')){replay();return}
   const b=e.target.closest('button');
   if(!b||busy)return;
   const last=Number(b.dataset.skip);
   delete b.dataset.skip;
   if(e.detail&&performance.now()-last<600)return;
-  if(b.matches('.st-sole')){trace(b,e,notice,q,save);return}
+  if(b.matches('.st-sole')){trace(b,e,notice,q,save,chime);return}
   choose(b);
  }
  const listeners={click,pointerdown:down,pointermove:move,pointerup:up,pointercancel:reset,lostpointercapture:reset};
