@@ -85,7 +85,14 @@ def verify(browser,url):
       }
       write(localStorage,s,worlds);
     }""")
+    # A second launch while offline can stall a fresh register() even though
+    # the controller is active and can already inventory the saved files.
+    page.add_init_script("""if (!navigator.onLine && navigator.serviceWorker.controller) {
+      navigator.serviceWorker.register = () => new Promise(() => {});
+      window.registrationStalled = true;
+    }""")
     page.goto(url)
+    assert page.evaluate('window.registrationStalled && !!navigator.serviceWorker.controller')
     wait(page,'document.querySelector("[data-offline=dino]")?.hidden===false')
     missing=[]
     page.on('requestfailed',lambda req:missing.append(req.url.split('/')[-1]))

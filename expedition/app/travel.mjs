@@ -62,24 +62,34 @@ export async function download(id,auto=false){
   if(next)download(next,true);
  }
 }
+async function mapWorker(){
+ // A repeat registration may hang offline. Ask the worker serving this
+ // chapter directly, never another app's controller on the same origin.
+ const current=link.controller;
+ if(current?.scriptURL===new URL('./sw.js',location.href).href){
+  if(navigator.onLine)link.register('./sw.js').catch(()=>{});
+  return current;
+ }
+ const reg=await link.register('./sw.js');
+ const sw=reg.installing;
+ if(!reg.active&&sw)await new Promise((resolve,reject)=>{
+  const update=()=>{
+   if(sw.state==='activated')resolve();
+   else if(sw.state==='redundant')reject();
+   else return;
+   sw.removeEventListener('statechange',update);
+  };
+  sw.addEventListener('statechange',update);update();
+ });
+ return reg.active;
+}
 export async function prepareOffline(){
  if(!link){paint();return}
  if(busy)return ready;
  busy=true;
  ready=(async()=>{
   try{
-   const reg=await link.register('./sw.js');
-   const sw=reg.installing;
-   if(!reg.active&&sw)await new Promise((resolve,reject)=>{
-    const update=()=>{
-     if(sw.state==='activated')resolve();
-     else if(sw.state==='redundant')reject();
-     else return;
-     sw.removeEventListener('statechange',update);
-    };
-    sw.addEventListener('statechange',update);update();
-   });
-   worker=reg.active;
+   worker=await mapWorker();
    if(!worker)throw Error('Offline package unavailable');
    if(!active){
     const data=await ask('status');
