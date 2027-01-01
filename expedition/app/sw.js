@@ -49,6 +49,17 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
    }
    if(core.has(i))await cache.put(f,await download(f));
   });
+  // Existing maps gain new audio. Complete just the previously saved maps
+  // before switching workers, so an interrupted upgrade stays playable.
+  if(old.length&&build.replay?.length){
+   const present=new Set((await cache.keys()).map(r=>r.url));
+   const clips=new Set(build.replay),needed=new Set();
+   for(const [id,ids] of Object.entries(bundles)){
+    if(id==='core'||!ids.every(i=>clips.has(i)||present.has(path(i))))continue;
+    for(const i of ids)if(clips.has(i)&&!present.has(path(i)))needed.add(i);
+   }
+   await pool([...needed],async i=>cache.put(path(i),await download(path(i))));
+  }
  }catch(error){await caches.delete(key);throw error}
  // Do not replace a worker in the middle of a story.
 })()));

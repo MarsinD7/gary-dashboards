@@ -50,9 +50,9 @@ const caches={
 };
 let fetched=[];
 const source=readFileSync(new URL('../app/sw.js',import.meta.url),'utf8');
-const register=(version,expected,actual=expected,bundles)=>{
+const register=(version,expected,actual=expected,bundles,replay)=>{
  const handlers={},self={addEventListener(e,h){handlers[e]=h},registration:{scope},clients:{async claim(){}}};
- const build={version,files:Object.keys(expected),sizes:Object.values(expected).map(v=>v.length),bundles,
+ const build={version,files:Object.keys(expected),sizes:Object.values(expected).map(v=>v.length),bundles,replay,
    digests:Object.values(expected).map(v=>createHash('sha256').update(v).digest('hex'))};
  const fetch=async f=>{f=f.slice(scope.length);fetched.push(f);return new Response(actual[f])};
  runInNewContext(source,{build,crypto,caches,fetch,self,URL});
@@ -110,3 +110,20 @@ assert.equal((await split('message','dino')).sizes.all,0);
 assert.deepEqual(fetched,['index.html','media/dino.webp','media/dino.webp']);
 assert((await caches.keys()).includes('expedition-v1-aaaaaaaaaaaaaa'));
 console.log('Worker: upgrade v1 in scope, reuse, selective world, reject corrupted map, recover passed');
+
+// Don't drop a saved world when replay recordings arrive, or download another
+// world's recordings just because its cover and shared files were present.
+const expand={...data,'media/a.mp3':'new voice','media/b.mp3':'another voice','media/lake.webp':'lake'};
+const larger={core:[0],station:[1,2,4],dino:[1,3,4],lake:[1,6,5]};
+fetched=[];
+const corrupt=register('5',expand,{...expand,'media/a.mp3':'incomplete'},larger,[4,5]);
+await assert.rejects(corrupt('install'));
+assert.deepEqual(fetched,['media/a.mp3']);
+assert.equal((await split('message','status')).sizes.all,0);
+fetched=[];
+const upgraded=register('6',expand,expand,larger,[4,5]);
+await upgraded('install');await upgraded('activate');
+assert.deepEqual(fetched,['media/a.mp3']);
+const updated=(await upgraded('message','status')).sizes;
+assert.equal(updated.station,0);assert.equal(updated.dino,0);assert.ok(updated.lake>0);
+console.log('Worker: keep saved maps available and fetch only their missing replay clips');

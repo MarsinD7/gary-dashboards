@@ -1,3 +1,4 @@
+import {packingCard,savedClips} from './packing.mjs';
 // A stop names a situation, never an independent vocabulary list.
 export const blank=()=>({v:1,revision:0,runs:{},prizes:{},memories:{},prefs:{muted:false,readingPace:'normal',enShowZh:false,redHint:true,difficulty:'normal',mathDifficulty:'normal'}});
 export const journey=(round=0)=>({round,branch:null,n:0,stage:'look',q:null});
@@ -12,7 +13,16 @@ export function taskCue([kind,...args]){
  // The original lesson text identifies existing attempts. The clip skips “装满”.
  return text==='装满四瓶氧气，已经有两瓶。'?'四瓶氧气，已经有两瓶。':text;
 }
-export const intro=(w,r)=>taskCue(activity(w,r));
+export function taskLines(w,r){
+ const task=activity(w,r);
+ // A question already in progress can predate rotation. Never reroll on replay.
+ if(task[0]==='pack'&&r.q){
+  const clips=savedClips(task,r.q.speakText);
+  if(clips)return clips;
+ }
+ return [taskCue(task)];
+}
+export const intro=(w,r)=>taskLines(w,r).join('');
 
 // A rack has the same size across lessons, including after asking for help.
 // An older save may already hold more. Keep it visible and allow undo.
@@ -22,7 +32,7 @@ export function cargo(q){
  return {count,slots:Math.max(capacity,count),canAdd:count<limit};
 }
 export function create(w,r,bank,prefs,records=[],date=day()){
- const [kind,ref,a,b,lesson,object,initial]=activity(w,r);
+ const [kind,ref,a,b,lesson,object,initial]=packingCard(activity(w,r),w.id,place(r),r.round).task;
  const sceneName=scene(w,r);
  const zh=kind==='sign'||kind==='join',en=kind==='pair'||kind==='hear';
  const lang=zh?'zh':en?'en':'math';
