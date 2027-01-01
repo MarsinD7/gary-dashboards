@@ -88,7 +88,7 @@ const map='# 场景映射 · 顺序 A · 初级\n\n世界 | 地点 | 顺序 | �
 if(map!==read(join(here,'docs/map.md')))throw Error('Story map changed. Review the mapping before release.');
 const shell=[
  'afterwords.mjs','frontiers.mjs','frontiers-art.mjs','frontiers.css','roam.mjs','roam-scenes.mjs','roam-art.mjs',
- 'roam.css','postlude.mjs','odyssey.css','travel.mjs',
+ 'roam.css','postlude.mjs','odyssey.css','travel.mjs','foley.mjs','feedback.mjs','feedback.css',
  'index.html','manifest.webmanifest','icon.svg','cinema.css','realms.css','station-tasks.css','style.css',
  'game.mjs','device.mjs','relay.mjs','actions.mjs','actors.mjs','cinema.mjs','cues.mjs','engine.mjs','film.mjs','play.mjs',
  'packing.mjs','realms.mjs','sound.mjs','station-story.mjs','station-tasks.mjs','station.mjs','worlds.mjs'

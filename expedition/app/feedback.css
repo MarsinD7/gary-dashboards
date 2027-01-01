@@ -1,0 +1,254 @@
+/* One set of actions. Leave the scenery, in-world materials and tools local. */
+:is(.cinema,.roam) {
+ --take:#fffdec;--place:#94ffff;--navy:#091c36ef;
+ --rim-light:0 0 0 1px #0217358c,0 3px 9px #03162e6e,inset 0 2px 4px #ccf7ff20;
+}
+.cinema .trim .tool,.roam .roam-round:not([aria-pressed=true]){
+ background:linear-gradient(155deg,#1b4165f5,var(--navy) 83%);
+ border:1.5px solid #c6e6ffac;box-shadow:var(--rim-light)
+}
+.cinema .room-name{line-height:1.18}
+.cinema .tool:focus-visible,.roam .roam-round:focus-visible{outline-offset:2px}
+.roam .roam-nav h1{flex:0 1 auto}
+.roam-space{flex:1}
+.roam .roam-nav{gap:clamp(5px,1vmin,12px)}
+@media(max-width:470px){
+ .roam .roam-nav{--key:44px}
+ .roam .roam-nav .roam-team{padding:0;width:44px}
+ .roam .roam-team span{display:none}
+ .roam .roam-nav h1{font-size:15px}
+}
+@media(max-width:360px){
+ .roam .roam-nav{gap:3px}
+ .roam .roam-nav h1{display:none}
+}
+.cinema .subtitle,.roam .roam-caption{
+ box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:clamp(6px,1.6vmin,14px);
+ text-align:center;color:#fff;line-height:1.4;letter-spacing:.01em;
+ border:1.4px solid #b9e3ff66;border-radius:36px;background:linear-gradient(110deg,#102c4df5,#061831f2);
+ box-shadow:0 6px 17px #00163453,inset 0 1px 0 #a8f3ff20;text-shadow:0 2px 4px #06152a;
+ padding:6px 1.1em 6px 7px;
+}
+.cinema .subtitle:not(:has(.guide-portrait)){display:none}
+.cinema[data-stage] .subtitle{
+ margin:auto;inset:auto 0 var(--low);width:fit-content;max-width:min(94%,825px);
+ min-width:min(89vw,355px);font-size:clamp(17px,3.3vmin,27px)
+}
+.cinema[data-stage=won] .subtitle{font-size:clamp(20px,4vmin,32px)}
+.guide-text{flex:1;overflow-wrap:anywhere}
+.guide-portrait{
+ display:grid;place-items:center;flex:none;
+ width:clamp(42px,7.9vmin,62px);aspect-ratio:1;padding:2px;
+ border-radius:50%;color:var(--tint);border:2px solid currentColor;
+ background:radial-gradient(ellipse at 50% 90%,#386a82,#102341);
+ background:radial-gradient(ellipse at 50% 90%,color-mix(in srgb,var(--tint) 36%,#0b1832),#0b203b);
+ box-shadow:inset 0 1px 4px #071637
+}
+.guide-portrait>svg:not(.ra-art){width:78%}
+.roam .roam-caption{flex:0 1 auto;max-width: min(100%,760px);font-size:clamp(16px,3.2vmin,25px)}
+.roam .roam-dock{justify-content:space-between}
+.roam:is([data-stage=choose],[data-stage=done]) .roam-dock{justify-content:center}
+.roam:not([data-stage=done]) .roam-caption{min-width:0}
+@media(max-width:600px){
+ .roam:is([data-stage=look],[data-stage=play]) .roam-caption{padding:8px;border-radius:21px}
+ .roam:is([data-stage=look],[data-stage=play]) .guide-portrait{display:none}
+ .roam .roam-caption{font-size:clamp(15px,4.45vw,18px)}
+}
+@media(max-height:510px){
+ .cinema[data-stage] .subtitle,.roam .roam-caption{font-size:15px;padding:3px 12px 3px 5px;gap:6px;line-height:1.24}
+ .cinema[data-stage] .subtitle{bottom:max(5px,env(safe-area-inset-bottom));max-width:min(85vw,780px)}
+ .cinema[data-stage=opening]:not(.realm) .subtitle{left:42%;min-width:0;max-width:55vw}
+ .guide-portrait{width:32px}
+ .roam .roam-caption{padding:5px 10px}
+}
+@media(max-height:400px){
+ .cinema[data-stage=task] .subtitle{font-size:14px;padding:4px 12px}
+ .cinema[data-stage=task] .guide-portrait{display:none}
+ .roam .roam-caption .guide-portrait{display:none}
+}
+@media(max-width:360px),(max-height:660px) and (orientation:portrait){
+ .cinema[data-stage] .subtitle{font-size:15px;line-height:1.32;bottom:max(7px,env(safe-area-inset-bottom))}
+ .cinema .subtitle .guide-portrait{width:34px}
+}
+/* Pick up. All unsolved alternatives have the same border, even on hard. */
+.cinema .cue .glint,.roam .roam-use:before,.roam .roam-spot.hot{
+ border:2px solid var(--take);box-shadow:0 0 0 2px #25304c66,0 0 16px #ffe48abb,inset 0 0 15px #eafcff50
+}
+.roam .roam-use:before,.roam .roam-spot.hot{background:radial-gradient(ellipse at 35% 25%,#22587aad,#0e274ad4)}
+.st-tasks .st-move:not(:disabled):not(.st-held) .st-float:before{
+ content:"";position:absolute;z-index:-1;pointer-events:none;inset:0;
+ border-radius:50%;border:2px solid var(--take);
+ background:radial-gradient(ellipse at 36% 12%,#5a89a58c,#102a50c9);
+ box-shadow:0 0 0 1.5px #07163388,0 0 13px #ffedb1aa,inset 0 0 9px #dbffffb8;
+}
+.st-tasks.st-en .st-move:not(:disabled) .st-float:before{border-radius:29%;inset:-3px -1px -4px}
+.st-tasks.st-en .st-move .sprite{width:93%;max-height:calc(100% - 4px);flex:1;min-height:0}
+.st-tasks.st-en .st-move .st-float b{max-width:117%;line-height:1.15}
+.st-tasks:is(.st-math,.st-zh) .st-object .st-float:before{border-radius:inherit}
+.st-tasks.st-zh .st-object .st-float{border-radius:var(--bevel,26%)}
+.st-tasks.st-math .st-object .st-float{border-radius:50%}
+.st-tasks .st-object.st-move .st-key{outline:2px solid #fffbe6;outline-offset:1px}
+.st-tasks .st-object.st-move .st-float:has(.st-key):before{display:none}
+.st-tasks button.st-refill .st-float>svg,.st-tasks button.st-refill .st-float>.sprite{width:88%;height:88%}
+.st-tasks button.st-refill i{right:-2%;bottom:0;background:#007788;border-color:#ecfffa}
+.st-tasks .st-take{background:var(--navy);border-color:#e1f5ffb5}
+.st-tasks .st-take:disabled{opacity:.68}
+.st-tasks .st-well.locked-in:before{animation:seat-light .52s .14s ease-out}
+@keyframes seat-light{40%{background:#fff;box-shadow:0 -8px 16px 4px #45ebfa,0 0 6px #fff;scale:1.13 1.7}}
+/* Drop. Frame an entire container. No individual empty well suggests the answer. */
+.st-tasks .st-airlock .st-hole.st-receive:after,
+.st-tasks.st-en button.st-ear:after{border-color:var(--place);filter:drop-shadow(0 0 4px #32d9fc)}
+.st-tasks.st-dragging .st-dock{filter:drop-shadow(0 0 6px #64fffb) drop-shadow(0 0 13px #1fc9de)}
+.st-tasks .st-dock:is(.st-basket,.st-cargo),.st-tasks .st-recipient{
+ outline:2.5px dashed var(--place);outline-offset:5px
+}
+.st-tasks .st-recipient{border-radius:32%}
+.st-tasks .st-dock.st-cargo:has(.st-well:not(:empty):last-child):not(:has(.st-well:empty)){outline:none}
+.st-tasks.st-dragging .st-dock:not(.st-airlock){outline:3px dashed var(--place);outline-offset:5px}
+.st-tasks.st-dragging .st-ear:after{opacity:0}
+.roam .roam-target.hot,.roam[data-stage=play] .roam-target.hot{
+ border:3px dashed var(--place);background:#063c59ce;
+ box-shadow:0 0 0 2px #041d3d9c,0 0 14px #55fdff9e,inset 0 2px 9px #06b3c8a6
+}
+.roam .roam-target.hot:before,.roam .roam-target.hot:after,.roam .roam-target.wait:before{display:none}
+.roam .roam-target.wait{opacity:.35}
+.roam .roam-target.hot .roam-model{width:76%}
+.roam[data-route=wood] .roam-target:is(.hot,.wait){border-radius:26%;rotate:-10deg}
+.roam[data-route=wood] .roam-target.hot .roam-model{opacity:.24}
+.roam[data-route=wood] .roam-target.wait{opacity:0}
+.roam[data-route=wood] .roam-target.hot .roam-hand{rotate:10deg}
+.roam .roam-snack{width:min(15vw,16dvh,105px);filter:var(--float)}
+.cinema .voyage[data-step="0"] .mark-1,
+.cinema .voyage[data-step="1"] .mark-2,
+.cinema .voyage[data-step="2"] .mark-3,
+.cinema .scenery .destination{outline:3px dashed var(--place);outline-offset:4px;border-radius:50%}
+.cinema .hatch-duck{
+ position:absolute;top:44%;left:17%;translate:-50% -50%;z-index:2;
+ width:clamp(60px,14vmin,160px);aspect-ratio:1;filter:drop-shadow(0 5px 6px #07142986)
+}
+.hatch-duck img{animation:tiny-drift 4s ease-in-out infinite alternate}
+@media(max-aspect-ratio:6/5){
+ .cinema .hatch-duck{top:calc(49% - min(48vw,225px));left:18%;width:clamp(53px,16vw,90px)}
+}
+@media(max-aspect-ratio:6/5) and (max-height:690px){.cinema .hatch-duck{display:none}}
+@media(min-aspect-ratio:6/5) and (max-aspect-ratio:5/4){.cinema .hatch-duck{display:none}}
+@media(orientation:portrait) and (min-height:700px){
+ .st-tasks.st-pack:not(.st-distribute) .st-cargo{top:31%;width:92%}
+ .st-tasks.st-pack:not(.st-distribute) .st-refill{width:min(27vw,145px);left:47%}
+}
+
+/* Finished. The check is informational and never intercepts a tap. */
+.completion-seal{
+ --size:clamp(44px,9vmin,74px);
+ display:inline-grid;place-items:center;flex:none;
+ width:var(--size);height:var(--size);border-radius:50%;
+ background:linear-gradient(165deg,#fff8a5,#ffac29);color:#583012;
+ border:3px solid #fff8cf;box-shadow:0 3px 0 #bc691e,0 0 17px #ffcf44d6;
+ pointer-events:none;animation:stamp .48s cubic-bezier(.21,1.55,.4,1) both
+}
+.completion-seal svg{width:66%}
+.cut .completion-seal{position:absolute;left:calc(50% + 14vmin);top:calc(50% - 19vmin);z-index:3}
+.roam-caption .completion-seal{--size:clamp(30px,5.7vmin,51px);margin:0 3px 2px 1px}
+@keyframes stamp{0%{scale:.18;opacity:0;rotate:-30deg}to{scale:1;opacity:1;rotate:0deg}}
+.cut .reaction{z-index:1}
+.flourish{
+ position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0;
+ --radius:clamp(110px,29vmin,260px);--chip:clamp(24px,6vmin,66px)
+}
+.flourish i{
+ --dx:calc(var(--side) * var(--radius) * (1.1 - (var(--row) - 1) * (var(--row) - 1) * .35));
+ --dy:calc((var(--row) - 1) * var(--radius) * .81);
+ position:absolute;left:50%;top:50%;width:var(--chip);aspect-ratio:1;
+ translate:-50% -50%;opacity:0;animation:scatter 1.12s ease-out both;
+ animation-delay:calc(var(--i) * 43ms);
+ filter:drop-shadow(0 0 5px var(--tint))
+}
+@keyframes scatter{
+ 0%{opacity:0;transform:scale(.2)}
+ 38%{opacity:1}
+ 73%{opacity:.96}
+ to{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(55deg)}
+}
+.fx-seal i{left:calc(50% + var(--dx));top:calc(50% + var(--dy));animation-name:lock-beam}
+@keyframes lock-beam{0%{opacity:0;scale:.3}32%,60%{opacity:1;scale:1.1}to{opacity:0;scale:.1}}
+.fx-ore i,.fx-splash i{animation-name:arc}
+.fx-splash i{top:68%;animation-duration:.83s}
+@keyframes arc{
+ 0%{opacity:0;transform:scale(.25)}
+ 45%{opacity:1;transform:translate(calc(.52 * var(--dx)),calc(var(--dy) * .43 - 16vmin)) rotate(34deg)}
+ to{opacity:0;transform:translate(var(--dx),23vmin) rotate(92deg) scale(.6)}
+}
+.fx-sand i{top:73%;animation-name:trail;background:#ef9647bd;border-radius:50%;filter:blur(3px)}
+.fx-sand i:first-child{width:calc(2.1 * var(--chip));background:none;animation:drive-by 1.35s ease-in-out;filter:drop-shadow(1px 4px 4px #58281d)}
+@keyframes drive-by{0%{opacity:0;transform:translateX(-45vw)}20%,78%{opacity:1}38%,64%{translate:-50% -62%}to{opacity:0;transform:translateX(45vw)}}
+@keyframes trail{0%{opacity:0;scale:.2}32%{opacity:.8}to{opacity:0;transform:translate(var(--dx),-6vmin) scale(2)}}
+.fx-bloom i{left:calc(50% + var(--dx));top:calc(50% + var(--dy));transform-origin:bottom;animation-name:sprout}
+@keyframes sprout{0%{transform:scaleY(.05)}39%,72%{transform:scale(1.14);opacity:1}to{opacity:0;translate:-50% -140%}}
+.fx-bubbles i{left:calc(50% + var(--dx));top:84%;animation-name:bubble-rise;animation-duration:1.58s}
+@keyframes bubble-rise{0%{scale:.3}34%{opacity:1;translate:0 -21vh}69%{opacity:.85;translate:-110% -40vh}to{opacity:0;translate:-30% -63vh;scale:1.42}}
+.fx-canopy i{top:10%;left:calc(50% + var(--dx));animation-name:leaf-fall;animation-duration:1.73s}
+@keyframes leaf-fall{12%{opacity:1}44%{translate:-115% 29vh;rotate:-32deg}to{opacity:0;translate:12% 65vh;rotate:47deg}}
+.fx-cogs i{left:calc(50% + var(--side) * 23vmin);top:calc(50% + (var(--row) - 1) * var(--chip) * .94);animation-name:mesh}
+.fx-cogs i:nth-child(3),.fx-cogs i:nth-child(4){--spin:-1}
+@keyframes mesh{0%{scale:.25}25%,75%{opacity:1}to{opacity:0;rotate:calc(var(--spin,1) * 150deg)}}
+.fx-comet i{animation-name:shoot;animation-duration:1.26s;animation-delay:calc(var(--i) * 68ms)}
+@keyframes shoot{0%{transform:translate(-44vw,18vh) scale(.45)}25%,70%{opacity:1}to{opacity:0;transform:translate(43vw,-39vh) scale(1.25) rotate(120deg)}}
+.fx-wind i{animation-name:gust;top:76%;left:calc(50% + var(--dx))}
+@keyframes gust{0%{scale:.3}30%,65%{opacity:1;rotate:-25deg}50%{translate:-150% -24vh}to{opacity:0;translate:135% -60vh;rotate:70deg}}
+.fx-fireflies i{animation-name:rest;animation-duration:1.63s;left:calc(50% + var(--dx))}
+@keyframes rest{10%,33%{opacity:.85}50%{translate:10% -130%;opacity:.67}to{translate:-60% 14vmin;opacity:0;scale:.35}}
+/* The gold delivery gets the actual mine car. Its exit uses the existing next action. */
+.cinema .mine-ready{--wagon:clamp(118px,40vmin,365px);--rail:76%}
+.mine-ready .reaction{display:none}
+.gold-ride{position:absolute;left:var(--rail);top:51%;translate:-50% -50%;width:var(--wagon);pointer-events:none;animation:cart-settle .53s ease-out}
+.gold-ride img{display:block;width:100%;filter:drop-shadow(0 8px 7px #190d1bd9)}
+.gold-ride i{position:absolute;left:19%;top:54%;width:7%;aspect-ratio:1;background:#fff6c4;border-radius:50%;box-shadow:0 0 7px 2px #ffcf38,0 0 24px 10px #ff9d04ab}
+.mine-ready .completion-seal{left:calc(var(--rail) + var(--wagon)*.21);top:calc(51% - var(--wagon)*.47)}
+.mine-ready .send-cart{
+ display:flex;align-items:center;justify-content:center;position:absolute;left:50%;top:74%;translate:-50% -50%;
+ min-width:112px;height:clamp(46px,8vmin,60px);gap:8px;padding-inline:18px;
+ font-size:clamp(18px,3.45vmin,26px);font-weight:850;color:#522a0b;background:linear-gradient(#fff6ab,#ffb43b);
+ border:2px solid #fff8d1;box-shadow:0 4px #b45a13,0 8px 14px #1c0b1b70;border-radius:40px
+}
+@media(max-aspect-ratio:6/5){
+ .cinema .mine-ready{--rail:64%;--wagon:clamp(150px,51vmin,295px)}
+ .cinema[data-set=castle-3] .frame .plate{object-position:88% center!important}
+ .gold-ride{top:49%}
+}
+@media(max-height:470px){.mine-ready .send-cart{top:72%;min-width:98px}}
+@keyframes cart-settle{0%{scale:.65;rotate:-12deg}68%{scale:1.09;rotate:5deg}to{scale:1;rotate:0deg}}
+.depart .gold-ride{animation:depart .58s ease-in both}
+.depart .completion-seal,.depart .send-cart{opacity:0;animation:none}
+@keyframes depart{35%{transform:translate(14%,-5%) rotate(3deg) scale(.91)}to{transform:translate(-29%,-63%) scale(.23);opacity:.1}}
+/* Companion quests change the actual environment, not the reward state. */
+.roam[data-world=mars] .driving.rolling .roam-ride:before,
+.roam[data-world=mars] .driving.rolling .roam-ride:after{
+ content:"";position:absolute;left:12%;bottom:12%;width:32%;aspect-ratio:1;
+ background:radial-gradient(#ffd288ee,#fb833100 69%);border-radius:50%;opacity:0;
+ animation:dust-track .61s .04s ease-out
+}
+.roam[data-world=mars] .driving.rolling .roam-ride:after{animation-delay:.21s}
+@keyframes dust-track{0%{scale:.45}28%{opacity:.95}to{translate:-260% -34%;scale:1.6;opacity:0}}
+.roam .fx-sand i:first-child{display:none}
+.roam .fx-sand i{left:71%;top:61%;--dx:calc(-6vmin * var(--i))}
+.roam .fx-splash i{left:82%;top:77%;--radius:17vmin;animation-delay:calc(.28s + var(--i) * 35ms)}
+.roam[data-world=ocean][data-stage=done] .roam-scene .roam-kelp{animation:light-kelp 1.55s both}
+.roam-scene .roam-kelp:nth-child(3){animation-delay:.12s}
+.roam-scene .roam-kelp:nth-child(4){animation-delay:.24s}
+.roam-scene .roam-kelp:nth-child(5){animation-delay:.36s}
+.roam-scene .roam-kelp:nth-child(6){animation-delay:.48s}
+@keyframes light-kelp{from{opacity:.52}55%{filter:drop-shadow(0 0 14px #a0fff8);scale:1.15}to{filter:drop-shadow(0 0 6px #69ffca)}}
+.roam[data-stage=done][data-world=train] .roam-lightline{animation:sail-glow 1.4s ease-out both}
+@keyframes sail-glow{40%{stroke-width:14;filter:drop-shadow(0 0 15px #fdf998)}}
+.roam[data-world=valley][data-stage=done] .roam-air{animation:dusk 1.9s both}
+@keyframes dusk{to{opacity:.17}}
+.roam[data-world=sky][data-stage=done] .roam-balloon{animation:cloud-rise 1.12s ease-out both}
+@keyframes cloud-rise{from{transform:translateY(13dvh) rotate(-12deg)}75%{transform:translateY(-2dvh) rotate(5deg)}to{transform:none}}
+.roam[data-world=dino][data-route=wood] .new-plank{animation:plank-drop .34s cubic-bezier(.1,.65,.25,1.33) both;transform-box:fill-box;transform-origin:center}
+@keyframes plank-drop{from{transform:translateY(-58px);opacity:.15}to{transform:translateY(0);opacity:1}}
+body:has(#panel[open]) :is(.roam,.cinema) *,
+.roam:has(.roam-bag[open]) *{animation-play-state:paused!important}
+@media(prefers-reduced-motion:reduce){
+ .flourish{display:none}
+ :is(.cinema,.roam) *,:is(.cinema,.roam) *:before,:is(.cinema,.roam) *:after{animation:none!important;transition:none!important}
+}

@@ -1,15 +1,28 @@
 // Unlock on the child's first tap. Decode only requested packs, never call a device voice.
-let audio,active;
+import {printEffect} from './foley.mjs';
+let audio,active,currentEffect;
 const buffers=new Map();
+const sounds=new Map();
 export function unlock(){
  try{
   if(!audio||audio.state==='closed')audio=new (window.AudioContext||window.webkitAudioContext)();
   if(audio.state!=='running')audio.resume().catch(()=>{});
  }catch{}
 }
-export function stop(){
+function silenceVoice(){
  active?.abort();
  active=null;
+}
+export function quietEffects(){
+ const old=currentEffect;
+ if(!old)return;
+ currentEffect=null;
+ try{old.stop()}catch{}
+ old.disconnect();
+}
+export function stop(){
+ silenceVoice();
+ quietEffects();
 }
 function play(buffer,offset,length,signal){
  return new Promise((resolve,reject)=>{
@@ -49,7 +62,8 @@ async function sequence(lines,pace,signal){
 }
 // Interruptions during download, decode or playback must not advance a scene.
 export async function say(lines,prefs,onError){
- stop();
+ silenceVoice();
+ if(prefs.muted)quietEffects();
  const queue=lines.filter(Boolean);
  if(prefs.muted||!queue.length)return false;
  const job=active=new AbortController(),{signal}=job;
@@ -74,14 +88,22 @@ export async function say(lines,prefs,onError){
  }
 }
 
-// Short non-musical feedback, local and optional.
-export function effect(kind){
- if(!audio||audio.state!=='running')return;
- const osc=audio.createOscillator(),amp=audio.createGain(),t=audio.currentTime;
- osc.type='sine';const land=kind==='land';
- osc.frequency.setValueAtTime(land?285:440,t);
- osc.frequency.exponentialRampToValueAtTime(land?810:720,t+.08);
- amp.gain.setValueAtTime(.0001,t);amp.gain.exponentialRampToValueAtTime(.075,t+.012);
- amp.gain.exponentialRampToValueAtTime(.0001,t+(land?.31:.15));
- osc.connect(amp).connect(audio.destination);osc.start(t);osc.stop(t+.34);
+// One short effect at a time. Its lifetime is separate from narration replay.
+export function effect(kind,world){
+ if(!audio||audio.state!=='running'||globalThis.document?.hidden)return;
+ const key=world+'-'+kind;
+ try{
+  if(!sounds.has(key)){
+   const samples=printEffect(world,kind),buffer=audio.createBuffer(1,samples.length,24000);
+   buffer.getChannelData(0).set(samples);
+   if(sounds.size>=8)sounds.delete(sounds.keys().next().value);
+   sounds.set(key,buffer);
+  }
+  quietEffects();
+  const node=currentEffect=audio.createBufferSource();
+  node.buffer=sounds.get(key);
+  node.connect(audio.destination);
+  node.onended=()=>{if(currentEffect===node){currentEffect=null;node.disconnect()}};
+  node.start();
+ }catch{quietEffects()} // An unavailable effect must never block the action.
 }

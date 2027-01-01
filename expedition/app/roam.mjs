@@ -1,6 +1,7 @@
 import {gear,places,guidance,toolIDs,bitFor,available} from './roam-scenes.mjs';
 import {equipment,companion,prop} from './roam-art.mjs';
 import {effect,unlock} from './sound.mjs';
+import {speaker,flourish,completeMark} from './feedback.mjs';
 export {equipment};
 
 // Coordinates live in the part of the image between the controls. The actor can
@@ -35,7 +36,7 @@ const footprint=(id,step)=>{
 function line(d,ink,size=5,extra=''){
  return '<path d="'+d+'" fill="none" stroke="'+ink+'" stroke-width="'+size+'" stroke-linecap="round" stroke-linejoin="round" '+extra+'/>';
 }
-function stream(surface,step){
+function stream(surface,step,landing){
  let water='<defs><linearGradient id="ra-stream" x2="0" y2="1">'+
    '<stop stop-color="#75ffdb" stop-opacity="0"/><stop offset=".34" stop-color="#7be9da" stop-opacity=".68"/>'+
    '<stop offset=".82" stop-color="#149bc2" stop-opacity=".83"/><stop offset="1" stop-color="#036c99" stop-opacity=".32"/>'+
@@ -49,8 +50,10 @@ function stream(surface,step){
   water+=line(span,'#693c20',44)+line(span,'#bd7638',30);
   for(let n=0;n<step*4;n++){
    const x=249+n*48,y=418-n*9;
-   water+='<g transform="translate('+x+' '+y+') rotate(-11)"><rect x="-1" y="-36" rx="6" width="45" height="78" stroke="#995323" stroke-width="4" fill="#e9a64c"/>'+
-    line('M6-30H36M10 14Q14 10 11-14','#ffe09e',5)+'<circle cx="22" cy="24" r="5" fill="#905035"/></g>';
+   const drop=landing&&n>=(step-1)*4;
+   water+=(drop?'<g class="new-plank" style="animation-delay:'+((n%4)*34)+'ms">':'')+
+    '<g transform="translate('+x+' '+y+') rotate(-11)"><rect x="-1" y="-36" rx="6" width="45" height="78" stroke="#995323" stroke-width="4" fill="#e9a64c"/>'+
+    line('M6-30H36M10 14Q14 10 11-14','#ffe09e',5)+'<circle cx="22" cy="24" r="5" fill="#905035"/></g>'+(drop?'</g>':'');
   }
  }else if(surface==='grown'){
   water+=line(span,'#067165',65)+line(span,'#4ed195',54)+line(span,'#d3ff9c',10,'stroke-dasharray="5 46"');
@@ -63,7 +66,7 @@ function stream(surface,step){
 }
 // The stage changes as each child action lands. The objects at the targets are
 // separate from these painted surfaces and keep their aspect ratio on rotation.
-function setDressing(id,way,mask){
+function setDressing(id,way,mask,landing=false){
  const step=countSteps(mask);
  let lines='',things='';
  switch(id){
@@ -88,8 +91,9 @@ function setDressing(id,way,mask){
    if(step===3)things+=still('shell',82,67,'roam-bed');
    break;
   case 'dino':{
-   lines=stream(way.object,step);
+   lines=stream(way.object,step,landing);
    things=still('grass',87,51,'roam-bed')+still('grass',9,84,'roam-kelp');
+   if(way.object==='wood')things+=still('leaf',85,39,'roam-snack');
    if(way.object==='grown'&&step)things+=still('grown',[0,43,62,78][step],[0,63,57,51][step],'roam-grown');
    break;
   }
@@ -197,7 +201,7 @@ export function encounter(id,visits){
  const n=(Math.imul((visits+at*37)^0x243,1664525)+1013904223)>>>0;
  return {room:(n>>>10)%6,id:toolIDs[(at+1+(n>>>6)%10)%11]};
 }
-export function roamView(main,{w,save,icon,voice,stop,persist,leave,tree,muted,worldArt}){
+export function roamView(main,{w,save,icon,voice,stop,persist,leave,tree,muted,worldArt,menu}){
  const id=w.id,place=places[id],memory=save.memories?.[id],prizes=save.prizes;
  if(!place||!memory||!prizes[id])return {dispose(){}};
  const owned=toolIDs.filter(k=>prizes[k]);
@@ -205,7 +209,7 @@ export function roamView(main,{w,save,icon,voice,stop,persist,leave,tree,muted,w
  let dead=false,drag,stage='look',way,mask=0,hands=0,roleMask=0,team=false;
  let active=id,caption='',speech=[],lastRoom=-1;
  const quiet=()=>typeof muted==='function'?muted():!!muted;
- const play=(kind='pop')=>{if(!quiet())effect(kind)};
+ const play=(kind='pop')=>{if(!quiet())effect(kind,id)};
  const narrate=()=>{if(!dead&&!quiet()&&speech.length)voice(speech)};
  const collection=()=>memory.tasks&&memory.room===place.home;
  const remembered=()=>way&&(memory.tasks&bitFor(way.source))?way:paths.find(p=>memory.tasks&bitFor(p.source))||paths[0];
@@ -237,16 +241,20 @@ export function roamView(main,{w,save,icon,voice,stop,persist,leave,tree,muted,w
   const turn=team?'一起玩':'亲子';
   nav.innerHTML=btn('leave','故事地图',icon('back'),'roam-round')+
    '<h1><small>'+attr(w.title)+'</small>'+attr(w.chapters[memory.room][0])+'</h1>'+
+   btn('prefs','设置',icon('prefs'),'roam-round')+
+   '<span class="roam-space"></span>'+
    btn('tree','剧情树',prop('tree'),'roam-round')+
+   btn('team',team?'回到单人探索':'亲子一起玩',prop('duo')+'<span>'+turn+'</span>','roam-round roam-team',' aria-pressed="'+team+'"')+
    btn('listen','重听',icon('sound'),'roam-round')+
-   btn('team',team?'回到单人探索':'亲子一起玩',prop('duo')+'<span>'+turn+'</span>','roam-round roam-team',' aria-pressed="'+team+'"');
+   btn('pause','暂停',icon('pause'),'roam-round');
  }
  function prompt(text,cue,fallback=baseLook){
   caption=text;speech=(Array.isArray(cue)?cue:[clip(cue,fallback)]).filter(Boolean);
  }
  function lineOfText(){
   const label=stage==='play'&&team?roles[countSteps(mask)%2]+'，':'';
-  return '<p class="roam-caption" aria-live="polite">'+label+attr(caption)+'</p>';
+  const face=stage==='done'?completeMark:speaker(id);
+  return '<p class="roam-caption" aria-live="polite">'+face+'<span>'+label+attr(caption)+'</span></p>';
  }
  function medallion(action,art,title,cls=''){
   return btn(action,title,art+'<b>'+title+'</b>','roam-emblem '+cls);
@@ -296,28 +304,31 @@ export function roamView(main,{w,save,icon,voice,stop,persist,leave,tree,muted,w
    btn('next','下一个地方',icon('arrow'),'roam-round roam-forward')+
    partner(id,stage,3,collection())+finds()+visitor();
  }
- function quest(){
+ function quest(landing){
   const step=countSteps(mask);
   const last=$('.roam-hero')?.getBoundingClientRect?.();
-  field.innerHTML=setDressing(id,way,mask)+partner(id,stage,step,false)+
+  field.innerHTML=setDressing(id,way,mask,landing)+partner(id,stage,step,false)+
    targets(id,way,mask,stage,team)+
    (stage!=='done'?btn('walk','回到自由探索',icon('close'),'roam-round roam-dismiss'):'');
+  if(landing&&stage==='done'&&!reduced())field.insertAdjacentHTML?.('beforeend',flourish(id));
   const hero=$('.roam-hero');
-  if(!last||!hero||!step||!sets[id].walk||reduced())return;
+  if(!landing||!last||!hero||!step||!sets[id].walk||reduced())return;
+  if(id==='mars')hero.classList?.add('rolling');
   const next=hero.getBoundingClientRect();
   const x=last.left-next.left,y=last.top-next.top;
   hero.animate?.([{transform:'translate('+x+'px,'+y+'px)'},{transform:'translate('+(x/2)+'px,'+(y/2-(id==='dino'?38:8))+'px) rotate(-5deg)'},{transform:'none'}],
     {duration:590,easing:'cubic-bezier(.2,.7,.4,1)'});
  }
- function draw(speak=true){
+ function draw(speak=true,landing=false){
   if(dead)return;
   const oldFocus=root.ownerDocument?.activeElement;
   const focus=oldFocus?.matches?.(':focus-visible')?oldFocus.dataset.roam:null;
   root.dataset.stage=stage;root.dataset.team=String(team);
+  root.dataset.route=way?.object||'';
   root.dataset.paired=String(paired());
   overlay.innerHTML='';
   paintRoom();toolbar();
-  if(stage==='look')look();else quest();
+  if(stage==='look')look();else quest(landing);
   bottom();
   const nextFocus=focus&&$('[data-roam="'+focus+'"]');
   if(focus)(nextFocus||$('.roam-ways button')||$('.roam-target.hot')||$('.roam-next button')||$('[data-roam="friend"]'))?.focus({preventScroll:true});
@@ -401,7 +412,7 @@ export function roamView(main,{w,save,icon,voice,stop,persist,leave,tree,muted,w
    stage='done';prompt(place.result,guidance.thanks,baseDone);
   }else instruct();
   const box=target?.getBoundingClientRect?.();
-  play(mask===7?'land':'pop');draw(team||mask===7);
+  play(mask===7?'land':'pop');draw(team||mask===7,true);
   deliver(index);
   if(box)glow(box.x+box.width/2,box.y+box.height/2,earned&&step===0?way.source:'');
  }
@@ -457,7 +468,8 @@ export function roamView(main,{w,save,icon,voice,stop,persist,leave,tree,muted,w
    return;
   }
   if(name==='leave'||name==='tree'){dispose();(name==='leave'?leave:tree)();return}
-  if(name==='listen'){narrate();return}
+  if(name==='prefs'||name==='pause'){cancel();menu?.(name);return}
+  if(name==='listen'){stop();narrate();return}
   if(name==='team'){toggleTeam();return}
   if(name==='walk'){explore(memory.room);return}
   if(name==='change'&&stage!=='look'){ask();return}
@@ -525,6 +537,7 @@ export function roamView(main,{w,save,icon,voice,stop,persist,leave,tree,muted,w
    else glow(e.clientX,e.clientY);
   }else if(moved){
    e.preventDefault();
+   if(!quiet())unlock();
    const hit=root.ownerDocument.elementFromPoint(e.clientX,e.clientY)?.closest('[data-roam]')?.dataset.roam;
    if(hit?.startsWith('point-'))run(hit);
    else if(hit==='friend')ask();

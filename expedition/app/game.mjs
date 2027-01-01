@@ -9,7 +9,7 @@ import {isCinema,cinemaView,cinemaPrompt} from './cinema.mjs';
 import {worlds} from './worlds.mjs';
 import {resumePath} from './film.mjs';
 import {intro,taskLines,create,advance,check,journey,day,room,place,order,read,write,cargo} from './engine.mjs';
-import {say,stop,unlock} from './sound.mjs';
+import {say,stop,unlock,effect} from './sound.mjs';
 import {lines} from './cues.mjs';
 import {play,dock,renderBoard} from './play.mjs';
 import {coach,demos} from './actions.mjs';
@@ -132,7 +132,7 @@ function openExtra(screen,world){
 function extras(){
  if(!memory(save,w.id))return;
  const ctx={w,worlds,save,icon,button,tool,img,voice,stop,persist,worldArt,screen:extra,
-  leave:()=>choose('shelf'),tree:()=>openExtra('tree',w),roam:()=>openExtra('roam',w),muted:prefs().muted};
+  leave:()=>choose('shelf'),tree:()=>openExtra('tree',w),roam:()=>openExtra('roam',w),muted:extra==='roam'?()=>prefs().muted:prefs().muted,menu:choose};
  motion=extra==='roam'?roamView(main,ctx):postlude(main,ctx);
 }
 function checkOffline(world){
@@ -248,7 +248,7 @@ function showHint(audio=true){
 }
 function answer(i){
  const q=r.q,result=check(q,i);
- if(result==='partial'){persist();render();return}
+ if(result==='partial'){if(persist()){render();if(!prefs().muted)effect('pop',w.id)}return}
  if(result){
   r.stage='won';record('done');
   render(true);return;
@@ -256,14 +256,15 @@ function answer(i){
  const c=q.choices[i];
  const wrong=c?.word??c?.char??c?.value??(q.action==='count'?q.selected.length+' 个'+(q.selected.some(n=>q.d.fruits[n]!=='apple')?'（含梨）':''):q.progress);
  record('miss',wrong);
- if(q.observation.errors>=2)return showHint();
- message=lines.again;render();voice([message,...(q.topic?taskLines(w,r):[q.speakText])]);
+ if(q.observation.errors>=2)showHint();
+ else {message=lines.again;render();voice([message,...(q.topic?taskLines(w,r):[q.speakText])])}
+ if(!halt&&!prefs().muted)effect('retry',w.id);
 }
 function settings(){
  function toggle(key,text,values){
   return '<div class="pref"><b>'+text+'</b>'+(values?'<div class="seg-toggle">'+Object.entries(values).map(([k,v])=>'<button class="seg-opt '+(String(prefs()[key])===k?'active':'')+'" data-pref="'+key+'" data-val="'+k+'">'+v+'</button>').join('')+'</div>':Learning.difficulty(key,prefs()[key]==='hard'))+'</div>';
  }
- panel.innerHTML='<header><h2>设置</h2>'+tool('close','关闭')+'</header><h3>学习内容</h3><p>三科穿插探索，共用积木岛通用题库。更改难度从下一项生效。</p>'+toggle('difficulty','中英难度')+toggle('mathDifficulty','数学难度')+toggle('enShowZh','中文释义',{false:'关闭',true:'开启'})+'<h3>声音</h3>'+toggle('muted','语音',{false:'开启',true:'静音'})+'<div class="pref"><b>语速</b><div class="seg-toggle">'+Learning.speed(prefs(),'data-pref="readingPace" data-val')+'</div></div>'+'<h3>家庭与备份</h3><section id="familySettings"></section><a class="secondary" href="../../flashcards/#settings" target="_blank" rel="noopener">打开积木岛设置</a>';
+ panel.innerHTML='<header><h2>设置</h2>'+tool('close','关闭')+'</header><h3>学习内容</h3><p>三科穿插探索，共用积木岛通用题库。更改难度从下一项生效。</p>'+toggle('difficulty','中英难度')+toggle('mathDifficulty','数学难度')+toggle('enShowZh','中文释义',{false:'关闭',true:'开启'})+'<h3>声音</h3>'+toggle('muted','语音和音效',{false:'开启',true:'静音'})+'<div class="pref"><b>语速</b><div class="seg-toggle">'+Learning.speed(prefs(),'data-pref="readingPace" data-val')+'</div></div>'+'<h3>家庭与备份</h3><section id="familySettings"></section><a class="secondary" href="../../flashcards/#settings" target="_blank" rel="noopener">打开积木岛设置</a>';
  renderFamily();
  if(!panel.open)panel.showModal();
 }
@@ -305,11 +306,11 @@ function choose(act){
   enter();return;
  }
  if(name==='close'){panel.close();if(w)motion?.narrate?motion.narrate():voice(prompt());return}
- if(name==='prefs'){stop();if(isCinema(w)&&r.stage==='task')render();settings();return}
+ if(name==='prefs'){stop();if(!extra&&isCinema(w)&&r.stage==='task')render();settings();return}
  if(!w)return;
  if(name==='pause'){
-  if(isCinema(w)&&r.stage==='task')render();
-  stop();panel.innerHTML='<img class="mini" src="'+hero(w)+'" alt=""><h2>先歇一会儿</h2><p>已经记住刚才玩到的地方。</p><div class="controls">'+button('shelf','故事地图','故事地图','secondary')+button('close','接着玩','接着玩','gold')+'</div>';
+  if(!extra&&isCinema(w)&&r.stage==='task')render();
+  stop();panel.innerHTML='<img class="mini" src="'+hero(w)+'" alt=""><h2>先歇一会儿</h2><p>'+(extra==='roam'?'点「接着玩」继续刚才的动作。':'已经记住刚才玩到的地方。')+'</p><div class="controls">'+button('shelf','故事地图','故事地图','secondary')+button('close','接着玩','接着玩','gold')+'</div>';
   panel.showModal();return;
  }
  if(name==='shelf'){
@@ -317,6 +318,7 @@ function choose(act){
  }
  if(name==='sound'){
   if(prefs().muted){status.textContent='已静音，在设置中开启声音';return}
+  stop();
   if(motion?.narrate)motion.narrate();else voice(prompt());return;
  }
  if(extra){motion?.act?.(name,i);return}
@@ -340,7 +342,7 @@ document.addEventListener('click',e=>{
  if(b.dataset.pref){
   const {pref,val}=b.dataset;
   prefs()[pref]=['true','false'].includes(val)?val==='true':val;
-  if(persist()){settings();render()}return;
+  if(persist()){settings();if(extra!=='roam')render()}return;
  }
  if(b.dataset.act)choose(b.dataset.act);
 });
