@@ -1,3 +1,8 @@
+import {frontierArt} from './frontiers-art.mjs';
+import {roamView,equipment} from './roam.mjs';
+import {prop} from './roam-art.mjs';
+import {memory,markPath,postlude,unlocked} from './postlude.mjs';
+import {prepareOffline,packMenu,download,saved,label as offline} from './travel.mjs';
 import {device,request,identityKey} from './device.mjs';
 import {familyRelay,activeKey} from './relay.mjs';
 import {isCinema,cinemaView,cinemaPrompt} from './cinema.mjs';
@@ -19,7 +24,7 @@ const tool=(key,label,pic=key)=>button(key,label,icon(pic),'tool');
 const primary=text=>button('next',text,text+icon('arrow'),'gold');
 const hero=w=>'media/'+bank.backgrounds[w.id];
 let save,w,r,halt=false,message='',drag=null;
-let offlineLabel=navigator.onLine?'正在准备离线包':'联网后可准备离线包';
+let extra='',backY=0;
 const prefs=()=>save.prefs;
 const relay=familyRelay({
  disk:{getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v),removeItem:k=>localStorage.removeItem(k)},
@@ -46,7 +51,7 @@ function renderFamily(){
  }
  const host=$('#familySettings');
  if(!host)return;
- let note=active?'只同步故事位置、路线和纪念品。换手机从当前互动开始，回地图等「已同步」再换设备。':
+ let note=active?'服务器升级后可接力新地图和伙伴记忆。换手机从当前互动开始，回地图等「已同步」再换设备。':
    '本机档只保存在本机浏览器。清除网站数据会丢失进度。';
  if(linked&&!active)note+=' 这台设备已获授权，接力时本机档会单独保留。';
  if(!linked)note+=' 换手机时，请先用同一浏览器打开积木岛加入家庭。只想自己玩，直接关闭即可。';
@@ -76,7 +81,7 @@ function persist(){
 function voice(texts){
  return say(texts,prefs(),()=>{
   status.textContent='录音暂时没有准备好，可以再点一次重听。';
-  if(r?.stage==='task'&&!r.q.topic&&!r.q.hinted)showHint(false);
+  if(!extra&&r?.stage==='task'&&!r.q.topic&&!r.q.hinted)showHint(false);
  });
 }
 function prompt(){
@@ -93,16 +98,47 @@ function coverCast(world){
  if(!isCinema(world))return '';
  if(world.id==='station')return '<img class="cover-duck" src="media/ducky.webp" alt="">';
  const key={castle:'cart',mars:'rover',ship:'robot',ocean:'turtle'}[world.id];
+ if(!key)return '<span class="cover-companion">'+frontierArt(world.id)+'</span>';
  return '<img class="cover-companion" decoding="async" alt="" src="media/prop-'+key+'.webp">';
 }
+const worldArt=(world,index)=>'media/'+(world.id==='station'?['deck','lab','garden','habitat','ring','pool'][index]:world.id+'-'+index)+'.webp';
+const packIcon='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>';
 function gallery(){
+ const count=worlds.filter(x=>save.prizes[x.id]).length;
  const cards=worlds.map((world,i)=>{
-  const run=save.runs[world.id],done=run?.stage==='end';
-  const state=done?'看纪念品':run?'继续 · 第 '+(Math.floor(run.n/3)+1)+' 站':'去探索';
-  return button('world-'+i,world.title+' '+state,'<img src="'+hero(world)+'" alt="">'+coverCast(world)+'<div class="caption"><b>'+world.title+'</b><span>'+state+icon('arrow')+'</span></div>'+(save.prizes[world.id]?img(world.icon,'seal'):''),'cover');
+  const {id}=world,run=save.runs[id],earned=save.prizes[id],m=save.memories[id];
+  const done=run?.stage==='end',state=done?'看结局':run?'继续 · 第 '+(Math.floor(run.n/3)+1)+' 站':'去探索';
+  const paths=earned?'<div class="stops">'+button('roam-'+i,'自由探索',equipment(id).art+'自由探索')+button('tree-'+i,'故事树',prop('tree')+'故事树')+'</div>':'';
+  return '<article class="poster'+(earned?' earned':'')+'">'+button('world-'+i,world.title+' '+state,
+   '<img src="'+hero(world)+'" alt="">'+coverCast(world)+
+   '<div class="caption"><b>'+world.title+'</b><span>'+state+icon('arrow')+'</span></div>'+
+   '<span class="stored" data-offline="'+id+'" '+(saved(id)?'':'hidden')+'>'+packIcon+'</span>'+
+   (earned?'<span class="stamp">'+icon('star')+(m?.endings?m.endings.toString(2).replaceAll('0','').length+' / 4':'')+'</span>':''),'cover')+paths+'</article>';
  }).join('');
- main.innerHTML='<div class="shelf"><header><a href="../" class="tool" aria-label="回游戏大厅">'+icon('home')+'</a><h1>'+esc(document.title)+'</h1>'+tool('prefs','设置')+'</header><div class="family-strip"><button class="family-pill" data-act="family" aria-label="家庭存档"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M7 19H6a5 5 0 0 1 0-10 7 7 0 0 1 13 1 4.5 4.5 0 0 1 0 9h-2M12 20v-9m-4 4 4-4 4 4"/></svg><span data-relay-badge></span></button></div><div class="worlds">'+cards+'</div><footer><span>探索纪念品　'+Object.keys(save.prizes).length+' / '+worlds.length+'</span><span id="cache">'+offlineLabel+'</span></footer></div>';
+ const stars=worlds.map(v=>'<i class="'+(save.prizes[v.id]?'bright':'')+'">'+icon('star')+'</i>').join('');
+ main.innerHTML='<div class="shelf atlas"><header><a href="../" class="tool" aria-label="回游戏大厅">'+icon('home')+'</a><h1>'+esc(document.title)+'</h1>'+tool('prefs','设置')+'</header><div class="family-strip"><button class="family-pill" data-act="family" aria-label="家庭存档"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M7 19H6a5 5 0 0 1 0-10 7 7 0 0 1 13 1 4.5 4.5 0 0 1 0 9h-2M12 20v-9m-4 4 4-4 4 4"/></svg><span data-relay-badge></span></button>'+button('packs','离线地图',packIcon+'<span id="cache">'+offline()+'</span>','family-pill')+'</div>'+
+ '<div class="trek">'+(unlocked(worlds,save)?button('sky','星空来信',prop('star')+'收到了星空来信'+icon('arrow'),'gold'):('<div class="trek-stars" aria-label="已点亮 '+count+' 个世界">'+stars+'</div>'))+'</div>'+
+ '<div class="worlds">'+cards+'</div><footer>探索纪念品　'+count+' / '+worlds.length+'</footer></div>';
  renderFamily();
+}
+function openExtra(screen,world){
+ if(screen==='sky'&&!unlocked(worlds,save)||!world||!save.prizes[world.id])return;
+ if(!w)backY=window.scrollY;
+ if(screen!=='sky')download(world.id,true);
+ stop();extra=screen;w=world;r=save.runs[w.id];
+ history[location.hash==='#worlds'||!location.hash?'pushState':'replaceState']({},'','#'+screen+'-'+world.id);
+ render();
+}
+function extras(){
+ if(!memory(save,w.id))return;
+ const ctx={w,worlds,save,icon,button,tool,img,voice,stop,persist,worldArt,screen:extra,
+  leave:()=>choose('shelf'),tree:()=>openExtra('tree',w),roam:()=>openExtra('roam',w),muted:prefs().muted};
+ motion=extra==='roam'?roamView(main,ctx):postlude(main,ctx);
+}
+function checkOffline(world){
+ if(navigator.onLine||saved(world.id))return true;
+ panel.innerHTML='<header><h2>先保存这张地图</h2>'+tool('close','关闭')+'</header><p>这张地图还没有下载完整。联网后可以接着下载，其他已保存的世界现在就能玩。</p>'+button('packs','离线地图','离线地图','gold');
+ panel.showModal();return false;
 }
 function marker(i){
  const [name,x,y]=w.chapters[i];
@@ -172,6 +208,7 @@ function render(speak=false){
  if(halt)return;
  document.body.classList.toggle('in-cinema',!!isCinema(w));
  if(!w)return gallery();
+ if(extra)return extras();
  if(isCinema(w)){
   const original=r.q;
   const pick=i=>{if(!halt&&r?.stage==='task'&&r.q===original&&!panel.open)answer(i)};
@@ -252,7 +289,16 @@ function choose(act){
    if(!replace||window.confirm('先保留这份本机副本，再取回最新家庭档？'))relay.sync(replace);
    return;
  }
+ if(name==='packs'){packMenu(panel,worlds,tool);return}
+ if(name==='download'){download(v==='all'?'all':act.slice(9));return}
+ if(name==='sky'){openExtra('sky',worlds[0]);return}
+ if(name==='roam'||name==='tree'||name==='gift'){
+  const world=worlds[i]||w;
+  if(world&&checkOffline(world))openExtra(name,world);return;
+ }
  if(name==='world'){
+  if(!checkOffline(worlds[i]))return;
+  backY=window.scrollY;extra='';download(worlds[i].id,true);
   w=worlds[i];r=save.runs[w.id]??=journey();
   history.pushState({id:w.id},'','#'+w.id);
   enter();return;
@@ -266,18 +312,19 @@ function choose(act){
   panel.showModal();return;
  }
  if(name==='shelf'){
-  panel.close();stop();w=r=null;history.replaceState({},'','#worlds');render();relay.later(50);return;
+  panel.close();stop();w=r=null;extra='';history.replaceState({},'','#worlds');render();window.scrollTo(0,backY);relay.later(50);return;
  }
  if(name==='sound'){
   if(prefs().muted){status.textContent='已静音，在设置中开启声音';return}
   if(motion?.narrate)motion.narrate();else voice(prompt());return;
  }
+ if(extra){motion?.act?.(name,i);return}
  if(name==='again'&&r.stage==='end'){r=save.runs[w.id]=journey(r.round+1);enter();return}
  if(motion?.act?.(name,i))return;
  if(name==='help'&&motion){voice([coach]);motion.help();return}
  if(name==='discover'&&r.stage==='look'){r.stage='task';enter();return}
  if(name==='route'&&r.stage==='choice'){r.branch=i;r.stage='look';enter();return}
- if(name==='next'&&r.stage==='won'){advance(save,w);enter();return}
+ if(name==='next'&&r.stage==='won'){advance(save,w);markPath(save,w);enter();return}
  if(r.stage!=='task')return;
  const q=r.q;
  if(name==='hint')return showHint();
@@ -322,7 +369,11 @@ function restore(){
  stop();panel.close();
  try{
   save=read(localStorage,worlds,relay.key());
-  w=worlds.find(x=>location.hash==='#'+x.id&&(save.runs[x.id]||isCinema(x)));
+  const [mode,id]=location.hash.slice(1).split('-');
+  extra=['roam','tree','gift','sky'].includes(mode)&&save.prizes[id]&&worlds.some(x=>x.id===id)&&
+    (mode!=='sky'||unlocked(worlds,save))?mode:'';
+  w=extra?worlds.find(x=>x.id===id):worlds.find(x=>location.hash==='#'+x.id&&(save.runs[x.id]||isCinema(x)));
+  if(extra){r=save.runs[w.id];render();return}
   r=w&&(save.runs[w.id]??=journey());
   if(isCinema(w))resumePath(w,r);
   if(r?.stage==='task'&&!r.q)r.q=create(w,r,bank,prefs());
@@ -346,33 +397,9 @@ document.addEventListener('visibilitychange',()=>{
 });
 try{relay.start();restore()}catch{protect()}
 // This is a separate install. Never start the island worker from here.
-function cacheStatus(label){
- offlineLabel=label;
- if($('#cache'))$('#cache').textContent=label;
+async function prepareMaps(){
+ await prepareOffline();
+ if(w&&extra!=='sky')download(w.id,true);
 }
-let preparing=false;
-async function prepareOffline(){
- if(!('serviceWorker' in navigator)){cacheStatus('当前浏览器需联网游玩');return}
- if(preparing)return;
- preparing=true;
- try{
-  const reg=await navigator.serviceWorker.register('./sw.js');
-  if(!reg.active&&reg.installing){
-   const worker=reg.installing;
-   await new Promise((resolve,reject)=>{
-    const check=()=>{
-     if(worker.state==='activated')resolve();
-     else if(worker.state==='redundant')reject();
-     else return;
-     worker.removeEventListener('statechange',check);
-    };
-    worker.addEventListener('statechange',check);check();
-   });
-  }
-  if(!reg.active)throw Error('Offline package unavailable');
-  cacheStatus('已离线保存');
- }catch{cacheStatus('离线包未就绪，联网后再试')}
- finally{preparing=false}
-}
-prepareOffline();
-addEventListener('online',prepareOffline);
+prepareMaps();
+addEventListener('online',prepareMaps);

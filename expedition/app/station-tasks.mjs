@@ -1,3 +1,4 @@
+import {frontierSeals,frontierWindows} from './frontiers-art.mjs';
 // Scene props only. The voyage owns the question, grading, narration and save.
 const esc=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
 const svg=(body,view='0 0 100 100')=>'<svg aria-hidden="true" viewBox="'+view+'">'+body+'</svg>';
@@ -38,7 +39,7 @@ const oreCart=svg('<g stroke="#331d36" stroke-width="4" stroke-linejoin="round">
  [30,70].map(x=>'<circle cx="'+x+'" cy="82" r="13" fill="url(#st-chrome)"/><circle cx="'+x+'" cy="82" r="4" fill="#56332e"/>').join('')+
  '<path d="M50 39 62 50 50 61 38 50Z" fill="#50f5ff" stroke="#592c3b" stroke-width="2"/></g>');
 // These crests mark the world, never the correct choice in the listening task.
-const crest={
+const crest={...frontierSeals,
  castle:svg('<path fill="url(#st-gold)" stroke="#8f3624" stroke-width="4" d="M7 12H29V29H40V12H60V29H71V12H93V49L81 89H19L7 49Z"/><path d="M31 89V75Q50 40 69 75V89" fill="#743142"/><path fill="#81faff" d="M50 32 64 48 50 63 36 48Z"/>'),
  mars:svg('<circle cx="50" cy="50" r="40" fill="url(#st-copper)" stroke="#ffce8a" stroke-width="4"/><path d="M17 29Q36 3 70 21Q41 20 17 29" fill="#ffedb0"/>'+stroke('M17 58Q-13 80 18 76Q79 61 96 30Q98 24 86 26','#fff3c6',6)),
  ship:svg('<path d="M8 33 45 46V72L15 56Z M92 33 55 46V72L85 56Z" stroke="#33588f" stroke-width="3" fill="url(#st-gold)"/><path d="M50 12 69 49 50 89 31 49Z" fill="url(#st-ice)" stroke="#e2fdff" stroke-width="5"/>'),
@@ -136,7 +137,7 @@ function outline(q){
 }
 function shape(q,world){
  const points=outline(q);
- const scenes={
+ const scenes={...frontierWindows,
   station:'<path fill="#fff3" d="M13 13H86L13 68Z"/>',
   castle:'<path d="M22 87 49 39 76 87" fill="#472351"/><path d="M31 87V76Q50 38 69 76V87" fill="url(#st-gold)"/><path d="M41 87V76Q50 60 59 76V87" fill="#a3322e"/>',
   mars:'<circle cx="64" cy="38" r="13" fill="#fff5bc"/><path d="M12 58 Q48 42 88 70V88H12" fill="#fd8f44"/><path d="M12 76 37 50 63 75 88 55V88H12" fill="#b84f3d"/>',
@@ -150,7 +151,7 @@ function shape(q,world){
    (q.hinted?'<text x="'+(15+.7*(x+a)/2)+'" y="'+(19+.7*(y+b)/2)+'" text-anchor="middle" fill="white" stroke="#1b3256" stroke-width="3" paint-order="stroke" font-size="13">'+(i+1)+'</text>':'')+'</g>';
  }).join('');
  const glass='<polygon fill="var(--glass,#065582cc)" stroke="#143352" stroke-width="9" stroke-linejoin="round" points="'+points.map(p=>p.join(',')).join(' ')+'"/>';
- return button('trace','沿着'+q.object+'数一数',svg(glass+scenes[world]+segments),'st-dock st-sole');
+ return button('trace','沿着'+q.object+'数一数',svg(glass+(scenes[world]||"")+segments),'st-dock st-sole');
 }
 
 const fixtures={

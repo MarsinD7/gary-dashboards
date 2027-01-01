@@ -346,3 +346,145 @@ test('story restore and pause isolate offline clients, preserve seven backups an
   await playIsland(db,'Island '+guest.secret,{op:'leave'});
   await assert.rejects(stories(db,guest),{status:401});
 });
+
+const adventure='islandSaves/parent/adventures/';
+const v1=adventure+'v1',v2=adventure+'v2';
+const memo=(custom={})=>({endings:0,seen:0,visits:0,finds:0,tasks:0,pairs:0,tools:0,room:0,...custom});
+const collect=(memory,memoryBase=0,base=1)=>({base,memory,memoryBase});
+const stories2=(db,d,body={},date=now)=>stories(db,d,{schema:2,...body},date);
+const sync2=(db,d,changes,epoch=1,date=now)=>stories2(db,d,{op:'sync',epoch,changes},date);
+
+test('v2 adds six worlds without changing the legacy payload, original island or first five-world backup',async()=>{
+  const {first,admin,second,db,docs}=await setup();
+  const guest=await second(),island=structuredClone(docs.get('islandSaves/parent'));
+  assert.deepEqual(await stories2(db,first),{ok:true,enabled:false,schema:2});
+  await admin('storyOpen',{storyRev:0});
+  const original=await relay(db,guest,{station:change(point(9)),ocean:change(point(18,0))});
+  const oldDoc=structuredClone(docs.get(v1));
+  assert.equal(docs.has(v2),false);
+  assert.deepEqual((await stories2(db,guest)).worlds,original.worlds);
+  assert.equal(docs.has(v2),false);
+  const six=['dino','city','train','sky','ice','valley'];
+  const all=memo({endings:15,visits:9999,seen:65535,finds:65535,tasks:65535,tools:65535,pairs:65535,room:5});
+  const changes=Object.fromEntries(six.map(id=>[id,{...change(point(18)),memory:all,memoryBase:0}]));
+  changes.station=collect(memo({finds:2}));
+  const reply=await sync2(db,guest,changes);
+  assert.equal(reply.schema,2);
+  assert.deepEqual(reply.conflicts,[]);
+  for(const id of six)assert.deepEqual(reply.worlds[id],{rev:1,point:point(18),memory:all,memoryRev:1});
+  assert.deepEqual(await sync2(db,guest,changes),reply);
+  const after=await stories(db,guest);
+  assert.deepEqual(after.worlds,original.worlds);
+  assert.deepEqual(docs.get(v1).worlds,original.worlds);
+  assert.deepEqual(docs.get(v1+'/safety/before-v2'),oldDoc);
+  assert.equal((await admin('status')).story.started,8);
+  assert.equal((await admin('status')).story.prizes,7);
+  assert.deepEqual((await relay(db,first,{station:change(point(10),1)})).worlds.station,{rev:2,point:point(10)});
+  const updated=(await stories2(db,first)).worlds;
+  assert.equal(updated.station.memory.finds,2);
+  assert.deepEqual(updated.dino.memory,all);
+  assert.equal(updated.ocean.point.prize,0);
+  assert.deepEqual(docs.get(v1+'/safety/before-v2'),oldDoc);
+  assert.deepEqual(docs.get('islandSaves/parent'),island);
+  for(const [key,data] of docs)if(key.startsWith(adventure))
+    assert.doesNotMatch(JSON.stringify(data),/secret|cloudLink|observation|notion|album|stamps|coins|question|answer|weakItems/i);
+});
+
+test('story memory merges independently of a journey, preserves room on stale retries and isolates route conflicts',async()=>{
+  const {first,admin,second,db}=await setup(),guest=await second();
+  await admin('storyOpen',{storyRev:0});
+  const seed={op:'seed',epoch:1,changes:{dino:{...change(point(18,0)),memory:memo({endings:1}),memoryBase:0},
+    station:change(point(0))}};
+  await assert.rejects(stories2(db,guest,seed),{status:403});
+  const imported=await stories2(db,first,seed);
+  assert.deepEqual(await stories2(db,first,seed),imported);
+  await assert.rejects(stories2(db,first,{...seed,changes:{city:change(point(1))}}),{status:409});
+  const a=memo({endings:2,seen:4,visits:3,room:4,finds:1,tasks:8,pairs:16,tools:32});
+  const b=memo({endings:4,seen:8,visits:3,room:1,finds:2,tasks:1,pairs:8,tools:2});
+  const [x,y]=await Promise.all([sync2(db,first,{dino:collect(a,1)}),sync2(db,guest,{dino:collect(b,1)})]);
+  assert.equal(x.worlds.dino.memoryRev,2);
+  const union=memo({endings:7,seen:12,visits:3,room:4,finds:3,tasks:9,pairs:24,tools:34});
+  assert.deepEqual(y.worlds.dino,{point:point(18,0),rev:1,memory:union,memoryRev:3});
+  assert.deepEqual(await sync2(db,guest,{dino:collect(b,1)}),y);
+  const moved=await sync2(db,first,{dino:collect({...union,room:1},3)});
+  assert.equal(moved.worlds.dino.memory.room,1);
+  assert.deepEqual(await sync2(db,guest,{dino:collect(a,1)}),moved);
+  const newer=await sync2(db,guest,{dino:collect(memo({visits:4,room:0,endings:8}),1)});
+  assert.deepEqual(newer.worlds.dino.memory,{...union,visits:4,room:0,endings:15});
+  const oldGame=await relay(db,first,{station:change(point(7,0),1)});
+  const concurrent=await sync2(db,guest,{station:collect(memo({seen:1}))});
+  assert.deepEqual(concurrent.worlds.station,{...oldGame.worlds.station,memory:memo({seen:1}),memoryRev:1});
+  const conflict=await sync2(db,guest,{station:{...collect(memo({seen:2})),point:point(7,1)},
+    dino:change(point(0,null,{round:1,prize:1}),1),sky:change(point(1))});
+  assert.deepEqual(conflict.conflicts,['station','dino']);
+  assert.deepEqual(conflict.worlds.station,concurrent.worlds.station);
+  assert.deepEqual(conflict.worlds.dino,newer.worlds.dino);
+  assert.deepEqual(conflict.worlds.sky.point,point(1));
+  assert.equal((await admin('status')).story.prizes,1);
+});
+
+test('strict memory boundaries, schema separation and revoked devices leave both documents unchanged',async()=>{
+  const {first,admin,second,db,docs}=await setup(),guest=await second();
+  await admin('storyOpen',{storyRev:0});
+  await sync2(db,first,{ice:change(point(1))});
+  const before=structuredClone(docs);
+  for(const schema of [0,3,'2',null])await assert.rejects(stories(db,guest,{schema}),{status:400});
+  await assert.rejects(stories2(db,guest,{op:'read',changes:{}}),{status:400});
+  await assert.rejects(relay(db,guest,{dino:change(point(1))}),{status:400});
+  await assert.rejects(relay(db,guest,{station:{...change(point(1)),memory:memo(),memoryBase:0}}),{status:400});
+  for(const bad of [{endings:16},{seen:65536},{visits:10000},{visits:'1'},{visits:1.5},{finds:65536},
+    {tools:-1},{pairs:65536},{tasks:null},{room:6},{room:false},{question:'example'},{reward:1},{owner:'example'}]){
+    await assert.rejects(sync2(db,guest,{city:change(point(0)),ice:collect(memo(bad))}),{status:400});
+  }
+  for(const bad of [{unknown:change(point(0))},{station:collect(memo())},{ice:collect(null)},
+    {ice:collect({seen:1})},{ice:collect(memo(),-1)},{ice:{base:1,memory:memo()}},
+    {ice:{base:1,memoryBase:0}},{ice:{base:1}},{ice:{...collect(memo()),observations:[]}}]){
+    await assert.rejects(sync2(db,guest,bad),{status:400});
+  }
+  assert.deepEqual(docs,before);
+  await admin('revoke',{device:guest.device});
+  await assert.rejects(stories2(db,guest),{status:401});
+  await assert.rejects(sync2(db,guest,{ice:collect(memo({finds:16}))}),{status:401});
+  assert.deepEqual(docs.get(v2),before.get(v2));
+});
+
+test('paired snapshots rotate on legacy writes and restore either schema without replaying stale discoveries',async()=>{
+  const {first,admin,second,db,docs}=await setup(),guest=await second();
+  await admin('storyOpen',{storyRev:0});
+  await relay(db,guest,{ship:change(point(0))});
+  const firstDay=(await admin('status')).story.days[0];
+  const a=await sync2(db,first,{train:{...change(point(18)),memory:memo({endings:1}),memoryBase:0}},1,now+day);
+  const secondDay=islandDay(now+day);
+  await relay(db,first,{ship:change(point(1),1)},1,now+day*2);
+  const b=await sync2(db,guest,{train:collect(memo({endings:8}),1)},1,now+day*3);
+  const pairKey=v2+'/history/'+secondDay,prior=docs.get(pairKey);
+  docs.delete(pairKey);
+  const missing=structuredClone(docs);
+  await assert.rejects(admin('storyRestore',{day:secondDay,storyRev:b.rev},now+day*4),{status:503});
+  assert.deepEqual(docs,missing);
+  docs.set(pairKey,prior);
+  const restored=await admin('storyRestore',{day:secondDay,storyRev:b.rev},now+day*4);
+  const stale=await sync2(db,guest,{train:collect(memo({endings:4}),2)},1,now+day*4);
+  assert.equal(stale.restored,true);
+  assert.deepEqual(stale.worlds,a.worlds);
+  assert.equal(docs.get(v2+'/safety/before-restore').memories.train.memory.endings,9);
+  assert.equal(docs.get(v2+'/safety/before-restore').rev,docs.get(v1+'/safety/before-restore').rev);
+  const old=await admin('storyRestore',{day:firstDay,storyRev:restored.story.rev},now+day*5);
+  assert.deepEqual((await stories2(db,first)).worlds,{ship:{point:point(0),rev:1}});
+  assert.equal(docs.get(v2+'/safety/before-restore').memories.train.memory.endings,1);
+  const pause=await admin('storyPause',{storyRev:old.story.rev},now+day*5);
+  assert.equal((await sync2(db,first,{dino:change(point(0))},3)).enabled,false);
+  await admin('storyOpen',{storyRev:pause.story.rev},now+day*5);
+  const opened=await stories2(db,first);
+  assert.equal((await sync2(db,first,{dino:change(point(0))},3)).restored,true);
+  await sync2(db,first,{city:change(point(0))},opened.epoch,now+day*6);
+  for(let i=1;i<=9;i++)await relay(db,first,{ship:change(point(i),i)},opened.epoch,now+day*(6+i));
+  const days=(await admin('status')).story.days;
+  assert.equal(days.length,7);
+  for(const name of [v1,v2])assert.deepEqual([...docs.keys()].filter(k=>k.startsWith(name+'/history/')),days.map(d=>name+'/history/'+d));
+  for(const d of days){
+    assert.equal(docs.get(v1+'/history/'+d).v2Rev,docs.get(v2+'/history/'+d).rev);
+    assert.deepEqual(docs.get(v2+'/history/'+d).worlds.city.point,point(0));
+  }
+  assert.ok(docs.has(v1+'/safety/before-v2'));
+});

@@ -1,3 +1,5 @@
+import {roamCues} from './roam-scenes.mjs';
+import {afterwords} from './afterwords.mjs';
 import {script} from './film.mjs';
 import {phrases} from './station-story.mjs';
 import {demos,coach} from './actions.mjs';
@@ -10,7 +12,7 @@ export const lines={
 // Each sentence can pause naturally before the explanation continues.
 export const facts=w=>w.fact.match(/[^。！？]+[。！？]?/g);
 export function spoken(worlds){
- const voices=new Set([...Object.values(lines),coach]);
+ const voices=new Set([...Object.values(lines),coach,...Object.values(afterwords),...roamCues(worlds)]);
  for(const w of worlds){
    const film=w.id==='station'?[...script(w),...Object.values(phrases)]:[...script(w),...facts(w)];
    for(const t of [...demos[w.id],...film,w.opening,w.closing,w.choice[4],...(w.results||[])])voices.add(t);

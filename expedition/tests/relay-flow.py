@@ -158,8 +158,13 @@ def check(browser, pipe):
     assert relay(b)['station']['approach'] == 1
     print('Invitation, explicit handoff and isolated guest original')
 
+    # This synthetic origin has no worker. Lose connectivity inside the
+    # opened chapter. packs.py separately checks a saved world's cold start.
+    act(b, 'world-2')
+    b.locator('[data-act=approach-1]').wait_for()
     family.set_offline(True)
-    start(b, 2, 1)
+    act(b, 'approach-1')
+    act(b, 'shelf')
     b.locator('[data-relay-badge]').filter(has_text='待同步').wait_for()
     assert not relay(a).get('mars')
     family.set_offline(False)
@@ -174,9 +179,20 @@ def check(browser, pipe):
         assert pg.evaluate('!store.stars && !store.coins && !store.voyage.cleared && !store.stamps.days.length')
     print('Offline retry, cross-device handoff and reload without reward writes')
 
+    start(b, 5, 1)
+    done(b)
+    refresh(a)
+    assert relay(a)['dino']['approach'] == 1 and before_b == solo(b)
+    print('An authorized device can resume a new destination')
+
     # Make incompatible first choices in the same world, then recover explicitly.
+    # This synthetic origin has no worker. Lose connectivity inside the
+    # opened chapter. packs.py separately checks a saved world's cold start.
+    act(b, 'world-3')
+    b.locator('[data-act=approach-1]').wait_for()
     family.set_offline(True)
-    start(b, 3, 1)
+    act(b, 'approach-1')
+    act(b, 'shelf')
     start(a, 3, 0)
     done(a)
     family.set_offline(False)
@@ -191,8 +207,10 @@ def check(browser, pipe):
     parent.evaluate("cloudGame.show('parent')")
     parent.locator('button[data-cloud^=revoke-]').first.tap()
     parent.locator('button[data-cloud^=revoke-]').first.wait_for(state='detached')
-    act(b, 'family')
-    act(b, 'familySync')
+    # A periodic sync may have already observed the 401 and removed the
+    # controls. A reload triggers the same read without racing a hidden button.
+    if b.evaluate("!!localStorage.getItem('expedition:save:v1.follow')"):
+        b.reload(wait_until='domcontentloaded')
     wait(b, "!localStorage.getItem('expedition:save:v1.follow')")
     assert not relay(b) and before_b == solo(b)
     assert ('expedition', 'sync', 200) in sent and ('expedition', 'read', 401) in sent

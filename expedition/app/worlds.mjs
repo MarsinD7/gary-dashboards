@@ -1,3 +1,4 @@
+import {frontierWorlds} from './frontiers.mjs';
 import {station} from './station.mjs';
 const castle={
  id:'castle',clues:['crystal','gold'],title:'岩浆城堡',prize:'彩虹矿石',icon:'diamond',token:'crystal',objects:{晶石:'crystal',宝石:'diamond',矿车:'cart',灯:'star'},
@@ -83,4 +84,4 @@ const ocean={
  ['海底宝箱',82,78,'最后一扇门开了，看看宝箱里有什么。',[
  ['hear','chest','听一听，找出藏宝的箱子。'],['join','石','宝石','把宝石的名字拼出来。'],['code','split',6,3,'六个位置，三颗珍珠，还差几颗？','珍珠']]]
  ]};
-export const worlds=[station,castle,mars,ship,ocean];
+export const worlds=[station,castle,mars,ship,ocean,...frontierWorlds];
